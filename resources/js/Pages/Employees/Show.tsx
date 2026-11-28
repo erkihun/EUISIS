@@ -181,12 +181,15 @@ export default function EmployeesShow({
                                     {t('serviceFeedback.employeeFeedbackQr')}
                                 </Link>
                             )}
-                            <Link
-                                href={route('employees.edit', employee.id)}
-                                className={buttonClassName({ variant: 'primary', size: 'sm' })}
-                            >
-                                {t('common.edit')}
-                            </Link>
+                            {/* Only for roles that may change the record: without this a look-only role got the button and then a 403 page. */}
+                            {can('employees.manage') && (
+                                <Link
+                                    href={route('employees.edit', employee.id)}
+                                    className={buttonClassName({ variant: 'primary', size: 'sm' })}
+                                >
+                                    {t('common.edit')}
+                                </Link>
+                            )}
                             {can('employees.delete') && (
                                 <button type="button" onClick={handleDelete} className={buttonClassName({ variant: 'destructiveOutline', size: 'sm' })}>
                                     {t('common.delete')}

@@ -37,6 +37,8 @@ return [
     'employment_info' => 'የቅጥር መረጃ',
     'created_successfully' => 'ሠራተኛው በተሳካ ሁኔታ ተመዝግቧል።',
     'updated_successfully' => 'የሠራተኛው መረጃ በተሳካ ሁኔታ ተሻሽሏል።',
+    'phone_taken' => 'ይህ የስልክ ቁጥር ለሌላ ሠራተኛ ተመዝግቧል።',
+    'email_taken' => 'ይህ የኢሜይል አድራሻ ለሌላ ሠራተኛ ተመዝግቧል።',
 
     'basic_information' => 'መሠረታዊ መረጃ',
     'contact_information' => 'የግንኙነት መረጃ',
