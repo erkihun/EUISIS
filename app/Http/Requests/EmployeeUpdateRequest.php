@@ -7,6 +7,7 @@ namespace App\Http\Requests;
 use App\Enums\EmployeeStatus;
 use App\Enums\EmploymentType;
 use App\Http\Requests\Concerns\ValidatesEmployeeStatistics;
+use App\Http\Requests\Concerns\ValidatesEmployeeUniqueContacts;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
@@ -14,6 +15,7 @@ use Illuminate\Validation\Rules\Enum;
 class EmployeeUpdateRequest extends FormRequest
 {
     use ValidatesEmployeeStatistics;
+    use ValidatesEmployeeUniqueContacts;
 
     public function authorize(): bool
     {
@@ -58,8 +60,8 @@ class EmployeeUpdateRequest extends FormRequest
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'name_en' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:32'],
-            'email' => ['nullable', 'email', 'max:255', "unique:employees,email,{$employeeId},id"],
+            'phone' => ['nullable', 'string', 'max:32', $this->uniqueEmployeePhone($this->route('employee'))],
+            'email' => ['nullable', 'email', 'max:255', $this->uniqueEmployeeEmail($this->route('employee'))],
             ...$this->employeeStatisticsRules($this->route('employee')?->gender),
             'nationality' => ['nullable', 'string', 'max:100'],
             'employment_type' => ['nullable', new Enum(EmploymentType::class)],

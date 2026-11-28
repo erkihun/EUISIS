@@ -108,7 +108,16 @@ class OrganizationScopeService
 
     public function canAccessEmployee(User $user, Employee $employee): bool
     {
-        return $this->canAccessOrganization($user, $employee->currentAssignment?->organization_id);
+        $organizationId = $employee->currentAssignment?->organization_id;
+
+        // An employee with no current placement belongs to no organization. The registry
+        // lists such a record to city-wide roles, so they must be able to open and correct
+        // it; an organization-scoped account still cannot reach it.
+        if ($organizationId === null) {
+            return $this->isUnrestricted($user);
+        }
+
+        return $this->canAccessOrganization($user, $organizationId);
     }
 
     // ── Public scope API ─────────────────────────────────────────────────────

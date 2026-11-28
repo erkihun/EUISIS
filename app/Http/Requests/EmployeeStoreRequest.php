@@ -9,6 +9,7 @@ use App\Enums\EmploymentType;
 use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationUnitStatus;
 use App\Http\Requests\Concerns\ValidatesEmployeeStatistics;
+use App\Http\Requests\Concerns\ValidatesEmployeeUniqueContacts;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\Positions\PositionCapacityService;
 use App\Support\Security\NationalIdHash;
@@ -19,6 +20,7 @@ use Illuminate\Validation\Rules\Enum;
 class EmployeeStoreRequest extends FormRequest
 {
     use ValidatesEmployeeStatistics;
+    use ValidatesEmployeeUniqueContacts;
 
     public function authorize(): bool
     {
@@ -65,8 +67,8 @@ class EmployeeStoreRequest extends FormRequest
             'national_id' => ['nullable', 'string', 'size:16', 'regex:/^[0-9]{16}$/'],
             'national_id_hash' => ['nullable', 'string', 'size:64', 'unique:employees,national_id_hash'],
             'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'phone' => ['nullable', 'string', 'max:32'],
-            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:32', $this->uniqueEmployeePhone()],
+            'email' => ['nullable', 'email', 'max:255', $this->uniqueEmployeeEmail()],
             ...$this->employeeStatisticsRules(null),
             'nationality' => ['nullable', 'string', 'max:100'],
             'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],

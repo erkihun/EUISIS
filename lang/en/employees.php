@@ -35,6 +35,8 @@ return [
     'employment_info' => 'Employment Information',
     'created_successfully' => 'Employee registered successfully.',
     'updated_successfully' => 'Employee updated successfully.',
+    'phone_taken' => 'This phone number is already recorded for another employee.',
+    'email_taken' => 'This email address is already recorded for another employee.',
     'add_new_employee' => 'Add New Employee',
     'create_employee' => 'Create Employee',
     'employment_placement' => 'Employment Placement',
