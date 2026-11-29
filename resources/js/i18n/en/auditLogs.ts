@@ -198,6 +198,7 @@ const auditLogs = {
         hierarchy_version_created: 'Hierarchy Version Created',
         hierarchy_version_updated: 'Hierarchy Version Updated',
         hierarchy_version_archived: 'Hierarchy Version Archived',
+        hierarchy_version_returned_to_draft: 'Hierarchy Version Returned to Draft',
         hierarchy_relation_created: 'Hierarchy Relation Created',
         hierarchy_relation_updated: 'Hierarchy Relation Updated',
         hierarchy_relation_removed: 'Hierarchy Relation Removed',

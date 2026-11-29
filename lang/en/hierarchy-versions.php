@@ -12,6 +12,8 @@ return [
     'submitted_for_review' => 'Hierarchy version submitted for review.',
     'approved_successfully' => 'Hierarchy version approved. It can be published on its effective date.',
     'returned_to_draft' => 'Hierarchy version sent back to draft.',
+    'only_published_can_return_to_draft' => 'Only the published version can be sent back to draft.',
+    'return_to_draft_super_admin_only' => 'Only a Super Admin can send a published version back to draft.',
     'publish_requires_edges' => 'A hierarchy version must contain at least one organization edge before publishing.',
     'publish_stale_draft' => 'This draft was copied before version ":version" was published, so publishing it would undo that version\'s changes. Create a new draft from the current structure.',
     'publish_effective_before_current' => 'The draft must take effect after the current version (:date).',

@@ -471,11 +471,20 @@ export default function EmployeesShow({
                                             </span>
                                         </div>
                                         <div className="mt-1 text-xs text-(--app-muted-foreground)">
-                                            #{flag.matched_employee?.employee_number} · {t('employees.matchedFields')}: {flag.matched_fields.join(', ') || '—'}
+                                            #{flag.matched_employee?.employee_number} · {t('employees.matchedFields')}:{' '}
+                                            {flag.matched_fields
+                                                .map((field) => {
+                                                    const key = `employees.duplicates.field.${field.replace('/', '_')}`;
+                                                    return t(key) === key ? field : t(key);
+                                                })
+                                                .join(', ') || '—'}
                                         </div>
                                     </div>
                                 ))}
                             </div>
+                            <Link href={route('employees.duplicates')} className="mt-3 inline-block text-xs font-medium text-amber-700 underline-offset-2 hover:underline dark:text-amber-300">
+                                {t('employees.duplicates.title')} →
+                            </Link>
                         </div>
                     )}
 

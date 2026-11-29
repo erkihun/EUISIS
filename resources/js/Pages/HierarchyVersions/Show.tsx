@@ -52,7 +52,7 @@ export default function HierarchyVersionShow({
     edges: Edge[];
     tree: TreeNode[];
     snapshot?: VersionSnapshot | null;
-    can: { edit: boolean; archive: boolean; publish: boolean; manageTree: boolean };
+    can: { edit: boolean; archive: boolean; publish: boolean; returnToDraft?: boolean; manageTree: boolean };
     /** The governed review and publication steps, where the server offers them. */
     governance?: HierarchyGovernance | null;
 }) {
@@ -60,6 +60,7 @@ export default function HierarchyVersionShow({
     const { confirm } = useConfirm();
     const publishForm = useForm({});
     const archiveForm = useForm({});
+    const returnForm = useForm({});
     const versionId = version?.id;
 
     return (
@@ -109,6 +110,25 @@ export default function HierarchyVersionShow({
                                     className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-medium text-(--app-foreground) hover:bg-amber-600"
                                 >
                                     {t('hierarchyVersions.publishVersion')}
+                                </button>
+                            )}
+                            {can.returnToDraft && (
+                                <button
+                                    type="button"
+                                    disabled={returnForm.processing}
+                                    onClick={async () => {
+                                        const { confirmed } = await confirm({
+                                            title: t('hierarchyVersions.returnToDraftConfirmTitle'),
+                                            description: t('hierarchyVersions.returnToDraftConfirmDescription'),
+                                            confirmLabel: t('hierarchyVersions.returnToDraft'),
+                                            cancelLabel: t('confirmations.cancel'),
+                                            variant: 'warning',
+                                        });
+                                        if (confirmed) returnForm.post(route('hierarchy-versions.return-to-draft', { hierarchyVersion: version.id }));
+                                    }}
+                                    className={buttonClassName({ variant: 'outline', size: 'sm' })}
+                                >
+                                    {t('hierarchyVersions.returnToDraft')}
                                 </button>
                             )}
                             {can.archive && (
