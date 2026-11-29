@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web;
 
+use App\Actions\Employees\RefreshDuplicateFlagsAction;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeeDuplicateFlag;
@@ -36,6 +37,7 @@ class EmployeeDuplicateController extends Controller
         $field = in_array($field, self::FIELDS, true) ? $field : null;
 
         $scoped = fn (): Builder => EmployeeDuplicateFlag::query()
+            ->where('status', RefreshDuplicateFlagsAction::OPEN)
             ->whereHas('employee', fn (Builder $employee) => $employee->when(
                 ! $isUnrestricted,
                 fn (Builder $query) => $query->whereHas(

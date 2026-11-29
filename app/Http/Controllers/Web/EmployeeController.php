@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Actions\Employees\DeleteMistakenEmployeeAction;
+use App\Actions\Employees\RefreshDuplicateFlagsAction;
 use App\Actions\Employees\RegisterEmployeeAction;
 use App\Actions\Employees\UpdateEmployeeAction;
 use App\Actions\Positions\CreatePositionAction;
@@ -170,7 +171,7 @@ class EmployeeController extends Controller
 
         $employeesPaginated = Employee::query()
             ->with(['currentAssignment.organization', 'currentAssignment.organizationUnit', 'currentAssignment.position'])
-            ->withCount('employeeDuplicateFlags')
+            ->withCount(['employeeDuplicateFlags' => fn ($query) => $query->where('status', RefreshDuplicateFlagsAction::OPEN)])
             // Card status per row in the same query (Core Stage 2 employee workspace).
             ->withExists('activeIdCard as has_active_card')
             ->when(
@@ -610,6 +611,7 @@ class EmployeeController extends Controller
             'assignments.organization',
             'assignments.position',
             'documents',
+            'employeeDuplicateFlags' => fn ($query) => $query->where('status', RefreshDuplicateFlagsAction::OPEN),
             'employeeDuplicateFlags.matchedEmployee',
             'transfers.fromOrganization',
             'transfers.toOrganization',

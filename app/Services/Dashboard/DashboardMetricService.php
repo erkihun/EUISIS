@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Dashboard;
 
+use App\Actions\Employees\RefreshDuplicateFlagsAction;
 use App\Enums\AssignmentStatus;
 use App\Enums\AuditEventType;
 use App\Enums\CardRequestStatus;
@@ -734,6 +735,8 @@ class DashboardMetricService
     {
         return EmployeeDuplicateFlag::query()
             ->join('employees', 'employees.id', '=', 'employee_duplicate_flags.employee_id')
+            // Corrected records resolve their flags (RefreshDuplicateFlagsAction); only open ones are a risk.
+            ->where('employee_duplicate_flags.status', RefreshDuplicateFlagsAction::OPEN)
             ->when(
                 ! $scope['global_access'] && $scope['organization_ids'] !== [],
                 function (Builder $query) use ($scope): void {

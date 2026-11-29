@@ -12,6 +12,7 @@ use App\Enums\MaritalStatus;
 use App\Models\Concerns\HasIntegrationEvents;
 use App\Models\Concerns\HasUuidPrimaryKey;
 use App\Observers\EmployeeCardImpactObserver;
+use App\Observers\EmployeeDuplicateFlagObserver;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +35,7 @@ class Employee extends Model
     {
         // After the integration-event projector, as before (both run once booting is over).
         static::whenBooted(fn () => static::observe(EmployeeCardImpactObserver::class));
+        static::whenBooted(fn () => static::observe(EmployeeDuplicateFlagObserver::class));
     }
 
     protected $fillable = [

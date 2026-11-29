@@ -34,13 +34,32 @@ class DetectDuplicateEmployeeAction
             return null;
         }
 
+        $matchedFields = self::matchingFields($employee, $match);
+
+        return EmployeeDuplicateFlag::query()->create([
+            'employee_id' => $employee->id,
+            'matched_employee_id' => $match->id,
+            'risk_score' => 90,
+            'matched_fields' => $matchedFields,
+            'status' => 'flagged',
+        ]);
+    }
+
+    /**
+     * Which detection rules two records still meet. The same rules decide a new
+     * flag here and whether an existing one still holds (RefreshDuplicateFlagsAction).
+     *
+     * @return list<string>
+     */
+    public static function matchingFields(Employee $employee, Employee $match): array
+    {
         $matchedFields = [];
 
-        if ($match->employee_number === $employee->employee_number) {
+        if ($employee->employee_number !== null && $match->employee_number === $employee->employee_number) {
             $matchedFields[] = 'employee_number';
         }
 
-        if ($employee->phone !== null && $match->phone === $employee->phone) {
+        if ($employee->phone !== null && $employee->phone !== '' && $match->phone === $employee->phone) {
             $matchedFields[] = 'phone';
         }
 
@@ -52,12 +71,6 @@ class DetectDuplicateEmployeeAction
             $matchedFields[] = 'full_name/date_of_birth';
         }
 
-        return EmployeeDuplicateFlag::query()->create([
-            'employee_id' => $employee->id,
-            'matched_employee_id' => $match->id,
-            'risk_score' => 90,
-            'matched_fields' => $matchedFields,
-            'status' => 'flagged',
-        ]);
+        return $matchedFields;
     }
 }
