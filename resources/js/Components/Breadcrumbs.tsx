@@ -17,6 +17,7 @@ const SEGMENT_LABEL_KEYS: Record<string, string> = {
     'hierarchy-versions': 'nav.hierarchyVersions',
     'code-rules': 'nav.codeRules',
     'employees': 'nav.employees',
+    'duplicates': 'employees.duplicates.title',
     'employee-transfers': 'nav.employeeTransfers',
     'transfers': 'nav.transferManagement',
     'transfer-announcements': 'transfers.announcements',

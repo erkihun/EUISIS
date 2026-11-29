@@ -66,7 +66,7 @@ class DashboardMetricService
 
             $kpis[] = $this->kpi('activeEmployees', $activeEmployees, 'users', 'primary', $this->employeeTrend($scope, EmployeeStatus::Active->value), '', 'employees.index');
             $kpis[] = $this->kpi('registeredEmployees', $registeredEmployees, 'users', 'neutral', $this->employeeTrend($scope), '', 'employees.index', 'employees');
-            $kpis[] = $this->kpi('dataQualityWarnings', $this->duplicateWarningsCount($scope), 'alert', 'warning');
+            $kpis[] = $this->kpi('dataQualityWarnings', $this->duplicateWarningsCount($scope), 'alert', 'warning', null, '', 'employees.duplicates');
         }
 
         if ($can['organizations']) {
@@ -505,7 +505,7 @@ class DashboardMetricService
             $duplicateWarnings = $this->duplicateWarningsCount($scope);
 
             if ($duplicateWarnings > 0) {
-                $alerts[] = $this->alert('duplicateRisk', 'warning', $duplicateWarnings, route('employees.index'));
+                $alerts[] = $this->alert('duplicateRisk', 'warning', $duplicateWarnings, route('employees.duplicates'));
             }
         }
 

@@ -14,6 +14,8 @@ return [
     'submitted_for_review' => 'የተቋም መዋቅር ተዋረድ ስሪቱ ለግምገማ ቀርቧል።',
     'approved_successfully' => 'የተቋም መዋቅር ተዋረድ ስሪቱ ጸድቋል። በሥራ ላይ በሚውልበት ቀን ይፋ ማድረግ ይቻላል።',
     'returned_to_draft' => 'የተቋም መዋቅር ተዋረድ ስሪቱ ወደ ረቂቅ ተመልሷል።',
+    'only_published_can_return_to_draft' => 'ወደ ረቂቅ መመለስ የሚቻለው የጸደቀውን (ይፋ የሆነውን) ስሪት ብቻ ነው።',
+    'return_to_draft_super_admin_only' => 'የጸደቀን ስሪት ወደ ረቂቅ መመለስ የሚችለው ሱፐር አድሚን ብቻ ነው።',
     'publish_requires_edges' => 'ስሪቱ ከመጽደቁ በፊት ቢያንስ አንድ የተቋማት ግንኙነት መኖር አለበት።',
     'publish_stale_draft' => 'ይህ ረቂቅ ስሪት ":version" ከመታተሙ በፊት የተቀዳ ስለሆነ ማተሙ የዚያን ስሪት ለውጦች ይሽራል። ከአሁኑ መዋቅር አዲስ ረቂቅ ይፍጠሩ።',
     'publish_effective_before_current' => 'ረቂቁ ከአሁኑ ስሪት (:date) በኋላ ተፈጻሚ መሆን አለበት።',

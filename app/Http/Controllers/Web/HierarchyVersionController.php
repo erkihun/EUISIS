@@ -7,10 +7,12 @@ namespace App\Http\Controllers\Web;
 use App\Actions\Organizations\ArchiveHierarchyVersionAction;
 use App\Actions\Organizations\CreateHierarchyVersionAction;
 use App\Actions\Organizations\PublishHierarchyVersionAction;
+use App\Actions\Organizations\ReturnHierarchyVersionToDraftAction;
 use App\Actions\Organizations\UpdateHierarchyVersionAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ArchiveHierarchyVersionRequest;
 use App\Http\Requests\PublishHierarchyVersionRequest;
+use App\Http\Requests\ReturnHierarchyVersionToDraftRequest;
 use App\Http\Requests\StoreHierarchyVersionRequest;
 use App\Http\Requests\UpdateHierarchyVersionRequest;
 use App\Http\Resources\HierarchyTreeNodeResource;
@@ -117,6 +119,7 @@ class HierarchyVersionController extends Controller
                 'edit' => $this->canUpdate($request, $hierarchyVersion),
                 'archive' => $this->canArchive($request, $hierarchyVersion),
                 'publish' => $this->canPublish($request, $hierarchyVersion),
+                'returnToDraft' => ($request->user()?->isSuperAdmin() ?? false) && $hierarchyVersion->status->value === 'published',
                 'manageTree' => $this->canManageTree($request, $hierarchyVersion),
                 'createEdge' => $this->canCreateEdge($request, $hierarchyVersion),
             ],
@@ -158,6 +161,20 @@ class HierarchyVersionController extends Controller
 
         return to_route('hierarchy-versions.show', $hierarchyVersion)
             ->with('flash', ['message' => __('hierarchy-versions.published_successfully'), 'type' => 'success']);
+    }
+
+    public function returnToDraft(
+        ReturnHierarchyVersionToDraftRequest $request,
+        HierarchyVersion $hierarchyVersion,
+        ReturnHierarchyVersionToDraftAction $returnHierarchyVersionToDraftAction,
+        OrganizationScopeService $organizationScopeService,
+    ): RedirectResponse {
+        $returnHierarchyVersionToDraftAction->execute($hierarchyVersion, $request->user());
+
+        $organizationScopeService->clearCache();
+
+        return to_route('hierarchy-versions.show', $hierarchyVersion)
+            ->with('flash', ['message' => __('hierarchy-versions.returned_to_draft'), 'type' => 'success']);
     }
 
     public function archive(

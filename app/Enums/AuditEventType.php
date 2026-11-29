@@ -179,6 +179,7 @@ enum AuditEventType: string
     case HierarchyVersionCreated = 'hierarchy_version_created';
     case HierarchyVersionUpdated = 'hierarchy_version_updated';
     case HierarchyVersionArchived = 'hierarchy_version_archived';
+    case HierarchyVersionReturnedToDraft = 'hierarchy_version_returned_to_draft';
     case HierarchyRelationCreated = 'hierarchy_relation_created';
     case HierarchyRelationUpdated = 'hierarchy_relation_updated';
     case HierarchyRelationRemoved = 'hierarchy_relation_removed';
