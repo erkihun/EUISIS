@@ -24,7 +24,51 @@ return [
     ],
 
     'ai' => [
-        // openai_compatible: any OpenAI-style /v1/chat/completions endpoint. anthropic: the Messages API.
+        // Each provider's environment fallback. A key, endpoint or model saved in
+        // System Settings › Intelligence wins; blank there means "use these".
+        // The list of providers and their defaults: AiProviderCatalog (ADR 0041).
+        'openai' => [
+            'base_url' => env('INTELLIGENCE_OPENAI_BASE_URL'),
+            'api_key' => env('INTELLIGENCE_OPENAI_API_KEY'),
+            'model' => env('INTELLIGENCE_OPENAI_MODEL'),
+        ],
+        'gemini' => [
+            'base_url' => env('INTELLIGENCE_GEMINI_BASE_URL'),
+            'api_key' => env('INTELLIGENCE_GEMINI_API_KEY'),
+            'model' => env('INTELLIGENCE_GEMINI_MODEL'),
+        ],
+        'azure_openai' => [
+            // The resource endpoint, e.g. https://<resource>.openai.azure.com; the model is the deployment name.
+            'base_url' => env('INTELLIGENCE_AZURE_OPENAI_ENDPOINT'),
+            'api_key' => env('INTELLIGENCE_AZURE_OPENAI_API_KEY'),
+            'model' => env('INTELLIGENCE_AZURE_OPENAI_DEPLOYMENT'),
+        ],
+        'mistral' => [
+            'base_url' => env('INTELLIGENCE_MISTRAL_BASE_URL'),
+            'api_key' => env('INTELLIGENCE_MISTRAL_API_KEY'),
+            'model' => env('INTELLIGENCE_MISTRAL_MODEL'),
+        ],
+        'deepseek' => [
+            'base_url' => env('INTELLIGENCE_DEEPSEEK_BASE_URL'),
+            'api_key' => env('INTELLIGENCE_DEEPSEEK_API_KEY'),
+            'model' => env('INTELLIGENCE_DEEPSEEK_MODEL'),
+        ],
+        'groq' => [
+            'base_url' => env('INTELLIGENCE_GROQ_BASE_URL'),
+            'api_key' => env('INTELLIGENCE_GROQ_API_KEY'),
+            'model' => env('INTELLIGENCE_GROQ_MODEL'),
+        ],
+        'openrouter' => [
+            'base_url' => env('INTELLIGENCE_OPENROUTER_BASE_URL'),
+            'api_key' => env('INTELLIGENCE_OPENROUTER_API_KEY'),
+            'model' => env('INTELLIGENCE_OPENROUTER_MODEL'),
+        ],
+        'ollama' => [
+            'base_url' => env('INTELLIGENCE_OLLAMA_BASE_URL'),
+            'api_key' => env('INTELLIGENCE_OLLAMA_API_KEY'),
+            'model' => env('INTELLIGENCE_OLLAMA_MODEL'),
+        ],
+        // openai_compatible: any other OpenAI-style /chat/completions endpoint. anthropic: the Messages API.
         'openai_compatible' => [
             'base_url' => env('INTELLIGENCE_AI_BASE_URL'),
             'api_key' => env('INTELLIGENCE_AI_API_KEY'),

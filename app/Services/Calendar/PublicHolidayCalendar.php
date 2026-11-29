@@ -8,19 +8,29 @@ use App\Models\PublicHoliday;
 use Illuminate\Support\Carbon;
 
 /**
- * The shared Public Holidays list, with recurring holidays expanded.
+ * The shared Public Holidays list, with recurring holidays expanded for any
+ * year.
  *
- * Recurring holidays are stored once with a recurrence_type; here a Gregorian
- * one repeats on the same month/day and an Ethiopian one on the same
- * Ethiopian month/day (so Meskel stays on Meskerem 17 whether that lands on
- * 27 or 28 September). Used by Daily Activity's work calendar and the
- * grievance SLA clock, so both count the same holidays.
+ * Recurring holidays are stored once with a recurrence_type:
+ * - "gregorian" repeats on the same month/day;
+ * - "ethiopian" repeats on the same Ethiopian month/day (so Meskel stays on
+ *   Meskerem 17 whether that lands on 27 or 28 September);
+ * - "computed" is worked out per year by MovableHolidays from its
+ *   recurrence_rule (Genna, Siklet, Fasika, the two Eids, Mawlid).
  *
- * Deliberately not the cafeteria's WorkingDayCalendarService, which answers
- * a different question (is this a subsidy day?).
+ * A one-off holiday that carries a recurrence_rule is the confirmed date of
+ * that holiday (for example the announced Eid day): it replaces the computed
+ * occurrence within a week of it.
+ *
+ * Every module that skips holidays (Daily Activity, statutory deadlines, the
+ * grievance SLA clock, transport, the cafeteria, leave) reads this class, so
+ * they all count the same days.
  */
 class PublicHolidayCalendar
 {
+    /** Days either side of a computed date within which a confirmed date replaces it. */
+    private const CONFIRMED_WINDOW_DAYS = 7;
+
     /** @var array<string, array<string, array{name_en: string, name_am: ?string}>> "from|to" => [Y-m-d => label] */
     private array $holidayCache = [];
 
@@ -28,7 +38,10 @@ class PublicHolidayCalendar
 
     public function isHoliday(Carbon $date): bool
     {
-        return isset($this->holidaysBetween($date, $date)[$date->toDateString()]);
+        // One lookup per calendar year, so day-by-day loops do not query per day.
+        $year = Carbon::create($date->year, 1, 1);
+
+        return isset($this->holidaysBetween($year, $year->copy()->endOfYear())[$date->toDateString()]);
     }
 
     /**
@@ -42,35 +55,85 @@ class PublicHolidayCalendar
             return $this->holidayCache[$key];
         }
 
-        $start = $from->copy()->startOfDay();
-        $end = $to->copy()->startOfDay();
         $result = [];
+        foreach ($this->entriesBetween($from, $to) as $entry) {
+            $result[$entry['date']] ??= ['name_en' => (string) $entry['holiday']->name_en, 'name_am' => $entry['holiday']->name_am];
+        }
+
+        return $this->holidayCache[$key] = $result;
+    }
+
+    /**
+     * Every occurrence in the range, one per holiday and date, sorted by date.
+     * "estimated" marks a computed moon-sighting date with no confirmed date.
+     *
+     * @return list<array{date: string, holiday: PublicHoliday, estimated: bool}>
+     */
+    public function entriesBetween(Carbon $from, Carbon $to, bool $includeInactive = false): array
+    {
+        $start = $from->toDateString();
+        $end = $to->toDateString();
+        $windowStart = $from->copy()->subDays(self::CONFIRMED_WINDOW_DAYS)->toDateString();
+        $windowEnd = $to->copy()->addDays(self::CONFIRMED_WINDOW_DAYS)->toDateString();
 
         $holidays = PublicHoliday::query()
-            ->where('is_active', true)
+            ->when(! $includeInactive, fn ($query) => $query->where('is_active', true))
             ->where(fn ($query) => $query
                 // Upper bound at end of day: SQLite stores date casts with a
                 // 00:00:00 time, which a bare Y-m-d bound would exclude.
-                ->whereBetween('holiday_date', [$start->toDateString(), $end->toDateString().' 23:59:59'])
+                ->whereBetween('holiday_date', [$windowStart, $windowEnd.' 23:59:59'])
                 ->orWhere('is_recurring', true))
-            ->get(['holiday_date', 'is_recurring', 'recurrence_type', 'name_en', 'name_am']);
+            ->get();
 
+        // Confirmed dates of computed holidays, by rule.
+        $confirmed = [];
         foreach ($holidays as $holiday) {
-            $label = ['name_en' => (string) $holiday->name_en, 'name_am' => $holiday->name_am];
-
-            foreach ($this->occurrences($holiday, $start, $end) as $date) {
-                $result[$date] ??= $label;
+            if (! $holiday->is_recurring && $holiday->is_active && $holiday->recurrence_rule !== null) {
+                $confirmed[$holiday->recurrence_rule][] = Carbon::parse($holiday->holiday_date)->toDateString();
             }
         }
 
-        ksort($result);
+        $entries = [];
+        foreach ($holidays as $holiday) {
+            foreach ($this->occurrences($holiday, $from, $to) as $date) {
+                $isComputed = $holiday->is_recurring && $holiday->recurrence_type === 'computed';
 
-        return $this->holidayCache[$key] = $result;
+                if ($isComputed && $this->replacedByConfirmed($date, $confirmed[$holiday->recurrence_rule] ?? [])) {
+                    continue;
+                }
+
+                if ($date < $start || $date > $end) {
+                    continue;
+                }
+
+                $entries[] = [
+                    'date' => $date,
+                    'holiday' => $holiday,
+                    'estimated' => $isComputed && MovableHolidays::isEstimated((string) $holiday->recurrence_rule),
+                ];
+            }
+        }
+
+        usort($entries, static fn (array $a, array $b): int => [$a['date'], $a['holiday']->name_en] <=> [$b['date'], $b['holiday']->name_en]);
+
+        return $entries;
     }
 
     public function clearCache(): void
     {
         $this->holidayCache = [];
+    }
+
+    /** @param  list<string>  $confirmedDates */
+    private function replacedByConfirmed(string $date, array $confirmedDates): bool
+    {
+        foreach ($confirmedDates as $confirmed) {
+            if (abs(Carbon::parse($confirmed)->diffInDays(Carbon::parse($date))) <= self::CONFIRMED_WINDOW_DAYS) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<int, string> */
@@ -86,6 +149,12 @@ class PublicHolidayCalendar
 
         if (! $holiday->is_recurring) {
             return $inRange($base->toDateString()) ? [$base->toDateString()] : [];
+        }
+
+        if ($holiday->recurrence_type === 'computed') {
+            $rule = (string) $holiday->recurrence_rule;
+
+            return in_array($rule, MovableHolidays::rules(), true) ? MovableHolidays::between($rule, $from, $to) : [];
         }
 
         $dates = [];

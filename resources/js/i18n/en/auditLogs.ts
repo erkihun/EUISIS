@@ -165,6 +165,7 @@ const auditLogs = {
         user_deactivated: 'User Deactivated',
         user_restored: 'User Restored',
         profile_updated: 'Profile Updated',
+        active_role_switched: 'Active Role Switched',
         profile_photo_updated: 'Profile Photo Updated',
         user_deactivation_blocked_self: 'Self-Deactivation Blocked',
         user_deactivation_blocked_last_super_admin: 'Last Admin Deactivation Blocked',

@@ -14,7 +14,6 @@ use App\Actions\Positions\UpdatePositionAction;
 use App\Enums\AssignmentStatus;
 use App\Enums\CodeRuleEntityType;
 use App\Enums\EstablishmentStatus;
-use App\Enums\HierarchyVersionStatus;
 use App\Enums\OccupancyStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MovePositionRequest;
@@ -22,10 +21,8 @@ use App\Http\Requests\StorePositionRequest;
 use App\Http\Requests\UpdatePositionRequest;
 use App\Http\Resources\PositionResource;
 use App\Models\GradeLevel;
-use App\Models\HierarchyVersion;
 use App\Models\Occupation;
 use App\Models\Organization;
-use App\Models\OrganizationEdge;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\PositionEstablishment;
@@ -33,7 +30,6 @@ use App\Models\PositionService;
 use App\Models\User;
 use App\Services\CodeGeneration\PositionCodeContextResolver;
 use App\Services\OrganizationScope\OrganizationScopeService;
-use App\Services\Positions\ScopedPositionStructureService;
 use App\Support\Database\SqlText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -350,11 +346,13 @@ class PositionController extends Controller
         ]);
     }
 
-    public function index(
-        Request $request,
-        OrganizationScopeService $organizationScopeService,
-        ScopedPositionStructureService $scopedPositionStructureService,
-    ): Response {
+    /**
+     * The position registry, laid out like the employee registry: one filter
+     * bar (search, organization, unit, job family, grade, status, occupancy)
+     * over a paginated table across every organization the actor may see.
+     */
+    public function index(Request $request, OrganizationScopeService $organizationScopeService): Response
+    {
         $this->authorize('viewAny', Position::class);
 
         $user = $request->user();
@@ -362,234 +360,196 @@ class PositionController extends Controller
         $isAccessRestricted = ! $organizationScopeService->isUnrestricted($user);
         $isOrganizationScoped = $isAccessRestricted && $accessibleOrganizationIds->count() <= 1;
 
-        // Build organization tree
-        $orgQuery = Organization::query()
-            ->with(['type:id,name_en,name_am,code'])
-            ->withCount(['organizationUnits' => fn ($q) => $q->whereNull('deleted_at')])
-            ->orderBy('name_en');
+        $organizationFilter = $this->uuidFilter($request, 'organization_id');
+        $unitFilter = $this->uuidFilter($request, 'organization_unit_id');
 
-        // Fail closed: a scoped actor whose accessible set resolves empty must
-        // see nothing. Skipping the constraint would expose every organization.
-        if ($isAccessRestricted) {
-            $orgQuery->whereIn('id', $accessibleOrganizationIds);
+        // Fail closed: a scoped actor asking for an organization outside the
+        // scope is refused, not quietly shown nothing.
+        if ($organizationFilter !== null && ! $organizationScopeService->canAccess($user, $organizationFilter)) {
+            abort(403);
         }
 
-        $organizations = $orgQuery->get([
-            'id', 'organization_type_id', 'code', 'name_en', 'name_am',
-            'status', 'logo_path', 'effective_from',
-        ]);
-
-        $publishedVersion = HierarchyVersion::query()
-            ->where('status', HierarchyVersionStatus::Published)
-            ->latest('effective_from')
-            ->first(['id']);
-
-        $hasPublishedHierarchy = $publishedVersion !== null;
-        $orgMap = $organizations->keyBy('id');
-
-        if ($hasPublishedHierarchy) {
-            $edges = OrganizationEdge::query()
-                ->where('hierarchy_version_id', $publishedVersion->id)
-                ->get(['parent_organization_id', 'child_organization_id']);
-
-            $childrenMap = [];
-            $edgeChildIds = [];
-            foreach ($edges as $edge) {
-                $pid = $edge->parent_organization_id;
-                $cid = $edge->child_organization_id;
-                if ($orgMap->has($pid) && $orgMap->has($cid)) {
-                    $childrenMap[$pid][] = $cid;
-                    $edgeChildIds[] = $cid;
-                }
-            }
-            $edgeChildIds = array_unique($edgeChildIds);
-
-            $buildOrgNode = function (string $orgId, int $depth) use (&$buildOrgNode, $orgMap, $childrenMap): ?array {
-                $org = $orgMap->get($orgId);
-                if (! $org) {
-                    return null;
-                }
-                $children = [];
-                foreach ($childrenMap[$orgId] ?? [] as $childId) {
-                    $child = $buildOrgNode($childId, $depth + 1);
-                    if ($child !== null) {
-                        $children[] = $child;
-                    }
-                }
-
-                return [
-                    'id' => $org->id,
-                    'code' => $org->code,
-                    'name_en' => $org->name_en,
-                    'name_am' => $org->name_am,
-                    'status' => $org->status,
-                    'logo_url' => $org->logo_url,
-                    'has_logo' => $org->has_logo,
-                    'organization_units_count' => $org->organization_units_count,
-                    'type' => $org->type ? [
-                        'id' => $org->type->id,
-                        'code' => $org->type->code,
-                        'name_en' => $org->type->name_en,
-                        'name_am' => $org->type->name_am,
-                    ] : null,
-                    'depth' => $depth,
-                    'children' => $children,
-                ];
-            };
-
-            $organizationTree = $organizations
-                ->filter(fn ($org) => ! in_array($org->id, $edgeChildIds, true))
-                ->map(fn ($org) => $buildOrgNode($org->id, 0))
-                ->filter()
-                ->values()
-                ->all();
-        } else {
-            $organizationTree = $organizations->map(fn ($org) => [
-                'id' => $org->id,
-                'code' => $org->code,
-                'name_en' => $org->name_en,
-                'name_am' => $org->name_am,
-                'status' => $org->status,
-                'logo_url' => $org->logo_url,
-                'has_logo' => $org->has_logo,
-                'organization_units_count' => $org->organization_units_count,
-                'type' => $org->type ? [
-                    'id' => $org->type->id,
-                    'code' => $org->type->code,
-                    'name_en' => $org->type->name_en,
-                    'name_am' => $org->type->name_am,
-                ] : null,
-                'depth' => 0,
-                'children' => [],
-            ])->values()->all();
+        // A scoped actor with a single organization works inside it, as on the employee list.
+        if ($organizationFilter === null && $isOrganizationScoped && $accessibleOrganizationIds->count() === 1) {
+            $organizationFilter = (string) $accessibleOrganizationIds->first();
         }
 
-        $selectedOrganization = null;
-        $organizationUnits = [];
-        $selectedUnit = null;
-        $positions = collect();
+        $organizations = Organization::query()
+            ->when($isAccessRestricted, fn ($query) => $query->whereIn('id', $accessibleOrganizationIds))
+            ->orderBy('name_en')
+            ->get(['id', 'code', 'name_en', 'name_am', 'status', 'logo_path']);
 
-        if ($request->filled('organization_id')) {
-            $orgId = $request->string('organization_id')->toString();
+        $selectedOrganization = $organizationFilter !== null ? $organizations->firstWhere('id', $organizationFilter) : null;
 
-            // Fail closed: an empty accessible set for a scoped actor means no
-            // access, not unrestricted access.
-            if (! $organizationScopeService->canAccess($user, $orgId)) {
-                abort(403);
-            }
-
-            $selectedOrganization = Organization::query()
-                ->with(['type:id,name_en,name_am,code'])
-                ->withCount(['organizationUnits' => fn ($q) => $q->whereNull('deleted_at')])
-                ->find($orgId, [
-                    'id', 'organization_type_id', 'code', 'name_en', 'name_am',
-                    'status', 'logo_path', 'effective_from',
-                ]);
-
-            if ($selectedOrganization !== null) {
-                $allUnits = OrganizationUnit::query()
-                    ->where('organization_id', $orgId)
-                    ->whereNull('deleted_at')
-                    ->orderBy('sort_order')
-                    ->orderBy('name_en')
-                    ->get(['id', 'code', 'name_en', 'name_am', 'parent_unit_id']);
-
-                $buildUnitTree = function (?string $parentId, int $depth) use (&$buildUnitTree, $allUnits): array {
-                    return $allUnits
-                        ->filter(fn ($u) => $u->parent_unit_id === $parentId)
-                        ->map(fn ($u) => [
-                            'id' => $u->id,
-                            'code' => $u->code,
-                            'name_en' => $u->name_en,
-                            'name_am' => $u->name_am,
-                            'depth' => $depth,
-                            'children' => $buildUnitTree($u->id, $depth + 1),
-                        ])
-                        ->values()
-                        ->all();
-                };
-
-                $organizationUnits = $buildUnitTree(null, 0);
-
-                $unitId = $request->string('organization_unit_id')->toString() ?: null;
-                if ($unitId) {
-                    $unitModel = $allUnits->firstWhere('id', $unitId);
-                    if ($unitModel) {
-                        $selectedUnit = [
-                            'id' => $unitModel->id,
-                            'name_en' => $unitModel->name_en,
-                            'name_am' => $unitModel->name_am,
-                        ];
-                    }
-                }
-
-                $positions = Position::query()
-                    ->with('organization:id,name_en,name_am', 'organizationUnit:id,name_en,name_am', 'occupation:id,isco_code,name_en,name_am')
-                    ->withCount('assignments')
-                    ->where('organization_id', $orgId)
-                    ->when($unitId, fn ($q) => $q->where('organization_unit_id', $unitId))
-                    ->when($request->string('search')->toString() !== '', function ($query) use ($request): void {
-                        $search = $request->string('search')->toString();
-                        $query->where(function ($nested) use ($search): void {
-                            $nested->where('job_position_code', ci_like_operator(), "%{$search}%")
-                                ->orWhere('old_code', ci_like_operator(), "%{$search}%")
-                                ->orWhere('title_en', ci_like_operator(), "%{$search}%")
-                                ->orWhere('title_am', ci_like_operator(), "%{$search}%")
-                                ->orWhere('bpr_name', ci_like_operator(), "%{$search}%");
-                        });
-                    })
-                    ->when($request->string('job_family')->toString() !== '', fn ($q) => $q->where('job_family', $request->string('job_family')->toString()))
-                    ->when($request->string('grade_level')->toString() !== '', fn ($q) => $q->where('grade_level', $request->string('grade_level')->toString()))
-                    ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
-                    // Vacant / held, by the one Core rule: an active current assignment holds the seat.
-                    ->when(in_array($request->string('occupancy')->toString(), ['vacant', 'held'], true), function ($q) use ($request): void {
-                        $held = fn ($assignments) => $assignments->where('is_current', true)->where('assignment_status', AssignmentStatus::Active->value);
-                        $request->string('occupancy')->toString() === 'held'
-                            ? $q->whereHas('assignments', $held)
-                            : $q->whereDoesntHave('assignments', $held);
-                    })
-                    ->orderBy('job_position_code')
-                    ->get();
-            }
-        }
-
-        // Load establishment data for every position in the current view
-        $positionIds = $positions->pluck('id');
-        $establishmentsByPosition = $positionIds->isNotEmpty()
-            ? PositionEstablishment::query()
-                ->whereIn('position_id', $positionIds)
-                ->whereIn('status', [EstablishmentStatus::Draft->value, EstablishmentStatus::Approved->value])
-                ->get(['id', 'position_id', 'status', 'approved_slots', 'establishment_number'])
-                ->groupBy('position_id')
-                ->map(fn ($group) => $group->sortBy(fn ($e) => $e->status->value === EstablishmentStatus::Approved->value ? 0 : 1)->first())
+        $organizationUnits = $organizationFilter !== null
+            ? OrganizationUnit::query()
+                ->where('organization_id', $organizationFilter)
+                ->orderBy('sort_order')
+                ->orderBy('name_en')
+                ->get(['id', 'code', 'name_en', 'name_am'])
             : collect();
 
-        $positionData = collect(PositionResource::collection($positions)->resolve())
-            ->map(function (array $pos) use ($establishmentsByPosition): array {
-                $est = $establishmentsByPosition->get($pos['id']);
-                $pos['establishment'] = $est ? [
+        $selectedUnit = $unitFilter !== null ? $organizationUnits->firstWhere('id', $unitFilter) : null;
+        // A unit that does not belong to the chosen organization is ignored, never trusted.
+        $unitFilter = $selectedUnit?->id;
+
+        $heldSeat = fn ($assignments) => $assignments
+            ->where('is_current', true)
+            ->where('assignment_status', AssignmentStatus::Active->value);
+        $search = trim($request->string('search')->toString());
+        $occupancy = $request->string('occupancy')->toString();
+
+        $filtered = Position::query()
+            ->when($isAccessRestricted, fn ($query) => $query->whereIn('organization_id', $accessibleOrganizationIds))
+            ->when($organizationFilter !== null, fn ($query) => $query->where('organization_id', $organizationFilter))
+            ->when($unitFilter !== null, fn ($query) => $query->where('organization_unit_id', $unitFilter))
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($nested) use ($search): void {
+                    $nested->where('job_position_code', ci_like_operator(), "%{$search}%")
+                        ->orWhere('old_code', ci_like_operator(), "%{$search}%")
+                        ->orWhere('title_en', ci_like_operator(), "%{$search}%")
+                        ->orWhere('title_am', ci_like_operator(), "%{$search}%")
+                        ->orWhere('bpr_name', ci_like_operator(), "%{$search}%");
+                });
+            })
+            ->when($request->string('job_family')->toString() !== '', fn ($q) => $q->where('job_family', $request->string('job_family')->toString()))
+            ->when($request->string('grade_level')->toString() !== '', fn ($q) => $q->where('grade_level', $request->string('grade_level')->toString()))
+            // Exact old code: the Flags column opens every position sharing one.
+            ->when($request->string('old_code')->toString() !== '', fn ($q) => $q->where('old_code', $request->string('old_code')->toString()))
+            ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
+            // Vacant / held, by the one Core rule: an active current assignment holds the seat.
+            ->when(in_array($occupancy, ['vacant', 'held'], true), fn ($q) => $occupancy === 'held'
+                ? $q->whereHas('assignments', $heldSeat)
+                : $q->whereDoesntHave('assignments', $heldSeat));
+
+        // Summary cards: counted in SQL over every position the filters match,
+        // never by loading the scope into PHP.
+        $summaryTotal = (clone $filtered)->count();
+        $summaryHeld = (clone $filtered)->whereHas('assignments', $heldSeat)->count();
+        $summaryRepeatedOldCode = (clone $filtered)
+            ->whereNotNull('old_code')
+            ->where('old_code', '<>', '')
+            ->whereExists(fn ($query) => $query->selectRaw('1')
+                ->from('positions as same_code')
+                ->whereColumn('same_code.organization_id', 'positions.organization_id')
+                ->whereColumn('same_code.old_code', 'positions.old_code')
+                ->whereColumn('same_code.id', '<>', 'positions.id')
+                ->whereNull('same_code.deleted_at'))
+            ->count();
+        $summaryNotApproved = (clone $filtered)
+            ->whereNotIn('id', PositionEstablishment::query()
+                ->where('status', EstablishmentStatus::Approved->value)
+                ->select('position_id'))
+            ->count();
+
+        $paginated = (clone $filtered)
+            ->with([
+                'organization:id,name_en,name_am',
+                'organizationUnit:id,code,name_en,name_am',
+                'occupation:id,isco_code,name_en,name_am',
+                // The current holder of the seat, shown in the row.
+                'assignments' => fn ($query) => $heldSeat($query)
+                    ->with('employee:id,employee_number,first_name,last_name,full_name'),
+            ])
+            ->orderBy('organization_id')
+            ->orderBy('organization_unit_id')
+            ->orderBy('job_position_code')
+            ->paginate(50)
+            ->withQueryString();
+
+        $establishmentsByPosition = PositionEstablishment::query()
+            ->whereIn('position_id', $paginated->getCollection()->modelKeys())
+            ->whereIn('status', [EstablishmentStatus::Draft->value, EstablishmentStatus::Approved->value])
+            ->get(['id', 'position_id', 'status', 'approved_slots', 'establishment_number'])
+            ->groupBy('position_id')
+            ->map(fn ($group) => $group->sortBy(fn ($e) => $e->status->value === EstablishmentStatus::Approved->value ? 0 : 1)->first());
+
+        // Flags: how many positions in the same organization carry each old
+        // code on this page. One grouped query for the page, whatever its size.
+        $pageOldCodes = $paginated->getCollection()->pluck('old_code')->filter(fn ($code) => filled($code))->unique()->values();
+        $oldCodeCounts = $pageOldCodes->isEmpty() ? collect() : Position::query()
+            ->whereIn('organization_id', $paginated->getCollection()->pluck('organization_id')->filter()->unique()->values())
+            ->whereIn('old_code', $pageOldCodes)
+            ->groupBy('organization_id', 'old_code')
+            ->selectRaw('organization_id, old_code, COUNT(*) AS total')
+            ->get()
+            ->mapWithKeys(fn ($row) => [$row->organization_id.'|'.$row->old_code => (int) $row->total]);
+
+        $positionData = collect(PositionResource::collection($paginated->getCollection())->resolve())
+            ->map(function (array $row) use ($establishmentsByPosition, $paginated, $oldCodeCounts): array {
+                $row['old_code_count'] = filled($row['old_code'] ?? null)
+                    ? (int) $oldCodeCounts->get($row['organization_id'].'|'.$row['old_code'], 1)
+                    : 0;
+
+                $est = $establishmentsByPosition->get($row['id']);
+                $row['establishment'] = $est ? [
                     'id' => $est->id,
                     'status' => $est->status->value,
                     'approved_slots' => $est->approved_slots,
                     'establishment_number' => $est->establishment_number,
                 ] : null;
 
-                return $pos;
+                $holder = $paginated->getCollection()->firstWhere('id', $row['id'])?->assignments->first()?->employee;
+                $row['holder'] = $holder ? [
+                    'id' => $holder->id,
+                    'employee_number' => $holder->employee_number,
+                    'first_name' => $holder->first_name,
+                    'last_name' => $holder->last_name,
+                    'full_name' => $holder->full_name,
+                ] : null;
+
+                return $row;
             })
             ->values()
             ->all();
 
+        $jobFamilies = Position::query()
+            ->when($isAccessRestricted, fn ($query) => $query->whereIn('organization_id', $accessibleOrganizationIds))
+            ->when($organizationFilter !== null, fn ($query) => $query->where('organization_id', $organizationFilter))
+            ->whereNotNull('job_family')
+            ->distinct()
+            ->orderBy('job_family')
+            ->pluck('job_family')
+            ->filter()
+            ->values()
+            ->all();
+
         return Inertia::render('Positions/Index', [
-            // Units and positions are expanded for the selected organization only.
-            'organizationStructure' => $scopedPositionStructureService->build($user, $selectedOrganization?->id !== null ? (string) $selectedOrganization->id : null),
             'isOrganizationScoped' => $isOrganizationScoped,
-            'organizationTree' => $organizationTree,
-            'hasPublishedHierarchy' => $hasPublishedHierarchy,
+            'showOrganizationColumn' => ! $isOrganizationScoped,
+            'organizations' => $organizations->map(fn (Organization $organization): array => [
+                'id' => $organization->id,
+                'name_en' => $organization->name_en,
+                'name_am' => $organization->name_am,
+            ])->values()->all(),
+            'organizationUnits' => $organizationUnits->values()->all(),
+            'jobFamilies' => $jobFamilies,
             'selectedOrganization' => $selectedOrganization,
-            'organizationUnits' => $organizationUnits,
-            'selectedUnit' => $selectedUnit,
+            'selectedUnit' => $selectedUnit ? [
+                'id' => $selectedUnit->id,
+                'name_en' => $selectedUnit->name_en,
+                'name_am' => $selectedUnit->name_am,
+            ] : null,
             'positions' => $positionData,
-            'filters' => $request->only(['search', 'job_family', 'grade_level', 'is_active', 'occupancy']),
+            'summary' => [
+                'total' => $summaryTotal,
+                'held' => $summaryHeld,
+                'vacant' => max(0, $summaryTotal - $summaryHeld),
+                'occupancy_rate' => $summaryTotal > 0 ? round($summaryHeld / $summaryTotal * 100, 1) : 0.0,
+                'repeated_old_code' => $summaryRepeatedOldCode,
+                'not_approved' => $summaryNotApproved,
+            ],
+            'positions_pagination' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
+            ],
+            'filters' => [
+                ...$request->only(['search', 'job_family', 'grade_level', 'is_active', 'occupancy', 'old_code']),
+                'organization_id' => $organizationFilter ?? '',
+                'organization_unit_id' => $unitFilter ?? '',
+            ],
             'can' => [
                 'create' => $user?->can('create', Position::class) ?? false,
                 'approve_establishment' => $user?->can('position-establishments.approve') ?? false,

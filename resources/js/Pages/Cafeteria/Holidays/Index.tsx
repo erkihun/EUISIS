@@ -10,9 +10,11 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { FilterField, FilterPanel, Input, ListPagination, buttonClassName, cx, hasFilterQuery, tableBodyClassName, tableCellClassName, tableClassName, tableContainerClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName, TableTools } from '@/Components/ui';
 import AppActionMenu from '@/Components/ui/AppActionMenu';
 import { localizedName } from '@/utils/localizedName';
+import { holidayRepeatsKey } from '@/lib/holidayRules';
 type Holiday = {
-    id: string; name_en: string; name_am: string | null;
+    id: string; occurrence_key: string; name_en: string; name_am: string | null;
     holiday_date: string; is_recurring: boolean; is_active: boolean;
+    recurrence_type: string | null; is_estimated: boolean;
     deleted_at: string | null;
     can: { update: boolean; archive: boolean };
 };
@@ -63,17 +65,23 @@ export default function HolidaysIndex({ holidays, meta, year, can }: { holidays:
                                         <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('cafeteria.holidayDate')}</th>
                                         <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('cafeteria.nameEn')}</th>
                                         <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('cafeteria.nameAm')}</th>
-                                        <th className={cx(tableHeaderCellClassName, 'text-center')}>{t('cafeteria.isRecurring')}</th>
+                                        <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('cafeteria.holidayRepeats')}</th>
                                         <th className={cx(tableHeaderCellClassName, 'text-left')} />
                                     </tr>
                                 </thead>
                                 <tbody className={tableBodyClassName}>
                                     {holidays.map((h) => (
-                                        <tr key={h.id} className={tableRowClassName}>
-                                            <td className={cx(tableCellClassName, 'font-medium text-(--app-foreground)')}><LocalizedDateDisplay value={h.holiday_date} /></td>
+                                        <tr key={h.occurrence_key} className={cx(tableRowClassName, !h.is_active && 'opacity-60')}>
+                                            <td className={cx(tableCellClassName, 'font-medium text-(--app-foreground)')}>
+                                                <LocalizedDateDisplay value={h.holiday_date} />
+                                                {h.is_estimated && <p className="mt-0.5 text-xs font-normal text-amber-700 dark:text-amber-400">{t('cafeteria.holidayEstimated')}</p>}
+                                            </td>
                                             <td className={cx(tableCellClassName, 'text-(--app-foreground)')}>{localizedName(h.name_en, h.name_am, locale)}</td>
                                             <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')}>{h.name_am ?? '—'}</td>
-                                            <td className={cx(tableCellClassName, 'text-center')}>{h.is_recurring ? '✓' : '—'}</td>
+                                            <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')}>
+                                                {t(holidayRepeatsKey(h))}
+                                                {!h.is_active && <span className="ml-2 rounded-sm bg-(--app-surface-muted) px-1.5 py-0.5 text-xs text-(--app-muted-foreground)">{t('cafeteria.holidayInactive')}</span>}
+                                            </td>
                                             <td className={cx(tableCellClassName, 'text-right')}>
                                                 <div className="flex justify-end">
                                                     <AppActionMenu

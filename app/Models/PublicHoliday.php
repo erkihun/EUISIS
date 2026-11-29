@@ -20,6 +20,7 @@ class PublicHoliday extends Model
         'holiday_date',
         'is_recurring',
         'recurrence_type',
+        'recurrence_rule',
         'country_code',
         'region',
         'is_active',

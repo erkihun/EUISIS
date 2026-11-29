@@ -47,6 +47,28 @@ final class DisciplineCasesQuery implements DisciplineCases
             ])->values()->all();
     }
 
+    public function seatedOpenCasesOf(string $employeeId, int $limit = 50): array
+    {
+        $final = array_map(fn (DisciplinaryCaseStatus $s): string => $s->value, array_filter(DisciplinaryCaseStatus::cases(), fn (DisciplinaryCaseStatus $s): bool => $s->isFinal()));
+
+        return DisciplinaryCase::query()
+            ->where('accused_employee_id', '!=', $employeeId)
+            ->whereNotIn('status', $final)
+            ->whereHas('members', fn (Builder $m) => $m->seated()->where('employee_id', $employeeId))
+            ->with(['members' => fn ($m) => $m->seated()->where('employee_id', $employeeId)])
+            ->latest('charged_at')
+            ->limit($limit)
+            ->get()
+            ->map(fn (DisciplinaryCase $c): array => [
+                'id' => (string) $c->getKey(),
+                'case_number' => (string) $c->case_number,
+                'status' => $c->status?->value,
+                'role' => (string) ($c->members->first()?->role?->value ?? 'member'),
+                'committee_id' => $c->committee_id !== null ? (string) $c->committee_id : null,
+                'charged_at' => $c->charged_at?->toIso8601String(),
+            ])->values()->all();
+    }
+
     public function ownDeliveredCaseIds(string $employeeId, array $caseIds): array
     {
         return $caseIds === [] ? [] : $this->delivered($employeeId)->whereKey($caseIds)->pluck('id')->map(fn ($id): string => (string) $id)->all();

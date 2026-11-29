@@ -54,6 +54,8 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access', 
         });
         Route::middleware('can:intelligence.governance.manage')->prefix('knowledge/documents')->name('knowledge.documents.')->group(function (): void {
             Route::get('/', [KnowledgeController::class, 'documents'])->name('index');
+            Route::get('/create', [KnowledgeController::class, 'create'])->name('create');
+            Route::get('/{document}/edit', [KnowledgeController::class, 'edit'])->whereUuid('document')->name('edit');
             Route::post('/', [KnowledgeController::class, 'store'])->middleware('throttle:30,1')->name('store');
             Route::patch('/{document}', [KnowledgeController::class, 'update'])->whereUuid('document')->middleware('throttle:30,1')->name('update');
             Route::delete('/{document}', [KnowledgeController::class, 'destroy'])->whereUuid('document')->middleware('throttle:30,1')->name('destroy');

@@ -165,6 +165,7 @@ const auditLogs = {
         user_deactivated: 'ተጠቃሚ ተቋርጧል',
         user_restored: 'ተጠቃሚ ተመልሷል',
         profile_updated: 'መገለጫ ተዘምኗል',
+        active_role_switched: 'የሚሠራበት ሚና ተቀይሯል',
         profile_photo_updated: 'የመገለጫ ፎቶ ተዘምኗል',
         user_deactivation_blocked_self: 'ራስን ማቋረጥ ታግዷል',
         user_deactivation_blocked_last_super_admin: 'ለመጨረሻ አስተዳዳሪ ማቋረጥ ታግዷል',

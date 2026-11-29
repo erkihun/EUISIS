@@ -7,11 +7,16 @@ namespace Modules\Grievance\Providers;
 use App\Enums\CodeRuleEntityType;
 use App\Services\CodeGeneration\CodeRuleTargetRegistry;
 use App\Support\NotificationPresenter;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Modules\Grievance\Application\Notifications\CommitteeMembershipNotification;
 use Modules\Grievance\Application\Notifications\GrievanceNotification;
+use Modules\Grievance\Application\Queries\CommitteeSeatsQuery;
 use Modules\Grievance\Application\Queries\GrievanceCaseLinksService;
 use Modules\Grievance\Application\Queries\GrievanceCourtRecordsQuery;
+use Modules\Grievance\Contracts\CommitteeSeats;
 use Modules\Grievance\Contracts\GrievanceCaseLinks;
 use Modules\Grievance\Contracts\GrievanceCourtRecords;
 use Modules\Grievance\Domain\Models\Grievance;
@@ -72,6 +77,8 @@ final class GrievanceServiceProvider extends ServiceProvider
     {
         $this->app->bind(GrievanceCaseLinks::class, GrievanceCaseLinksService::class);
         $this->app->bind(GrievanceCourtRecords::class, GrievanceCourtRecordsQuery::class);
+        // One instance: it remembers each user's seat permissions for the gate (ADR 0043).
+        $this->app->singleton(CommitteeSeats::class, CommitteeSeatsQuery::class);
     }
 
     public function boot(): void
@@ -129,6 +136,19 @@ final class GrievanceServiceProvider extends ServiceProvider
         CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::GrievanceLetter, GrievanceLetter::class, 'reference_number', withTrashed: true);
 
         NotificationPresenter::registerRenderer('grievance', GrievanceNotification::class);
+        NotificationPresenter::registerRenderer('committee', CommitteeMembershipNotification::class);
+
+        // ADR 0043: a serving seat on an active committee gives the committee
+        // role's work, whatever roles the account holds. Case access still
+        // needs the member's seat on that case's panel. Returning null leaves
+        // every other answer to the role permissions.
+        Gate::before(function (mixed $user, string $ability): ?bool {
+            if (! $user instanceof User || $user->employee_id === null) {
+                return null;
+            }
+
+            return in_array($ability, $this->app->make(CommitteeSeats::class)->permissionsFor($user), true) ? true : null;
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([ProcessGrievanceSla::class]);

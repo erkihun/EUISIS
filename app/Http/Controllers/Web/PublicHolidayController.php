@@ -12,40 +12,49 @@ use App\Http\Requests\StorePublicHolidayRequest;
 use App\Http\Requests\UpdatePublicHolidayRequest;
 use App\Http\Resources\PublicHolidayResource;
 use App\Models\PublicHoliday;
+use App\Services\Calendar\PublicHolidayCalendar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PublicHolidayController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, PublicHolidayCalendar $calendar): Response
     {
         $this->authorize('viewAny', PublicHoliday::class);
 
-        $yearFilter = $request->integer('year') ?: now()->year;
+        $yearFilter = min(2200, max(1900, $request->integer('year') ?: now()->year));
+        $search = mb_strtolower(trim($request->string('search')->toString()));
 
-        $query = PublicHoliday::query()
-            ->when($request->boolean('include_inactive', false), fn ($q) => $q->withTrashed())
-            ->whereYear('holiday_date', $yearFilter)
-            ->when($request->string('search')->toString() !== '', function ($q) use ($request): void {
-                $search = $request->string('search')->toString();
-                $q->where(function ($nested) use ($search): void {
-                    $nested->where('name_en', ci_like_operator(), "%{$search}%")
-                        ->orWhere('name_am', ci_like_operator(), "%{$search}%");
-                });
-            })
-            ->orderBy('holiday_date');
+        // Every holiday that falls in the year: one-off entries, recurring
+        // ones on their date this year, and computed ones (Fasika, Eid, …)
+        // worked out for this year. Inactive entries stay listed so they can
+        // be switched back on.
+        $entries = collect($calendar->entriesBetween(
+            Carbon::create($yearFilter, 1, 1),
+            Carbon::create($yearFilter, 12, 31),
+            includeInactive: true,
+        ))->filter(fn (array $entry): bool => $search === ''
+            || str_contains(mb_strtolower((string) $entry['holiday']->name_en), $search)
+            || str_contains(mb_strtolower((string) $entry['holiday']->name_am), $search));
 
-        $holidays = $query->paginate(50)->withQueryString();
+        $holidays = $entries->map(fn (array $entry): array => [
+            ...(new PublicHolidayResource($entry['holiday']))->resolve($request),
+            'id' => $entry['holiday']->id,
+            'occurrence_key' => $entry['holiday']->id.'|'.$entry['date'],
+            'holiday_date' => $entry['date'],
+            'is_estimated' => $entry['estimated'],
+        ])->values()->all();
 
         return Inertia::render('Cafeteria/Holidays/Index', [
-            'holidays' => PublicHolidayResource::collection($holidays)->resolve(),
+            'holidays' => $holidays,
             'meta' => [
-                'current_page' => $holidays->currentPage(),
-                'last_page' => $holidays->lastPage(),
-                'total' => $holidays->total(),
-                'per_page' => $holidays->perPage(),
+                'current_page' => 1,
+                'last_page' => 1,
+                'total' => count($holidays),
+                'per_page' => max(1, count($holidays)),
             ],
             'filters' => $request->only(['search', 'year', 'include_inactive']),
             'year' => $yearFilter,

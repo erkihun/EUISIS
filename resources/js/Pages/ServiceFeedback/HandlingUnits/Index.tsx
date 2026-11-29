@@ -34,10 +34,14 @@ type Member = {
 type UnitStage = 'first_instance' | 'appeal' | 'head_office';
 const UNIT_STAGES: UnitStage[] = ['first_instance', 'appeal', 'head_office'];
 
+/** ADR 0042: a complaint is heard by a committee, a team or a directorate, each on its own page. */
+type ComplaintKind = 'committee' | 'team' | 'directorate';
+
 type HandlingUnit = {
     id: string;
     case_type: CaseType;
     stage?: UnitStage;
+    kind?: ComplaintKind | null;
     /** ADR 0035: an institution committee, with its own name and no work unit. */
     committee?: boolean;
     name_en?: string | null;
@@ -58,6 +62,8 @@ type Props = {
     organizations: { id: string; name: string }[];
     filters: { search: string; organization_id: string; status: string };
     caseType: CaseType;
+    /** ADR 0042: which complaint page this is; null for the Tip-off and feedback pages. */
+    kind?: ComplaintKind | null;
     responsibilities: Responsibility[];
     summary: { units: number; members: number; attention: number };
     can: { designate: boolean };
@@ -70,6 +76,13 @@ type Dialog =
     | { kind: 'register'; unit: HandlingUnit }
     | { kind: 'editMember'; unit: HandlingUnit; member: Member }
     | { kind: 'endMember'; unit: HandlingUnit; member: Member };
+
+/** A page's own wording: complaint teams and the directorate have theirs, other pages their module's (ADR 0042). */
+function pageText(t: (key: string) => string, caseType: CaseType, kind: ComplaintKind | null | undefined, key: string): string {
+    return caseType === 'complaint' && kind != null && kind !== 'committee'
+        ? t(`serviceFeedback.handling.complaintKinds.${kind}.${key}`)
+        : t(`serviceFeedback.handling.byType.${caseType}.${key}`);
+}
 
 /** Each module's own unit pages: /feedback-admin/units, /tip-off-admin/units, /complaint-admin/units (ADR 0034). */
 const UNIT_ROUTES: Record<CaseType, string> = { feedback: 'service-feedback.units', suggestion: 'tip-offs.units', complaint: 'public-complaints.units' };
@@ -97,20 +110,24 @@ function initials(name: string | null): string {
  * popup. An institution's existing unit is designated — nothing is created —
  * and its own staff are given a responsibility and a signature.
  */
-export default function HandlingUnitsIndex({ units, organizations, filters, caseType, responsibilities, summary, can, stageGaps = [] }: Props) {
+export default function HandlingUnitsIndex({ units, organizations, filters, caseType, kind = null, responsibilities, summary, can, stageGaps = [] }: Props) {
     const { t } = useLocale();
     const h = (key: string) => t(`serviceFeedback.handling.${key}`);
     const b = (key: string) => t(`serviceFeedback.handling.board.${key}`);
-    const title = h(`byType.${caseType}.title`);
-    const designateLabel = h(`byType.${caseType}.designate`);
+    const p = (key: string) => pageText(t, caseType, kind, key);
+    const title = p('title');
+    const designateLabel = p('designate');
     const [query, setQuery] = useState(filters);
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const [bulk, setBulk] = useState<{ open: boolean; n: number } | null>(null);
     const close = () => setDialog(null);
     const filtered = Object.values(filters).some(Boolean);
-    const index = unitRoute(caseType, 'index');
+    // ADR 0042: the complaint teams and directorate pages have their own addresses.
+    const index = caseType === 'complaint' && kind === 'team' ? route('public-complaints.teams.index') as string
+        : caseType === 'complaint' && kind === 'directorate' ? route('public-complaints.directorate.index') as string
+            : unitRoute(caseType, 'index');
 
-    return <AuthenticatedLayout header={<PageHeader title={title} description={h(`byType.${caseType}.intro`)}
+    return <AuthenticatedLayout header={<PageHeader title={title} description={p('intro')}
         actions={can.designate && <Button type="button" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setDialog({ kind: 'designate' })}>{designateLabel}</Button>} />}>
         <Head title={title} />
         <div className="space-y-5 p-4 sm:p-6">
@@ -119,6 +136,8 @@ export default function HandlingUnitsIndex({ units, organizations, filters, case
                 <AppMetricCard label={b('members')} value={summary.members} detail={b('membersHelp')} variant="success" icon={<UserPlusIcon className="h-5 w-5" />} />
                 <AppMetricCard label={b('attention')} value={summary.attention} detail={b('attentionHelp')} variant={summary.attention > 0 ? 'warning' : 'neutral'} icon={<AlertTriangle className="h-5 w-5" />} />
             </section>
+
+            {caseType === 'complaint' && <p className="rounded-card border border-primary/20 bg-primary/5 px-5 py-3 text-sm text-(--app-foreground)">{h('complaintKinds.note')}</p>}
 
             <ResponsibilityGuide />
 
@@ -144,8 +163,8 @@ export default function HandlingUnitsIndex({ units, organizations, filters, case
             {units.length === 0
                 ? <div className="flex flex-col items-center rounded-card border border-dashed border-(--app-border-strong) bg-(--app-surface) px-6 py-14 text-center">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Building2 className="h-6 w-6" /></span>
-                    <h2 className="mt-4 text-base font-semibold text-(--app-foreground)">{filtered ? b('noMatches') : h(`byType.${caseType}.none`)}</h2>
-                    {!filtered && <p className="mt-1 max-w-md text-sm text-(--app-muted-foreground)">{h(`byType.${caseType}.noneHint`)}</p>}
+                    <h2 className="mt-4 text-base font-semibold text-(--app-foreground)">{filtered ? b('noMatches') : p('none')}</h2>
+                    {!filtered && <p className="mt-1 max-w-md text-sm text-(--app-muted-foreground)">{p('noneHint')}</p>}
                     {!filtered && can.designate && <Button type="button" variant="primary" className="mt-5" icon={<Plus className="h-4 w-4" />} onClick={() => setDialog({ kind: 'designate' })}>{designateLabel}</Button>}
                 </div>
                 : <div className="space-y-4">
@@ -159,7 +178,7 @@ export default function HandlingUnitsIndex({ units, organizations, filters, case
         </div>
 
         <Modal show={dialog !== null} onClose={close} maxWidth="2xl">
-            {dialog?.kind === 'designate' && <DialogShell title={designateLabel} help={h('designateHint')}><DesignateForm caseType={caseType} organizations={organizations} onDone={close} /></DialogShell>}
+            {dialog?.kind === 'designate' && <DialogShell title={designateLabel} help={h('designateHint')}><DesignateForm caseType={caseType} kind={kind} organizations={organizations} onDone={close} /></DialogShell>}
             {dialog?.kind === 'edit' && <DialogShell title={`${b('editDesignation')}: ${dialog.unit.unit ?? ''}`}><EditUnitForm unit={dialog.unit} onDone={close} /></DialogShell>}
             {dialog?.kind === 'register' && <DialogShell title={`${h('addMember')}: ${dialog.unit.unit ?? ''}`} help={dialog.unit.committee ? t('serviceFeedback.hearing.committeeMemberHint') : h('memberHint')}><MemberForm unit={dialog.unit} member={null} responsibilities={responsibilities} onDone={close} /></DialogShell>}
             {dialog?.kind === 'editMember' && <DialogShell title={`${h('editMember')}: ${dialog.member.name ?? ''}`}><MemberForm unit={dialog.unit} member={dialog.member} responsibilities={responsibilities} onDone={close} /></DialogShell>}
@@ -215,7 +234,7 @@ function UnitCard({ unit, onOpen, bulk }: { unit: HandlingUnit; onOpen: (dialog:
     const status = useForm({ status: unit.status === 'active' ? 'inactive' : 'active' });
     const head = unit.members.find((member) => member.responsibility === 'head');
     const ready = unit.status === 'active' && unit.problems.length === 0;
-    const title = `${unit.unit ?? '—'} · ${h(`byType.${unit.case_type}.title`)}`;
+    const title = `${unit.unit ?? '—'} · ${pageText(t, unit.case_type, unit.kind, 'title')}`;
     const bodyId = `unit-${unit.id}-body`;
     const description = locale === 'am' ? unit.description_am || unit.description_en : unit.description_en || unit.description_am;
 
@@ -252,7 +271,9 @@ function UnitCard({ unit, onOpen, bulk }: { unit: HandlingUnit; onOpen: (dialog:
                 <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                         <h2 id={`unit-${unit.id}`} className="text-base font-semibold text-(--app-foreground)">{unit.unit ?? '—'}</h2>
-                        <Pill tone="info">{unit.case_type === 'complaint' ? t(`serviceFeedback.hearing.unitStages.${unit.stage ?? 'first_instance'}`) : h(`byType.${unit.case_type}.title`)}</Pill>
+                        <Pill tone="info">{unit.case_type !== 'complaint' ? h(`byType.${unit.case_type}.title`)
+                            : unit.kind === 'team' || unit.kind === 'directorate' ? h(`complaintKinds.${unit.kind}.pill`)
+                                : t(`serviceFeedback.hearing.unitStages.${unit.stage ?? 'first_instance'}`)}</Pill>
                         <Pill tone={unit.status === 'active' ? 'success' : 'neutral'}>{h(unit.status === 'active' ? 'active' : 'inactive')}</Pill>
                         {marker}
                     </div>
@@ -310,7 +331,7 @@ function UnitCard({ unit, onOpen, bulk }: { unit: HandlingUnit; onOpen: (dialog:
     </article>;
 }
 
-function DesignateForm({ caseType, organizations, onDone }: { caseType: CaseType; organizations: Props['organizations']; onDone: () => void }) {
+function DesignateForm({ caseType, kind, organizations, onDone }: { caseType: CaseType; kind: ComplaintKind | null; organizations: Props['organizations']; onDone: () => void }) {
     const { t } = useLocale();
     const h = (key: string) => t(`serviceFeedback.handling.${key}`);
     const form = useForm({ organization_id: organizations.length === 1 ? organizations[0].id : '', organization_unit_id: '', stage: 'first_instance' as UnitStage, name_am: '', name_en: '', description_en: '', description_am: '' });
@@ -318,7 +339,8 @@ function DesignateForm({ caseType, organizations, onDone }: { caseType: CaseType
     const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
     const [loading, setLoading] = useState(false);
     // ADR 0035 (owner follow-up): complaint committees are institution bodies; their members come from any unit.
-    const committee = caseType === 'complaint';
+    // ADR 0042: a complaint team or directorate is one of the institution's work units.
+    const committee = caseType === 'complaint' && (kind ?? 'committee') === 'committee';
 
     useEffect(() => {
         if (committee || !form.data.organization_id) { setUnits([]); return; }
@@ -334,6 +356,7 @@ function DesignateForm({ caseType, organizations, onDone }: { caseType: CaseType
 
     function submit(event: FormEvent) {
         event.preventDefault();
+        form.transform((data) => (caseType === 'complaint' ? { ...data, kind: kind ?? 'committee' } : data));
         form.submit('post', unitRoute(caseType, 'store'), { preserveScroll: true, onSuccess: onDone });
     }
 
@@ -352,13 +375,13 @@ function DesignateForm({ caseType, organizations, onDone }: { caseType: CaseType
                 {({ id }) => <Input id={id} maxLength={200} value={form.data.name_en} onChange={(e) => form.setData('name_en', e.target.value)} />}
             </FormField>
         </>}
-        {!committee && <FormField id="hu-designate-unit" label={h('workUnit')} description={h('workUnitHint')} error={form.errors.organization_unit_id} required>
+        {!committee && <FormField id="hu-designate-unit" label={caseType === 'complaint' && kind != null && kind !== 'committee' ? h(`complaintKinds.${kind}.unitLabel`) : h('workUnit')} description={h('workUnitHint')} error={form.errors.organization_unit_id} required>
             {({ id, describedBy, invalid }) => <Select id={id} aria-describedby={describedBy} aria-invalid={invalid} value={form.data.organization_unit_id} disabled={loading || !form.data.organization_id} onChange={(e) => form.setData('organization_unit_id', e.target.value)}>
                 <option value="">{loading ? t('common.loading') : h('chooseUnit')}</option>
                 {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
             </Select>}
         </FormField>}
-        {caseType === 'complaint' && <FormField id="hu-designate-stage" label={t('serviceFeedback.hearing.unitStage')} description={t(`serviceFeedback.hearing.unitStageHints.${form.data.stage}`)} error={formErrors.stage} required>
+        {committee && <FormField id="hu-designate-stage" label={t('serviceFeedback.hearing.unitStage')} description={t(`serviceFeedback.hearing.unitStageHints.${form.data.stage}`)} error={formErrors.stage} required>
             {({ id, describedBy, invalid }) => <Select id={id} aria-describedby={describedBy} aria-invalid={invalid} value={form.data.stage} onChange={(e) => form.setData('stage', e.target.value as UnitStage)}>
                 {UNIT_STAGES.map((stage) => <option key={stage} value={stage}>{t(`serviceFeedback.hearing.unitStages.${stage}`)}</option>)}
             </Select>}

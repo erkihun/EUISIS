@@ -342,6 +342,10 @@ class EmployeeCsvImportService
                     $seenPeople[$personKey] = $rowNumber;
                 }
 
+                foreach ($this->duplicateKeys($row) as $key) {
+                    $seenPeople[$key] ??= $rowNumber;
+                }
+
                 $this->claimNationalId($row);
 
                 $validCount++;
@@ -1224,6 +1228,8 @@ class EmployeeCsvImportService
             $errors[] = __('employees.import.errors.duplicateInFile', ['row' => $seenPeople[$personKey]]);
         }
 
+        array_push($errors, ...$this->duplicateErrors($row, $seenPeople));
+
         $organization = $this->findOrganization($row);
 
         if ($organization === null) {
@@ -1538,6 +1544,82 @@ class EmployeeCsvImportService
         }
 
         return checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : null;
+    }
+
+    /**
+     * One person, one record: a phone, an e-mail address, or the full name with
+     * the date of birth that an employee already has, or that an earlier row of
+     * this file carries, is refused (the same details as "Duplicate Risk").
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array<string, int>  $seenPeople
+     * @return list<string>
+     */
+    private function duplicateErrors(array $row, array $seenPeople): array
+    {
+        $errors = [];
+        $checker = app(EmployeeDuplicateChecker::class);
+        $phone = trim((string) ($row['phone'] ?? ''));
+        $email = trim((string) ($row['email'] ?? ''));
+        $keys = $this->duplicateKeys($row);
+
+        if (isset($keys['phone']) && isset($seenPeople[$keys['phone']])) {
+            $errors[] = __('employees.import.errors.phoneDuplicatedInFile', ['phone' => $phone, 'row' => $seenPeople[$keys['phone']]]);
+        } elseif ($owner = $checker->phoneOwner($phone)) {
+            $errors[] = __('employees.import.errors.phoneExists', ['phone' => $phone, 'number' => $owner->employee_number]);
+        }
+
+        if (isset($keys['email']) && isset($seenPeople[$keys['email']])) {
+            $errors[] = __('employees.import.errors.emailDuplicatedInFile', ['email' => $email, 'row' => $seenPeople[$keys['email']]]);
+        } elseif ($owner = $checker->emailOwner($email)) {
+            $errors[] = __('employees.import.errors.emailExists', ['email' => $email, 'number' => $owner->employee_number]);
+        }
+
+        if (isset($keys['name_birth']) && isset($seenPeople[$keys['name_birth']])) {
+            $errors[] = __('employees.import.errors.nameBirthDuplicatedInFile', ['row' => $seenPeople[$keys['name_birth']]]);
+        } elseif ($owner = $checker->nameAndBirthOwner($this->fullName($row), $row['_date_of_birth'] ?? null)) {
+            $errors[] = __('employees.import.errors.nameBirthExists', ['number' => $owner->employee_number]);
+        }
+
+        return $errors;
+    }
+
+    /**
+     * The keys an earlier row of the file is remembered by, per detail.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, string>
+     */
+    private function duplicateKeys(array $row): array
+    {
+        $keys = [];
+        $phone = EmployeeDuplicateChecker::phoneKey($row['phone'] ?? '');
+        $email = EmployeeDuplicateChecker::emailKey($row['email'] ?? '');
+        $nameBirth = EmployeeDuplicateChecker::nameAndBirthKey($this->fullName($row), $row['_date_of_birth'] ?? null);
+
+        if ($phone !== '') {
+            $keys['phone'] = 'phone:'.$phone;
+        }
+
+        if ($email !== '') {
+            $keys['email'] = 'email:'.$email;
+        }
+
+        if ($nameBirth !== '') {
+            $keys['name_birth'] = 'name_birth:'.$nameBirth;
+        }
+
+        return $keys;
+    }
+
+    /** The full name as registration writes it: the three names, space separated. */
+    private function fullName(array $row): string
+    {
+        return implode(' ', array_filter([
+            trim((string) ($row['first_name'] ?? '')),
+            trim((string) ($row['father_name'] ?? '')),
+            trim((string) ($row['grandfather_name'] ?? '')),
+        ]));
     }
 
     /**

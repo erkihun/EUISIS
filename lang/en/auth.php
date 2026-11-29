@@ -41,4 +41,5 @@ return [
     'password_must_differ' => 'The new password cannot be the same as your current password.',
     'password_cannot_be_default' => 'The new password cannot be the default password.',
     'password_changed' => 'Password changed successfully.',
+    'role_switched' => 'You are now working as :role.',
 ];

@@ -102,7 +102,7 @@ const intelligence = {
         outboundClasses: 'ወደ ውጭ እንዲላኩ የተፈቀዱ የመረጃ ክፍሎች',
         maxInput: 'ከፍተኛ የግብዓት ፊደላት',
         timeout: 'የጊዜ ገደብ',
-        secretsNote: 'ቁልፎች እና መድረሻዎች በአገልጋዩ አካባቢ ይኖራሉ፤ እዚህ በፍጹም አይታዩም።',
+        secretsNote: 'ቁልፎች በሥርዓት ቅንብሮች › አስተውሎት (ተመስጥረው) ወይም በአገልጋዩ አካባቢ ውቅር ይቀመጣሉ፤ እዚህ በፍጹም አይታዩም።',
         features: 'የባህሪ መቀየሪያዎች',
         f: {
             ai_enabled: 'የሰው ሠራሽ ብልህነት ማብራሪያዎች', knowledge_enabled: 'የዕውቀት ረዳት', forecasting_enabled: 'ትንበያ', runbook_execution_enabled: 'የአሠራር መመሪያ አፈጻጸም',

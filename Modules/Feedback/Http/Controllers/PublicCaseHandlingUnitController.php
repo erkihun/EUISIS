@@ -52,9 +52,19 @@ class PublicCaseHandlingUnitController extends Controller
         $locale = app()->getLocale();
         // Each module's own page (route default): Feedback, Tip-off or Complaint Unit.
         $caseType = $this->routeType($request);
+        // ADR 0042: complaints have three pages — committees, teams and the directorate (route default `kind`).
+        $kind = $this->routeKind($request);
 
-        $base = function () use ($user, $caseType) {
+        $all = function () use ($user, $caseType) {
             $query = PublicCaseHandlingUnit::query()->where('case_type', $caseType);
+            if (! $this->scope->isUnrestricted($user)) {
+                $query->whereIn('organization_id', $this->scope->accessibleOrganizationIds($user)->all());
+            }
+
+            return $query;
+        };
+        $base = function () use ($user, $caseType, $kind) {
+            $query = $kind === null ? PublicCaseHandlingUnit::query()->where('case_type', $caseType) : PublicCaseHandlingUnit::query()->ofComplaintKind($kind);
             if (! $this->scope->isUnrestricted($user)) {
                 $query->whereIn('organization_id', $this->scope->accessibleOrganizationIds($user)->all());
             }
@@ -80,6 +90,7 @@ class PublicCaseHandlingUnitController extends Controller
                 'id' => $d->getKey(),
                 'case_type' => $d->case_type,
                 'stage' => $d->stage ?? 'first_instance',
+                'kind' => $d->complaintKind(),
                 // ADR 0035: a committee has its own name and no work unit.
                 'committee' => $d->isCommittee(),
                 'name_en' => $d->name_en,
@@ -107,6 +118,7 @@ class PublicCaseHandlingUnitController extends Controller
             'organizations' => $this->organizationOptions($user, $locale),
             'filters' => $filters,
             'caseType' => $caseType,
+            'kind' => $kind,
             'responsibilities' => PublicCaseHandlingUnitMember::RESPONSIBILITIES,
             'summary' => [
                 'units' => $base()->where('status', 'active')->count(),
@@ -114,8 +126,9 @@ class PublicCaseHandlingUnitController extends Controller
                 'attention' => $base()->get()->filter(fn (PublicCaseHandlingUnit $d): bool => $d->isActive() && $this->handling->problems($d) !== [])->count(),
             ],
             'can' => ['designate' => $this->organizationOptions($user, $locale) !== []],
-            // ADR 0035: institutions with a complaint unit but no appeal committee or head's office.
-            'stageGaps' => $caseType === 'complaint' ? $this->stageGaps($base(), $this->organizationNames($base()->where('status', 'active')->pluck('organization_id')->unique()->all(), $locale)) : [],
+            // ADR 0035: institutions with a complaint body but no appeal committee or head's office,
+            // shown on the committees page where those two are formed (ADR 0042).
+            'stageGaps' => $kind === 'committee' ? $this->stageGaps($all(), $this->organizationNames($all()->where('status', 'active')->pluck('organization_id')->unique()->all(), $locale)) : [],
         ]);
     }
 
@@ -159,20 +172,28 @@ class PublicCaseHandlingUnitController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $complaint = $this->routeType($request) === 'complaint';
+        // ADR 0042: a complaint body is a committee, a team or a directorate; older callers send no kind.
+        $kind = $complaint ? (string) $request->input('kind', $request->filled('organization_unit_id') ? 'team' : 'committee') : null;
         $data = $request->validate([
             'organization_id' => ['required', 'uuid', 'exists:organizations,id'],
-            'name_am' => [$this->routeType($request) === 'complaint' && ! $request->filled('organization_unit_id') && ! $request->filled('name_en') ? 'required' : 'nullable', 'string', 'max:200'],
-            // ADR 0035 (owner follow-up): complaint committees are institution bodies with no work unit.
-            'organization_unit_id' => [$this->routeType($request) === 'complaint' ? 'nullable' : 'required', 'uuid', Rule::exists('organization_units', 'id')->where('organization_id', (string) $request->input('organization_id'))],
+            'kind' => [$complaint ? 'nullable' : 'prohibited', Rule::in(PublicCaseHandlingUnit::COMPLAINT_KINDS)],
+            'name_am' => [$kind === 'committee' && ! $request->filled('name_en') ? 'required' : 'nullable', 'string', 'max:200'],
+            // ADR 0035 (owner follow-up): complaint committees are institution bodies with no work unit;
+            // ADR 0042: a complaint team or directorate is a work unit.
+            'organization_unit_id' => [$complaint && $kind === 'committee' ? 'nullable' : 'required', 'uuid', Rule::exists('organization_units', 'id')->where('organization_id', (string) $request->input('organization_id'))],
             // ADR 0035: complaint units only — the committee, the appeal committee or the head's office.
             'stage' => ['nullable', Rule::in(PublicCaseHandlingUnit::STAGES)],
             'name_en' => ['nullable', 'string', 'max:200'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'description_am' => ['nullable', 'string', 'max:2000'],
         ]);
-        $this->handling->designate($this->user($request), [...$data, 'case_type' => $this->routeType($request)]);
+        if ($kind === 'committee') {
+            unset($data['organization_unit_id']);
+        }
+        $this->handling->designate($this->user($request), [...$data, 'case_type' => $this->routeType($request), 'kind' => $kind]);
 
-        return redirect()->route(self::indexRoute($this->routeType($request)))->with('success', __('service-feedback.handling_unit_saved'));
+        return redirect()->route(self::indexRoute($this->routeType($request), $kind))->with('success', __('service-feedback.handling_unit_saved'));
     }
 
     public function update(Request $request, PublicCaseHandlingUnit $unit): RedirectResponse
@@ -203,7 +224,7 @@ class PublicCaseHandlingUnitController extends Controller
         ], ['signature.required' => __('service-feedback.handling_signature_required')]);
         $this->handling->addMember($unit, $this->user($request), [...$data, 'signature' => $request->file('signature')]);
 
-        return redirect()->route(self::indexRoute((string) $unit->case_type))->with('success', __('service-feedback.handling_member_saved'));
+        return redirect()->route(self::indexRoute((string) $unit->case_type, $unit->complaintKind()))->with('success', __('service-feedback.handling_member_saved'));
     }
 
     public function updateMember(Request $request, PublicCaseHandlingUnit $unit, PublicCaseHandlingUnitMember $member): RedirectResponse
@@ -216,7 +237,7 @@ class PublicCaseHandlingUnitController extends Controller
         ]);
         $this->handling->updateMember($unit, $member, $this->user($request), [...$data, 'signature' => $request->file('signature')]);
 
-        return redirect()->route(self::indexRoute((string) $unit->case_type))->with('success', __('service-feedback.handling_member_saved'));
+        return redirect()->route(self::indexRoute((string) $unit->case_type, $unit->complaintKind()))->with('success', __('service-feedback.handling_member_saved'));
     }
 
     public function endMember(Request $request, PublicCaseHandlingUnit $unit, PublicCaseHandlingUnitMember $member): RedirectResponse
@@ -254,9 +275,31 @@ class PublicCaseHandlingUnitController extends Controller
             ])->filter(fn (array $row): bool => $row['missing'] !== [])->values()->all();
     }
 
-    public static function indexRoute(string $caseType): string
+    /** ADR 0042: complaint committees, teams and the directorate each have their own page. */
+    public const COMPLAINT_KIND_ROUTES = [
+        'committee' => 'public-complaints.units.index',
+        'team' => 'public-complaints.teams.index',
+        'directorate' => 'public-complaints.directorate.index',
+    ];
+
+    public static function indexRoute(string $caseType, ?string $kind = null): string
     {
+        if ($caseType === 'complaint' && $kind !== null && isset(self::COMPLAINT_KIND_ROUTES[$kind])) {
+            return self::COMPLAINT_KIND_ROUTES[$kind];
+        }
+
         return (PublicCaseHandlingUnit::ROUTES[$caseType] ?? PublicCaseHandlingUnit::ROUTES['suggestion']).'.index';
+    }
+
+    /** The complaint page's kind (route default `kind`; committees when none); null for other modules. */
+    private function routeKind(Request $request): ?string
+    {
+        if ($this->routeType($request) !== 'complaint') {
+            return null;
+        }
+        $kind = (string) $request->route('kind');
+
+        return in_array($kind, PublicCaseHandlingUnit::COMPLAINT_KINDS, true) ? $kind : 'committee';
     }
 
     /** The module this address belongs to (route default `case_type`). */

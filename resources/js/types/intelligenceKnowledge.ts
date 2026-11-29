@@ -34,6 +34,7 @@ export type KnowledgeDocumentRow = {
     source_path: string | null;
     classification: KnowledgeClassification;
     organization_id: string | null;
+    organization: { code: string | null; name_en: string; name_am: string | null } | null;
     required_permission: string | null;
     language: 'en' | 'am';
     status: KnowledgeStatus;
@@ -46,5 +47,27 @@ export type KnowledgeDocumentRow = {
 };
 
 export type KnowledgeDocumentPage = Paginated<KnowledgeDocumentRow>;
+
+/** A document as the edit page loads it (with its body). */
+export type KnowledgeDocumentEditable = {
+    id: string;
+    title: string;
+    body: string;
+    classification: KnowledgeClassification;
+    language: 'en' | 'am';
+    organization_id: string | null;
+    required_permission: string | null;
+    source_type: 'manual' | 'repo_doc' | 'upload';
+    source_path: string | null;
+    status: KnowledgeStatus;
+    version: number;
+};
+
+export type KnowledgeFormOptions = {
+    classifications: KnowledgeClassification[];
+    languages: Array<'en' | 'am'>;
+    organizations: Array<{ id: string; code: string | null; name_en: string; name_am: string | null }>;
+    permissions: Array<{ name: string; label_en: string | null; label_am: string | null }>;
+};
 
 export type AiStatus = { enabled: boolean; provider: string; model: string | null; configured: boolean; breaker_open: boolean; calls_today: number; daily_cap: number; outbound_classes: string[] };

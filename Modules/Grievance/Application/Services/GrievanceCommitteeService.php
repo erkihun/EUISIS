@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Grievance\Contracts\CommitteeSeats;
 use Modules\Grievance\Contracts\Data\CommitteeType;
 use Modules\Grievance\Contracts\Data\GrievanceCommitteeRole;
 use Modules\Grievance\Domain\Enums\GrievanceRecusalStatus;
@@ -47,6 +48,8 @@ final class GrievanceCommitteeService
         private readonly GrievanceAudit $audit,
         private readonly GrievanceTimeline $timeline,
         private readonly GrievanceNotifier $notifier,
+        private readonly CommitteeMembershipNotifier $memberNotices,
+        private readonly CommitteeSeats $seats,
     ) {}
 
     // ── Committees ───────────────────────────────────────────────────────────
@@ -89,6 +92,7 @@ final class GrievanceCommitteeService
                 throw ValidationException::withMessages(['status' => __('grievances.errors.committee_has_open_cases')]);
             }
             $committee->forceFill(['status' => 'inactive', 'effective_to' => $committee->effective_to ?? now()->toDateString()])->save();
+            $this->seats->flush();
         }
         $this->audit->record(AuditEventType::GrievanceCommitteeUpdated, $actor, $committee, array_keys($fields) === [] ? ['status' => $committee->status] : ['fields' => array_keys($fields)]);
 
@@ -131,6 +135,9 @@ final class GrievanceCommitteeService
         }
         $committee->save();
         $this->audit->record(AuditEventType::GrievanceCommitteeApproved, $actor, $committee, ['status' => 'active']);
+        // ADR 0043: the seats now give their work, and every member is told.
+        $this->seats->flush();
+        $this->memberNotices->committeeApproved($committee);
 
         return $committee;
     }
@@ -200,6 +207,8 @@ final class GrievanceCommitteeService
             $this->audit->record(AuditEventType::GrievanceCommitteeMemberAdded, $actor, $committee, ['employee_id' => $employee->getKey(), 'role' => $role->value, 'effective_from' => $from->toDateString(), 'signature_sha256' => $member->signature_sha256]);
 
             $this->routing->syncOpenPanels($committee, $actor);
+            $this->seats->flush();
+            $this->memberNotices->memberAdded($committee, $member);
 
             return $member;
         });
@@ -235,6 +244,8 @@ final class GrievanceCommitteeService
             $this->audit->record(AuditEventType::GrievanceCommitteeMemberEnded, $actor, $committee, ['employee_id' => $member->employee_id, 'effective_to' => $end->toDateString()], null, $reason);
 
             $this->routing->syncOpenPanels($committee, $actor);
+            $this->seats->flush();
+            $this->memberNotices->memberEnded($committee, $member);
 
             return $member;
         });
@@ -301,7 +312,13 @@ final class GrievanceCommitteeService
                 ];
                 $signatureReplaced = true;
             }
+            $roleChanged = $member->roleEnum() !== $role;
             $member->forceFill($changes)->save();
+            $this->seats->flush();
+            // A new role on a working committee is a new appointment for the member.
+            if ($roleChanged && $committee->status === 'active') {
+                $this->memberNotices->memberAdded($committee, $member);
+            }
             $this->audit->record(AuditEventType::GrievanceCommitteeMemberUpdated, $actor, $committee, [
                 'employee_id' => $member->employee_id, 'role' => $role->value, 'effective_from' => $from->toDateString(),
                 'effective_to' => $to?->toDateString(), 'signature_replaced' => $signatureReplaced,

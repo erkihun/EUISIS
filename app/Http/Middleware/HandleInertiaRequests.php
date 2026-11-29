@@ -16,6 +16,7 @@ use App\Services\Dashboard\DashboardDataService;
 use App\Services\IdCards\IdCardTemplateService;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\PublicAssistant\PublicAssistantSettings;
+use App\Services\Rbac\ActiveRole;
 use App\Services\Security\SessionActivityService;
 use App\Services\SystemSettings\SystemSettingsService;
 use App\Support\Features;
@@ -23,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 use Modules\Communication\Contracts\CommunicationTopBar;
+use Modules\Grievance\Contracts\CommitteeSeats;
 use Modules\PublicSite\Contracts\PublicSitePages;
 use Modules\Transfer\Contracts\TransferAnnouncementListings;
 use Throwable;
@@ -60,8 +62,14 @@ class HandleInertiaRequests extends Middleware
                     'initials' => $user->initials(),
                 ] : null,
                 'roles' => $user ? $user->getRoleNames()->toArray() : [],
-                'permissions' => $user ? $user->getAllPermissions()->pluck('name')->toArray() : [],
+                // Role permissions plus what the person's committee seats give (ADR 0043), so menus match the gate.
+                'permissions' => $user ? array_values(array_unique([
+                    ...$user->getAllPermissions()->pluck('name')->toArray(),
+                    ...app(CommitteeSeats::class)->permissionsFor($user),
+                ])) : [],
                 'isSuperAdmin' => $user?->hasRole('Super Admin') ?? false,
+                // Several roles: the top-bar switcher (ActiveRole). Null for one role or none.
+                'roleSwitcher' => $user !== null && $request->hasSession() ? app(ActiveRole::class)->switcher($user, $request->session()) : null,
                 // The same test DashboardController applies, so the sidebar never
                 // offers a Dashboard link that only redirects to My Portal.
                 'canViewDashboard' => $user !== null && app(DashboardDataService::class)->canViewDashboard($user),

@@ -5,6 +5,8 @@ import StatusBadge from '@/Components/StatusBadge';
 import InfoList from '@/Components/employees/portal/InfoList';
 import ProfileSection from '@/Components/employees/portal/ProfileSection';
 import AccountSection, { type AccountInfo } from '@/Components/employees/portal/AccountSection';
+import CommitteeMemberships, { type CommitteeMembership } from '@/Components/employees/portal/CommitteeMemberships';
+import { useLocale } from '@/hooks/useLocale';
 import { usePortalLabels, type BilingualLabels } from '@/Components/employees/portal/labels';
 import { Block, FieldErrors, inputCls, labelCls, linkBtn, panelCls, primaryBtn } from '@/Components/employees/portal/ui';
 import type { FieldPolicy, SelfServiceCard, SelfServiceProfile } from '@/Components/employees/portal/types';
@@ -22,6 +24,7 @@ type Props = {
     notifications: { id: string; title: string; message: string; read: boolean; created_at: string }[];
     correction_fields?: string[];
     account?: AccountInfo | null;
+    committee_memberships?: CommitteeMembership[];
 };
 
 const DEFAULT_CORRECTION_FIELDS = ['full_name', 'date_of_birth', 'national_id', 'nationality', 'employee_number', 'employment_type', 'gender'];
@@ -32,7 +35,22 @@ const DEFAULT_CORRECTION_FIELDS = ['full_name', 'date_of_birth', 'national_id', 
  * Every section works on the signed-in employee only: no URL here carries
  * an employee id, and the server resolves the record from the account.
  */
-export default function SelfService({ section, profile, labels, field_policy, card, documents, corrections, notifications, correction_fields, account }: Props): JSX.Element {
+/** My Profile: the committees this person sits or sat on (ADR 0043). */
+function ProfileCommittees({ memberships }: { memberships: CommitteeMembership[] }) {
+    const { t } = useLocale();
+
+    return (
+        <Block
+            title={t('committeeSeats.memberships')}
+            description={t('committeeSeats.profileHint')}
+            actions={<Link href={route('employee.committees')} className={linkBtn}>{t('committeeSeats.openMyCommittees')}</Link>}
+        >
+            <CommitteeMemberships memberships={memberships} compact />
+        </Block>
+    );
+}
+
+export default function SelfService({ section, profile, labels, field_policy, card, documents, corrections, notifications, correction_fields, account, committee_memberships = [] }: Props): JSX.Element {
     const { l, pick } = usePortalLabels(labels);
     const title = l(section);
     const printed = (field: string) => Boolean(field_policy[field]?.card_visible);
@@ -44,6 +62,7 @@ export default function SelfService({ section, profile, labels, field_policy, ca
             content = (
                 <>
                     <ProfileSection key={JSON.stringify(profile)} profile={profile} policy={field_policy} l={l} pick={pick} />
+                    {committee_memberships.length > 0 && <ProfileCommittees memberships={committee_memberships} />}
                     {account && <AccountSection account={account} l={l} />}
                 </>
             );

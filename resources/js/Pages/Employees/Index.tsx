@@ -52,7 +52,7 @@ type EmployeeRow = {
         assignment_status?: string | null;
         organization?: { id?: string; name_en: string; name_am?: string | null } | null;
         organization_unit?: { id?: string; code: string | null; name_en: string; name_am?: string | null } | null;
-        position?: { id?: string; job_position_code?: string | null; old_code?: string | null; title_en: string; title_am?: string | null } | null;
+        position?: { id?: string; job_position_code?: string | null; old_code?: string | null; bpr_name?: string | null; title_en: string; title_am?: string | null } | null;
     } | null;
 };
 
@@ -243,13 +243,13 @@ export default function EmployeesIndex({
      * what is sortable; the assignment columns live on a joined table and are
      * deliberately left out. */
     const tableColumns: { label: string; sort?: SortColumn; align?: string }[] = [
+        { label: t('employees.columnPhoto') },
         { label: t('employees.employeeNumber'), sort: 'employee_number' },
         { label: t('employees.columnName'), sort: 'full_name' },
         ...(showOrganizationColumn ? [{ label: t('employees.columnOrganization') }] : []),
-        { label: t('employees.organizationUnit') },
-        { label: t('employees.columnPosition') },
-        { label: t('employees.employmentTypeStatus'), sort: 'employment_type' },
-        { label: t('employees.systemStatus'), sort: 'status' },
+        { label: t('employees.columnUnitAndPosition') },
+        { label: t('employees.columnPositionNumber') },
+        { label: t('employees.employmentStatus'), sort: 'status' },
         { label: t('employees.columnFlags') },
         { label: t('common.actions'), align: 'text-right' },
     ];
@@ -419,14 +419,23 @@ export default function EmployeesIndex({
                                             ? organizationName(assignment.organization.name_en, assignment.organization.name_am)
                                             : t('common.unassigned');
                                         const unitLabel = assignment?.organization_unit
-                                            ? `${assignment.organization_unit.code ? `${assignment.organization_unit.code} - ` : ''}${localizedName(assignment.organization_unit.name_en, assignment.organization_unit.name_am, locale)}`
+                                            ? localizedName(assignment.organization_unit.name_en, assignment.organization_unit.name_am, locale)
                                             : t('common.unassigned');
-                                        const positionLabel = assignment?.position
-                                            ? `${assignment.position.job_position_code ? `${assignment.position.job_position_code} - ` : ''}${localizedName(assignment.position.title_en, assignment.position.title_am, locale)}${assignment.position.old_code ? ` (${t('positions.oldCode')}: ${assignment.position.old_code})` : ''}`
-                                            : t('employees.notAvailable');
+                                        const position = assignment?.position;
+                                        /* The position's title reads with its unit; the position-number column holds the new and old (BPR-era) codes. */
+                                        const positionTitle = position ? localizedName(position.title_en, position.title_am, locale) : null;
 
                                         return (
                                             <tr key={employee.id} className={tableRowClassName}>
+                                                <td className={tableCellClassName}>
+                                                    {employee.photo_url ? (
+                                                        <img src={employee.photo_url} alt="" loading="lazy" className="h-10 w-9 rounded-control object-cover" />
+                                                    ) : (
+                                                        <span className="flex h-10 w-9 items-center justify-center rounded-control bg-(--app-surface-muted) text-xs font-semibold text-(--app-muted-foreground)">
+                                                            {employeeName(employee).charAt(0).toUpperCase()}
+                                                        </span>
+                                                    )}
+                                                </td>
                                                 <td className={cx(tableCellClassName, 'whitespace-nowrap')}>
                                                     <Link
                                                         href={route('employees.show', employee.id)}
@@ -436,18 +445,9 @@ export default function EmployeesIndex({
                                                     </Link>
                                                 </td>
                                                 <td className={tableCellClassName}>
-                                                    <div className="flex min-w-56 items-center gap-3">
-                                                        {employee.photo_url ? (
-                                                            <img src={employee.photo_url} alt="" loading="lazy" className="h-9 w-8 rounded-control object-cover" />
-                                                        ) : (
-                                                            <span className="flex h-9 w-8 items-center justify-center rounded-control bg-(--app-surface-muted) text-xs font-semibold text-(--app-muted-foreground)">
-                                                                {employeeName(employee).charAt(0).toUpperCase()}
-                                                            </span>
-                                                        )}
-                                                        <div className="min-w-0">
-                                                            <p className="truncate font-medium text-(--app-foreground)">{employeeName(employee)}</p>
-                                                            <p className="truncate text-xs text-(--app-muted-foreground)">{contact}</p>
-                                                        </div>
+                                                    <div className="min-w-48">
+                                                        <p className="truncate font-medium text-(--app-foreground)">{employeeName(employee)}</p>
+                                                        <p className="truncate text-xs text-(--app-muted-foreground)">{contact}</p>
                                                     </div>
                                                 </td>
                                                 {/* Long names are held to two lines (full text in the tooltip) so a row stays a row, not a paragraph. */}
@@ -456,25 +456,46 @@ export default function EmployeesIndex({
                                                         <span className={tableCellClampClassName()}>{organizationLabel}</span>
                                                     </td>
                                                 )}
-                                                <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')} title={unitLabel}>
-                                                    <span className={tableCellClampClassName()}>{unitLabel}</span>
-                                                </td>
-                                                <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')} title={positionLabel}>
-                                                    <span className={tableCellClampClassName()}>{positionLabel}</span>
-                                                </td>
-                                                <td className={tableCellClassName}>
-                                                    <div className="space-y-1">
-                                                        <p className="text-(--app-foreground)">
-                                                            {employee.employment_type
-                                                                ? t(`employees.employmentType_${employee.employment_type}`)
-                                                                : t('employees.notAvailable')}
+                                                <td className={cx(tableCellClassName, 'min-w-48')}>
+                                                    <p className="text-(--app-muted-foreground)" title={unitLabel}>
+                                                        <span className={tableCellClampClassName()}>{unitLabel}</span>
+                                                    </p>
+                                                    {positionTitle && (
+                                                        <p className="mt-0.5 font-medium text-(--app-foreground)" title={position?.bpr_name ? `${positionTitle} · ${t('employees.positionOld')}: ${position.bpr_name}` : positionTitle}>
+                                                            <span className={tableCellClampClassName()}>{positionTitle}</span>
                                                         </p>
-                                                        <p className="text-xs text-(--app-muted-foreground)">
-                                                            {assignment?.assignment_status ? statusLabel(assignment.assignment_status) ?? assignment.assignment_status : t('common.unassigned')}
-                                                        </p>
-                                                    </div>
+                                                    )}
+                                                    {position?.bpr_name && (
+                                                        <p className="text-xs text-(--app-muted-foreground)">{t('employees.positionOld')}: {position.bpr_name}</p>
+                                                    )}
                                                 </td>
+                                                <td className={cx(tableCellClassName, 'whitespace-nowrap text-(--app-muted-foreground)')}>
+                                                    {position && (position.job_position_code || position.old_code) ? (
+                                                        <div className="space-y-0.5">
+                                                            {position.job_position_code && (
+                                                                <p className="font-mono text-(--app-foreground)">
+                                                                    <span className="font-sans text-xs text-(--app-muted-foreground)">{t('employees.positionNew')}: </span>
+                                                                    {position.job_position_code}
+                                                                </p>
+                                                            )}
+                                                            {position.old_code && (
+                                                                <p className="font-mono text-xs">
+                                                                    <span className="font-sans">{t('employees.positionOld')}: </span>
+                                                                    {position.old_code}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        t('employees.notAvailable')
+                                                    )}
+                                                </td>
+                                                {/* Employment status: the kind of employment over the record's status. */}
                                                 <td className={tableCellClassName}>
+                                                    <p className="mb-1 text-(--app-foreground)">
+                                                        {employee.employment_type
+                                                            ? t(`employees.employmentType_${employee.employment_type}`)
+                                                            : t('employees.notAvailable')}
+                                                    </p>
                                                     <StatusBadge status={employee.status} label={statusLabel(employee.status)} />
                                                     {employee.has_active_card !== undefined && (
                                                         <p className="mt-1 text-xs text-(--app-muted-foreground)">
@@ -533,8 +554,10 @@ export default function EmployeesIndex({
                                 const unit = assignment?.organization_unit
                                     ? localizedName(assignment.organization_unit.name_en, assignment.organization_unit.name_am, locale)
                                     : t('common.unassigned');
-                                const position = assignment?.position
-                                    ? `${localizedName(assignment.position.title_en, assignment.position.title_am, locale)}${assignment.position.old_code ? ` (${t('positions.oldCode')}: ${assignment.position.old_code})` : ''}`
+                                const current = assignment?.position;
+                                const oldName = current ? [current.bpr_name, current.old_code ? `(${current.old_code})` : null].filter(Boolean).join(' ') : '';
+                                const position = current
+                                    ? `${localizedName(current.title_en, current.title_am, locale)}${oldName ? ` · ${t('employees.positionOld')}: ${oldName}` : ''}`
                                     : t('employees.notAvailable');
 
                                 return (

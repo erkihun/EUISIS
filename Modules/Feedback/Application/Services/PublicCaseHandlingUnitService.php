@@ -44,8 +44,19 @@ final class PublicCaseHandlingUnitService
     /** @param  array{organization_unit_id: string, case_type: string, stage?: string|null, description_en?: string|null, description_am?: string|null}  $data */
     public function designate(User $actor, array $data): PublicCaseHandlingUnit
     {
-        if (($data['case_type'] ?? null) === 'complaint' && blank($data['organization_unit_id'] ?? null)) {
-            return $this->designateCommittee($actor, $data);
+        // ADR 0042: a complaint body is a committee (no work unit), a team or a directorate (a work unit).
+        $kind = null;
+        if (($data['case_type'] ?? null) === 'complaint') {
+            $kind = (string) ($data['kind'] ?? (blank($data['organization_unit_id'] ?? null) ? 'committee' : 'team'));
+            if (! in_array($kind, PublicCaseHandlingUnit::COMPLAINT_KINDS, true)) {
+                throw ValidationException::withMessages(['kind' => __('validation.in', ['attribute' => 'kind'])]);
+            }
+            if ($kind === 'committee') {
+                return $this->designateCommittee($actor, $data);
+            }
+            if (blank($data['organization_unit_id'] ?? null)) {
+                throw ValidationException::withMessages(['organization_unit_id' => __('validation.required', ['attribute' => __('service-feedback.complaint_kinds.unit_attribute')])]);
+            }
         }
         $unit = $this->units->find((string) $data['organization_unit_id']);
         if ($unit === null || $unit->status !== 'active') {
@@ -59,8 +70,12 @@ final class PublicCaseHandlingUnitService
         if (PublicCaseHandlingUnit::query()->where('organization_unit_id', $unit->unitUuid)->where('case_type', $caseType)->exists()) {
             throw ValidationException::withMessages(['organization_unit_id' => __('service-feedback.handling_unit_exists')]);
         }
-        // ADR 0035: a complaint unit says which hearing it serves; one appeal committee and one head's office per institution.
-        $stage = $caseType === 'complaint' ? (string) ($data['stage'] ?? 'first_instance') : 'first_instance';
+        // ADR 0042: a complaint team or directorate hears complaints first; the appeal and the head's office are committees.
+        // An institution has one complaint directorate at a time.
+        if ($kind === 'directorate' && $this->hasActiveDirectorate($unit->organizationUuid)) {
+            throw ValidationException::withMessages(['organization_unit_id' => __('service-feedback.complaint_kinds.directorate_taken')]);
+        }
+        $stage = 'first_instance';
         if (! in_array($stage, PublicCaseHandlingUnit::STAGES, true)) {
             throw ValidationException::withMessages(['stage' => __('validation.in', ['attribute' => 'stage'])]);
         }
@@ -74,12 +89,13 @@ final class PublicCaseHandlingUnitService
             'organization_unit_id' => $unit->unitUuid,
             'case_type' => $caseType,
             'stage' => $stage,
+            'kind' => $kind,
             'status' => 'active',
             'description_en' => $data['description_en'] ?? null,
             'description_am' => $data['description_am'] ?? null,
             'created_by' => $actor->getKey(),
         ]);
-        $this->record(AuditEventType::ServiceFeedbackHandlingUnitSaved, $actor, $designation, ['organization_unit_id' => $unit->unitUuid, 'case_type' => $caseType, 'stage' => $stage, 'status' => 'active'], 'Public case handling unit designated');
+        $this->record(AuditEventType::ServiceFeedbackHandlingUnitSaved, $actor, $designation, ['organization_unit_id' => $unit->unitUuid, 'case_type' => $caseType, 'stage' => $stage, 'kind' => $kind, 'status' => 'active'], 'Public case handling unit designated');
 
         return $designation;
     }
@@ -112,6 +128,7 @@ final class PublicCaseHandlingUnitService
             'organization_unit_id' => null,
             'case_type' => 'complaint',
             'stage' => $stage,
+            'kind' => 'committee',
             'name_en' => filled($data['name_en'] ?? null) ? trim((string) $data['name_en']) : null,
             'name_am' => filled($data['name_am'] ?? null) ? trim((string) $data['name_am']) : null,
             'status' => 'active',
@@ -131,6 +148,11 @@ final class PublicCaseHandlingUnitService
         $changes = array_intersect_key($data, array_flip($designation->isCommittee() ? ['status', 'name_en', 'name_am', 'description_en', 'description_am'] : ['status', 'description_en', 'description_am']));
         if ($designation->isCommittee() && array_key_exists('name_am', $changes) && blank($changes['name_am']) && blank($changes['name_en'] ?? $designation->name_en)) {
             throw ValidationException::withMessages(['name_am' => __('service-feedback.stages.committee_name_required')]);
+        }
+        // ADR 0042: one active complaint directorate per institution, also when one is switched back on.
+        if (($changes['status'] ?? null) === 'active' && ! $designation->isActive() && $designation->complaintKind() === 'directorate'
+            && $this->hasActiveDirectorate((string) $designation->organization_id)) {
+            throw ValidationException::withMessages(['status' => __('service-feedback.complaint_kinds.directorate_taken')]);
         }
         $designation->forceFill($changes)->save();
         $this->record(AuditEventType::ServiceFeedbackHandlingUnitSaved, $actor, $designation, $changes, 'Public case handling unit updated');
@@ -243,6 +265,13 @@ final class PublicCaseHandlingUnitService
         }
 
         return $problems;
+    }
+
+    /** ADR 0042: whether the institution already has an active complaint directorate. */
+    public function hasActiveDirectorate(string $organizationId): bool
+    {
+        return PublicCaseHandlingUnit::query()->where('organization_id', $organizationId)->where('case_type', 'complaint')
+            ->where('kind', 'directorate')->where('status', 'active')->exists();
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Http\Controllers\Core\CoreDataQualityController;
 use App\Http\Controllers\Core\CoreIntegrationCenterController;
 use App\Http\Controllers\Core\CoreSettingsController;
 use App\Http\Controllers\Core\CoreWorkspaceController;
+use App\Http\Controllers\Employee\EmployeeCommitteesController;
 use App\Http\Controllers\Employee\EmployeeCourtCaseController;
 use App\Http\Controllers\Employee\EmployeeCourtCasesController;
 use App\Http\Controllers\Employee\EmployeeCourtFilingController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Web\ApiManagementController;
 use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\BackupRecoveryController;
 use App\Http\Controllers\Web\CardPrintBatchController;
+use App\Http\Controllers\Web\ActiveRoleController;
 use App\Http\Controllers\Web\CardPrinterProfileController;
 use App\Http\Controllers\Web\CardPrintStationController;
 use App\Http\Controllers\Web\CardRequestController;
@@ -445,6 +447,8 @@ Route::middleware(['auth', 'force.password', 'admin.access'])->group(function ()
     Route::get('/my-portal/services', [EmployeePortalController::class, 'myEntitlements'])->name('employee.services');
     // My supervisor and my team (ADR 0025): the signed-in employee's own line, never another's by id.
     Route::get('/my-portal/reporting-line', [EmployeeReportingLineController::class, 'line'])->name('employee.reporting-line');
+    // My Committees: the employee's committee seats and the cases before them (ADR 0043).
+    Route::get('/my-portal/committees', [EmployeeCommitteesController::class, 'index'])->name('employee.committees');
     Route::get('/my-portal/my-team', [EmployeeReportingLineController::class, 'team'])->name('employee.my-team');
     Route::post('/my-portal/my-team/delegations', [EmployeeReportingLineController::class, 'storeDelegation'])->middleware('throttle:30,1')->name('employee.my-team.delegations.store');
     Route::post('/my-portal/my-team/delegations/{supervisorDelegation}/revoke', [EmployeeReportingLineController::class, 'revokeDelegation'])->whereUuid('supervisorDelegation')->middleware('throttle:30,1')->name('employee.my-team.delegations.revoke');
@@ -1286,6 +1290,8 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::post('/system-settings/test-email', [SystemSettingController::class, 'testEmail'])->name('system-settings.test-email');
     Route::post('/system-settings/test-sms', [SystemSettingController::class, 'testSms'])->name('system-settings.test-sms');
     Route::post('/system-settings/test-telegram', [SystemSettingController::class, 'testTelegram'])->name('system-settings.test-telegram');
+    Route::post('/system-settings/test-ai', [SystemSettingController::class, 'testAi'])->middleware('throttle:10,1')->name('system-settings.test-ai');
+    Route::get('/system-settings/ai-models', [SystemSettingController::class, 'aiModels'])->middleware('throttle:20,1')->name('system-settings.ai-models');
     Route::post('/system-settings/clear-cache', [SystemSettingController::class, 'clearCache'])->name('system-settings.clear-cache');
     Route::patch('/system-settings/{setting}', [SystemSettingController::class, 'update'])->name('system-settings.update');
 
@@ -1745,6 +1751,11 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
                 Route::get('/{unit}/members/{member}/signature', 'signature')->defaults('case_type', $caseType)->whereUuid(['unit', 'member'])->name('members.signature');
             });
     }
+    // ADR 0042: like the employee grievance setup, complaints have three pages — the committees
+    // (/complaint-admin/units), the complaint teams and the complaint directorate. Their saving,
+    // members and signatures go through the public-complaints.units.* routes above.
+    Route::get('/complaint-admin/teams', [PublicCaseHandlingUnitController::class, 'index'])->defaults('case_type', 'complaint')->defaults('kind', 'team')->name('public-complaints.teams.index');
+    Route::get('/complaint-admin/directorate', [PublicCaseHandlingUnitController::class, 'index'])->defaults('case_type', 'complaint')->defaults('kind', 'directorate')->name('public-complaints.directorate.index');
     // Addresses used briefly before each module had its own.
     Route::redirect('/feedback-admin/handling-units', '/tip-off-admin/units');
     Route::redirect('/feedback-admin/tip-off-units', '/tip-off-admin/units');
@@ -1816,6 +1827,8 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
 });
 
 Route::middleware(['auth', 'force.password', 'admin.access'])->group(function () {
+    // Top-bar role switcher: work in one of the account's own roles at a time.
+    Route::post('/active-role', ActiveRoleController::class)->middleware('throttle:30,1')->name('active-role.switch');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

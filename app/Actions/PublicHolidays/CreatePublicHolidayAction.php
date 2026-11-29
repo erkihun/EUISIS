@@ -22,6 +22,9 @@ readonly class CreatePublicHolidayAction
             'holiday_date' => $attributes['holiday_date'],
             'is_recurring' => (bool) ($attributes['is_recurring'] ?? false),
             'recurrence_type' => $attributes['recurrence_type'] ?? null,
+            'recurrence_rule' => ! empty($attributes['is_recurring']) && ($attributes['recurrence_type'] ?? null) !== 'computed'
+                ? null
+                : ($attributes['recurrence_rule'] ?? null),
             'is_active' => (bool) ($attributes['is_active'] ?? true),
             'description' => $attributes['description'] ?? null,
             'created_by' => $actor->id,

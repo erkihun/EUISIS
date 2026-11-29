@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Intelligence;
 
+use App\Services\Intelligence\AI\AiProviderCatalog;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
 
@@ -11,12 +12,11 @@ use App\Services\SystemSettings\SystemSettingsService;
  * Typed reader for the `intelligence` settings group. Every limit that could
  * be a policy is nullable and OFF when blank: a rule with no configured and
  * no baseline-derived limit counts nothing and says so (brief §112–113).
- * Provider secrets never live here; they come from the environment.
+ * A provider key saved here is stored encrypted and never sent to the page;
+ * when blank, the environment's key is used (ADR 0041).
  */
 final class IntelligenceSettings
 {
-    public const AI_PROVIDERS = ['none', 'openai_compatible', 'anthropic'];
-
     public const DATA_CLASSES = ['aggregates', 'structured_signals', 'redacted_logs', 'knowledge_documents', 'public_content'];
 
     /** Nullable detection limits: key => [min, max]. */
@@ -44,7 +44,7 @@ final class IntelligenceSettings
     {
         $provider = (string) $this->get('ai_provider', 'none');
 
-        return in_array($provider, self::AI_PROVIDERS, true) ? $provider : 'none';
+        return in_array($provider, AiProviderCatalog::keys(), true) ? $provider : 'none';
     }
 
     public function aiModel(): ?string
@@ -52,6 +52,22 @@ final class IntelligenceSettings
         $model = trim((string) $this->get('ai_model', ''));
 
         return $model === '' ? null : $model;
+    }
+
+    /** The provider key saved (encrypted) in settings; null means "use the environment". */
+    public function aiApiKey(): ?string
+    {
+        $key = trim((string) $this->get('ai_api_key', ''));
+
+        return $key === '' ? null : $key;
+    }
+
+    /** The endpoint saved in settings; null means "the environment, then the provider's default". */
+    public function aiBaseUrl(): ?string
+    {
+        $url = trim((string) $this->get('ai_base_url', ''));
+
+        return $url === '' ? null : $url;
     }
 
     public function aiTimeoutSeconds(): int

@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Modules\Grievance\Contracts\CommitteeSeats;
 
 class EmployeeSelfServiceController extends Controller
 {
@@ -56,6 +57,8 @@ class EmployeeSelfServiceController extends Controller
             // without a round trip, so the page picks the set it needs.
             'labels' => ['en' => trans('employee-portal', [], 'en'), 'am' => trans('employee-portal', [], 'am')],
             'correction_fields' => EmployeeSelfServicePolicy::CORRECTIONS,
+            // The committees this person sits or sat on (ADR 0043).
+            'committee_memberships' => $section === 'profile' ? app(CommitteeSeats::class)->membershipsOf((string) $employee->getKey()) : [],
             // The sign-in account, shown on My Profile. No secrets: whether
             // two-factor is on, never its secret or recovery codes.
             'account' => $section === 'profile' ? [

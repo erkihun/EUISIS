@@ -304,6 +304,8 @@ const portalSections: { labelKey: string; groups: NavGroup[] }[] = [
                     { routeName: 'employee.grievances.index', labelKey: 'nav.myGrievances', icon: GrievanceIcon, permission: 'grievances.view_own', listedInAdmin: true },
                     // The grievances given to the employee as a committee, team or directorate member (not their own).
                     { routeName: 'grievances.cases.index', tab: 'assigned', labelKey: 'nav.grievanceAssigned', icon: PinListIcon, anyPermission: ['grievances.view_assigned', 'grievances.assign', 'grievances.tribunal'], listedInAdmin: true },
+                    // The employee's committee seats and the cases before them; a serving seat gives these permissions (ADR 0043).
+                    { routeName: 'employee.committees', labelKey: 'committeeSeats.nav', icon: UsersTwoIcon, anyPermission: ['grievances.review', 'discipline.recommend'], employeeOnly: true },
                     // court-ms Flow 4: the employee's tribunal cases; the court portal opens signed in.
                     { routeName: 'employee.court-cases', labelKey: 'courtCases.portal.nav', icon: GavelIcon, employeeOnly: true },
                     { routeName: 'employee.discipline.index', labelKey: 'nav.myDisciplinaryCases', icon: ScaleIcon, permission: 'discipline.view_own', listedInAdmin: true },
@@ -862,7 +864,10 @@ const navGroups: NavGroup[] = [
             { routeName: 'public-complaints.dashboard', labelKey: 'nav.serviceComplaintsDashboard', icon: LayoutDashboard, permission: 'service_feedback.complaints.view' },
             { routeName: 'public-complaints.cases.index', labelKey: 'nav.serviceComplaints', icon: ComplaintIcon, permission: 'service_feedback.complaints.view' },
             { routeName: 'public-complaints.unrouted', labelKey: 'nav.serviceUnrouted', icon: InboxInIcon, permission: 'service_feedback.complaints.view' },
-            { routeName: 'public-complaints.units.index', labelKey: 'nav.serviceComplaintUnit', icon: Building2, permission: 'service_feedback.manage_routing' },
+            // ADR 0042: committees, teams and the directorate, each on its own page (like the employee grievance setup).
+            { routeName: 'public-complaints.units.index', labelKey: 'nav.serviceComplaintUnit', icon: UsersTwoIcon, permission: 'service_feedback.manage_routing' },
+            { routeName: 'public-complaints.teams.index', labelKey: 'nav.serviceComplaintTeams', icon: Building2, permission: 'service_feedback.manage_routing' },
+            { routeName: 'public-complaints.directorate.index', labelKey: 'nav.serviceComplaintDirectorate', icon: ShieldCheck, permission: 'service_feedback.manage_routing' },
             { routeName: 'public-complaints.routing-rules.index', labelKey: 'nav.serviceFeedbackRoutingRules', icon: SignpostIcon, permission: 'service_feedback.manage_routing' },
             { routeName: 'public-complaints.reports.index', labelKey: 'nav.serviceSubmissionReports', icon: FileSpreadsheetIcon, permission: 'service_feedback.complaints.view' },
             { routeName: 'public-complaints.settings.index', labelKey: 'nav.serviceFeedbackSettings', icon: SettingsIcon, permission: 'service_feedback.settings.manage', citywideOnly: true },

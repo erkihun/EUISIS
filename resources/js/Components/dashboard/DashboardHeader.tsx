@@ -50,10 +50,10 @@ export default function DashboardHeader({
                 </p>
             </div>
 
-            <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto lg:justify-end">
+            <div className="flex w-full min-w-0 flex-wrap items-start gap-3 sm:w-auto lg:justify-end">
                 {filters}
                 {header.generatedAt && (
-                    <p className="me-2 text-xs leading-relaxed text-(--app-muted-foreground)">
+                    <p className="me-1 ms-auto text-end text-xs leading-snug text-(--app-muted-foreground)">
                         <span className="block text-(--app-muted-foreground)">
                             {t('dashboard.lastRefreshed')}
                         </span>

@@ -162,6 +162,7 @@ enum AuditEventType: string
     case UserDeactivated = 'user_deactivated';
     case UserRestored = 'user_restored';
     case ProfileUpdated = 'profile_updated';
+    case ActiveRoleSwitched = 'active_role_switched';
     case ProfilePhotoUpdated = 'profile_photo_updated';
     case UserDeactivationBlockedSelf = 'user_deactivation_blocked_self';
     case UserDeactivationBlockedLastSuperAdmin = 'user_deactivation_blocked_last_super_admin';
