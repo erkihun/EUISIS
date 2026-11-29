@@ -77,9 +77,12 @@ module blocks a deletion.
 
 ## Secrets checklist
 
-- `INTELLIGENCE_AI_BASE_URL`, `INTELLIGENCE_AI_API_KEY`, `INTELLIGENCE_AI_MODEL`
-  (OpenAI-compatible) or `INTELLIGENCE_ANTHROPIC_API_KEY`,
-  `INTELLIGENCE_ANTHROPIC_MODEL` in the server environment only.
+- The provider key is either saved in System Settings › Intelligence (stored
+  encrypted with the app key, shown only as "Set", removed when the provider
+  changes) or kept in the server environment (`INTELLIGENCE_<PROVIDER>_API_KEY`,
+  `INTELLIGENCE_AI_API_KEY` for a custom server). See ADR 0041.
+- Endpoints are https; plain http only for Ollama or a custom server on this
+  machine or a private network, never link-local addresses.
 - `.env.example` documents the names with empty values; nothing committed
   carries a key (`tests/Feature/Intelligence/GovernanceAndForecastTest.php`
   asserts the Governance page does not leak a configured key).

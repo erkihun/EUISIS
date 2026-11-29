@@ -4,6 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent, ReactNode } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
+import { HOLIDAY_RULES } from '@/lib/holidayRules';
 
 import { buttonClassName, cx, inputClassName, FormLabel } from '@/Components/ui';
 export default function HolidaysCreate() {
@@ -11,7 +12,7 @@ export default function HolidaysCreate() {
     const form = useForm({
         name_en: '', name_am: '',
         holiday_date: '', is_recurring: false,
-        recurrence_type: '', is_active: true, description: '',
+        recurrence_type: '', recurrence_rule: '', is_active: true, description: '',
     });
 
     const inputCls = cx(inputClassName, 'w-full');
@@ -40,6 +41,17 @@ export default function HolidaysCreate() {
                                 <option value="ethiopian">{t('cafeteria.ethiopian')}</option>
                             </select>
                         </Field>
+                    )}
+                    {!form.data.is_recurring && (
+                        <div className="md:col-span-2">
+                            <Field label={t('cafeteria.holidayConfirmedDateOf')} error={form.errors.recurrence_rule}>
+                                <select className={inputCls} value={form.data.recurrence_rule} onChange={(e) => form.setData('recurrence_rule', e.target.value)}>
+                                    <option value="">{t('cafeteria.holidayConfirmedDateNone')}</option>
+                                    {HOLIDAY_RULES.map((rule) => <option key={rule.value} value={rule.value}>{t(rule.labelKey)}</option>)}
+                                </select>
+                            </Field>
+                            <p className="mt-1 text-xs text-(--app-muted-foreground)">{t('cafeteria.holidayConfirmedDateHelp')}</p>
+                        </div>
                     )}
                     <div className="md:col-span-2">
                         <Field label={t('cafeteria.description')} error={form.errors.description}><textarea className={`${inputCls} min-h-20 resize-y`} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} /></Field>

@@ -102,17 +102,6 @@ export default function DateRangeFilter({ filters, t }: Props) {
                 })}
             </div>
 
-            {isCustom && (
-                <>
-                    <LocalizedDatePicker value={form.data.date_from} onChange={(iso) => form.setData('date_from', iso)} disabled={applying} className={`${controlCls} w-full sm:w-auto`} />
-                    <span aria-hidden="true" className="hidden text-sm text-(--app-muted-foreground) sm:inline">–</span>
-                    <LocalizedDatePicker value={form.data.date_to} onChange={(iso) => form.setData('date_to', iso)} disabled={applying} className={`${controlCls} w-full sm:w-auto`} />
-                    <Button type="button" size="sm" loading={applying} disabled={applying} onClick={() => apply()}>
-                        {t('common.filter')}
-                    </Button>
-                </>
-            )}
-
             {/* Hidden entirely when the viewer is scoped to one organization — a dropdown with a single choice is not a choice. */}
             {filters.organizationOptions.length > 1 && (
                 <div className="w-full sm:w-64">
@@ -127,6 +116,23 @@ export default function DateRangeFilter({ filters, t }: Props) {
                             <option key={organization.id} value={organization.id}>{organization.name}</option>
                         ))}
                     </Select>
+                </div>
+            )}
+
+            {/* The custom period on a line of its own: from, to and the button side by side.
+                The picker's own wrapper is full width, so each one gets a sized box. */}
+            {isCustom && (
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className="w-full sm:w-48">
+                        <LocalizedDatePicker value={form.data.date_from} onChange={(iso) => form.setData('date_from', iso)} disabled={applying} className={`${controlCls} gap-2 whitespace-nowrap`} />
+                    </div>
+                    <span aria-hidden="true" className="hidden text-sm text-(--app-muted-foreground) sm:inline">–</span>
+                    <div className="w-full sm:w-48">
+                        <LocalizedDatePicker value={form.data.date_to} onChange={(iso) => form.setData('date_to', iso)} disabled={applying} className={`${controlCls} gap-2 whitespace-nowrap`} />
+                    </div>
+                    <Button type="button" size="sm" loading={applying} disabled={applying} onClick={() => apply()} className="shrink-0">
+                        {t('common.filter')}
+                    </Button>
                 </div>
             )}
         </div>

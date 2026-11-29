@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Cafeteria\Application\Services;
 
 use App\Models\PublicHoliday;
+use App\Services\Calendar\PublicHolidayCalendar;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Cafeteria\Domain\Models\CafeteriaDayRule;
@@ -13,17 +14,17 @@ use Modules\Cafeteria\Domain\Models\CafeteriaSpecialDay;
 
 class WorkingDayCalendarService
 {
-    public function __construct(private readonly CafeteriaSettingsService $settings) {}
-
-    /** @var Collection<int, string>|null */
-    private ?Collection $holidayCache = null;
+    public function __construct(
+        private readonly CafeteriaSettingsService $settings,
+        private readonly PublicHolidayCalendar $holidays,
+    ) {}
 
     /** @var Collection<int, CafeteriaDayRule>|null */
     private ?Collection $dayRuleCache = null;
 
     public function isHoliday(Carbon $date): bool
     {
-        return $this->getHolidayDates()->contains($date->toDateString());
+        return $this->holidays->isHoliday($date);
     }
 
     public function isWeekend(Carbon $date): bool
@@ -123,21 +124,23 @@ class WorkingDayCalendarService
         return $count;
     }
 
+    /**
+     * Holidays in the range from the shared calendar (recurring and computed
+     * ones expanded), each a copy of its entry with holiday_date set to the
+     * occurrence.
+     *
+     * @return Collection<int, PublicHoliday>
+     */
     public function holidaysBetween(Carbon $start, Carbon $end): Collection
     {
-        return PublicHoliday::query()
-            ->where('is_active', true)
-            ->whereBetween('holiday_date', [$start->toDateString(), $end->toDateString()])
-            ->orderBy('holiday_date')
-            ->get();
+        return collect($this->holidays->entriesBetween($start, $end))
+            ->map(fn (array $entry): PublicHoliday => (clone $entry['holiday'])->setAttribute('holiday_date', $entry['date']))
+            ->values();
     }
 
     public function getHolidayForDate(Carbon $date): ?PublicHoliday
     {
-        return PublicHoliday::query()
-            ->where('is_active', true)
-            ->whereDate('holiday_date', $date->toDateString())
-            ->first();
+        return $this->holidaysBetween($date, $date)->first();
     }
 
     public function getSpecialDayForDate(Carbon $date, ?CafeteriaProvider $provider = null): ?CafeteriaSpecialDay
@@ -167,20 +170,8 @@ class WorkingDayCalendarService
 
     public function clearCache(): void
     {
-        $this->holidayCache = null;
+        $this->holidays->clearCache();
         $this->dayRuleCache = null;
-    }
-
-    private function getHolidayDates(): Collection
-    {
-        if ($this->holidayCache === null) {
-            $this->holidayCache = PublicHoliday::query()
-                ->where('is_active', true)
-                ->pluck('holiday_date')
-                ->map(fn ($d) => Carbon::parse($d)->toDateString());
-        }
-
-        return $this->holidayCache;
     }
 
     private function getDayRules(): Collection

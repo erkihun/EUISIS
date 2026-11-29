@@ -11,6 +11,7 @@ use App\Http\Middleware\EnterCoreWorkspace;
 use App\Http\Middleware\ExternalApplicationGate;
 use App\Http\Middleware\ForcePasswordChange;
 use App\Http\Middleware\GuardMasterDataWrites;
+use App\Http\Middleware\ApplyActiveRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PreserveFlashOnPassiveRequests;
 use App\Http\Middleware\PrivateQrPageHeaders;
@@ -90,6 +91,8 @@ return Application::configure(basePath: dirname(__DIR__))
             EnforceSessionIdleTimeout::class,
             // A passive poll (bell, messages badge) must not use up the toast or errors flashed for the next page.
             PreserveFlashOnPassiveRequests::class,
+            // Several roles: only the active one's work, before the shared props and every permission check.
+            ApplyActiveRole::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             AuthenticateSession::class,

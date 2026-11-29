@@ -9,10 +9,11 @@ a person who decides. Nothing it returns is executed.
 
 Pipeline for every call, in order:
 
-1. **Authorize** — `ai_enabled` on, a provider selected and its credentials
-   present in the environment (`INTELLIGENCE_AI_*`, `INTELLIGENCE_ANTHROPIC_*`
-   in `config/intelligence.php`). Secrets never reach the database, the
-   settings page, Inertia props or logs.
+1. **Authorize** — `ai_enabled` on, a provider selected and its key, endpoint
+   and model resolved (ADR 0041): saved in System Settings › Intelligence (the
+   key encrypted), else the provider's `INTELLIGENCE_<PROVIDER>_*` environment
+   variables in `config/intelligence.php`, else the catalog's endpoint. The key
+   never reaches the settings page, Inertia props, logs or error messages.
 2. **Classify** — the request names its data classes
    (`aggregates`, `structured_signals`, `redacted_logs`,
    `knowledge_documents`). A class the settings do not allow outbound, or the

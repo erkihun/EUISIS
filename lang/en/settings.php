@@ -30,5 +30,22 @@ return [
         'test_email_not_sent' => 'The mailer is ":mailer", so the test message was not sent to anyone. Choose "SMTP server" under Mail Mailer, save, then test again.',
         'test_sms_body' => ':app test message: SMS delivery works.',
         'test_sms_refused' => 'The SMS gateway did not accept the message. Check the SMS settings and the spend limit.',
+        'intelligence_updated_key_removed' => 'Intelligence settings updated. The provider changed, so the saved API key was removed: enter the new provider\'s key.',
+        'ai_test_ok' => 'The AI provider answered with model :model in :ms ms (reply: ":reply").',
+        'ai_test_model_unlisted' => 'This model is not in the provider\'s model list for this key; check the name if answers fail later.',
+        'ai_test_no_provider' => 'Choose an AI provider and save before testing.',
+        'ai_test_not_configured' => 'The AI provider cannot be reached yet. Missing: :missing.',
+        'ai_test_model_missing' => 'The key works and the provider offers :count models. Choose one under Model, save, and test again.',
+        'ai_test_failed' => 'The AI provider refused or did not answer: :error',
+        'ai_missing' => [
+            'provider' => 'a provider',
+            'key' => 'the API key',
+            'endpoint' => 'the endpoint',
+            'endpoint_insecure' => 'a secure endpoint (https, or http only to this machine or the local network)',
+            'model' => 'the model',
+        ],
+    ],
+    'validation' => [
+        'ai_endpoint_insecure' => 'Use an https address. Plain http is accepted only for Ollama or a custom server on this machine or the local network.',
     ],
 ];

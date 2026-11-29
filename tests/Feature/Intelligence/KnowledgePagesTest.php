@@ -190,12 +190,30 @@ test('documents are managed with the governance grant: create chunks, approve sh
     expect($document->fresh()->status)->toBe('retired')->and(app(KnowledgeRetriever::class)->search($reader, 'grievance acknowledged'))->toBe([]);
 
     $this->actingAs($manager)->get(route('intelligence.knowledge.documents.index', ['status' => 'retired']))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Intelligence/Knowledge/Documents')->has('documents.data', 1)->where('counts.retired', 1)->where('documents.data.0.chunks', 1));
+        ->assertInertia(fn (Assert $page) => $page->component('Intelligence/Knowledge/Documents')->has('documents.data', 1)->where('counts.retired', 1)->where('documents.data.0.chunks', 1)->where('documents.data.0.organization', null));
+
+    // Search matches the title (case-insensitively) and the language filter narrows the list.
+    $this->actingAs($manager)->get(route('intelligence.knowledge.documents.index', ['q' => 'GRIEVANCE']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('documents.data', 1)->where('filters.q', 'GRIEVANCE'));
+    $this->actingAs($manager)->get(route('intelligence.knowledge.documents.index', ['q' => 'payroll']))->assertInertia(fn (Assert $page) => $page->has('documents.data', 0));
+    $this->actingAs($manager)->get(route('intelligence.knowledge.documents.index', ['language' => 'am']))->assertInertia(fn (Assert $page) => $page->has('documents.data', 0));
+
+    // The create and edit pages are their own pages, behind the same grant; edit loads the body.
+    $this->actingAs($reader)->get(route('intelligence.knowledge.documents.create'))->assertForbidden();
+    $this->actingAs($manager)->get(route('intelligence.knowledge.documents.create'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('Intelligence/Knowledge/DocumentForm')->where('document', null)->has('options.permissions')->has('options.organizations'));
+    $this->actingAs($manager)->get(route('intelligence.knowledge.documents.edit', $document))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('Intelligence/Knowledge/DocumentForm')->where('document.id', $document->id)->where('document.version', 2)->where('document.body', $document->body));
+
+    // Saving from the edit page returns to the list; a scope-only change keeps the version.
+    $this->actingAs($manager)->patch(route('intelligence.knowledge.documents.update', $document), ['title' => 'Grievance handling', 'body' => $document->body, 'classification' => 'confidential', 'language' => 'en'])
+        ->assertRedirect(route('intelligence.knowledge.documents.index'));
+    expect($document->fresh()->classification)->toBe('confidential')->and($document->fresh()->version)->toBe(2);
 
     $this->actingAs($manager)->delete(route('intelligence.knowledge.documents.destroy', $document))->assertRedirect(route('intelligence.knowledge.documents.index'));
     expect(IntelligenceKnowledgeDocument::query()->count())->toBe(0);
     $audits = AuditLog::query()->where('event_type', AuditEventType::IntelligenceKnowledgeDocumentChanged->value)->get();
-    expect($audits->pluck('new_values.action')->all())->toBe(['created', 'approved', 'revised', 'approved', 'retired', 'deleted'])
+    expect($audits->pluck('new_values.action')->all())->toBe(['created', 'approved', 'revised', 'approved', 'retired', 'updated', 'deleted'])
         ->and(json_encode($audits->pluck('new_values')))->not->toContain('acknowledged');
 });
 

@@ -16,6 +16,7 @@ use App\Models\EmployeeAssignment;
 use App\Models\EmploymentStatusHistory;
 use App\Models\Position;
 use App\Models\User;
+use App\Services\Employees\EmployeeDuplicateChecker;
 use App\Services\Positions\PositionCapacityService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,7 @@ readonly class RegisterEmployeeAction
         private WriteAuditLogAction $writeAuditLogAction,
         private GenerateCodeAction $generateCodeAction,
         private EmployeeFeedbackLinks $feedbackLinks,
+        private EmployeeDuplicateChecker $duplicates,
     ) {}
 
     public function execute(array $employeeAttributes, array $assignmentAttributes, User $actor): Employee
@@ -48,6 +50,14 @@ readonly class RegisterEmployeeAction
                         'position_id' => __('validation.position_already_occupied'),
                     ]);
                 }
+            }
+
+            // One person, one record: a phone, e-mail or name and birth date already
+            // registered is refused for every way in (form, import, card request).
+            $duplicates = $this->duplicates->conflicts($employeeAttributes);
+
+            if ($duplicates !== []) {
+                throw ValidationException::withMessages($duplicates);
             }
 
             $expectedGeneratedCode = $employeeAttributes['_expected_generated_code'] ?? null;

@@ -325,6 +325,11 @@ const employees = {
     columnOrganization: 'ተቋም',
     columnPosition: 'የሥራ መደብ',
     columnFlags: 'ምልክቶች',
+    columnPhoto: 'ፎቶ',
+    columnUnitAndPosition: 'የሥራ ክፍል / የሥራ መደብ',
+    columnPositionNumber: 'የሥራ መደብ ቁጥር',
+    positionNew: 'አዲሱ',
+    positionOld: 'የድሮው',
     duplicateFlagsTooltip: 'ለዚህ ሠራተኛ ሊደገሙ የሚችሉ መዝገቦች ተገኝተዋል',
     duplicates: {
         title: 'የመደጋገም ስጋት',

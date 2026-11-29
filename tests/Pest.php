@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Organization;
+use App\Services\Rbac\ActiveRole;
+use Spatie\Permission\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Feedback\Application\Services\OrganizationFeedbackQrService;
 use Modules\Providers\Contracts\Data\PortalActor;
@@ -60,6 +62,17 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Session data that makes a person with several roles work in the named one
+ * (App\Services\Rbac\ActiveRole): `->withSession(activeRole('Position Designer'))`.
+ *
+ * @return array<string, int|string>
+ */
+function activeRole(string $role): array
+{
+    return [ActiveRole::SESSION_KEY => Role::findByName($role, 'web')->getKey()];
 }
 
 /**

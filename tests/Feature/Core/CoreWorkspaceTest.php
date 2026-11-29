@@ -108,7 +108,8 @@ it('is granted to the citywide administration and structure roles only (ADR 0026
 
     expect(PermissionCatalog::names())->toContain('core.access')
         ->and($holders)->toBe([
-            'City Admin', 'Organization Registrar', 'Public Service Bureau Admin', 'Structure Catalog Manager',
+            // City-wide Viewer holds core.access as a view gate (DefaultRoleMatrix::VIEW_GATES).
+            'City Admin', 'City-wide Viewer', 'Organization Registrar', 'Public Service Bureau Admin', 'Structure Catalog Manager',
             'Structure Implementation Officer', 'Super Admin', 'System Admin',
         ]);
 });

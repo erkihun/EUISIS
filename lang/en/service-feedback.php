@@ -36,6 +36,11 @@ return [
     'handling_unit_inactive' => 'The work unit is not active.',
     'handling_unit_exists' => 'This work unit is already a handling unit.',
     'handling_unit_saved' => 'The handling unit was saved.',
+    // ADR 0042: complaint committees, teams and the directorate.
+    'complaint_kinds' => [
+        'unit_attribute' => 'work unit',
+        'directorate_taken' => 'This institution already has an active complaint directorate. An institution has one complaint directorate.',
+    ],
     'handling_member_not_active' => 'Only an active employee can be a member.',
     'handling_member_outside_unit' => 'The employee must be placed in this work unit or a unit beneath it.',
     'handling_member_exists' => 'The employee already serves in this unit.',

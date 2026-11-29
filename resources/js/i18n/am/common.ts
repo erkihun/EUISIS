@@ -16,6 +16,7 @@ const common = {
     import: 'ከፋይል ያስገቡ',
     actions: 'እርምጃዎች',
     details: 'ዝርዝሮች',
+    documents: 'ሰነዶች',
     /** የ`….correct` ገጽ ዱካ (ለማስተካከያ የተመለሰ መዝገብ)። */
     correct: 'ማስተካከያ',
     overview: 'አጠቃላይ እይታ',

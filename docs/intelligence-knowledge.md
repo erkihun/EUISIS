@@ -18,7 +18,7 @@ and nothing a reader may not open is ever read for them.
 | `KnowledgeRetriever` | same folder | `visibleDocuments(User)` — the approved documents this viewer may read, as one query. `search(User, question, limit)` — the best-matching chunks of those documents. |
 | `KnowledgeAssistant` | same folder | `ask(User, question, locale)` — redact, retrieve, synthesise or quote, store, audit. |
 | `KnowledgeController` | `app/Http/Controllers/Web/Intelligence/` | `/intelligence/knowledge` (question page, own recent questions), `POST …/ask`, and `…/knowledge/documents` (list, create, update, delete) under `intelligence.governance.manage`. |
-| Pages | `resources/js/Pages/Intelligence/Knowledge/{Index,Documents}.tsx` | Question form, answer card, recent questions; document list with filters, inline create form, approve / retire / delete. |
+| Pages | `resources/js/Pages/Intelligence/Knowledge/{Index,Documents,DocumentForm}.tsx` | Question form, answer card, recent questions; document list (status cards that filter, search by title or path, classification and language filters, organization names, approve / retire, ⋮ edit / delete); a create / edit page (`knowledge.documents.create`, `.edit`) with an organization picker limited to the actor's scope, a permission picker over the catalog, and the section outline of the body. |
 | `intelligence:knowledge-import` | `app/Console/Commands/Intelligence/IntelligenceKnowledgeImport.php` | Imports `*.md` under a repository folder as `repo_doc` drafts. |
 
 ## Security filters — in the query, before retrieval
@@ -101,7 +101,5 @@ citation count — never the text.
 - Document bodies are capped at 200,000 characters by validation; the gateway
   additionally truncates input to `ai_max_input_chars`.
 - `upload` is a reserved `source_type`: no file upload exists yet.
-- The organization field on the create form takes an organization id, not a
-  picker.
 - Amharic full-text search relies on the `simple` configuration (no stemming);
   Ge'ez plural fusion means a plural form does not match its singular.

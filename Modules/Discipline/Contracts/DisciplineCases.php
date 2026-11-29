@@ -33,6 +33,14 @@ interface DisciplineCases
     public function deliveredCasesOf(string $employeeId, int $limit = 50): array;
 
     /**
+     * Open cases the employee holds an active, non-recused seat on (committee
+     * member or investigator), never their own case; for My Committees (ADR 0043).
+     *
+     * @return list<array{id: string, case_number: string, status: ?string, role: string, committee_id: ?string, charged_at: ?string}>
+     */
+    public function seatedOpenCasesOf(string $employeeId, int $limit = 50): array;
+
+    /**
      * Of the given case ids, those that are the employee's delivered cases.
      *
      * @param  list<string>  $caseIds

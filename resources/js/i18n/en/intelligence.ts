@@ -102,7 +102,7 @@ const intelligence = {
         outboundClasses: 'Data classes allowed outbound',
         maxInput: 'Max input characters',
         timeout: 'Timeout',
-        secretsNote: 'Keys and endpoints live in the server environment and are never shown here.',
+        secretsNote: 'Keys are set in System Settings › Intelligence (stored encrypted) or in the server environment, and are never shown here.',
         features: 'Feature switches',
         f: {
             ai_enabled: 'AI explanations', knowledge_enabled: 'Knowledge assistant', forecasting_enabled: 'Forecasting', runbook_execution_enabled: 'Runbook execution',

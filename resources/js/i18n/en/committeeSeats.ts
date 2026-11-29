@@ -1,0 +1,53 @@
+/**
+ * The employee's own committee seats (ADR 0043): My Portal → My Committees
+ * and the memberships block on My Profile.
+ */
+const committeeSeats = {
+    nav: 'My Committees',
+    title: 'My Committees',
+    description: 'The committees you sit on and the cases now before you as a member. Opening a case takes you to its workspace, where your seat on that case decides what you can do.',
+    notLinked: 'Your account is not linked to an employee record, so no committee seats can be shown.',
+    memberships: 'Committee memberships',
+    membershipsHint: 'Committees you serve on now, then your earlier terms.',
+    noMemberships: 'You are not a member of any committee.',
+    profileHint: 'Your seats on grievance, disciplinary and other committees.',
+    openMyCommittees: 'Open My Committees',
+    serving: 'Serving',
+    pendingApproval: 'Committee awaiting approval',
+    ended: 'Ended',
+    committeeInactive: 'Committee no longer active',
+    role: 'Role',
+    committee: 'Committee',
+    organization: 'Institution',
+    term: 'Term',
+    termNumber: 'Term :n',
+    from: 'From',
+    to: 'To',
+    openEnded: 'open-ended',
+    selectedAs: 'Selected as',
+    appointmentReference: 'Appointment reference',
+    endReason: 'Reason ended',
+    grievanceCases: 'Grievance cases before you',
+    grievanceCasesHint: 'Open cases now with a committee panel you sit on.',
+    noGrievanceCases: 'No grievance case is before you now.',
+    disciplineCases: 'Disciplinary cases before you',
+    disciplineCasesHint: 'Open cases where you hold a seat on the panel.',
+    noDisciplineCases: 'No disciplinary case is before you now.',
+    caseNumber: 'Case',
+    status: 'Status',
+    received: 'Received',
+    due: 'Due',
+    charged: 'Charged',
+    open: 'Open',
+    roles: { chairperson: 'Chairperson', writer: 'Secretary', member: 'Member', secretary: 'Secretary', investigator: 'Investigator' },
+    types: {
+        grievance: 'Grievance committee',
+        disciplinary: 'Disciplinary committee',
+        tribunal: 'Tribunal',
+        performance_appeal: 'Performance appeal panel',
+        performance_calibration: 'Performance calibration panel',
+    },
+    sources: { appointed: 'Appointed by the head', elected: 'Elected by employees', hr_representative: 'HR representative' },
+};
+
+export default committeeSeats;

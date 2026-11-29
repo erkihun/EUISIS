@@ -292,12 +292,13 @@ test('a job description goes draft → under review → approved → published, 
     $self = jdUser($organization, 'Position Approver');
     $self->assignRole('Position Designer');
     $ownPosition = jdPosition($organization, jdUnit($organization, 'U-2'), 'P-OWN');
-    $this->actingAs($self)->put(route('organization-design.position-work-links.sync', $ownPosition), ['items' => [['object_type' => 'task', 'object_id' => $task->id]]])->assertRedirect();
+    // One person, two roles: drafts while working as designer, then switches to approver (ActiveRole).
+    $this->actingAs($self)->withSession(activeRole('Position Designer'))->put(route('organization-design.position-work-links.sync', $ownPosition), ['items' => [['object_type' => 'task', 'object_id' => $task->id]]])->assertRedirect();
     jdPublishedProfile($organization, $ownPosition, $self, $approver);
     $this->actingAs($self)->post(route('organization-design.job-descriptions.store', $ownPosition), ['effective_from' => '2026-01-01'])->assertRedirect();
     $own = JobDescription::query()->where('position_id', $ownPosition->id)->firstOrFail();
     $this->actingAs($self)->post(route('organization-design.job-descriptions.submit', $own))->assertRedirect();
-    $this->actingAs($self)->from('/')->post(route('organization-design.job-descriptions.approve', $own))->assertSessionHasErrors('status');
+    $this->actingAs($self)->withSession(activeRole('Position Approver'))->from('/')->post(route('organization-design.job-descriptions.approve', $own))->assertSessionHasErrors('status');
 
     $this->actingAs($approver)->post(route('organization-design.job-descriptions.approve', $jd))->assertRedirect();
     expect($jd->fresh()->status)->toBe(OrganizationDesignStatus::Approved)->and($jd->fresh()->approved_by)->toBe($approver->id);

@@ -367,7 +367,8 @@ test('the designer who drafted a process cannot publish it, and publishing needs
     $selfApprover = paDesignerFor($organization);
     $selfApprover->assignRole('Process Approver');
     $own = paDraftProcess($organization, $selfApprover, ['code' => 'PRC-SELF']);
-    $this->actingAs($selfApprover)->from('/')->post(route('organization-design.processes.publish', $own))->assertSessionHasErrors('status');
+    // Working as approver (ActiveRole) does not let them publish what they drafted.
+    $this->actingAs($selfApprover)->withSession(activeRole('Process Approver'))->from('/')->post(route('organization-design.processes.publish', $own))->assertSessionHasErrors('status');
     expect($own->fresh()->status)->toBe(OrganizationDesignStatus::Draft);
 
     $this->actingAs(paApprover())->post(route('organization-design.processes.publish', $process))->assertRedirect();

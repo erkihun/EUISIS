@@ -335,6 +335,11 @@ const employees = {
     columnOrganization: 'Organization',
     columnPosition: 'Position',
     columnFlags: 'Flags',
+    columnPhoto: 'Photo',
+    columnUnitAndPosition: 'Unit / Position',
+    columnPositionNumber: 'Position Number',
+    positionNew: 'New',
+    positionOld: 'Old',
     duplicateFlagsTooltip: 'Possible duplicate records detected for this employee',
     duplicates: {
         title: 'Duplicate Risk',

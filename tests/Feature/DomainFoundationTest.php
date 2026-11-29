@@ -33,6 +33,7 @@ use App\Models\Position;
 use App\Models\PositionEstablishment;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Modules\Entitlements\Application\Actions\Entitlements\GrantEntitlementAction;
 use Modules\Entitlements\Application\Actions\ServiceTransactions\VerifyCardForServiceAction;
@@ -187,7 +188,7 @@ it('enforces employee scope outside and inside subtree', function (): void {
     expect($admin->can('view', $outsideEmployee))->toBeFalse();
 });
 
-it('registers employee, flags duplicates, and preserves identity across transfer', function (): void {
+it('registers employee, refuses a duplicate, and preserves identity across transfer', function (): void {
     extract(createHierarchy());
 
     $actor = User::factory()->create(['email_verified_at' => now()]);
@@ -209,12 +210,26 @@ it('registers employee, flags duplicates, and preserves identity across transfer
         'effective_from' => now()->subMonth()->toDateString(),
     ], $actor);
 
+    // One person, one record: the same phone again is refused, not flagged.
+    expect(fn () => app(RegisterEmployeeAction::class)->execute([
+        'employee_number' => 'EMP-102',
+        'first_name' => 'Demo',
+        'last_name' => 'One',
+        'full_name' => 'Demo One',
+        'phone' => '+251911000001',
+        'status' => EmployeeStatus::Active,
+    ], [
+        'organization_id' => $root->id,
+        'hierarchy_version_id' => $version->id,
+        'effective_from' => now()->toDateString(),
+    ], $actor))->toThrow(ValidationException::class);
+
     $second = app(RegisterEmployeeAction::class)->execute([
         'employee_number' => 'EMP-101',
         'first_name' => 'Demo',
         'last_name' => 'One',
         'full_name' => 'Demo One',
-        'phone' => '0911000001',
+        'phone' => '0911000002',
         'status' => EmployeeStatus::Active,
     ], [
         'organization_id' => $root->id,
@@ -226,7 +241,7 @@ it('registers employee, flags duplicates, and preserves identity across transfer
     expect($second->fresh()->id)->toBeString();
     expect($second->fresh()->currentAssignment->organization_id)->toBe($root->id);
     expect($second->fresh()->currentAssignment->assignment_status->value)->toBe('active');
-    expect($second->fresh()->employeeDuplicateFlags()->count())->toBeGreaterThan(0);
+    expect($second->fresh()->employeeDuplicateFlags()->count())->toBe(0);
     expect(OrganizationNameHistory::query()->count())->toBe(0);
 
     // Use new Transfer Module to verify employee identity is preserved across transfer

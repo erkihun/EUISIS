@@ -3,6 +3,7 @@ import { BellIcon, CheckCircle, CreditCard, GlobeIcon, KeyIcon, MailIcon, Networ
 import SettingField from '@/Components/settings/SettingField';
 import { REMOVE_ASSET } from '@/Components/settings/ImageSettingField';
 import EmailInEffect, { type EmailInEffectData } from '@/Components/settings/EmailInEffect';
+import AiInEffect, { type AiInEffectData } from '@/Components/settings/AiInEffect';
 import SettingsCard from '@/Components/settings/SettingsCard';
 import SettingsNav, { type SettingsNavGroup } from '@/Components/settings/SettingsNav';
 import { AppearancePreview, BrandingPreview, IdCardTemplatesPanel } from '@/Components/settings/SettingsPreviews';
@@ -52,6 +53,8 @@ type Props = {
     can: SettingsCan;
     /** The mail settings in effect, saved values and server fallbacks combined. */
     emailInEffect?: EmailInEffectData | null;
+    /** The AI connection in effect after the last save (never the key). */
+    aiInEffect?: AiInEffectData | null;
 };
 
 type FormValue = string | number | boolean | string[] | File | null;
@@ -88,6 +91,8 @@ const CHANNEL_TESTS: Record<string, string> = {
     email: 'system-settings.test-email',
     sms: 'system-settings.test-sms',
     telegram: 'system-settings.test-telegram',
+    // "Test connection" for the AI provider; allowed to whoever manages Intelligence.
+    intelligence: 'system-settings.test-ai',
 };
 
 /** The notifications switch that turns each channel on, for the "Off" marker in the section list. */
@@ -149,7 +154,7 @@ function toInitialValue(field: SettingsField): FormValue {
 const isSecret = (field: SettingsField): boolean => field.is_encrypted || field.type === 'password';
 
 /** Sections whose update request accepts `clear` for saved secrets. */
-const REMOVABLE_SECRETS = ['email'];
+const REMOVABLE_SECRETS = ['email', 'intelligence'];
 
 function buildInitialData(fields: SettingsField[]): FormShape {
     return fields.reduce<FormShape>((carry, field) => {
@@ -183,7 +188,7 @@ function initialSection(available: string[]): string {
     return requested && available.includes(requested) ? requested : available[0] ?? '';
 }
 
-export default function SystemSettingsIndex({ settingGroups, roles, can, emailInEffect = null }: Props) {
+export default function SystemSettingsIndex({ settingGroups, roles, can, emailInEffect = null, aiInEffect = null }: Props) {
     const { t } = useLocale();
     const { confirm } = useConfirm();
     const sections = SECTIONS.filter((section) => settingGroups[section.id] !== undefined);
@@ -314,11 +319,12 @@ export default function SystemSettingsIndex({ settingGroups, roles, can, emailIn
                             payload={settingGroups[current.id]}
                             routeName={current.routeName}
                             readOnly={!can[current.canKey]}
-                            canTest={can.testChannels && current.id in CHANNEL_TESTS}
+                            canTest={current.id === 'intelligence' ? can.manageIntelligence : can.testChannels && current.id in CHANNEL_TESTS}
                             roles={roles ?? []}
                             canViewTemplates={can.viewIdCardTemplates === true}
                             sidebarColor={typeof sidebarColor === 'string' ? sidebarColor : undefined}
                             emailInEffect={emailInEffect}
+                            aiInEffect={aiInEffect}
                             channelOff={current.id in CHANNEL_SWITCHES && channelOff(current.id)}
                             onOpenNotifications={sections.some((section) => section.id === 'notifications') ? () => void select('notifications') : undefined}
                             onDirtyChange={setDirty}
@@ -342,6 +348,7 @@ function GroupFormPanel({
     canViewTemplates,
     sidebarColor,
     emailInEffect,
+    aiInEffect = null,
     channelOff,
     onOpenNotifications,
     onDirtyChange,
@@ -355,6 +362,7 @@ function GroupFormPanel({
     canViewTemplates: boolean;
     sidebarColor?: string;
     emailInEffect: EmailInEffectData | null;
+    aiInEffect?: AiInEffectData | null;
     channelOff: boolean;
     onOpenNotifications?: () => void;
     onDirtyChange: (dirty: boolean) => void;
@@ -487,7 +495,8 @@ function GroupFormPanel({
                         {readOnly && <StatusBadge tone="neutral">{t('settings.readOnly')}</StatusBadge>}
                         {canTest && (
                             <TestChannelButton onClick={test} processing={testing} disabled={readOnly || isDirty || testing}
-                                reason={isDirty ? t('settings.saveBeforeTest') : t('settings.testChannelHelp')} />
+                                label={section === 'intelligence' ? t('settings.aiInEffect.test') : undefined}
+                                reason={isDirty ? t('settings.saveBeforeTest') : section === 'intelligence' ? t('settings.aiInEffect.testHelp') : t('settings.testChannelHelp')} />
                         )}
                     </div>
                     {canTest && isDirty && <p className="text-xs text-(--app-muted-foreground)">{t('settings.saveBeforeTest')}</p>}
@@ -508,6 +517,15 @@ function GroupFormPanel({
                 </Alert>
             )}
             {section === 'email' && emailInEffect && <EmailInEffect data={emailInEffect} />}
+            {section === 'intelligence' && aiInEffect && (
+                <AiInEffect
+                    data={aiInEffect}
+                    selectedProvider={String(form.data.ai_provider ?? aiInEffect.provider)}
+                    dirty={isDirty}
+                    disabled={!editable || form.processing}
+                    onPickModel={(model) => change('ai_model', model)}
+                />
+            )}
 
             {cards.map((card) => {
                 if (section === 'security' && card.key === 'mfa') {

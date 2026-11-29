@@ -8,8 +8,6 @@ use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\Positions\ScopedPositionStructureService;
-use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 
@@ -73,7 +71,7 @@ function posStructureUser(string $roleName, ?Organization $scopeTo = null): User
     return $user->fresh();
 }
 
-it('shows the organization structure section on the positions page', function (): void {
+it('renders the positions registry with its filters and pagination', function (): void {
     $superAdmin = posStructureUser('Super Admin');
 
     $this->actingAs($superAdmin)
@@ -81,95 +79,95 @@ it('shows the organization structure section on the positions page', function ()
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Positions/Index')
-            ->has('organizationStructure')
+            ->has('organizations')
+            ->has('organizationUnits')
+            ->has('positions')
+            ->has('positions_pagination')
             ->has('isOrganizationScoped')
+            ->missing('organizationStructure')
         );
 });
 
-it('nests organization units and positions under each organization', function (): void {
+it('lists positions across every organization without one being chosen first', function (): void {
     $superAdmin = posStructureUser('Super Admin');
-    $organizationId = Organization::query()->where('code', 'POS-IN')->value('id');
 
-    // Units and positions are expanded for the selected organization only
-    // (the citywide tree cannot be built per page view at 3M employees).
     $this->actingAs($superAdmin)
-        ->get(route('positions.index', ['organization_id' => $organizationId]))
+        ->get(route('positions.index'))
         ->assertInertia(function (Assert $page): void {
-            $structure = collect($page->toArray()['props']['organizationStructure']);
-            $organization = $structure->firstWhere('code', 'POS-IN');
+            $props = $page->toArray()['props'];
+            $codes = collect($props['positions'])->pluck('job_position_code');
 
-            expect($organization)->not->toBeNull()
-                ->and($organization['units'])->not->toBeEmpty();
-
-            $unit = $organization['units'][0];
-
-            expect($unit['code'])->toBe('POS-IN-U1')
-                ->and($unit)->toHaveKeys(['id', 'code', 'name_en', 'name_am', 'parent_unit_id', 'status', 'positions', 'children'])
-                ->and($unit['positions'])->not->toBeEmpty();
-
-            $position = $unit['positions'][0];
-
-            expect($position)->toHaveKeys([
-                'id', 'code', 'old_code', 'standard_name', 'bpr_name',
-                'organization_unit_id', 'status', 'occupancy_status',
-            ])->and($position['code'])->toBe('POS-IN-P1');
+            expect($codes)->toContain('POS-IN-P1')
+                ->and($codes)->toContain('POS-OUT-P1')
+                ->and($props['isOrganizationScoped'])->toBeFalse()
+                ->and($props['showOrganizationColumn'])->toBeTrue();
         });
 });
 
-it('limits the structure to the organizations an organizational admin is scoped to', function (): void {
+it('offers the units of the chosen organization and shows each row\'s unit and holder', function (): void {
+    $superAdmin = posStructureUser('Super Admin');
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index', ['organization_id' => $this->orgInScope->id]))
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
+
+            expect(collect($props['organizationUnits'])->pluck('code')->all())->toBe(['POS-IN-U1'])
+                ->and(collect($props['positions'])->pluck('job_position_code')->all())->toBe(['POS-IN-P1']);
+
+            $row = $props['positions'][0];
+            expect($row['organization_unit']['name_en'])->toBe('POS-IN Unit')
+                ->and($row)->toHaveKey('holder')
+                ->and($row['holder'])->toBeNull();
+        });
+});
+
+it('limits an organizational admin to the organization in scope', function (): void {
     $scopedAdmin = posStructureUser('Organizational Admin', $this->orgInScope);
 
     $this->actingAs($scopedAdmin)
         ->get(route('positions.index'))
         ->assertOk()
         ->assertInertia(function (Assert $page): void {
-            $codes = collect($page->toArray()['props']['organizationStructure'])->pluck('code');
+            $props = $page->toArray()['props'];
 
-            expect($codes)->toContain('POS-IN')
-                ->and($codes)->not->toContain('POS-OUT');
-
-            expect($page->toArray()['props']['isOrganizationScoped'])->toBeTrue();
+            expect(collect($props['organizations'])->pluck('id')->all())->toBe([$this->orgInScope->id])
+                ->and($props['isOrganizationScoped'])->toBeTrue()
+                ->and($props['showOrganizationColumn'])->toBeFalse()
+                ->and($props['filters']['organization_id'])->toBe($this->orgInScope->id);
         });
 });
 
-it('never leaks out-of-scope units or positions into the tree', function (): void {
+it('never leaks out-of-scope units or positions into the list', function (): void {
     $scopedAdmin = posStructureUser('Organizational Admin', $this->orgInScope);
 
     $this->actingAs($scopedAdmin)
         ->get(route('positions.index'))
         ->assertInertia(function (Assert $page): void {
-            $json = json_encode($page->toArray()['props']['organizationStructure']);
+            $json = json_encode($page->toArray()['props']);
 
             expect($json)->not->toContain('POS-OUT-U1')
-                ->and($json)->not->toContain('POS-OUT-P1');
+                ->and($json)->not->toContain('POS-OUT-P1')
+                ->and($json)->not->toContain('Out Of Scope Organization');
         });
 });
 
-it('returns an empty structure rather than every organization when the scope resolves empty', function (): void {
+it('shows nothing rather than every organization when the scope resolves empty', function (): void {
     // Scoped admin with no scope rows at all: must fail closed.
     $scopedAdmin = posStructureUser('Organizational Admin');
 
-    $structure = app(ScopedPositionStructureService::class)->build($scopedAdmin);
-
-    expect($structure)->toBe([]);
-});
-
-it('still shows every organization to an unrestricted super admin', function (): void {
-    $superAdmin = posStructureUser('Super Admin');
-
-    $this->actingAs($superAdmin)
+    $this->actingAs($scopedAdmin)
         ->get(route('positions.index'))
+        ->assertOk()
         ->assertInertia(function (Assert $page): void {
-            $codes = collect($page->toArray()['props']['organizationStructure'])->pluck('code');
+            $props = $page->toArray()['props'];
 
-            expect($codes)->toContain('POS-IN')
-                ->and($codes)->toContain('POS-OUT');
-
-            expect($page->toArray()['props']['isOrganizationScoped'])->toBeFalse();
+            expect($props['organizations'])->toBe([])
+                ->and($props['positions'])->toBe([]);
         });
 });
 
-it('uses the multi-organization presentation for a restricted user with multiple accessible organizations', function (): void {
+it('shows the organization column to a restricted user with several organizations', function (): void {
     $multiOrganizationUser = posStructureUser('HR Officer', $this->orgInScope);
     $multiOrganizationUser->organizationScopes()->create([
         'organization_id' => $this->orgOutOfScope->id,
@@ -182,11 +180,12 @@ it('uses the multi-organization presentation for a restricted user with multiple
         ->assertOk()
         ->assertInertia(function (Assert $page): void {
             $props = $page->toArray()['props'];
-            $codes = collect($props['organizationStructure'])->pluck('code');
+            $codes = collect($props['positions'])->pluck('job_position_code');
 
             expect($props['isOrganizationScoped'])->toBeFalse()
-                ->and($codes)->toContain('POS-IN')
-                ->and($codes)->toContain('POS-OUT');
+                ->and($props['showOrganizationColumn'])->toBeTrue()
+                ->and($codes)->toContain('POS-IN-P1')
+                ->and($codes)->toContain('POS-OUT-P1');
         });
 });
 
@@ -198,15 +197,86 @@ it('rejects a direct request for an organization outside the actor scope', funct
         ->assertForbidden();
 });
 
-it('builds the structure without an N+1 query explosion', function (): void {
+it('ignores a unit that belongs to another organization', function (): void {
     $superAdmin = posStructureUser('Super Admin');
-    $service = app(ScopedPositionStructureService::class);
+    $foreignUnit = OrganizationUnit::query()->where('code', 'POS-OUT-U1')->value('id');
 
-    DB::enableQueryLog();
-    $service->build($superAdmin);
-    $count = count(DB::getQueryLog());
-    DB::disableQueryLog();
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index', ['organization_id' => $this->orgInScope->id, 'organization_unit_id' => $foreignUnit]))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
 
-    // organizations + units + positions + assignments, plus role lookups.
-    expect($count)->toBeLessThanOrEqual(6);
+            expect($props['selectedUnit'])->toBeNull()
+                ->and(collect($props['positions'])->pluck('job_position_code')->all())->toBe(['POS-IN-P1']);
+        });
+});
+
+it('flags an old code that several positions in one organization share', function (): void {
+    $superAdmin = posStructureUser('Super Admin');
+    $unitId = OrganizationUnit::query()->where('code', 'POS-IN-U1')->value('id');
+
+    Position::query()->where('job_position_code', 'POS-IN-P1')->update(['old_code' => 'OLD/01']);
+    foreach (['POS-IN-P2', 'POS-IN-P3'] as $index => $code) {
+        Position::query()->create([
+            'organization_id' => $this->orgInScope->id,
+            'organization_unit_id' => $unitId,
+            'job_position_code' => $code,
+            'old_code' => $index === 0 ? 'OLD/01' : 'OLD/02',
+            'title_en' => $code.' Position',
+            'is_active' => true,
+        ]);
+    }
+    // The same old code in another organization is not a repeat.
+    Position::query()->where('job_position_code', 'POS-OUT-P1')->update(['old_code' => 'OLD/02']);
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index', ['organization_id' => $this->orgInScope->id]))
+        ->assertInertia(function (Assert $page): void {
+            $counts = collect($page->toArray()['props']['positions'])->pluck('old_code_count', 'job_position_code');
+
+            expect($counts->all())->toBe(['POS-IN-P1' => 2, 'POS-IN-P2' => 2, 'POS-IN-P3' => 1]);
+        });
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index', ['organization_id' => $this->orgInScope->id, 'old_code' => 'OLD/01']))
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
+
+            expect(collect($props['positions'])->pluck('job_position_code')->sort()->values()->all())->toBe(['POS-IN-P1', 'POS-IN-P2'])
+                ->and($props['filters']['old_code'])->toBe('OLD/01');
+        });
+});
+
+it('sums the positions the filters select into the summary cards', function (): void {
+    $superAdmin = posStructureUser('Super Admin');
+    $unitId = OrganizationUnit::query()->where('code', 'POS-IN-U1')->value('id');
+
+    Position::query()->where('job_position_code', 'POS-IN-P1')->update(['old_code' => 'OLD/01']);
+    Position::query()->create([
+        'organization_id' => $this->orgInScope->id,
+        'organization_unit_id' => $unitId,
+        'job_position_code' => 'POS-IN-P2',
+        'old_code' => 'OLD/01',
+        'title_en' => 'Second Position',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index', ['organization_id' => $this->orgInScope->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total', 2)
+            ->where('summary.held', 0)
+            ->where('summary.vacant', 2)
+            ->where('summary.repeated_old_code', 2)
+            ->where('summary.not_approved', 2)
+        );
+
+    // Every organization: the out-of-scope one adds a position with no repeat.
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total', 3)
+            ->where('summary.repeated_old_code', 2)
+        );
 });

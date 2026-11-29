@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\EmployeeLeaveProvider;
+use App\Services\Rbac\ActiveRole;
+use Illuminate\Auth\Events\Login;
 use App\Contracts\SmsGateway;
 use App\Models\ActingAppointment;
 use App\Models\AuditLog;
@@ -212,6 +214,15 @@ class AppServiceProvider extends ServiceProvider
         // GET /up is the load balancer health check. It also proves the database
         // and the cache store answer: a listener that throws turns it into a 500,
         // so a node that lost its database is taken out of rotation.
+        $this->app->scoped(ActiveRole::class);
+
+        // Every sign-in starts in the default role (ActiveRole), never the one chosen in an earlier session.
+        Event::listen(Login::class, static function (): void {
+            if (app()->bound('request') && app('request')->hasSession()) {
+                app(ActiveRole::class)->forget(app('request')->session());
+            }
+        });
+
         Event::listen(DiagnosingHealth::class, function (): void {
             DB::connection()->select('select 1');
             Cache::store()->get('health:probe');

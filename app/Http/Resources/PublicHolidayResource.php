@@ -20,6 +20,7 @@ class PublicHolidayResource extends JsonResource
             'holiday_date' => $this->holiday_date?->toDateString(),
             'is_recurring' => $this->is_recurring,
             'recurrence_type' => $this->recurrence_type,
+            'recurrence_rule' => $this->recurrence_rule,
             'country_code' => $this->country_code,
             'region' => $this->region,
             'is_active' => $this->is_active,

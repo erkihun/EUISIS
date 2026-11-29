@@ -245,8 +245,9 @@ test('a study goes draft → under review → approved with maker ≠ checker, a
     $selfApprover = udDesignerFor($organization, 'Structure Approver');
     $selfApprover->assignRole('Structure Designer');
     $own = udStudy($organization, $selfApprover, ['title_en' => 'Own']);
-    $this->actingAs($selfApprover)->post(route('organization-design.studies.submit', $own))->assertRedirect();
-    $this->actingAs($selfApprover)->from('/')->post(route('organization-design.studies.approve', $own))->assertSessionHasErrors('status');
+    // One person, two roles: submits as designer, then switches to approver (ActiveRole) and is still refused.
+    $this->actingAs($selfApprover)->withSession(activeRole('Structure Designer'))->post(route('organization-design.studies.submit', $own))->assertRedirect();
+    $this->actingAs($selfApprover)->withSession(activeRole('Structure Approver'))->from('/')->post(route('organization-design.studies.approve', $own))->assertSessionHasErrors('status');
 
     $this->actingAs($approver)->post(route('organization-design.studies.return', $study), ['reason' => 'Add rationale'])->assertRedirect();
     expect($study->fresh()->status)->toBe(OrganizationDesignStatus::Draft);

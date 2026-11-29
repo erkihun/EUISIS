@@ -39,6 +39,12 @@ return [
     'updated_successfully' => 'የሠራተኛው መረጃ በተሳካ ሁኔታ ተሻሽሏል።',
     'phone_taken' => 'ይህ የስልክ ቁጥር ለሌላ ሠራተኛ ተመዝግቧል።',
     'email_taken' => 'ይህ የኢሜይል አድራሻ ለሌላ ሠራተኛ ተመዝግቧል።',
+    // አንድ ሰው፣ አንድ መዝገብ (ምዝገባ፣ የኤክሴል ስደባ፣ የካርድ ጥያቄ)።
+    'duplicate' => [
+        'phone' => 'ይህ የስልክ ቁጥር የሠራተኛ :number ነው። አንድ የስልክ ቁጥር ለሁለት ሠራተኞች ሊመዘገብ አይችልም።',
+        'email' => 'ይህ የኢሜይል አድራሻ የሠራተኛ :number ነው።',
+        'name_birth' => 'ተመሳሳይ ሙሉ ስም እና የትውልድ ቀን ያለው ሠራተኛ አስቀድሞ ተመዝግቧል (:number)። ይህ ሰው በሲስተሙ ውስጥ መኖሩን ያረጋግጡ።',
+    ],
 
     'basic_information' => 'መሠረታዊ መረጃ',
     'contact_information' => 'የግንኙነት መረጃ',
@@ -108,6 +114,12 @@ return [
             'disabilityTypeWithoutDisability' => 'disability_type ተሞልቷል፤ ነገር ግን has_disability አይ (no) ይላል። በhas_disability ላይ አዎ (yes) ይጻፉ ወይም disability_typeን ባዶ ያድርጉ።',
             'emergencyPhone' => 'emergency_contact_phone፦ ":value" አኃዞችን፣ ክፍት ቦታዎችን እና + ( ) - ምልክቶችን ብቻ መያዝ ይችላል።',
             'duplicateInFile' => 'ይህ ሰው በዚህ ፋይል ረድፍ :row ላይ አስቀድሞ አለ (ተመሳሳይ ስም እና ተመሳሳይ ስልክ ወይም ኢሜይል)። ከሁለቱ ረድፎች አንዱን ያስወግዱ።',
+            'phoneExists' => 'phone፦ :phone የሠራተኛ :number ስልክ ቁጥር ነው። ለዚህ ሰው የራሱን ስልክ ቁጥር ያስገቡ ወይም ባዶ ይተዉት።',
+            'phoneDuplicatedInFile' => 'phone፦ :phone በዚህ ፋይል ረድፍ :row ላይም አለ። ሁለት ሠራተኞች አንድ ስልክ ቁጥር ሊጋሩ አይችሉም።',
+            'emailExists' => 'email፦ :email የሠራተኛ :number ኢሜይል ነው።',
+            'emailDuplicatedInFile' => 'email፦ :email በዚህ ፋይል ረድፍ :row ላይም አለ።',
+            'nameBirthExists' => 'ተመሳሳይ ሙሉ ስም እና የትውልድ ቀን ያለው ሠራተኛ አስቀድሞ ተመዝግቧል (:number)። ይህ ሰው በሲስተሙ ውስጥ መኖሩን ያረጋግጡ።',
+            'nameBirthDuplicatedInFile' => 'ተመሳሳይ ሙሉ ስም እና የትውልድ ቀን በዚህ ፋይል ረድፍ :row ላይም አለ። ከሁለቱ ረድፎች አንዱን ያስወግዱ።',
             'organizationNotFound' => 'organization_code፦ ተቋም :code አልተገኘም። በተቋማት ዝርዝር ላይ የሚታየውን ኮድ ይጠቀሙ።',
             'outsideScope' => 'organization_code፦ ተቋም :code ከእርስዎ የተቋም ወሰን ውጭ ነው። መመዝገብ የሚችሉት በራስዎ ተቋማት ብቻ ነው።',
             'unitNotInOrganization' => 'organization_unit_code፦ ክፍል :code የዚህ ተቋም አይደለም። ኮዱን ያስተካክሉ ወይም ሕዋሱን ባዶ ይተዉት።',

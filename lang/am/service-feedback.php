@@ -36,6 +36,11 @@ return [
     'handling_unit_inactive' => 'የሥራ ክፍሉ ንቁ አይደለም።',
     'handling_unit_exists' => 'ይህ የሥራ ክፍል አስቀድሞ ማስተናገጃ ክፍል ሆኖ ተሰይሟል።',
     'handling_unit_saved' => 'ማስተናገጃ ክፍሉ ተቀምጧል።',
+    // ADR 0042: complaint committees, teams and the directorate.
+    'complaint_kinds' => [
+        'unit_attribute' => 'የሥራ ክፍል',
+        'directorate_taken' => 'ይህ ተቋም ንቁ የቅሬታ ዳይሬክቶሬት አስቀድሞ አለው። አንድ ተቋም አንድ የቅሬታ ዳይሬክቶሬት ብቻ ይኖረዋል።',
+    ],
     'handling_member_not_active' => 'አባል መሆን የሚችለው ንቁ ሠራተኛ ብቻ ነው።',
     'handling_member_outside_unit' => 'ሠራተኛው በዚህ የሥራ ክፍል ወይም ከሥሩ ባለ ክፍል የተመደበ መሆን አለበት።',
     'handling_member_exists' => 'ሠራተኛው አስቀድሞ በዚህ ክፍል ያገለግላል።',

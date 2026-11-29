@@ -26,8 +26,13 @@ use App\Http\Requests\Settings\UpdateSituationRoomSettingsRequest;
 use App\Http\Requests\Settings\UpdateSmsSettingsRequest;
 use App\Http\Requests\Settings\UpdateTelegramSettingsRequest;
 use App\Models\SystemSetting;
+use App\Services\Intelligence\AI\AiGateway;
+use App\Services\Intelligence\AI\AiProviderCatalog;
+use App\Services\Intelligence\AI\AiProviderFactory;
+use App\Services\Intelligence\IntelligenceSettings;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -87,6 +92,10 @@ class SystemSettingController extends Controller
         return Inertia::render('SystemSettings/Index', [
             'settingGroups' => $groups,
             'emailInEffect' => isset($groups[SystemSettingsRegistry::GROUP_EMAIL]) ? $this->emailInEffect() : null,
+            // Where the AI key, endpoint and model come from (never the key), and each provider's defaults.
+            'aiInEffect' => isset($groups[SystemSettingsRegistry::GROUP_INTELLIGENCE])
+                ? [...app(AiProviderFactory::class)->describe(), 'providers' => AiProviderCatalog::forUi()]
+                : null,
             'roles' => Role::query()
                 ->withCount('users')
                 ->orderBy('name')
@@ -301,13 +310,65 @@ class SystemSettingController extends Controller
 
     public function updateIntelligence(UpdateIntelligenceSettingsRequest $request): RedirectResponse
     {
-        $this->updateGroupAction->execute(
-            SystemSettingsRegistry::GROUP_INTELLIGENCE,
-            $request->validated(),
-            $request->user(),
-        );
+        $data = $request->safe()->except('clear');
+        $clear = $request->validated('clear') ?? [];
+        $message = 'intelligence_updated';
 
-        return back()->with('flash', ['message' => __('settings.messages.intelligence_updated'), 'type' => 'success']);
+        // A key belongs to one provider: switching provider without typing a new key
+        // removes the saved one, so it is never sent to the next provider (ADR 0041).
+        $previous = (string) $this->settingsService->get(SystemSettingsRegistry::GROUP_INTELLIGENCE, 'ai_provider', 'none');
+        $next = (string) ($data['ai_provider'] ?? $previous);
+        if ($next !== $previous && trim((string) ($data['ai_api_key'] ?? '')) === '' && ! in_array('ai_api_key', $clear, true)
+            && trim((string) $this->settingsService->get(SystemSettingsRegistry::GROUP_INTELLIGENCE, 'ai_api_key', '')) !== '') {
+            $clear[] = 'ai_api_key';
+            $message = 'intelligence_updated_key_removed';
+        }
+
+        $this->updateGroupAction->execute(SystemSettingsRegistry::GROUP_INTELLIGENCE, $data, $request->user(), $clear);
+
+        return back()->with('flash', ['message' => __('settings.messages.'.$message), 'type' => 'success']);
+    }
+
+    /** "Test connection" for the saved AI provider: lists its models and asks for a one-word reply. */
+    public function testAi(Request $request, AiGateway $gateway): RedirectResponse
+    {
+        abort_unless($request->user()?->can('system-settings.manageIntelligence'), 403);
+
+        // Two provider calls (models, then a reply), each up to the AI timeout: room for both.
+        $timeout = app(IntelligenceSettings::class)->aiTimeoutSeconds();
+        @set_time_limit(max(60, $timeout * 2 + 30));
+
+        $result = $gateway->testConnection();
+        $this->writeAuditLogAction->execute(AuditEventType::NotificationChannelTested, $request->user(), null, null, newValues: [
+            'channel' => 'ai_provider', 'provider' => $result['provider'], 'model' => $result['model'], 'delivered' => $result['ok'],
+        ]);
+
+        if ($result['ok']) {
+            $message = __('settings.messages.ai_test_ok', ['model' => (string) $result['model'], 'ms' => $result['duration_ms'], 'reply' => (string) $result['reply']]);
+            if ($result['model_listed'] === false) {
+                $message .= ' '.__('settings.messages.ai_test_model_unlisted');
+            }
+
+            return back()->with('flash', ['message' => $message, 'type' => 'success']);
+        }
+
+        $reason = match ($result['error']) {
+            'no_provider' => __('settings.messages.ai_test_no_provider'),
+            'not_configured' => __('settings.messages.ai_test_not_configured', ['missing' => implode(', ', array_map(fn (string $m): string => __('settings.messages.ai_missing.'.$m), $result['missing']))]),
+            'model_missing' => __('settings.messages.ai_test_model_missing', ['count' => (int) $result['models']]),
+            default => __('settings.messages.ai_test_failed', ['error' => (string) $result['error']]),
+        };
+
+        return back()->with('flash', ['message' => $reason, 'type' => 'error']);
+    }
+
+    /** The saved provider's current model ids, for the settings page's model picker. */
+    public function aiModels(Request $request, AiGateway $gateway): JsonResponse
+    {
+        abort_unless($request->user()?->can('system-settings.manageIntelligence'), 403);
+        @set_time_limit(max(60, app(IntelligenceSettings::class)->aiTimeoutSeconds() + 30));
+
+        return response()->json($gateway->listModels());
     }
 
     public function clearCache(Request $request): RedirectResponse

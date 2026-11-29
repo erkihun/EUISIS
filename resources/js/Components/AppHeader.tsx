@@ -6,6 +6,7 @@ import ThemeToggle from '@/Components/ThemeToggle';
 import LanguageSwitcher from '@/Components/LanguageSwitcher';
 import UserAvatar from '@/Components/UserAvatar';
 import CommunicationButton from '@/Components/TopNav/CommunicationButton';
+import RoleSwitcher from '@/Components/TopNav/RoleSwitcher';
 import NotificationBell from '@/Components/NotificationBell';
 import AppCommandPalette from '@/Components/ui/AppCommandPalette';
 import { useLocale } from '@/hooks/useLocale';
@@ -81,6 +82,7 @@ export default function AppHeader({ onMenuClick, onToggleSidebar, sidebarCollaps
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                    <RoleSwitcher />
                     <CommunicationButton />
                     <NotificationBell />
                     <ThemeToggle variant="toolbar" />

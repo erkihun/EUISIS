@@ -47,7 +47,7 @@ class DashboardScopeService
         $previousTo = $dateFrom->subSecond();
         $previousFrom = $previousTo->subDays($periodDays - 1)->startOfDay();
 
-        $globalAccess = $user->hasRole('Super Admin') || $user->hasRole('City Admin');
+        $globalAccess = $user->hasAnyRole(['Super Admin', 'City Admin', 'City-wide Viewer']);
         $baseOrganizationIds = $globalAccess
             ? Organization::query()->pluck('id')
             : $this->organizationScopeService->accessibleOrganizationIds($user);

@@ -145,17 +145,20 @@ beforeEach(function (): void {
     $this->service = app(EmployeeCsvImportService::class);
 });
 
-/** A well-formed row for the given context. */
+/** A well-formed row for the given context; each row is a different person (own phone and e-mail). */
 function importRow(array $ctx, int $position = 1, array $overrides = []): array
 {
+    static $person = 0;
+    $person++;
+
     return array_merge([
         'employee_number' => '',
         'first_name' => 'Abebe',
         'father_name' => 'Kebede',
         'grandfather_name' => 'Tesfaye',
         'gender' => 'male',
-        'phone' => '0911000000',
-        'email' => 'abebe@example.et',
+        'phone' => sprintf('0911%06d', $person),
+        'email' => "abebe{$person}@example.et",
         'organization_code' => $ctx['org']->code,
         'organization_unit_code' => $ctx['unit']->code,
         'position_code' => $ctx['positions'][$position]->job_position_code,
@@ -695,7 +698,7 @@ it('accepts gender written in Amharic or as one letter', function (string $value
 
 it('reports the same person entered on two rows', function (): void {
     $batch = $this->service->validate(
-        csvUpload([importRow($this->alpha, 1), importRow($this->alpha, 2)]),
+        csvUpload([importRow($this->alpha, 1, ['phone' => '0911555000']), importRow($this->alpha, 2, ['phone' => '0911555000'])]),
         $this->admin,
     );
 
@@ -1442,4 +1445,44 @@ it('makes a template for the vacant positions of one unit and the units below it
     $this->actingAs($this->admin)
         ->get(route('employees.import.template', ['organization_id' => $org->id, 'organization_unit_id' => $this->beta['unit']->id]))
         ->assertNotFound();
+});
+
+it('refuses a row whose phone another employee already holds', function (): void {
+    $first = $this->service->validate(csvUpload([importRow($this->alpha, 1, ['phone' => '0944123456'])]), $this->admin);
+    $this->service->import($first, $this->admin);
+    $owner = Employee::query()->where('phone', '0944123456')->firstOrFail();
+
+    $batch = $this->service->validate(csvUpload([importRow($this->alpha, 2, ['first_name' => 'Other', 'phone' => '+251944123456'])]), $this->admin);
+
+    expect($batch->valid_rows)->toBe(0)
+        ->and(implode(' ', $batch->rows()->first()->errors))->toContain($owner->employee_number);
+});
+
+it('refuses the second of two rows sharing one phone in a file', function (): void {
+    $batch = $this->service->validate(csvUpload([
+        importRow($this->alpha, 1, ['phone' => '912345678']),
+        importRow($this->alpha, 2, ['first_name' => 'Other', 'phone' => '0912345678']),
+    ]), $this->admin);
+
+    expect($batch->valid_rows)->toBe(1)
+        ->and(implode(' ', $batch->rows()->where('row_number', 3)->first()->errors))->toContain('row 2');
+});
+
+it('refuses a row with the full name and date of birth of an employee already registered', function (): void {
+    $first = $this->service->validate(csvUpload([importRow($this->alpha, 1, ['date_of_birth' => '1990-05-04'])]), $this->admin);
+    $this->service->import($first, $this->admin);
+
+    $batch = $this->service->validate(csvUpload([importRow($this->alpha, 2, ['date_of_birth' => '1990-05-04'])]), $this->admin);
+
+    expect($batch->valid_rows)->toBe(0)
+        ->and(implode(' ', $batch->rows()->first()->errors))->toContain('date of birth');
+});
+
+it('imports two people with the same name but different birth dates', function (): void {
+    $batch = $this->service->validate(csvUpload([
+        importRow($this->alpha, 1, ['date_of_birth' => '1990-05-04']),
+        importRow($this->alpha, 2, ['date_of_birth' => '1991-06-05']),
+    ]), $this->admin);
+
+    expect($batch->valid_rows)->toBe(2);
 });

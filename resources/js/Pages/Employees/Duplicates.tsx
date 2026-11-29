@@ -7,7 +7,19 @@ import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { ArrowLeftIcon } from '@/Components/Icons';
 import { useLocale } from '@/hooks/useLocale';
 import { useDisplayFormat } from '@/hooks/useDisplayFormat';
-import { ListPagination, badgeClassName, buttonClassName, cx, type LaravelPageMeta } from '@/Components/ui';
+import {
+    ListPagination,
+    badgeClassName,
+    buttonClassName,
+    cx,
+    tableBodyClassName,
+    tableCellClassName,
+    tableClassName,
+    tableContainerClassName,
+    tableHeadClassName,
+    tableHeaderCellClassName,
+    type LaravelPageMeta,
+} from '@/Components/ui';
 
 type MatchField = 'employee_number' | 'phone' | 'full_name/date_of_birth';
 
@@ -218,36 +230,36 @@ export default function Duplicates({ duplicateFlags, duplicatePagination, duplic
                                         </div>
                                     </div>
 
-                                    <div className="mt-3 overflow-x-auto">
-                                        <table className="w-full min-w-[32rem] border-collapse text-sm">
+                                    <div className={cx(tableContainerClassName, 'mt-3 overflow-x-auto')}>
+                                        <table className={cx(tableClassName, 'min-w-[32rem]')}>
                                             <caption className="sr-only">{t('employees.duplicates.whatMatched')}</caption>
-                                            <thead>
-                                                <tr className="text-left text-xs text-(--app-muted-foreground)">
-                                                    <th scope="col" className="py-1.5 pr-3 font-medium">{t('employees.duplicates.whatMatched')}</th>
-                                                    <th scope="col" className="py-1.5 pr-3 font-medium">{t('employees.duplicates.thisEmployee')}</th>
-                                                    <th scope="col" className="py-1.5 pr-3 font-medium">{t('employees.duplicates.matchedWith')}</th>
-                                                    <th scope="col" className="py-1.5 font-medium">{t('employees.duplicates.today')}</th>
+                                            <thead className={tableHeadClassName}>
+                                                <tr>
+                                                    <th scope="col" className={tableHeaderCellClassName}>{t('employees.duplicates.whatMatched')}</th>
+                                                    <th scope="col" className={tableHeaderCellClassName}>{t('employees.duplicates.thisEmployee')}</th>
+                                                    <th scope="col" className={tableHeaderCellClassName}>{t('employees.duplicates.matchedWith')}</th>
+                                                    <th scope="col" className={tableHeaderCellClassName}>{t('employees.duplicates.today')}</th>
                                                 </tr>
                                             </thead>
-                                            <tbody>
+                                            <tbody className={tableBodyClassName}>
                                                 {rows.length === 0 ? (
-                                                    <tr className="border-t border-(--app-border)">
-                                                        <td colSpan={4} className="py-2 text-(--app-muted-foreground)">{t('employees.duplicates.noFieldRecorded')}</td>
+                                                    <tr>
+                                                        <td colSpan={4} className={cx(tableCellClassName, 'text-(--app-muted-foreground)')}>{t('employees.duplicates.noFieldRecorded')}</td>
                                                     </tr>
                                                 ) : rows.map((row) => {
                                                     const comparable = !theirsHidden && row.mine !== null && row.theirs !== null;
                                                     const same = comparable && row.mine === row.theirs;
 
                                                     return (
-                                                        <tr key={row.key} className="border-t border-(--app-border) align-top">
-                                                            <th scope="row" className="py-2 pr-3 text-left font-medium text-(--app-foreground)">{row.label}</th>
-                                                            <td className="py-2 pr-3 font-mono text-(--app-foreground) wrap-break-word">
+                                                        <tr key={row.key} className="align-top">
+                                                            <th scope="row" className={cx(tableCellClassName, 'text-left font-medium')}>{row.label}</th>
+                                                            <td className={cx(tableCellClassName, 'font-mono wrap-break-word')}>
                                                                 {row.mine === null ? '—' : row.isDate ? <LocalizedDateDisplay value={row.mine} /> : row.mine}
                                                             </td>
-                                                            <td className="py-2 pr-3 font-mono text-(--app-foreground) wrap-break-word">
+                                                            <td className={cx(tableCellClassName, 'font-mono wrap-break-word')}>
                                                                 {theirsHidden || row.theirs === null ? '—' : row.isDate ? <LocalizedDateDisplay value={row.theirs} /> : row.theirs}
                                                             </td>
-                                                            <td className="py-2">
+                                                            <td className={tableCellClassName}>
                                                                 {comparable ? (
                                                                     <span className={badgeClassName(same ? 'danger' : 'success')}>
                                                                         {same ? t('employees.duplicates.stillSame') : t('employees.duplicates.nowDifferent')}

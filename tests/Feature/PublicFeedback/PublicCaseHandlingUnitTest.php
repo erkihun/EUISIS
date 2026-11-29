@@ -84,15 +84,16 @@ it('designates an institution unit and registers members with their signatures',
     $second = handlingStaff($this->s, $this->office, 'HDU-EMP-3', 'Sara Tesfaye');
     $this->actingAs($this->admin)->post($store, ['employee_id' => $second->id, 'responsibility' => 'head', 'effective_from' => now()->toDateString(), 'signature' => UploadedFile::fake()->image('s.png')])->assertSessionHasErrors('responsibility');
 
-    $this->actingAs($this->admin)->get(route('public-complaints.units.index'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('ServiceFeedback/HandlingUnits/Index')->has('units', 1)
+    // ADR 0042: a complaint body tied to a work unit is a complaint team, on the teams page.
+    $this->actingAs($this->admin)->get(route('public-complaints.teams.index'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('ServiceFeedback/HandlingUnits/Index')->where('kind', 'team')->has('units', 1)->where('units.0.kind', 'team')
             ->where('units.0.members.0.name', 'Abebe Kebede')->where('units.0.members.0.responsibility', 'head')->where('units.0.problems', []));
     $this->actingAs($this->admin)->get(route('public-complaints.units.members.signature', [$unit, $row]))->assertOk();
 
     // Ending a term keeps the row; the unit then has no members.
     $this->actingAs($this->admin)->post(route('public-complaints.units.members.end', [$unit, $row]), ['reason' => 'Transferred.'])->assertSessionHasNoErrors();
     expect($row->fresh()->status)->toBe('inactive');
-    $this->actingAs($this->admin)->get(route('public-complaints.units.index'))
+    $this->actingAs($this->admin)->get(route('public-complaints.teams.index'))
         ->assertInertia(fn (Assert $page) => $page->has('units.0.members', 0)->where('units.0.problems', fn ($p) => collect($p)->contains('No members serve in the unit.')));
 });
 
@@ -182,11 +183,11 @@ it('shows Tip-off units and complaint units on separate pages', function (): voi
     $this->actingAs($this->admin)->post(route('tip-offs.units.store'), ['organization_id' => $this->s->organization->id, 'organization_unit_id' => $tipDesk->id, 'case_type' => 'suggestion'])
         ->assertRedirect(route('tip-offs.units.index'));
     $this->actingAs($this->admin)->post(route('public-complaints.units.store'), ['organization_id' => $this->s->organization->id, 'organization_unit_id' => $this->office->id, 'case_type' => 'complaint'])
-        ->assertRedirect(route('public-complaints.units.index'));
+        ->assertRedirect(route('public-complaints.teams.index'));
 
     $this->actingAs($this->admin)->get(route('tip-offs.units.index'))
         ->assertInertia(fn (Assert $page) => $page->where('caseType', 'suggestion')->has('units', 1)->where('units.0.unit', 'Tip-off Desk'));
-    $this->actingAs($this->admin)->get(route('public-complaints.units.index'))
+    $this->actingAs($this->admin)->get(route('public-complaints.teams.index'))
         ->assertInertia(fn (Assert $page) => $page->where('caseType', 'complaint')->has('units', 1)->where('units.0.unit', 'Complaints Office'));
     $this->actingAs($this->admin)->get('/feedback-admin/handling-units')->assertRedirect('/tip-off-admin/units');
 });
@@ -290,4 +291,44 @@ it('lets only the unit members work its case, and its head hand the case to one 
     $this->actingAs($officer)->post($transition, ['status' => 'under_review'])->assertSessionHasNoErrors();
     $this->actingAs($head)->post($transition, ['status' => 'resolved', 'reason' => 'Done.'])->assertSessionHasNoErrors();
     expect($complaint->fresh()->status->value)->toBe('resolved');
+});
+
+it('sets up complaint committees, teams and the directorate on their own pages, one directorate per institution', function (): void {
+    // ADR 0042 (owner 2026-11-29): some institutions hear complaints through a committee, some a team, some a directorate.
+    $org = $this->s->organization->id;
+    $directorate = OrganizationUnit::query()->create(['organization_id' => $org, 'code' => 'HDU-DIR', 'name_en' => 'Complaint Directorate', 'unit_type' => 'department', 'status' => 'active']);
+    $other = OrganizationUnit::query()->create(['organization_id' => $org, 'code' => 'HDU-DIR2', 'name_en' => 'Second Directorate', 'unit_type' => 'department', 'status' => 'active']);
+    $store = route('public-complaints.units.store');
+
+    $this->actingAs($this->admin)->post($store, ['organization_id' => $org, 'kind' => 'committee', 'name_am' => 'ቅሬታ ሰሚ ኮሚቴ'])->assertRedirect(route('public-complaints.units.index'));
+    $this->actingAs($this->admin)->post($store, ['organization_id' => $org, 'kind' => 'team', 'organization_unit_id' => $this->office->id])->assertRedirect(route('public-complaints.teams.index'));
+    // A team or directorate needs a work unit; a committee never takes one.
+    $this->actingAs($this->admin)->post($store, ['organization_id' => $org, 'kind' => 'directorate'])->assertSessionHasErrors('organization_unit_id');
+    $this->actingAs($this->admin)->post($store, ['organization_id' => $org, 'kind' => 'directorate', 'organization_unit_id' => $directorate->id])->assertRedirect(route('public-complaints.directorate.index'));
+    $this->actingAs($this->admin)->post($store, ['organization_id' => $org, 'kind' => 'directorate', 'organization_unit_id' => $other->id])->assertSessionHasErrors('organization_unit_id');
+    $this->actingAs($this->admin)->post($store, ['organization_id' => $org, 'kind' => 'board', 'organization_unit_id' => $other->id])->assertSessionHasErrors('kind');
+    // Tip-off units have no kind.
+    $this->actingAs($this->admin)->post(route('tip-offs.units.store'), ['organization_id' => $org, 'kind' => 'team', 'organization_unit_id' => $other->id])->assertSessionHasErrors('kind');
+
+    $directorateRow = PublicCaseHandlingUnit::query()->where('kind', 'directorate')->sole();
+    expect($directorateRow->stage)->toBe('first_instance')
+        ->and(PublicCaseHandlingUnit::query()->where('kind', 'committee')->sole()->organization_unit_id)->toBeNull();
+
+    $this->actingAs($this->admin)->get(route('public-complaints.units.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('kind', 'committee')->has('units', 1)->where('units.0.kind', 'committee')->where('units.0.unit', 'ቅሬታ ሰሚ ኮሚቴ'));
+    $this->actingAs($this->admin)->get(route('public-complaints.teams.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('kind', 'team')->has('units', 1)->where('units.0.unit', 'Complaints Office')->where('stageGaps', []));
+    $this->actingAs($this->admin)->get(route('public-complaints.directorate.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('kind', 'directorate')->has('units', 1)->where('units.0.unit', 'Complaint Directorate'));
+    expect(route('public-complaints.teams.index', [], false))->toBe('/complaint-admin/teams')
+        ->and(route('public-complaints.directorate.index', [], false))->toBe('/complaint-admin/directorate');
+
+    // The routing rules of complaints offer the team and the directorate as handlers, and the committee.
+    $this->actingAs($this->admin)->get(route('public-complaints.routing-rules.handlers', ['organization_id' => $org]))
+        ->assertJsonCount(2, 'units')->assertJsonCount(1, 'committees');
+
+    // Switching the directorate off frees the place; a second one cannot be switched back on beside a new one.
+    $this->actingAs($this->admin)->patch(route('public-complaints.units.update', $directorateRow), ['status' => 'inactive'])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->post($store, ['organization_id' => $org, 'kind' => 'directorate', 'organization_unit_id' => $other->id])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->patch(route('public-complaints.units.update', $directorateRow), ['status' => 'active'])->assertSessionHasErrors('status');
 });

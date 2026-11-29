@@ -55,6 +55,12 @@ class IntelligenceKnowledgeDocument extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** The organization a document is scoped to; null means city-wide. */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class, 'organization_id');
+    }
+
     public function isApproved(): bool
     {
         return $this->status === 'approved';

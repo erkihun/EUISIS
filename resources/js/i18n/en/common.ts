@@ -16,6 +16,7 @@ const common = {
     import: 'Import',
     actions: 'Actions',
     details: 'Details',
+    documents: 'Documents',
     /** Breadcrumb of a `….correct` page (a record sent back for correction). */
     correct: 'Correction',
     overview: 'Overview',

@@ -9,6 +9,7 @@ use App\Services\CodeGeneration\CodeRuleTargetRegistry;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 use Modules\Discipline\Application\Queries\DisciplineCasesQuery;
+use Modules\Discipline\Contracts\Data\DisciplineRoles;
 use Modules\Discipline\Contracts\DisciplineCases;
 use Modules\Discipline\Domain\Models\DisciplinaryAppeal;
 use Modules\Discipline\Domain\Models\DisciplinaryCase;
@@ -22,6 +23,8 @@ use Modules\Discipline\Domain\Models\DisciplinaryResponse;
 use Modules\Discipline\Domain\Models\DisciplinaryStatusHistory;
 use Modules\Discipline\Domain\Models\DisciplinarySuspension;
 use Modules\Discipline\Domain\Models\DisciplinaryWitness;
+use Modules\Grievance\Contracts\CommitteeSeats;
+use Modules\Grievance\Contracts\Data\CommitteeType;
 
 /**
  * Everything the application needs to know about the Discipline module
@@ -55,5 +58,12 @@ final class DisciplineServiceProvider extends ServiceProvider
         ]);
 
         CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::DisciplinaryCase, DisciplinaryCase::class, 'case_number');
+
+        // ADR 0043: a serving seat on an active disciplinary committee gives the
+        // committee member's work; each case still needs the member's seat on it.
+        $this->app->make(CommitteeSeats::class)->grantForType(
+            CommitteeType::Disciplinary,
+            ['*' => array_values(array_diff(DisciplineRoles::COMMITTEE_MEMBER_PERMISSIONS, ['dashboard.view']))],
+        );
     }
 }
