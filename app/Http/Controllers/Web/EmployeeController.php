@@ -29,6 +29,7 @@ use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\User;
 use App\Services\Hierarchy\HierarchyVersionResolver;
+use App\Services\Hierarchy\StructureTree;
 use App\Services\IdCards\IdCardQrCodeRenderer;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\Positions\PositionCapacityService;
@@ -57,7 +58,7 @@ class EmployeeController extends Controller
      */
     private const MAX_PAGE = 200;
 
-    public function index(Request $request, OrganizationScopeService $organizationScopeService): Response
+    public function index(Request $request, OrganizationScopeService $organizationScopeService, StructureTree $structureTree): Response
     {
         $this->authorize('viewAny', Employee::class);
 
@@ -180,7 +181,8 @@ class EmployeeController extends Controller
             )
             ->when(
                 $selectedOrganizationId !== null,
-                fn ($query) => $query->whereHas('currentAssignment', fn ($assignmentQuery) => $assignmentQuery->where('organization_id', $selectedOrganizationId))
+                // The first institution of the structure lists everyone under it (ADR 0045).
+                fn ($query) => $query->whereHas('currentAssignment', fn ($assignmentQuery) => $assignmentQuery->whereIn('organization_id', $structureTree->listFilterIds($selectedOrganizationId)))
             )
             ->when(
                 $selectedOrganizationUnitId !== null,

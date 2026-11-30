@@ -27,7 +27,7 @@ final class PermissionCatalog
     public const CATEGORIES = [
         'Dashboard & Reports' => ['dashboard', 'functional-reporting', 'situation_room', 'intelligence', 'support', 'core'],
         'Organization & Structure' => [
-            'organizations', 'organization-types', 'organization-units', 'organization-unit-types', 'organization-unit-requests',
+            'organizations', 'organization-types', 'organization-units', 'organization-unit-types', 'organization-unit-requests', 'work-weeks',
             'organization-edges', 'hierarchy-versions', 'relationships', 'institution-offices', 'structural-offices',
             'organizational-change-requests', 'positions', 'position-requests', 'position-establishments',
             'grade-levels', 'occupations', 'isic-activities', 'code-rules',

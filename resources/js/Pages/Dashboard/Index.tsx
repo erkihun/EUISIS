@@ -1,7 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { BackupHealthCard } from '@/Components/backup/BackupHealthOverview';
 import type { BackupHealth } from '@/Components/backup/backupUi';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSystemSettings } from '@/hooks/useSystemSettings';
 import DashboardHeader, { type DashboardHeaderData } from '@/Components/dashboard/DashboardHeader';
@@ -80,6 +80,8 @@ export interface DashboardProps {
             providerOnly: boolean;
             globalAccess: boolean;
         };
+        /** Set while no structure version is approved and institution totals come from the latest draft. */
+        unpublishedStructureVersion?: { id: string; version_name: string; canView: boolean } | null;
     };
 }
 
@@ -260,6 +262,16 @@ export default function Dashboard({
             <Head title={t('dashboard.title')} />
 
             <div className="min-w-0 space-y-5">
+                {meta.unpublishedStructureVersion && (
+                    <div role="status" className="flex flex-col gap-2 rounded-card border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+                        <p>{t('dashboard.draftStructureWarning').replace('{name}', meta.unpublishedStructureVersion.version_name)}</p>
+                        {meta.unpublishedStructureVersion.canView && (
+                            <Link href={route('hierarchy-versions.show', meta.unpublishedStructureVersion.id)} className="shrink-0 font-semibold underline underline-offset-2">
+                                {t('dashboard.openStructureVersion')}
+                            </Link>
+                        )}
+                    </div>
+                )}
                 {/* A production backup incident outranks the headline figures; otherwise backups follow them. */}
                 {backupUrgent && <BackupHealthCard status={backupHealth} />}
                 {kpis.length > 0 && <DashboardBriefing alerts={alerts} queues={workflowQueues} kpis={kpis} />}

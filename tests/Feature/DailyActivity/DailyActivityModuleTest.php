@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Models\WorkWeekAssignment;
+use App\Models\WorkWeekSchedule;
+use App\Services\Calendar\WorkWeekResolver;
 use App\Contracts\EmployeeLeaveProvider;
 use App\Models\AuditLog;
 use App\Models\Employee;
@@ -375,8 +378,13 @@ test('10. a configured non-working weekend day does not require submission', fun
 
     daPost($this->userA, '2026-09-20', daItems())->assertSessionHasErrors('date');
 
-    // Make Sunday a working day and it becomes registrable.
-    daSetting('work_week_days', ['1', '2', '3', '4', '5', '7']);
+    // Give the institution a week with Sunday as a working day and it becomes registrable (ADR 0046).
+    $week = WorkWeekSchedule::query()->create(['code' => 'mon_fri_sun', 'name_en' => 'Monday to Friday and Sunday',
+        'days' => WorkWeekSchedule::normalizeDays([1 => 'full', 2 => 'full', 3 => 'full', 4 => 'full', 5 => 'full', 7 => 'full'])]);
+    $organizationId = (string) $this->employeeA->currentAssignment()->value('organization_id');
+    WorkWeekAssignment::query()->create(['work_week_schedule_id' => $week->id, 'subject_type' => WorkWeekAssignment::SUBJECT_ORGANIZATION,
+        'subject_id' => $organizationId, 'organization_id' => $organizationId, 'effective_from' => '2026-01-01']);
+    app(WorkWeekResolver::class)->forget();
     daPost($this->userA, '2026-09-20', daItems())->assertSessionHasNoErrors();
 });
 

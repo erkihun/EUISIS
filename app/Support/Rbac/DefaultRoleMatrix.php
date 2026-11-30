@@ -273,6 +273,7 @@ final class DefaultRoleMatrix
                 ...DailyActivityRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...FieldWorkRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...LeaveRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
+                'work_weeks.view', 'work_weeks.assign',
                 ...WorkExperienceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...PerformanceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...PerformanceRoles::ASSESSMENT_INSTITUTION_ADMIN_PERMISSIONS,
@@ -298,6 +299,7 @@ final class DefaultRoleMatrix
                 ...DailyActivityRoles::HR_OVERSIGHT_PERMISSIONS,
                 ...FieldWorkRoles::HR_OVERSIGHT_PERMISSIONS,
                 ...LeaveRoles::HR_PERMISSIONS,
+                'work_weeks.view', 'work_weeks.assign',
                 ...WorkExperienceRoles::HR_PERMISSIONS,
                 ...PerformanceRoles::HR_PERMISSIONS,
                 ...PerformanceRoles::ASSESSMENT_HR_PERMISSIONS,
@@ -434,8 +436,9 @@ final class DefaultRoleMatrix
             'Structure Catalog Manager' => self::role(self::SCOPE_GLOBAL, [
                 'dashboard.view', 'core.access',
                 ...PermissionCatalog::matching('organization-types', 'organization-unit-types', 'grade-levels', 'occupations', 'isic-activities'),
-            ], 'City-wide classification master data of the structure: organization types, unit types, grade levels, the occupation catalog and ISIC activities. Nothing organization-specific.',
-                'የመዋቅሩ የከተማ አቀፍ የምደባ ዋና መረጃ፡ የተቋም ዓይነቶች፣ የሥራ ክፍል ዓይነቶች፣ የደረጃ መዓርጎች፣ የሙያ ካታሎግ እና የISIC ተግባራት። የተቋም-ተኮር ነገር የለም።'),
+                'work_weeks.view', 'work_weeks.manage',
+            ], 'City-wide classification master data of the structure: organization types, unit types, grade levels, the occupation catalog, ISIC activities and the list of work week schedules. Nothing organization-specific.',
+                'የመዋቅሩ የከተማ አቀፍ የምደባ ዋና መረጃ፡ የተቋም ዓይነቶች፣ የሥራ ክፍል ዓይነቶች፣ የደረጃ መዓርጎች፣ የሙያ ካታሎግ፣ የISIC ተግባራት እና የሥራ ሳምንት መርሐ ግብሮች ዝርዝር። የተቋም-ተኮር ነገር የለም።'),
             'Code Rule Administrator' => self::role(self::SCOPE_GLOBAL, [
                 'dashboard.view', ...array_values(array_diff(PermissionCatalog::matching('code-rules'), ['code-rules.delete'])),
             ], 'Defines the code generation rules (employee, unit, position and card numbers), their sequences and manual overrides, previews and triggers generation. Rules are archived, never deleted.',

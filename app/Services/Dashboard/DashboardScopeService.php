@@ -9,6 +9,7 @@ use App\Enums\OrganizationStatus;
 use App\Models\HierarchyVersion;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Hierarchy\StructureTree;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -17,6 +18,7 @@ class DashboardScopeService
 {
     public function __construct(
         private readonly OrganizationScopeService $organizationScopeService,
+        private readonly StructureTree $structureTree,
     ) {}
 
     public function resolve(User $user, array $filters): array
@@ -62,11 +64,18 @@ class DashboardScopeService
             ? (string) $filters['organization_id']
             : null;
 
-        $organizationIds = $selectedOrganizationId !== null
-            ? $this->organizationScopeService
-                ->descendantsForOrganization($selectedOrganizationId, $publishedHierarchyVersion?->id)
-                ->pluck('descendant_organization_id')
-            : $baseOrganizationIds;
+        // An institution's figures cover every institution under it, read from
+        // the published version or, before approval, the latest draft (ADR
+        // 0045). The tree only groups what the viewer may already see: it is
+        // never a way into another institution.
+        $structureVersion = $this->structureTree->version();
+
+        $organizationIds = match (true) {
+            $selectedOrganizationId === null => $baseOrganizationIds,
+            $structureVersion === null => collect([$selectedOrganizationId]),
+            default => collect($this->structureTree->descendantIds($selectedOrganizationId, $structureVersion))
+                ->intersect($baseOrganizationIds),
+        };
 
         $providerScopeRows = $user->organizationScopes()
             ->where('scope_type', OrganizationScopeType::ServiceProvider->value)
@@ -111,15 +120,34 @@ class DashboardScopeService
             'top_limit' => 10,
             'activity_limit' => 8,
             'published_hierarchy_version_id' => $publishedHierarchyVersion?->id,
-            'organization_options' => $this->organizationOptionsForFilter($baseOrganizationIds),
+            // Set when the totals rest on a draft: the page asks for approval.
+            'unpublished_structure_version' => $structureVersion !== null && ! $this->structureTree->isPublished($structureVersion)
+                ? ['id' => $structureVersion->id, 'version_name' => $structureVersion->version_name]
+                : null,
+            'organization_options' => $this->organizationOptionsForFilter($baseOrganizationIds, $selectedOrganizationId),
         ];
     }
 
-    private function organizationOptionsForFilter(Collection $accessibleOrganizationIds): array
+    private function organizationOptionsForFilter(Collection $accessibleOrganizationIds, ?string $selectedOrganizationId = null): array
     {
         if ($accessibleOrganizationIds->isEmpty()) {
             return [];
         }
+
+        // The list shows the first fifty; the selected institution (opened
+        // from its own page) is always among them so the filter names it.
+        $options = $this->firstOrganizationOptions($accessibleOrganizationIds);
+
+        if ($selectedOrganizationId !== null && ! collect($options)->contains('id', $selectedOrganizationId)) {
+            $options = [...$this->firstOrganizationOptions(collect([$selectedOrganizationId]), activeOnly: false), ...$options];
+        }
+
+        return $options;
+    }
+
+    /** @return list<array{id: string, name: string, code: string}> */
+    private function firstOrganizationOptions(Collection $accessibleOrganizationIds, bool $activeOnly = true): array
+    {
 
         // Named in the language of the page, with the other language as the
         // fallback so an organization missing one translation still shows.
@@ -127,7 +155,7 @@ class DashboardScopeService
 
         return Organization::query()
             ->whereIn('id', $accessibleOrganizationIds)
-            ->where('status', OrganizationStatus::Active->value)
+            ->when($activeOnly, fn ($query) => $query->where('status', OrganizationStatus::Active->value))
             ->orderBy('name_en')
             ->limit(50)
             ->get(['id', 'name_en', 'name_am', 'code'])

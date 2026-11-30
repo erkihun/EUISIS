@@ -21,6 +21,7 @@ use App\Backbone\Adapters\IdCardCredentialLookup;
 use App\Backbone\Adapters\IdCardCredentialStatus;
 use App\Backbone\Adapters\NoEmployeeFeedbackLinks;
 use App\Backbone\Adapters\NoProviderCodeLookup;
+use App\Backbone\Adapters\ResolverEmployeeWorkWeek;
 use App\Backbone\Contracts\AccessScopeReader;
 use App\Backbone\Contracts\AssignmentContextReader;
 use App\Backbone\Contracts\AuditTrail;
@@ -29,6 +30,7 @@ use App\Backbone\Contracts\CredentialLookup;
 use App\Backbone\Contracts\CredentialVerification;
 use App\Backbone\Contracts\EmployeeDirectory;
 use App\Backbone\Contracts\EmployeeFeedbackLinks;
+use App\Backbone\Contracts\EmployeeWorkWeek;
 use App\Backbone\Contracts\OrganizationDirectory;
 use App\Backbone\Contracts\OrganizationHierarchy;
 use App\Backbone\Contracts\OrganizationLookup;
@@ -42,6 +44,7 @@ use App\Backbone\Contracts\WorkingDays;
 use App\Backbone\Observers\BackboneDomainEventObserver;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
+use App\Services\Calendar\WorkWeekResolver;
 use App\Services\ReportingLines\ReportingGraphRepository;
 use App\Services\ReportingLines\ReportingLineResolver;
 use Illuminate\Support\ServiceProvider;
@@ -81,6 +84,14 @@ class BackboneServiceProvider extends ServiceProvider
         AuditTrail::class => ApplicationAuditTrail::class,
         UserNotifier::class => DatabaseUserNotifier::class,
     ];
+
+    public function register(): void
+    {
+        // Work weeks (ADR 0046). Scoped, not singletons: the resolver caches
+        // schedules and assignments, which must not outlive a request or job.
+        $this->app->scoped(WorkWeekResolver::class);
+        $this->app->scoped(EmployeeWorkWeek::class, ResolverEmployeeWorkWeek::class);
+    }
 
     public function boot(): void
     {

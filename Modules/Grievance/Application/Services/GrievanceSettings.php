@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Grievance\Application\Services;
 
+use App\Services\Calendar\WorkWeekResolver;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
 
@@ -80,15 +81,17 @@ final class GrievanceSettings
         return $this->bool('unit_staff_see_all_cases', false);
     }
 
-    /** @return list<int> ISO weekdays (1 = Monday … 7 = Sunday) */
+    /**
+     * Weekdays the service-time clock counts: the working days of the
+     * platform default work week, a half day counted as a working day
+     * (ADR 0046). Counting by the handling institution's own week waits for
+     * the owner's answer (open question 4 of the work week design).
+     *
+     * @return list<int> ISO weekdays (1 = Monday … 7 = Sunday)
+     */
     public function workWeekDays(): array
     {
-        $days = $this->settings->get(self::GROUP, 'work_week_days', ['1', '2', '3', '4', '5']);
-        $days = is_array($days) ? $days : explode(',', (string) $days);
-        $days = array_values(array_unique(array_filter(array_map('intval', $days), fn (int $d): bool => $d >= 1 && $d <= 7)));
-        sort($days);
-
-        return $days === [] ? [1, 2, 3, 4, 5] : $days;
+        return app(WorkWeekResolver::class)->defaultSchedule()->workingWeekdays();
     }
 
     public function dueSoonDays(): int

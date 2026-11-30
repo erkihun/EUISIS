@@ -262,6 +262,10 @@ enum AuditEventType: string
     case PublicHolidayCreated = 'public_holiday_created';
     case PublicHolidayUpdated = 'public_holiday_updated';
     case PublicHolidayArchived = 'public_holiday_archived';
+    case WorkWeekScheduleCreated = 'work_week_schedule_created';
+    case WorkWeekScheduleUpdated = 'work_week_schedule_updated';
+    case WorkWeekAssigned = 'work_week_assigned';
+    case WorkWeekAssignmentEnded = 'work_week_assignment_ended';
     case CafeteriaTransactionScanned = 'cafeteria_transaction_scanned';
     case CafeteriaTransactionWeeklyUsage = 'cafeteria_transaction_weekly_usage';
     case CafeteriaTransactionExtraScan = 'cafeteria_transaction_extra_scan';

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Dashboard;
 
+use App\Models\HierarchyVersion;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
@@ -67,6 +68,10 @@ class DashboardDataService
                 'scope' => [
                     'providerOnly' => $scope['provider_only'],
                     'globalAccess' => $scope['global_access'],
+                ],
+                'unpublishedStructureVersion' => $scope['unpublished_structure_version'] === null ? null : [
+                    ...$scope['unpublished_structure_version'],
+                    'canView' => $user->can('view', HierarchyVersion::query()->find($scope['unpublished_structure_version']['id'])),
                 ],
             ],
         ];

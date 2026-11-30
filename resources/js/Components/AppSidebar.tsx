@@ -459,6 +459,7 @@ const navGroups: NavGroup[] = [
             { routeName: 'organization-types.index', labelKey: 'nav.organizationTypes', icon: TagsIcon,      permission: 'organization-types.viewAny' },
             { routeName: 'organization-units.index', labelKey: 'nav.organizationUnits', icon: GitBranchIcon, permission: 'organization-units.viewAny' },
             { routeName: 'organization-unit-types.index', labelKey: 'nav.organizationUnitTypes', icon: BoxesIcon, permission: 'organization-unit-types.viewAny' },
+            { routeName: 'work-weeks.index', labelKey: 'nav.workWeeks', icon: CalendarMarkIcon, permission: 'work_weeks.view' },
             { routeName: 'hierarchy-versions.index', labelKey: 'nav.hierarchyVersions', icon: GitForkIcon,   permission: 'hierarchy-versions.viewAny' },
             /*
              * Change requests. Four entries, each gated by the permission for

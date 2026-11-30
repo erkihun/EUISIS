@@ -24,6 +24,8 @@ use App\Models\Organization;
 use App\Models\OrganizationEdge;
 use App\Models\OrganizationType;
 use App\Models\User;
+use App\Services\Dashboard\DashboardDataService;
+use App\Services\Hierarchy\StructureTree;
 use App\Services\OrganizationRelationships\ReportingLineService;
 use App\Services\Organizations\OrganizationDeletionGuard;
 use App\Services\Organizations\OrganizationStatisticsService;
@@ -38,6 +40,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -391,6 +394,7 @@ class OrganizationController extends Controller
         OrganizationDeletionGuard $organizationDeletionGuard,
         GetOrganizationFullTreeAction $getOrganizationFullTreeAction,
         OrganizationStatisticsService $organizationStatisticsService,
+        StructureTree $structureTree,
     ): Response {
         $user = Auth::user();
 
@@ -402,17 +406,14 @@ class OrganizationController extends Controller
             abort(403);
         }
 
-        $latestVersionId = HierarchyVersion::query()
-            ->where('status', 'published')
-            ->latest('approval_date')
-            ->value('id');
+        // The published version, or the latest draft when none is published
+        // (ADR 0045); the page then warns that the version must be approved.
+        $structureVersion = $structureTree->version();
 
         $organization->load(['type', 'mergedInto', 'nameHistories']);
 
-        $parentOrganizationId = $latestVersionId !== null
-            ? $organization->parentEdges()
-                ->where('hierarchy_version_id', $latestVersionId)
-                ->value('parent_organization_id')
+        $parentOrganizationId = $structureVersion !== null
+            ? $structureTree->parentOf($organization->id, $structureVersion)
             : null;
 
         $parentOrganization = $parentOrganizationId !== null
@@ -425,10 +426,17 @@ class OrganizationController extends Controller
             ->get(['id', 'office_code', 'name_en', 'name_am', 'office_level', 'status'])
             ->toArray();
 
-        $descendants = $latestVersionId === null
+        $descendants = $structureVersion === null
             ? []
-            : $organizationScopeService->descendantsForOrganization($organization->id, $latestVersionId);
+            : $structureTree->descendants($organization->id, $structureVersion);
         $descendants = $this->resolveDescendantNames($descendants);
+
+        // The first institution of the version has no records of its own: its
+        // figures are the total of every institution under it (ADR 0045).
+        $isStructureRoot = $structureVersion !== null && $structureTree->isRoot($organization->id, $structureVersion);
+        $statistics = $isStructureRoot
+            ? $this->consolidatedStatistics($organization, $structureVersion, $structureTree, $organizationStatisticsService)
+            : $organizationStatisticsService->forOrganization($organization);
 
         return Inertia::render('Organizations/Show', [
             'organization' => $this->organizationPayload($organization),
@@ -443,7 +451,15 @@ class OrganizationController extends Controller
                 'descendants' => count($descendants),
             ],
             'structureTree' => $getOrganizationFullTreeAction->execute($organization),
-            'statistics' => $organizationStatisticsService->forOrganization($organization),
+            'statistics' => $statistics,
+            'isStructureRoot' => $isStructureRoot,
+            'structureVersion' => $structureVersion === null ? null : [
+                'id' => $structureVersion->id,
+                'version_name' => $structureVersion->version_name,
+                'published' => $structureTree->isPublished($structureVersion),
+                'can_view' => $user?->can('view', $structureVersion) ?? false,
+            ],
+            'canOpenDashboard' => $isStructureRoot && $user !== null && app(DashboardDataService::class)->canViewDashboard($user),
             'descendants' => $descendants,
             'institutionOffices' => $institutionOffices,
             'reportingOffices' => ReportingLineResource::collection(
@@ -615,6 +631,35 @@ class OrganizationController extends Controller
      * @param  iterable<int, mixed>  $descendants
      * @return list<array{descendant_organization_id: string, depth: int, code: string|null, name_en: string|null, name_am: string|null}>
      */
+    /**
+     * City-wide totals for the first institution of the version. They cover
+     * every institution, so they are shared for five minutes like the
+     * dashboard figures rather than recounted on every visit.
+     *
+     * @return array<string, mixed>
+     */
+    private function consolidatedStatistics(
+        Organization $organization,
+        HierarchyVersion $version,
+        StructureTree $structureTree,
+        OrganizationStatisticsService $organizationStatisticsService,
+    ): array {
+        $key = 'organizations:tree-statistics:'.$organization->id.':'.$version->id.':'.$version->updated_at?->getTimestamp();
+
+        return Cache::flexible($key, [300, 1800], function () use ($organization, $version, $structureTree, $organizationStatisticsService): array {
+            $branches = [];
+
+            foreach ($structureTree->childrenOf($organization->id, $version) as $childId) {
+                $branches[$childId] = $structureTree->descendantIds($childId, $version);
+            }
+
+            return $organizationStatisticsService->forTree(
+                $structureTree->descendantIds($organization->id, $version),
+                $branches,
+            );
+        });
+    }
+
     private function resolveDescendantNames(iterable $descendants): array
     {
         $rows = collect($descendants)->map(fn ($row): array => (array) (is_array($row) ? $row : $row->toArray()))->all();

@@ -47,9 +47,6 @@ class DailyActivitySettingController extends Controller
     public function update(UpdateDailyActivitySettingsRequest $request, UpdateSystemSettingsGroupAction $updateGroup): RedirectResponse
     {
         $validated = $request->validated();
-        if (isset($validated['work_week_days'])) {
-            $validated['work_week_days'] = array_values(array_unique(array_map('strval', $validated['work_week_days'])));
-        }
 
         // Audited by the shared settings action, like every other group.
         $updateGroup->execute(SystemSettingsRegistry::GROUP_DAILY_ACTIVITY, $validated, $request->user());

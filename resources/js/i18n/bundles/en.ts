@@ -33,6 +33,7 @@ import enRoles from '@/i18n/en/roles';
 import enSecurity from '@/i18n/en/security';
 import enReportingLines from '@/i18n/en/reportingLines';
 import enCommitteeSeats from '@/i18n/en/committeeSeats';
+import enWorkWeeks from '@/i18n/en/workWeeks';
 import enCodeRules from '@/i18n/en/codeRules';
 import enDashboard from '@/i18n/en/dashboard';
 import enEmployees from '@/i18n/en/employees';
@@ -173,6 +174,7 @@ const tree: TranslationTree = {
     security: enSecurity,
     reportingLines: enReportingLines,
     committeeSeats: enCommitteeSeats,
+    workWeeks: enWorkWeeks,
 };
 
 export default tree;

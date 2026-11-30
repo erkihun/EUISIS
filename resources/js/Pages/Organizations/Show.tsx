@@ -71,7 +71,17 @@ type InstitutionOfficePreview = {
 };
 
 type OrganizationStatistics = {
-    units: { total: number; active: number; inactive: number; draft: number; archived: number };
+    /** True for the first institution of the structure version: every figure is the total of the institutions under it. */
+    consolidated?: boolean;
+    employees_by_institution?: Array<{
+        id: string;
+        code: string | null;
+        name_en: string | null;
+        name_am: string | null;
+        institutions_count: number;
+        employees_count: number;
+    }>;
+    units:{ total: number; active: number; inactive: number; draft: number; archived: number };
     positions: { total: number; active: number; inactive: number; occupied: number; vacant: number; by_status: Record<string, number> };
     employees: { total: number; active: number; suspended: number; retired: number; terminated: number; by_status: Record<string, number> };
     id_cards: { total: number; active: number; pending: number; inactive: number; by_status: Record<string, number> };
@@ -101,8 +111,12 @@ export default function OrganizationShow({
     reportingUnits = [],
     versionHistory = [],
     isArchived = false,
+    structureVersion = null,
+    canOpenDashboard = false,
 }: {
     isArchived?: boolean;
+    structureVersion?: { id: string; version_name: string; published: boolean; can_view: boolean } | null;
+    canOpenDashboard?: boolean;
     versionHistory?: {
         id: string;
         version_name: string;
@@ -177,6 +191,17 @@ export default function OrganizationShow({
 
     const isBlocked = deletionBlockers.length > 0;
     const organizationName = localizedName(organization.name_en, organization.name_am, locale);
+    const consolidated = statistics?.consolidated === true;
+    // The first institution has no establishment of its own: its strip shows the totals of the institutions under it.
+    const headlineCounters = consolidated && statistics
+        ? {
+            units: statistics.units.total,
+            positions: statistics.positions.total,
+            occupied_positions: statistics.positions.occupied,
+            vacant_positions: statistics.positions.vacant,
+            employees: statistics.employees.total,
+        }
+        : structureTree.counters;
 
     async function handleDelete() {
         if (isBlocked) {
@@ -287,6 +312,17 @@ export default function OrganizationShow({
                 </p>
             )}
 
+            {structureVersion && !structureVersion.published && (
+                <div role="status" className="mb-4 flex flex-col gap-2 rounded-card border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+                    <p>{t('organizations.draftStructureWarning').replace('{name}', structureVersion.version_name)}</p>
+                    {structureVersion.can_view && (
+                        <Link href={route('hierarchy-versions.show', structureVersion.id)} className="shrink-0 font-semibold underline underline-offset-2">
+                            {t('organizations.openStructureVersion')}
+                        </Link>
+                    )}
+                </div>
+            )}
+
             <section className="mb-6 overflow-hidden rounded-panel border border-(--app-border) bg-(--app-surface) p-5 sm:p-6">
                 <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
@@ -315,11 +351,11 @@ export default function OrganizationShow({
                      */}
                     <dl className="grid grid-cols-2 overflow-hidden rounded-card border border-(--app-border) sm:grid-cols-5 xl:min-w-[560px]">
                         {[
-                            { label: t('organizations.organizationUnits'), value: structureTree.counters.units },
-                            { label: t('organizations.positions'), value: structureTree.counters.positions },
-                            { label: t('organizations.occupied'), value: structureTree.counters.occupied_positions },
-                            { label: t('organizations.vacant'), value: structureTree.counters.vacant_positions },
-                            { label: t('organizations.assignedEmployees'), value: structureTree.counters.employees },
+                            { label: t('organizations.organizationUnits'), value: headlineCounters.units },
+                            { label: t('organizations.positions'), value: headlineCounters.positions },
+                            { label: t('organizations.occupied'), value: headlineCounters.occupied_positions },
+                            { label: t('organizations.vacant'), value: headlineCounters.vacant_positions },
+                            { label: t('organizations.assignedEmployees'), value: headlineCounters.employees },
                         ].map(({ label, value }) => (
                             <div key={label} className="border-b border-r border-(--app-border) px-3 py-2.5 text-center last:border-r-0 sm:border-b-0">
                                 <dd className="text-lg font-semibold tabular-nums text-(--app-foreground)">{value}</dd>
@@ -691,7 +727,26 @@ export default function OrganizationShow({
 
             {statistics && (
                 <section className="mt-6 rounded-panel border border-(--app-border) bg-(--app-surface) p-5">
-                    <h3 className="font-semibold text-(--app-foreground)">{t('organizations.statistics')}</h3>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                            <h3 className="font-semibold text-(--app-foreground)">
+                                {consolidated ? t('organizations.consolidatedStatistics') : t('organizations.statistics')}
+                            </h3>
+                            {consolidated && (
+                                <p className="mt-1 text-sm text-(--app-muted-foreground)">
+                                    {t('organizations.consolidatedStatisticsHint').replace('{count}', String(statistics.child_organizations))}
+                                </p>
+                            )}
+                        </div>
+                        {consolidated && canOpenDashboard && (
+                            <Link
+                                href={route('dashboard', { organization_id: organization.id })}
+                                className={cx(buttonClassName({ variant: 'outline', size: 'sm' }), 'shrink-0')}
+                            >
+                                {t('organizations.openConsolidatedDashboard')}
+                            </Link>
+                        )}
+                    </div>
 
                     <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                         {[
@@ -706,7 +761,7 @@ export default function OrganizationShow({
                             { label: t('organizations.activeCards'), value: statistics.id_cards.active },
                             { label: t('organizations.pendingCards'), value: statistics.id_cards.pending },
                             { label: t('organizations.inactiveCards'), value: statistics.id_cards.inactive },
-                            { label: t('organizations.childOrganizations'), value: statistics.child_organizations },
+                            { label: consolidated ? t('organizations.institutionsInStructure') : t('organizations.childOrganizations'), value: statistics.child_organizations },
                             { label: t('organizations.scopedUsers'), value: statistics.scoped_users },
                         ].map(({ label, value }) => (
                             <div key={label} className="rounded-card border border-(--app-border) bg-(--app-surface-muted) px-3 py-3 text-center">
@@ -764,6 +819,37 @@ export default function OrganizationShow({
                                                     <span className="font-mono text-[11px] text-(--app-muted-foreground)">{row.code}</span>{' '}
                                                     {localizedName(row.name_en, row.name_am, locale)}
                                                 </td>
+                                                <td className={cx(tableCellClassName, 'text-right tabular-nums text-(--app-foreground)')}>{row.employees_count}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table></TableTools>
+                            </div>
+                        </div>
+                    )}
+
+                    {(statistics.employees_by_institution ?? []).length > 0 && (
+                        <div className="mt-6">
+                            <h4 className="text-sm font-semibold text-(--app-foreground)">{t('organizations.employeesByInstitution')}</h4>
+                            <div className="mt-3 overflow-x-auto rounded-card border border-(--app-border)">
+                                <TableTools id="organizations-show-institutions"><table className={cx(tableClassName, 'min-w-full text-left')}>
+                                    <thead className={tableHeadClassName}>
+                                        <tr>
+                                            <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('organizations.organization')}</th>
+                                            <th className={cx(tableHeaderCellClassName, 'text-right')}>{t('organizations.institutionsInBranch')}</th>
+                                            <th className={cx(tableHeaderCellClassName, 'text-right')}>{t('organizations.assignedEmployees')}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className={tableBodyClassName}>
+                                        {(statistics.employees_by_institution ?? []).map((row) => (
+                                            <tr key={row.id}>
+                                                <td className={cx(tableCellClassName, 'text-(--app-foreground)')}>
+                                                    <Link href={route('organizations.show', row.id)} className="hover:underline">
+                                                        <span className="font-mono text-[11px] text-(--app-muted-foreground)">{row.code}</span>{' '}
+                                                        {localizedName(row.name_en, row.name_am, locale)}
+                                                    </Link>
+                                                </td>
+                                                <td className={cx(tableCellClassName, 'text-right tabular-nums text-(--app-foreground)')}>{row.institutions_count}</td>
                                                 <td className={cx(tableCellClassName, 'text-right tabular-nums text-(--app-foreground)')}>{row.employees_count}</td>
                                             </tr>
                                         ))}

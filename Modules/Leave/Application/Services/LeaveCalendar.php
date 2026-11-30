@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Leave\Application\Services;
 
+use App\Backbone\Contracts\EmployeeWorkWeek;
 use App\Backbone\Contracts\WorkingDays;
 use App\Services\Calendar\EthiopianCalendarService;
 use Illuminate\Support\Carbon;
@@ -27,6 +28,7 @@ class LeaveCalendar
     public function __construct(
         private readonly EthiopianCalendarService $ethiopian,
         private readonly WorkingDays $workingDays,
+        private readonly EmployeeWorkWeek $workWeek,
     ) {}
 
     /** Today's civil date in Addis Ababa. */
@@ -54,9 +56,19 @@ class LeaveCalendar
         return $this->ethiopian->ethiopianToGregorian($budgetYear, self::SENE, 30)->toDateString();
     }
 
+    /** A working day of the platform default week, for dates not tied to one employee. */
     public function isWorkingDay(string $date): bool
     {
         return $this->workingDays->isWorkingDay(Carbon::parse($date)->toDateTimeImmutable());
+    }
+
+    /**
+     * What the date is worth in the employee's own work week (ADR 0046):
+     * 1 for a full day, 0.5 for a half day, 0 for a rest day or a holiday.
+     */
+    public function dayWeight(string $employeeId, string $date): float
+    {
+        return $this->workWeek->dayWeight($employeeId, $date);
     }
 
     /**
@@ -75,9 +87,12 @@ class LeaveCalendar
         return $dates;
     }
 
-    public function workingDaysBetween(string $from, string $to): int
+    /** Working days from $from to $to: in the employee's own week when one is given. */
+    public function workingDaysBetween(string $from, string $to, ?string $employeeId = null): int
     {
-        return count(array_filter($this->datesBetween($from, $to), fn (string $date): bool => $this->isWorkingDay($date)));
+        return count(array_filter($this->datesBetween($from, $to), fn (string $date): bool => $employeeId === null
+            ? $this->isWorkingDay($date)
+            : $this->dayWeight($employeeId, $date) > 0));
     }
 
     public function addDays(string $date, int $days): string

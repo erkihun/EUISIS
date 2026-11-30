@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
  */
 interface DailyWorkCalendarSettings
 {
-    /** ISO weekday numbers (1 = Monday) that count as working days. */
+    /** ISO weekday numbers (1 = Monday) of the platform default work week (ADR 0046). */
     public function workWeekDays(): array;
 
     public function timezone(): string;

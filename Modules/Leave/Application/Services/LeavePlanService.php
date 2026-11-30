@@ -75,7 +75,7 @@ class LeavePlanService
         if ($endsOn > $this->calendar->budgetYearEnd($budgetYear)) {
             throw ValidationException::withMessages(['ends_on' => __('leave::messages.errors.plan_crosses_year')]);
         }
-        $days = $this->counter->total($this->counter->days($type, $startsOn, $endsOn));
+        $days = $this->counter->total($this->counter->days($type, (string) $employee->id, $startsOn, $endsOn));
         if ($days <= 0) {
             throw ValidationException::withMessages(['starts_on' => __('leave::messages.errors.no_leave_days')]);
         }

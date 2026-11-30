@@ -11,7 +11,7 @@ use App\Enums\CodeRuleEntityType;
 use App\Models\OrganizationUnit;
 use App\Models\Service;
 use App\Models\User;
-use App\Services\Calendar\WorkCalendarService;
+use App\Services\Calendar\WorkWeekResolver;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -32,7 +32,7 @@ final readonly class ReceptionOperations
         private ReceptionAccess $access,
         private WriteAuditLogAction $audit,
         private GenerateCodeAction $codes,
-        private WorkCalendarService $calendar,
+        private WorkWeekResolver $workWeek,
     ) {}
 
     public function createDesk(array $data, User $actor): ReceptionDesk
@@ -227,7 +227,8 @@ final readonly class ReceptionOperations
             throw ValidationException::withMessages(['visitor_id' => __('reception.validation.visitor_scope')]);
         }
         $scheduled = Carbon::parse($data['scheduled_at']);
-        if (! $this->calendar->isWorkingDay($scheduled)) {
+        // The desk's institution week (ADR 0046): a Saturday-morning office takes Saturday appointments.
+        if (! $this->workWeek->isOrganizationWorkingDay((string) $desk->organization_id, $scheduled)) {
             throw ValidationException::withMessages(['scheduled_at' => __('reception.validation.non_working_day')]);
         }
         $appointment = ReceptionAppointment::query()->create([
@@ -245,7 +246,7 @@ final readonly class ReceptionOperations
         $this->access->authorize($actor, ReceptionPermissions::APPOINTMENTS, $appointment->desk->organization_id);
         if (($data['status'] ?? null) === 'rescheduled') {
             $scheduled = Carbon::parse($data['scheduled_at']);
-            if (! $this->calendar->isWorkingDay($scheduled)) {
+            if (! $this->workWeek->isOrganizationWorkingDay((string) $appointment->desk->organization_id, $scheduled)) {
                 throw ValidationException::withMessages(['scheduled_at' => __('reception.validation.non_working_day')]);
             }
         }

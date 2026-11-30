@@ -36,11 +36,10 @@ const POLICY_GROUPS: { id: string; keys: string[]; confirm?: boolean }[] = [
     { id: 'intake', keys: ['intake_review_enabled', 'allow_rejection_at_intake', 'withdrawal_requires_approval_after_review'] },
     { id: 'committee', keys: ['committee_min_members', 'committee_max_members', 'committee_require_writer', 'quorum_rule', 'quorum_fixed_count'], confirm: true },
     { id: 'decisions', keys: ['appeal_enabled', 'auto_close_after_appeal_window', 'allow_self_approval', 'voting_enabled', 'dissent_enabled', 'unit_staff_see_all_cases'] },
-    { id: 'deadlines', keys: ['work_week_days', 'due_soon_days'] },
+    { id: 'deadlines', keys: ['due_soon_days'] },
     { id: 'evidence', keys: ['evidence_max_size_kb', 'evidence_allowed_extensions'] },
     { id: 'records', keys: ['retention_years', 'report_min_group_size', 'sms_notices_enabled'], confirm: true },
 ];
-const WEEKDAYS = ['1', '2', '3', '4', '5', '6', '7'];
 
 type PolicyValue = string | number | boolean | string[];
 
@@ -380,23 +379,6 @@ function PolicyForm({ props }: { props: SettingsIndexProps }) {
                 </div>
             );
         }
-        if (f.key === 'work_week_days') {
-            const days = (form.data[f.key] as string[]) ?? [];
-            return (
-                <fieldset key={f.key} className="space-y-2">
-                    <legend className="mb-2 text-sm font-medium text-(--app-foreground)">{labelOf(f)}</legend>
-                    <div className="flex flex-wrap gap-1.5">
-                        {WEEKDAYS.map(d => {
-                            const on = days.includes(d);
-                            return <button key={d} type="button" aria-pressed={on} disabled={!editable} onClick={() => set(f.key, on ? days.filter(x => x !== d) : [...days, d].sort())}
-                                className={`h-9 min-w-11 rounded-md px-2 text-[13px] font-semibold ${on ? 'bg-primary text-white' : 'border border-(--app-border-strong) text-(--app-muted-foreground)'}`}>{a(`weekday_${d}`)}</button>;
-                        })}
-                    </div>
-                    <p className="text-xs text-(--app-muted-foreground)">{a('weekday_help')} {a('weekday_sla_only')}</p>
-                    {err(f.key) && <p className="text-xs text-red-600">{err(f.key)}</p>}
-                </fieldset>
-            );
-        }
         if (f.type === 'multiselect') {
             const values = (form.data[f.key] as string[]) ?? [];
             return (
@@ -458,6 +440,7 @@ function PolicyForm({ props }: { props: SettingsIndexProps }) {
                         <Card key={group.id} title={a(`policy_group_${group.id}`)} actions={group.confirm ? <ConfirmBadge /> : undefined}>
                             <div className="space-y-4">{groupFields.map(renderField)}</div>
                             {group.id === 'committee' && <p className="border-t border-(--app-border) pt-3 text-xs text-(--app-muted-foreground)">{a('law_committee_note')}</p>}
+                            {group.id === 'deadlines' && <p className="border-t border-(--app-border) pt-3 text-xs text-(--app-muted-foreground)">{a('work_week_moved')}</p>}
                         </Card>
                     );
                 })}

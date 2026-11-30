@@ -302,7 +302,6 @@ it('saves the policy settings exactly as the settings page submits them', functi
     $admin = GrievanceScenario::user(GrievanceScenario::employee($this->s->woreda, null), GrievanceRoles::ADMINISTRATOR_PERMISSIONS);
     $payload = collect(app(SystemSettingsService::class)->getGroupForAdmin('grievances'))
         ->mapWithKeys(fn (array $f) => [$f['key'] => $f['value']])->all();
-    $payload['work_week_days'] = ['1', '2', '3', '4', '5', '6'];
     $payload['committee_max_members'] = 7;
     $payload['voting_enabled'] = true;
 
@@ -310,7 +309,8 @@ it('saves the policy settings exactly as the settings page submits them', functi
 
     $settings = app(GrievanceSettings::class);
     app(SystemSettingsService::class)->clearCache();
-    expect($settings->workWeekDays())->toBe([1, 2, 3, 4, 5, 6])
+    // The service-time week is the platform default work week now (ADR 0046), not a grievance setting.
+    expect($settings->workWeekDays())->toBe([1, 2, 3, 4, 5])
         ->and($settings->committeeMaxMembers())->toBe(7)
         ->and($settings->votingEnabled())->toBeTrue();
 });

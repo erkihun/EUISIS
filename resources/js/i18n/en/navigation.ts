@@ -62,6 +62,7 @@ const navigation = {
     registeredOrganizations: 'Registered Organizations',
     organizationTypes: 'Organization Types',
     organizationUnits: 'Organization Units',
+    workWeeks: 'Work Weeks',
     organizationUnitTypes: 'Organization Unit Types',
     institutionOffices: 'Institution Offices',
     hierarchyVersions: 'Hierarchy Versions',

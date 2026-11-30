@@ -20,11 +20,11 @@ use App\Http\Controllers\Employee\EmployeeSelfServiceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileDeviceController;
+use App\Http\Controllers\Web\ActiveRoleController;
 use App\Http\Controllers\Web\ApiManagementController;
 use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\BackupRecoveryController;
 use App\Http\Controllers\Web\CardPrintBatchController;
-use App\Http\Controllers\Web\ActiveRoleController;
 use App\Http\Controllers\Web\CardPrinterProfileController;
 use App\Http\Controllers\Web\CardPrintStationController;
 use App\Http\Controllers\Web\CardRequestController;
@@ -59,8 +59,8 @@ use App\Http\Controllers\Web\OrganizationUnitRelationshipController;
 use App\Http\Controllers\Web\OrganizationUnitTypeController;
 use App\Http\Controllers\Web\PermissionController;
 use App\Http\Controllers\Web\PositionController;
-use App\Http\Controllers\Web\PositionImportController;
 use App\Http\Controllers\Web\PositionEstablishmentController;
+use App\Http\Controllers\Web\PositionImportController;
 use App\Http\Controllers\Web\PositionServiceController;
 use App\Http\Controllers\Web\PublicHolidayController;
 use App\Http\Controllers\Web\PublicIdCheckerController;
@@ -79,6 +79,7 @@ use App\Http\Controllers\Web\TypographyTestController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Controllers\Web\UserOrganizationScopeController;
 use App\Http\Controllers\Web\WorkStructureController;
+use App\Http\Controllers\Web\WorkWeekController;
 use App\Models\IdCard;
 use App\Services\SituationRoom\SituationCategory;
 use Illuminate\Http\Request;
@@ -892,6 +893,17 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::post('/organization-units/copy-structure', [OrganizationUnitController::class, 'copyStructure'])->name('organization-units.copy-structure');
     Route::get('/organizations/{organization}/units/options', [OrganizationUnitController::class, 'options'])->name('organizations.units.options');
     Route::get('/organizations/{organization}/units/tree', [OrganizationUnitController::class, 'tree'])->name('organizations.units.tree');
+
+    // Work weeks per institution, unit and employee (ADR 0046)
+    Route::get('/work-weeks', [WorkWeekController::class, 'index'])->name('work-weeks.index');
+    Route::get('/work-weeks/schedules/create', [WorkWeekController::class, 'createSchedule'])->name('work-weeks.schedules.create');
+    Route::post('/work-weeks/schedules', [WorkWeekController::class, 'storeSchedule'])->name('work-weeks.schedules.store');
+    Route::get('/work-weeks/schedules/{workWeekSchedule}/edit', [WorkWeekController::class, 'editSchedule'])->name('work-weeks.schedules.edit');
+    Route::patch('/work-weeks/schedules/{workWeekSchedule}', [WorkWeekController::class, 'updateSchedule'])->name('work-weeks.schedules.update');
+    Route::get('/work-weeks/assignments/create', [WorkWeekController::class, 'createAssignment'])->name('work-weeks.assignments.create');
+    Route::get('/work-weeks/assignments/lookup', [WorkWeekController::class, 'lookup'])->name('work-weeks.assignments.lookup');
+    Route::post('/work-weeks/assignments', [WorkWeekController::class, 'storeAssignment'])->name('work-weeks.assignments.store');
+    Route::patch('/work-weeks/assignments/{workWeekAssignment}/end', [WorkWeekController::class, 'endAssignment'])->name('work-weeks.assignments.end');
 
     // Organization Unit Types
     Route::get('/organization-unit-types', [OrganizationUnitTypeController::class, 'index'])->name('organization-unit-types.index');
