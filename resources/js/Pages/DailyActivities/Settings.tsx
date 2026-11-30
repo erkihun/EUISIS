@@ -29,7 +29,7 @@ const TIME_FIELDS = new Set(['submission_deadline', 'reminder_time']);
 
 /** Related rules shown together; any field not listed falls into "other". */
 const SECTIONS: { key: string; fields: string[] }[] = [
-    { key: 'general', fields: ['enabled', 'require_daily_submission', 'tracking_start_date', 'work_week_days'] },
+    { key: 'general', fields: ['enabled', 'require_daily_submission', 'tracking_start_date'] },
     { key: 'submission', fields: ['submission_deadline', 'require_late_reason', 'reject_late_submission', 'allow_backdated_submission', 'max_backdate_days', 'require_output_result'] },
     { key: 'review', fields: ['manager_review_required', 'notify_on_approval'] },
     { key: 'measurement', fields: ['structured_entry_required', 'task_score_rule'] },

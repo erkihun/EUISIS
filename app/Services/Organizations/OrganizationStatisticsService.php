@@ -30,23 +30,102 @@ readonly class OrganizationStatisticsService
     public function forOrganization(Organization $organization): array
     {
         $organizationId = $organization->getKey();
+        $own = [$organizationId];
 
         return [
-            'units' => $this->unitCounts($organizationId),
-            'positions' => $this->positionCounts($organizationId),
-            'employees' => $this->employeeCounts($organizationId),
-            'id_cards' => $this->idCardCounts($organizationId),
+            'consolidated' => false,
+            'units' => $this->unitCounts($own),
+            'positions' => $this->positionCounts($own),
+            'employees' => $this->employeeCounts($own),
+            'id_cards' => $this->idCardCounts($own),
             'child_organizations' => $this->childOrganizationCount($organizationId),
-            'scoped_users' => $this->scopedUserCount($organizationId),
+            'scoped_users' => $this->scopedUserCount($own),
             'employees_by_unit' => $this->employeesByUnit($organizationId),
+            'employees_by_institution' => [],
         ];
     }
 
+    /**
+     * Totals for the first institution of a structure version (ADR 0045): the
+     * sum of every institution under it. Each record is counted once, at the
+     * institution it belongs to, so nothing is counted twice.
+     *
+     * @param  list<string>  $organizationIds  every institution in the tree, the first one included
+     * @param  array<string, list<string>>  $branches  each institution directly under it => its whole branch
+     * @return array<string, mixed>
+     */
+    public function forTree(array $organizationIds, array $branches): array
+    {
+        return [
+            'consolidated' => true,
+            'units' => $this->unitCounts($organizationIds),
+            'positions' => $this->positionCounts($organizationIds),
+            'employees' => $this->employeeCounts($organizationIds),
+            'id_cards' => $this->idCardCounts($organizationIds),
+            'child_organizations' => max(count($organizationIds) - 1, 0),
+            'scoped_users' => $this->scopedUserCount($organizationIds),
+            'employees_by_unit' => [],
+            'employees_by_institution' => $this->employeesByBranch($organizationIds, $branches),
+        ];
+    }
+
+    /**
+     * Head-count per branch: one row per institution directly under the first
+     * one, carrying its whole branch (a sub-city row includes its woredas).
+     *
+     * @param  list<string>  $organizationIds
+     * @param  array<string, list<string>>  $branches
+     * @return list<array{id: string, code: ?string, name_en: ?string, name_am: ?string, institutions_count: int, employees_count: int}>
+     */
+    private function employeesByBranch(array $organizationIds, array $branches): array
+    {
+        if ($branches === []) {
+            return [];
+        }
+
+        $perOrganization = EmployeeAssignment::query()
+            ->whereIn('organization_id', $organizationIds)
+            ->where('is_current', true)
+            ->groupBy('organization_id')
+            ->selectRaw('organization_id, count(*) as aggregate')
+            ->pluck('aggregate', 'organization_id')
+            ->all();
+
+        $names = Organization::query()
+            ->whereIn('id', array_keys($branches))
+            ->get(['id', 'code', 'name_en', 'name_am'])
+            ->keyBy('id');
+
+        $rows = [];
+
+        foreach ($branches as $branchId => $memberIds) {
+            $organization = $names->get($branchId);
+            $employees = 0;
+
+            foreach ($memberIds as $memberId) {
+                $employees += (int) ($perOrganization[$memberId] ?? 0);
+            }
+
+            $rows[] = [
+                'id' => (string) $branchId,
+                'code' => $organization?->code,
+                'name_en' => $organization?->name_en,
+                'name_am' => $organization?->name_am,
+                'institutions_count' => count($memberIds),
+                'employees_count' => $employees,
+            ];
+        }
+
+        usort($rows, static fn (array $a, array $b): int => [$b['employees_count'], $a['name_en']] <=> [$a['employees_count'], $b['name_en']]);
+
+        return $rows;
+    }
+
     /** @return array<string, int> */
-    private function unitCounts(string $organizationId): array
+    private function unitCounts(array $organizationIds): array
     {
         $byStatus = OrganizationUnit::query()
-            ->where('organization_id', $organizationId)
+            ->whereIn('organization_id', $organizationIds)
             ->whereNull('deleted_at')
             ->groupBy('status')
             ->selectRaw('status, count(*) as aggregate')
@@ -65,22 +144,22 @@ readonly class OrganizationStatisticsService
     }
 
     /** @return array<string, int> */
-    private function positionCounts(string $organizationId): array
+    private function positionCounts(array $organizationIds): array
     {
         $total = Position::query()
-            ->where('organization_id', $organizationId)
+            ->whereIn('organization_id', $organizationIds)
             ->whereNull('deleted_at')
             ->count();
 
         $active = Position::query()
-            ->where('organization_id', $organizationId)
+            ->whereIn('organization_id', $organizationIds)
             ->whereNull('deleted_at')
             ->where('is_active', true)
             ->count();
 
         // A position is occupied when a current, active assignment holds it.
         $occupied = Position::query()
-            ->where('organization_id', $organizationId)
+            ->whereIn('organization_id', $organizationIds)
             ->whereNull('deleted_at')
             ->whereHas('assignments', fn ($query) => $query
                 ->where('is_current', true)
@@ -102,11 +181,11 @@ readonly class OrganizationStatisticsService
     }
 
     /** @return array<string, int> */
-    private function employeeCounts(string $organizationId): array
+    private function employeeCounts(array $organizationIds): array
     {
         $byStatus = EmployeeAssignment::query()
             ->join('employees', 'employees.id', '=', 'employee_assignments.employee_id')
-            ->where('employee_assignments.organization_id', $organizationId)
+            ->whereIn('employee_assignments.organization_id', $organizationIds)
             ->where('employee_assignments.is_current', true)
             ->groupBy('employees.status')
             ->selectRaw('employees.status as status, count(*) as aggregate')
@@ -126,13 +205,13 @@ readonly class OrganizationStatisticsService
     }
 
     /** @return array<string, int> */
-    private function idCardCounts(string $organizationId): array
+    private function idCardCounts(array $organizationIds): array
     {
         $byStatus = IdCard::query()
-            ->join('employee_assignments', function ($join) use ($organizationId): void {
+            ->join('employee_assignments', function ($join) use ($organizationIds): void {
                 $join->on('employee_assignments.employee_id', '=', 'id_cards.employee_id')
                     ->where('employee_assignments.is_current', true)
-                    ->where('employee_assignments.organization_id', '=', $organizationId);
+                    ->whereIn('employee_assignments.organization_id', $organizationIds);
             })
             ->groupBy('id_cards.status')
             ->selectRaw('id_cards.status as status, count(*) as aggregate')
@@ -167,10 +246,10 @@ readonly class OrganizationStatisticsService
             ->count('child_organization_id');
     }
 
-    private function scopedUserCount(string $organizationId): int
+    private function scopedUserCount(array $organizationIds): int
     {
         return UserOrganizationScope::query()
-            ->where('organization_id', $organizationId)
+            ->whereIn('organization_id', $organizationIds)
             ->where('is_active', true)
             ->distinct()
             ->count('user_id');

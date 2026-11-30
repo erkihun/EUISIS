@@ -194,6 +194,7 @@ const permissions = {
         'processes': 'Processes',
         'professions': 'Professions',
         'public-holidays': 'Public Holidays',
+        'work-weeks': 'Work weeks',
         'public_announcements': 'Public Announcements',
         'public_branding': 'Public Branding & Media',
         'public_footer': 'Public Footer',

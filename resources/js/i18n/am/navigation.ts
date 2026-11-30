@@ -62,6 +62,7 @@ const navigation = {
     registeredOrganizations: 'የተመዘገቡ ተቋማት',
     organizationTypes: 'የተቋም ዓይነቶች',
     organizationUnits: 'የሥራ ክፍሎች',
+    workWeeks: 'የሥራ ሳምንታት',
     organizationUnitTypes: 'የሥራ ክፍል ዓይነቶች',
     institutionOffices: 'የተቋም ጽሕፈት ቤቶች',
     hierarchyVersions: 'የመዋቅር ስሪቶች',

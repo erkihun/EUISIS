@@ -194,6 +194,7 @@ const permissions = {
         'processes': 'ሂደቶች',
         'professions': 'ሙያዎች',
         'public-holidays': 'የሕዝብ በዓላት',
+        'work-weeks': 'የሥራ ሳምንታት',
         'public_announcements': 'ይፋዊ ማስታወቂያዎች',
         'public_branding': 'የሕዝብ ድረ-ገጽ መለያ እና ሚዲያ',
         'public_footer': 'የሕዝብ ድረ-ገጽ ግርጌ',

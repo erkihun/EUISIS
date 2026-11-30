@@ -117,7 +117,7 @@ class LeaveRequestService
             throw $this->invalid('ends_on', 'ends_before_start');
         }
 
-        $rows = $this->counter->days($type, $startsOn, $endsOn, $halfDay);
+        $rows = $this->counter->days($type, (string) $employee->id, $startsOn, $endsOn, $halfDay);
         $total = $this->counter->total($rows);
         if ($total <= 0) {
             throw $this->invalid('starts_on', 'no_leave_days');
@@ -395,14 +395,14 @@ class LeaveRequestService
             }
 
             $endsOn = $this->calendar->addDays($deliveredOn, $postnatal - 1);
-            $rows = $this->counter->days($type, $locked->starts_on->toDateString(), $endsOn);
+            $rows = $this->counter->days($type, (string) $locked->employee_id, $locked->starts_on->toDateString(), $endsOn);
             $locked->days()->delete();
             $this->writeDays($locked, $rows, approved: true);
 
             $overrun = 0;
             $expected = $locked->expected_delivery_on?->toDateString();
             if ($expected !== null && $deliveredOn > $expected) {
-                $overrun = $this->calendar->workingDaysBetween($expected, $this->calendar->addDays($deliveredOn, -1));
+                $overrun = $this->calendar->workingDaysBetween($expected, $this->calendar->addDays($deliveredOn, -1), (string) $locked->employee_id);
                 $annual = LeaveType::query()->active()->where('category', LeaveCategory::Annual->value)->orderBy('sort_order')->first();
                 if ($overrun > 0 && $annual !== null) {
                     // May leave the year's balance below zero: the law then takes the days from next year's leave.
@@ -446,7 +446,7 @@ class LeaveRequestService
         if ($rule === null) {
             throw $this->invalid('leave_type_id', 'no_rule');
         }
-        $rows = $this->counter->days($type, $startsOn, $endsOn);
+        $rows = $this->counter->days($type, (string) $employee->id, $startsOn, $endsOn);
         $total = $this->counter->total($rows);
         if ($total <= 0) {
             throw $this->invalid('starts_on', 'no_leave_days');

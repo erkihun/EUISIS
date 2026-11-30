@@ -32,6 +32,8 @@ const dashboard = {
     missingDocuments: 'Missing Documents',
     averageDataQualityScore: 'Average Data Quality Score',
     providerScopeNotice: 'Provider-scoped users are shown only provider and service operational metrics.',
+    draftStructureWarning: 'Structure version “{name}” has not been approved yet. Totals for an institution and the institutions under it come from this draft; approve the version so they become official.',
+    openStructureVersion: 'Open the structure version',
     /* Tab labels for the dashboard's top-level areas. Deliberately nouns for
        the domain, not "… Overview" — the tab strip already implies an overview. */
     tabs: {

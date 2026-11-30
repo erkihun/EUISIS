@@ -9,6 +9,7 @@ use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Services\Calendar\WorkCalendarService;
+use App\Services\Calendar\WorkWeekResolver;
 use App\Services\Employees\EmployeeWorkContextResolver;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -39,6 +40,7 @@ class DailyActivityCalendarService
         private readonly WorkCalendarService $calendar,
         private readonly EmployeeWorkContextResolver $context,
         private readonly EmployeeLeaveProvider $leave,
+        private readonly WorkWeekResolver $workWeek,
     ) {}
 
     /**
@@ -262,7 +264,12 @@ class DailyActivityCalendarService
             return $result(DailyActivityDayStatus::NotAssigned);
         }
 
-        if (! in_array((int) Carbon::parse($date)->dayOfWeekIso, $context['work_days'], true)) {
+        // The employee's own work week (ADR 0046): their schedule, their unit's,
+        // or their institution's. A half day still asks for a report.
+        $kind = $this->workWeek
+            ->scheduleFor($date, (string) $employee->id, $assignment->organization_unit_id !== null ? (string) $assignment->organization_unit_id : null, $assignment->organization_id !== null ? (string) $assignment->organization_id : null)
+            ->kindOn((int) Carbon::parse($date)->dayOfWeekIso);
+        if (! $kind->isWorking()) {
             return $result(DailyActivityDayStatus::Weekend);
         }
 
@@ -325,14 +332,20 @@ class DailyActivityCalendarService
                 });
         }
 
+        $assignments = $this->context->assignmentsFor($ids, $from, $to);
+        $this->workWeek->preload(
+            $ids,
+            $assignments->flatten(1)->pluck('organization_unit_id')->filter()->map(fn ($id): string => (string) $id)->unique()->values()->all(),
+            $assignments->flatten(1)->pluck('organization_id')->filter()->map(fn ($id): string => (string) $id)->unique()->values()->all(),
+        );
+
         return [
             'today' => $this->settings->today()->toDateString(),
-            'work_days' => $this->settings->workWeekDays(),
             'require_submission' => $this->settings->requireDailySubmission(),
             'tracking_start' => $this->settings->trackingStartDate()?->toDateString(),
             'holidays' => $this->calendar->holidaysBetween($from, $to),
             'leave' => $this->leave->fullDayLeaveDates($ids, $from, $to),
-            'assignments' => $this->context->assignmentsFor($ids, $from, $to),
+            'assignments' => $assignments,
             'histories' => $this->context->statusHistoriesFor($ids, $from, $to),
             'logs' => $logs,
         ];

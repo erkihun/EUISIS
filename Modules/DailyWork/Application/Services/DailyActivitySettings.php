@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\DailyWork\Application\Services;
 
+use App\Services\Calendar\WorkWeekResolver;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Support\Carbon;
@@ -34,16 +35,16 @@ class DailyActivitySettings implements DailyWorkCalendarSettings
         return $this->bool('require_daily_submission', true);
     }
 
-    /** @return array<int, int> ISO weekdays, 1 = Monday … 7 = Sunday */
+    /**
+     * Working weekdays of the platform default work week (ADR 0046). Each
+     * employee's own week comes from WorkWeekResolver; this is the week used
+     * where no employee is involved.
+     *
+     * @return array<int, int> ISO weekdays, 1 = Monday … 7 = Sunday
+     */
     public function workWeekDays(): array
     {
-        $raw = $this->settings->get(self::GROUP, 'work_week_days', ['1', '2', '3', '4', '5']);
-        $days = array_values(array_unique(array_filter(
-            array_map('intval', is_array($raw) ? $raw : explode(',', (string) $raw)),
-            static fn (int $day): bool => $day >= 1 && $day <= 7,
-        )));
-
-        return $days === [] ? [1, 2, 3, 4, 5] : $days;
+        return app(WorkWeekResolver::class)->defaultSchedule()->workingWeekdays();
     }
 
     public function trackingStartDate(): ?Carbon

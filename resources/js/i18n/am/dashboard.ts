@@ -29,6 +29,8 @@ const dashboard = {
     missingDocuments: 'የጎደሉ ሰነዶች',
     averageDataQualityScore: 'አማካይ የውሂብ ጥራት ነጥብ',
     providerScopeNotice: 'የአቅራቢ ክልል ተጠቃሚዎች የአቅራቢ እና የአገልግሎት ሥራ መለኪያዎችን ብቻ ያያሉ።',
+    draftStructureWarning: 'የመዋቅር ስሪቱ «{name}» ገና አልጸደቀም። የአንድ ተቋምና ከሥሩ ያሉት ተቋማት ድምር የሚሰላው በዚህ ረቂቅ ነው፤ ይፋዊ እንዲሆን ስሪቱ መጽደቅ አለበት።',
+    openStructureVersion: 'የመዋቅር ስሪቱን ክፈት',
     tabs: {
         workforce: 'የሰው ኃይል',
         structure: 'መዋቅር',

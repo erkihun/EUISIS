@@ -29,6 +29,7 @@ use App\Models\PositionEstablishment;
 use App\Models\PositionService;
 use App\Models\User;
 use App\Services\CodeGeneration\PositionCodeContextResolver;
+use App\Services\Hierarchy\StructureTree;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Support\Database\SqlText;
 use Illuminate\Database\Eloquent\Builder;
@@ -119,7 +120,7 @@ class PositionController extends Controller
         return Str::isUuid($value) ? $value : null;
     }
 
-    public function status(Request $request, OrganizationScopeService $organizationScopeService): Response
+    public function status(Request $request, OrganizationScopeService $organizationScopeService, StructureTree $structureTree): Response
     {
         $this->authorize('viewAny', Position::class);
 
@@ -133,6 +134,8 @@ class PositionController extends Controller
         // refuses it with an error, which the page showed as a 500.
         $organizationFilter = $this->uuidFilter($request, 'organization_id');
         $organizationUnitFilter = $this->uuidFilter($request, 'organization_unit_id');
+        // The first institution of the structure covers every position under it (ADR 0045).
+        $organizationFilterIds = $organizationFilter !== null ? $structureTree->listFilterIds($organizationFilter) : null;
 
         $baseQuery = Position::query()
             ->when($isAccessRestricted, fn ($query) => $query->whereIn('organization_id', $accessibleOrganizationIds))
@@ -148,7 +151,7 @@ class PositionController extends Controller
                         ->orWhere('job_family', ci_like_operator(), "%{$search}%");
                 });
             })
-            ->when($organizationFilter !== null, fn ($query) => $query->where('organization_id', $organizationFilter))
+            ->when($organizationFilterIds !== null, fn ($query) => $query->whereIn('organization_id', $organizationFilterIds))
             ->when($organizationUnitFilter !== null, fn ($query) => $query->where('organization_unit_id', $organizationUnitFilter))
             ->when($request->string('job_family')->toString() !== '', fn ($query) => $query->where('job_family', $request->string('job_family')->toString()))
             ->when($request->string('grade_level')->toString() !== '', fn ($query) => $query->where('grade_level', $request->string('grade_level')->toString()))
@@ -351,7 +354,7 @@ class PositionController extends Controller
      * bar (search, organization, unit, job family, grade, status, occupancy)
      * over a paginated table across every organization the actor may see.
      */
-    public function index(Request $request, OrganizationScopeService $organizationScopeService): Response
+    public function index(Request $request, OrganizationScopeService $organizationScopeService, StructureTree $structureTree): Response
     {
         $this->authorize('viewAny', Position::class);
 
@@ -381,6 +384,9 @@ class PositionController extends Controller
 
         $selectedOrganization = $organizationFilter !== null ? $organizations->firstWhere('id', $organizationFilter) : null;
 
+        // The first institution of the structure lists every position under it (ADR 0045).
+        $organizationFilterIds = $organizationFilter !== null ? $structureTree->listFilterIds($organizationFilter) : null;
+
         $organizationUnits = $organizationFilter !== null
             ? OrganizationUnit::query()
                 ->where('organization_id', $organizationFilter)
@@ -401,7 +407,7 @@ class PositionController extends Controller
 
         $filtered = Position::query()
             ->when($isAccessRestricted, fn ($query) => $query->whereIn('organization_id', $accessibleOrganizationIds))
-            ->when($organizationFilter !== null, fn ($query) => $query->where('organization_id', $organizationFilter))
+            ->when($organizationFilterIds !== null, fn ($query) => $query->whereIn('organization_id', $organizationFilterIds))
             ->when($unitFilter !== null, fn ($query) => $query->where('organization_unit_id', $unitFilter))
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($nested) use ($search): void {
@@ -505,7 +511,7 @@ class PositionController extends Controller
 
         $jobFamilies = Position::query()
             ->when($isAccessRestricted, fn ($query) => $query->whereIn('organization_id', $accessibleOrganizationIds))
-            ->when($organizationFilter !== null, fn ($query) => $query->where('organization_id', $organizationFilter))
+            ->when($organizationFilterIds !== null, fn ($query) => $query->whereIn('organization_id', $organizationFilterIds))
             ->whereNotNull('job_family')
             ->distinct()
             ->orderBy('job_family')

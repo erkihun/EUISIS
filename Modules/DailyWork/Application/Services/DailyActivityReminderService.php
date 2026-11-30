@@ -7,6 +7,7 @@ namespace Modules\DailyWork\Application\Services;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Services\Calendar\WorkCalendarService;
+use App\Services\Calendar\WorkWeekResolver;
 use App\Services\Employees\EmployeeUserResolver;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -45,6 +46,7 @@ class DailyActivityReminderService
         private readonly WorkCalendarService $workCalendar,
         private readonly DailyActivityNotifier $notifier,
         private readonly EmployeeUserResolver $users,
+        private readonly WorkWeekResolver $workWeek,
     ) {}
 
     /** @return array{end_of_day: int, next_day: int} */
@@ -60,7 +62,9 @@ class DailyActivityReminderService
         $today = Carbon::parse($now->toDateString());
         $clock = $now->format('H:i');
 
-        if ($clock >= $this->settings->reminderTime() && $this->workCalendar->isWorkingDay($today)) {
+        // Each employee's own work week decides in rows(); this only skips days
+        // on which no schedule in use works (ADR 0046).
+        if ($clock >= $this->settings->reminderTime() && $this->workWeek->isWorkingDayAnywhere($today)) {
             $sent['end_of_day'] = $this->remind($today, 'end_of_day', fn (DailyActivityDayStatus $status): bool => in_array($status, [DailyActivityDayStatus::Required, DailyActivityDayStatus::Draft], true));
         }
 
