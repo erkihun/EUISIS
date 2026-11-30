@@ -27,6 +27,7 @@ use App\Models\OrganizationalChangeRequest;
 use App\Models\OrganizationEdge;
 use App\Models\OrganizationUnit;
 use App\Models\OrganizationUnitType as OrganizationUnitTypeModel;
+use App\Models\Position;
 use App\Services\CodeGeneration\PositionCodeContextResolver;
 use App\Services\Hierarchy\HierarchyVersionResolver;
 use App\Services\OrganizationScope\OrganizationScopeService;
@@ -443,14 +444,46 @@ class OrganizationUnitController extends Controller
             ->with('success', __('recycle-bin.restored_successfully'));
     }
 
+    /**
+     * The copy-structure form as its own page, so /organization-units/copy-structure
+     * opens it (before, the address only took the form's POST and a visit gave 404).
+     */
+    public function copyStructureForm(Request $request): Response
+    {
+        abort_unless($request->user()?->can('organization-units.create'), 403);
+
+        $user = $request->user();
+        $restricted = ! app(OrganizationScopeService::class)->isUnrestricted($user);
+        $accessibleOrgIds = $user->accessibleOrganizationIds();
+
+        $organizations = Organization::query()
+            ->when($restricted, fn ($q) => $q->whereIn('id', $accessibleOrgIds))
+            ->orderBy('name_en')
+            ->get(['id', 'code', 'name_en', 'name_am']);
+
+        $preselected = $request->string('organization_id')->toString();
+
+        return Inertia::render('OrganizationUnits/CopyStructure', [
+            'organizations' => $organizations,
+            'sourceOrganizationId' => $organizations->contains('id', $preselected) ? $preselected : null,
+            'canCopyPositions' => $user->can('create', Position::class),
+            'canCopyRelationships' => $user->can('relationships.create'),
+        ]);
+    }
+
     public function copyStructure(
         StoreOrganizationUnitStructureCopyRequest $request,
         CopyOrganizationUnitStructureAction $action,
     ): RedirectResponse {
-        $action->execute($request->validated(), $request->user());
+        $result = $action->execute($request->validated(), $request->user());
 
-        return to_route('organization-units.index')
-            ->with('success', __('organization-units.structure_copied'));
+        // Open the target organization so the copied units are in view.
+        return to_route('organization-units.index', ['organization_id' => $request->validated('target_organization_id')])
+            ->with('success', __('organization-units.structure_copied_counts', [
+                'units' => $result['units'],
+                'positions' => $result['positions'],
+                'relationships' => $result['relationships'] ?? 0,
+            ]));
     }
 
     public function options(Organization $organization, OrganizationUnitTreeService $treeService, OrganizationScopeService $scopeService): JsonResponse

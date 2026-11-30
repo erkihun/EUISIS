@@ -30,4 +30,5 @@ return [
     'institution_office' => 'የተቋም ጽሕፈት ቤት',
     'select_institution_office' => 'የተቋም ጽሕፈት ቤት ይምረጡ',
     'structure_copied' => 'የሥራ ክፍሎቹ አደረጃጀት ተቀድቷል።',
+    'structure_copied_counts' => 'አደረጃጀቱ ተቀድቷል፤ :units የሥራ ክፍሎች፣ :positions የሥራ መደቦች እና :relationships ተግባራዊ ግንኙነቶች ተፈጥረዋል።',
 ];
