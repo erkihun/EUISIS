@@ -14,6 +14,7 @@ use App\Models\Employee;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
+use App\Models\OrganizationUnitRelationship;
 use App\Models\Position;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
@@ -154,7 +155,7 @@ test('copies full organization unit tree', function (): void {
             'copy_functional_relationships' => false,
             'status' => 'active',
         ])
-        ->assertRedirect(route('organization-units.index'));
+        ->assertRedirect(route('organization-units.index', ['organization_id' => $targetOrg->id]));
 
     $copiedUnits = OrganizationUnit::query()
         ->where('organization_id', $targetOrg->id)
@@ -185,7 +186,7 @@ test('copies partial tree from source unit', function (): void {
             'copy_functional_relationships' => false,
             'status' => 'active',
         ])
-        ->assertRedirect(route('organization-units.index'));
+        ->assertRedirect(route('organization-units.index', ['organization_id' => $targetOrg->id]));
 
     $copiedUnits = OrganizationUnit::query()
         ->where('organization_id', $targetOrg->id)
@@ -213,7 +214,7 @@ test('generates new codes (does not reuse source codes)', function (): void {
             'copy_functional_relationships' => false,
             'status' => 'active',
         ])
-        ->assertRedirect(route('organization-units.index'));
+        ->assertRedirect(route('organization-units.index', ['organization_id' => $targetOrg->id]));
 
     $copiedUnit = OrganizationUnit::query()
         ->where('organization_id', $targetOrg->id)
@@ -246,7 +247,7 @@ test('does not copy employees', function (): void {
             'copy_functional_relationships' => false,
             'status' => 'active',
         ])
-        ->assertRedirect(route('organization-units.index'));
+        ->assertRedirect(route('organization-units.index', ['organization_id' => $targetOrg->id]));
 
     // No employee assignments should exist for the target org
     $copiedUnit = OrganizationUnit::query()
@@ -293,7 +294,7 @@ test('copies positions when copy_positions is true', function (): void {
             'copy_functional_relationships' => false,
             'status' => 'active',
         ])
-        ->assertRedirect(route('organization-units.index'));
+        ->assertRedirect(route('organization-units.index', ['organization_id' => $targetOrg->id]));
 
     $copiedUnit = OrganizationUnit::query()
         ->where('organization_id', $targetOrg->id)
@@ -334,7 +335,7 @@ test('does not copy positions when copy_positions is false', function (): void {
             'copy_functional_relationships' => false,
             'status' => 'active',
         ])
-        ->assertRedirect(route('organization-units.index'));
+        ->assertRedirect(route('organization-units.index', ['organization_id' => $targetOrg->id]));
 
     $copiedUnit = OrganizationUnit::query()
         ->where('organization_id', $targetOrg->id)
@@ -389,7 +390,7 @@ test('audit log is created with correct counts', function (): void {
             'copy_functional_relationships' => false,
             'status' => 'active',
         ])
-        ->assertRedirect(route('organization-units.index'));
+        ->assertRedirect(route('organization-units.index', ['organization_id' => $targetOrg->id]));
 
     $log = AuditLog::query()
         ->where('event_type', AuditEventType::OrganizationUnitStructureCopied->value)
@@ -477,4 +478,114 @@ test('copying positions needs the position create permission', function (): void
     $this->actingAs($actor->fresh())
         ->post(route('organization-units.copy-structure'), [...$payload, 'copy_positions' => true])
         ->assertForbidden();
+});
+
+test('the copy structure address opens its own page', function (): void {
+    $actor = copyTestAdminUser();
+    $sourceOrg = copyTestOrg('page-src');
+
+    $this->actingAs($actor)
+        ->get(route('organization-units.copy-structure.create', ['organization_id' => $sourceOrg->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('OrganizationUnits/CopyStructure')
+            ->where('sourceOrganizationId', $sourceOrg->id)
+            ->where('canCopyPositions', true));
+
+    // The same URL the form posts to now answers a visit instead of 404.
+    $this->actingAs($actor)->get('/organization-units/copy-structure')->assertOk();
+});
+
+test('the copy structure page needs the create permission', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('organization-units.copy-structure.create'))
+        ->assertForbidden();
+});
+
+test('functional relationships are copied and re-pointed at the copies', function (): void {
+    bindFakeCodeGenerator();
+    $actor = copyTestAdminUser();
+    Permission::findOrCreate('relationships.create', 'web');
+    $actor->roles()->first()->givePermissionTo('relationships.create');
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $sourceOrg = copyTestOrg('rel-src');
+    $targetOrg = copyTestOrg('rel-tgt');
+    $ownerOrg = copyTestOrg('rel-owner');
+    $root = copyTestUnit($sourceOrg, 'Root');
+    $child = copyTestUnit($sourceOrg, 'Child', $root);
+
+    $base = ['relationship_type' => 'coordination', 'is_primary' => false, 'status' => 'active'];
+    OrganizationUnitRelationship::query()->create([...$base, 'source_unit_id' => $child->id, 'target_type' => 'organization_unit', 'target_id' => $root->id]);
+    OrganizationUnitRelationship::query()->create([...$base, 'source_unit_id' => $child->id, 'target_type' => 'organization', 'target_id' => $ownerOrg->id]);
+    // Would point the copy at its own host organization: left out.
+    OrganizationUnitRelationship::query()->create([...$base, 'source_unit_id' => $root->id, 'target_type' => 'organization', 'target_id' => $targetOrg->id]);
+
+    $this->actingAs($actor->fresh())
+        ->post(route('organization-units.copy-structure'), [
+            'source_organization_id' => $sourceOrg->id,
+            'target_organization_id' => $targetOrg->id,
+            'copy_functional_relationships' => true,
+            'status' => 'active',
+        ])
+        ->assertRedirect(route('organization-units.index', ['organization_id' => $targetOrg->id]));
+
+    $newRoot = OrganizationUnit::query()->where('organization_id', $targetOrg->id)->where('name_en', 'Root')->firstOrFail();
+    $newChild = OrganizationUnit::query()->where('organization_id', $targetOrg->id)->where('name_en', 'Child')->firstOrFail();
+
+    $copied = OrganizationUnitRelationship::query()->whereIn('source_unit_id', [$newRoot->id, $newChild->id])->get();
+    expect($copied)->toHaveCount(2)
+        ->and($copied->firstWhere('target_type.value', 'organization_unit')->target_id)->toBe($newRoot->id)
+        ->and($copied->firstWhere('target_type.value', 'organization')->target_id)->toBe($ownerOrg->id);
+});
+
+test('copying a unit under itself copies it once and stops', function (): void {
+    bindFakeCodeGenerator();
+    $actor = copyTestAdminUser();
+    $org = copyTestOrg('self');
+    $root = copyTestUnit($org, 'Root');
+    $child = copyTestUnit($org, 'Child', $root);
+    copyTestUnit($org, 'Grandchild', $child);
+
+    $this->actingAs($actor)
+        ->post(route('organization-units.copy-structure'), [
+            'source_organization_id' => $org->id,
+            'source_unit_id' => $root->id,
+            'target_organization_id' => $org->id,
+            'target_parent_unit_id' => $child->id,
+            'status' => 'active',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(OrganizationUnit::query()->where('organization_id', $org->id)->count())->toBe(6);
+});
+
+test('a copied head position stays the head of its new unit', function (): void {
+    bindFakeCodeGenerator();
+    $actor = copyTestAdminUser();
+    $sourceOrg = copyTestOrg('head-src');
+    $targetOrg = copyTestOrg('head-tgt');
+    $unit = copyTestUnit($sourceOrg, 'Unit');
+    Position::query()->create([
+        'organization_id' => $sourceOrg->id,
+        'organization_unit_id' => $unit->id,
+        'title_en' => 'Director',
+        'code' => 'POS-'.uniqid(),
+        'job_position_code' => 'JPC-'.uniqid(),
+        'is_active' => true,
+        'is_unit_head' => true,
+    ]);
+
+    $this->actingAs($actor)
+        ->post(route('organization-units.copy-structure'), [
+            'source_organization_id' => $sourceOrg->id,
+            'target_organization_id' => $targetOrg->id,
+            'copy_positions' => true,
+            'status' => 'active',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(Position::query()->where('organization_id', $targetOrg->id)->sole()->is_unit_head)->toBeTrue();
 });

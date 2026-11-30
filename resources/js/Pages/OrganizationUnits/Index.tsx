@@ -9,7 +9,6 @@ import { Building2, CheckCircle, Layers, Plus, XCircle } from '@/Components/Icon
 import { useLocale } from '@/hooks/useLocale';
 import { localizedName } from '@/utils/localizedName';
 import type { OrganizationSummary, OrganizationTreeNode, OrganizationUnitTreeNode, OrganizationUnitTypeModel } from '@/types/organizationUnit';
-import CopyStructureModal from './CopyStructureModal';
 
 import { FilterField, FilterPanel, Input, Select, buttonClassName, cx } from '@/Components/ui';
 interface OrgOption {
@@ -70,7 +69,6 @@ export default function OrganizationUnitsIndex({
     const { t, locale } = useLocale();
 
     const [localSelected, setLocalSelected] = useState<OrganizationSummary | null>(selectedOrganization ?? null);
-    const [showCopyModal, setShowCopyModal] = useState(false);
     // Filters are applied on Filter (not per keystroke), as on every other list, and act on the loaded tree.
     const [values, setValues] = useState<UnitFilters>(emptyFilters);
     const [filters, setFilters] = useState<UnitFilters>(emptyFilters);
@@ -115,10 +113,13 @@ export default function OrganizationUnitsIndex({
                         : t('organizations.noHierarchy')}
                     actions={can.create ? (
                         <>
-                            <button type="button" onClick={() => setShowCopyModal(true)} className={buttonClassName({ variant: 'outline' })}>
+                            <Link
+                                href={route('organization-units.copy-structure.create', displayOrg ? { organization_id: displayOrg.id } : {})}
+                                className={buttonClassName({ variant: 'outline' })}
+                            >
                                 <Layers className="h-4 w-4" aria-hidden="true" />
                                 {t('organizationUnits.copyStructure')}
-                            </button>
+                            </Link>
                             <Link href={createHref} className={buttonClassName({ variant: 'primary' })}>
                                 <Plus className="h-4 w-4" aria-hidden="true" />
                                 {t('organizationUnits.createOrganizationUnit')}
@@ -129,7 +130,6 @@ export default function OrganizationUnitsIndex({
             }
         >
             <Head title={t('nav.organizationUnits')} />
-            <CopyStructureModal show={showCopyModal} onClose={() => setShowCopyModal(false)} organizations={organizations} />
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatCard label={t('organizationUnits.kpiTotalUnits')} value={stats.total} tone="primary" icon={<Layers className="h-4 w-4" />} />

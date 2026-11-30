@@ -22,9 +22,10 @@ class StoreOrganizationUnitStructureCopyRequest extends FormRequest
         }
 
         // User must be able to create organization units (manage target org), and
-        // copying positions creates positions, so it also needs that permission.
+        // copying positions or relationships creates those, so each needs its permission.
         return $user->can('organization-units.create')
-            && (! $this->boolean('copy_positions') || $user->can('create', Position::class));
+            && (! $this->boolean('copy_positions') || $user->can('create', Position::class))
+            && (! $this->boolean('copy_functional_relationships') || $user->can('relationships.create'));
     }
 
     public function rules(): array

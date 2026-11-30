@@ -879,6 +879,7 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::get('/organization-units', [OrganizationUnitController::class, 'index'])->name('organization-units.index');
     Route::get('/organization-units/create', [OrganizationUnitController::class, 'create'])->name('organization-units.create');
     Route::post('/organization-units', [OrganizationUnitController::class, 'store'])->name('organization-units.store');
+    Route::get('/organization-units/copy-structure', [OrganizationUnitController::class, 'copyStructureForm'])->name('organization-units.copy-structure.create');
     Route::get('/organization-units/{organizationUnit}', [OrganizationUnitController::class, 'show'])->name('organization-units.show');
     Route::get('/organization-units/{organizationUnit}/relationships', [OrganizationUnitRelationshipController::class, 'index'])->name('organization-units.relationships.index');
     Route::post('/organization-units/{organizationUnit}/relationships', [OrganizationUnitRelationshipController::class, 'store'])->name('organization-units.relationships.store');

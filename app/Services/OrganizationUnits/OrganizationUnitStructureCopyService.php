@@ -6,8 +6,10 @@ namespace App\Services\OrganizationUnits;
 
 use App\Actions\CodeRules\GenerateCodeAction;
 use App\Enums\CodeRuleEntityType;
+use App\Enums\RelationshipTargetType;
 use App\Models\CodeRule;
 use App\Models\OrganizationUnit;
+use App\Models\OrganizationUnitRelationship;
 use App\Models\Position;
 use App\Models\User;
 use App\Services\CodeGeneration\CodeRuleResolver;
@@ -17,6 +19,9 @@ class OrganizationUnitStructureCopyService
 {
     /** @var array<string, CodeRule|null> */
     private array $codeRuleCache = [];
+
+    /** @var array<string, string> source unit id => id of its copy, for re-pointing relationships */
+    private array $unitMap = [];
 
     public function __construct(
         private readonly GenerateCodeAction $generateCodeAction,
@@ -37,7 +42,7 @@ class OrganizationUnitStructureCopyService
      *     status: string,
      *     effective_from: string|null,
      * }  $options
-     * @return array{units: int, positions: int}
+     * @return array{units: int, positions: int, relationships: int}
      */
     public function copyTree(
         Collection $sourceUnits,
@@ -49,6 +54,7 @@ class OrganizationUnitStructureCopyService
         // Reset the cache at the start of each copy operation so stale rules
         // from a previous call on the same service instance cannot bleed through.
         $this->codeRuleCache = [];
+        $this->unitMap = [];
 
         $unitCount = 0;
         $positionCount = 0;
@@ -65,7 +71,63 @@ class OrganizationUnitStructureCopyService
             $positionCount += $newPositionCount;
         }
 
-        return ['units' => $unitCount, 'positions' => $positionCount];
+        $relationshipCount = ($options['copy_functional_relationships'] ?? false)
+            ? $this->copyRelationships($targetOrgId, $actor)
+            : 0;
+
+        return ['units' => $unitCount, 'positions' => $positionCount, 'relationships' => $relationshipCount];
+    }
+
+    /**
+     * Copy the functional relationships of the copied units. A relationship
+     * between two copied units is re-pointed at the new copies; one to an
+     * outside unit, office or organization keeps its target. One that would
+     * point at the target organization itself is left out (a unit cannot be
+     * functionally owned by the organization that hosts it).
+     */
+    private function copyRelationships(string $targetOrgId, User $actor): int
+    {
+        if ($this->unitMap === []) {
+            return 0;
+        }
+
+        $count = 0;
+
+        OrganizationUnitRelationship::query()
+            ->whereIn('source_unit_id', array_keys($this->unitMap))
+            ->orderBy('created_at')
+            ->get()
+            ->each(function (OrganizationUnitRelationship $relationship) use ($targetOrgId, $actor, &$count): void {
+                $targetType = $relationship->target_type;
+                $targetId = $relationship->target_id;
+
+                if ($targetType === RelationshipTargetType::OrganizationUnit && isset($this->unitMap[$targetId])) {
+                    $targetId = $this->unitMap[$targetId];
+                }
+
+                if ($targetType === RelationshipTargetType::Organization && $targetId === $targetOrgId) {
+                    return;
+                }
+
+                OrganizationUnitRelationship::query()->create([
+                    'source_unit_id' => $this->unitMap[$relationship->source_unit_id],
+                    'target_type' => $targetType->value,
+                    'target_id' => $targetId,
+                    'relationship_type' => $relationship->relationship_type->value,
+                    'is_primary' => $relationship->is_primary,
+                    'effective_from' => $relationship->effective_from?->toDateString(),
+                    'effective_to' => $relationship->effective_to?->toDateString(),
+                    'status' => $relationship->status->value,
+                    'notes_en' => $relationship->notes_en,
+                    'notes_am' => $relationship->notes_am,
+                    'created_by' => $actor->getKey(),
+                    'updated_by' => $actor->getKey(),
+                ]);
+
+                $count++;
+            });
+
+        return $count;
     }
 
     /**
@@ -117,6 +179,8 @@ class OrganizationUnitStructureCopyService
             'updated_by' => $actor->getKey(),
         ]);
 
+        $this->unitMap[$source->id] = $newUnit->id;
+
         $unitCount = 1;
         $positionCount = 0;
 
@@ -124,7 +188,10 @@ class OrganizationUnitStructureCopyService
             $positionCount += $this->copyPositions($source, $newUnit, $targetOrgId, $options, $actor);
         }
 
-        $children = $source->children()->get();
+        // Skip the copies made in this run: copying a unit under itself or under
+        // one of its own descendants would otherwise find them and never stop.
+        $copies = array_flip($this->unitMap);
+        $children = $source->children()->get()->reject(fn (OrganizationUnit $child) => isset($copies[$child->id]));
         foreach ($children as $child) {
             [$childUnits, $childPositions] = $this->copyUnit(
                 $child,
@@ -196,6 +263,9 @@ class OrganizationUnitStructureCopyService
                 'job_position_code' => $jobPositionCode,
                 'title_en' => $titleEn,
                 'title_am' => $titleAm,
+                'bpr_name' => $position->bpr_name,
+                // The new unit has no head yet, so the source head stays the head.
+                'is_unit_head' => $position->is_unit_head,
                 'code' => $code,
                 'description_en' => $position->description_en,
                 'description_am' => $position->description_am,

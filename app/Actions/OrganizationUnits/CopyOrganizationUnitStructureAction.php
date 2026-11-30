@@ -86,7 +86,9 @@ readonly class CopyOrganizationUnitStructureAction
                     'target_parent_unit_id' => $data['target_parent_unit_id'] ?? null,
                     'units_copied' => $result['units'],
                     'positions_copied' => $result['positions'],
+                    'relationships_copied' => $result['relationships'],
                     'copy_positions' => $options['copy_positions'],
+                    'copy_functional_relationships' => $options['copy_functional_relationships'],
                     'status' => $options['status'],
                 ],
             );

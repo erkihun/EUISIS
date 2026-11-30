@@ -30,4 +30,5 @@ return [
     'institution_office' => 'Institution Office',
     'select_institution_office' => 'Select Institution Office',
     'structure_copied' => 'Organization unit structure copied successfully.',
+    'structure_copied_counts' => 'Structure copied: :units units, :positions positions and :relationships functional relationships.',
 ];
