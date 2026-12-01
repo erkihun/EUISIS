@@ -280,3 +280,69 @@ it('sums the positions the filters select into the summary cards', function (): 
             ->where('summary.repeated_old_code', 2)
         );
 });
+
+it('lists which old codes repeat and filters to the positions carrying them', function (): void {
+    $superAdmin = posStructureUser('Super Admin');
+    $unitId = OrganizationUnit::query()->where('code', 'POS-IN-U1')->value('id');
+
+    Position::query()->where('job_position_code', 'POS-IN-P1')->update(['old_code' => 'OLD/01']);
+    foreach (['POS-IN-P2' => 'OLD/01', 'POS-IN-P3' => 'OLD/01', 'POS-IN-P4' => 'OLD/02', 'POS-IN-P5' => 'OLD/02', 'POS-IN-P6' => 'OLD/03'] as $code => $oldCode) {
+        Position::query()->create([
+            'organization_id' => $this->orgInScope->id,
+            'organization_unit_id' => $unitId,
+            'job_position_code' => $code,
+            'old_code' => $oldCode,
+            'title_en' => $code.' Position',
+            'is_active' => true,
+        ]);
+    }
+    // The same old code in another organization is not a repeat.
+    Position::query()->where('job_position_code', 'POS-OUT-P1')->update(['old_code' => 'OLD/03']);
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index'))
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
+            $items = collect($props['repeatedOldCodes']['items']);
+
+            expect($items->map(fn (array $item) => [$item['old_code'], $item['total']])->all())
+                ->toBe([['OLD/01', 3], ['OLD/02', 2]])
+                ->and($items->pluck('organization_id')->unique()->all())->toBe([$this->orgInScope->id])
+                ->and($items->first()['organization_name_en'])->toBe('In Scope Organization')
+                ->and($props['repeatedOldCodes']['truncated'])->toBeFalse()
+                ->and($props['summary']['repeated_old_code'])->toBe(5);
+        });
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index', ['repeated_old_code' => '1']))
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
+
+            expect(collect($props['positions'])->pluck('job_position_code')->sort()->values()->all())
+                ->toBe(['POS-IN-P1', 'POS-IN-P2', 'POS-IN-P3', 'POS-IN-P4', 'POS-IN-P5'])
+                ->and($props['filters']['repeated_old_code'])->toBe('1')
+                ->and($props['summary']['total'])->toBe(5);
+        });
+});
+
+it('keeps a soft-deleted twin from making an old code repeat', function (): void {
+    $superAdmin = posStructureUser('Super Admin');
+    $unitId = OrganizationUnit::query()->where('code', 'POS-IN-U1')->value('id');
+
+    Position::query()->where('job_position_code', 'POS-IN-P1')->update(['old_code' => 'OLD/09']);
+    Position::query()->create([
+        'organization_id' => $this->orgInScope->id,
+        'organization_unit_id' => $unitId,
+        'job_position_code' => 'POS-IN-P2',
+        'old_code' => 'OLD/09',
+        'title_en' => 'Archived twin',
+        'is_active' => true,
+    ])->delete();
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.repeated_old_code', 0)
+            ->where('repeatedOldCodes.items', [])
+        );
+});
