@@ -325,7 +325,7 @@ export default function PositionsIndex({
                     <AppMetricCard
                         label={t('positions.repeatedOldCodePositions')}
                         value={summary.repeated_old_code.toLocaleString()}
-                        detail={t('positions.repeatedOldCodeDetail')}
+                        detail={t('positions.repeatedOldCodeDetail').replace(':codes', repeatedOldCodes.total.toLocaleString())}
                         variant={summary.repeated_old_code > 0 ? 'danger' : 'neutral'}
                         icon={<AlertTriangle className="h-5 w-5" />}
                     />
@@ -344,7 +344,12 @@ export default function PositionsIndex({
                         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 text-sm font-semibold text-(--app-foreground) focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary">
                             <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />
                             {t('positions.repeatedOldCodesTitle')}
-                            <span className={badgeClassName('danger')}>{repeatedOldCodes.total.toLocaleString()}</span>
+                            {/* Codes and positions together: the card above counts positions, this list counts codes. */}
+                            <span className={badgeClassName('danger')}>
+                                {t('positions.repeatedOldCodesCount')
+                                    .replace(':codes', repeatedOldCodes.total.toLocaleString())
+                                    .replace(':positions', summary.repeated_old_code.toLocaleString())}
+                            </span>
                             <span className="ml-auto text-xs font-normal text-(--app-muted-foreground) group-open:hidden">{t('positions.repeatedOldCodesOpen')}</span>
                         </summary>
                         <div className="space-y-3 border-t border-(--app-border) px-4 py-3">
