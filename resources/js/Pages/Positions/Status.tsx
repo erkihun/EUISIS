@@ -61,11 +61,14 @@ type Props = {
     positions: PaginatedPositions;
     organizations: SelectOption[];
     organizationUnits: SelectOption[];
+    /** Every job family and grade level among the positions in scope. */
+    jobFamilies: string[];
+    gradeLevels: string[];
     isOrganizationScoped: boolean;
     filters: Record<string, string>;
 };
 
-export default function PositionStatus({ summary, breakdowns, positions, organizations, organizationUnits, isOrganizationScoped, filters }: Props) {
+export default function PositionStatus({ summary, breakdowns, positions, organizations, organizationUnits, jobFamilies, gradeLevels, isOrganizationScoped, filters }: Props) {
     const { locale, t } = useLocale();
     const useAmharic = locale === 'am';
 
@@ -74,6 +77,7 @@ export default function PositionStatus({ summary, breakdowns, positions, organiz
         organization_id: filters.organization_id ?? '',
         organization_unit_id: filters.organization_unit_id ?? '',
         grade_level: filters.grade_level ?? '',
+        job_family: filters.job_family ?? '',
         is_active: filters.is_active ?? '',
         per_page: filters.per_page ?? String(positions.meta.per_page ?? 15),
     });
@@ -145,7 +149,16 @@ export default function PositionStatus({ summary, breakdowns, positions, organiz
                         </Select>
                     </FilterField>
                     <FilterField label={t('positions.gradeLevel')}>
-                        <Input value={form.data.grade_level} onChange={(event) => form.setData('grade_level', event.target.value)} />
+                        <Select value={form.data.grade_level} onChange={(event) => form.setData('grade_level', event.target.value)}>
+                            <option value="">{t('common.all')}</option>
+                            {gradeLevels.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
+                        </Select>
+                    </FilterField>
+                    <FilterField label={t('positions.jobFamily')}>
+                        <Select value={form.data.job_family} onChange={(event) => form.setData('job_family', event.target.value)}>
+                            <option value="">{t('common.all')}</option>
+                            {jobFamilies.map((family) => <option key={family} value={family}>{family}</option>)}
+                        </Select>
                     </FilterField>
                     <FilterField label={t('common.status')}>
                         <Select value={form.data.is_active} onChange={(event) => form.setData('is_active', event.target.value)}>

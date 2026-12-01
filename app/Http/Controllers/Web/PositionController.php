@@ -46,9 +46,6 @@ use Modules\Performance\Contracts\PositionPerformance;
 
 class PositionController extends Controller
 {
-    /** Largest number of named slices a status breakdown chart shows before the tail rolls into "Other". */
-    private const STATUS_BREAKDOWN_LIMIT = 8;
-
     /**
      * One row per matching position with its status numbers, as a subquery:
      * total = approved establishment slots (1 when none); filled = active
@@ -267,14 +264,21 @@ class PositionController extends Controller
 
         $positions = $paginatedPositions->through($mapPosition);
 
-        $jobFamilies = (clone $baseQuery)
-            ->whereNotNull('job_family')
+        // Filter options come from every position in scope, not from the
+        // filtered set: picking one job family must not hide the others.
+        $optionScope = Position::query()
+            ->when($isAccessRestricted, fn ($query) => $query->whereIn('organization_id', $accessibleOrganizationIds))
+            ->when($organizationFilterIds !== null, fn ($query) => $query->whereIn('organization_id', $organizationFilterIds));
+        $distinctValues = fn (string $column): array => (clone $optionScope)
+            ->whereNotNull($column)
+            ->where($column, '<>', '')
             ->distinct()
-            ->orderBy('job_family')
-            ->pluck('job_family')
-            ->filter()
+            ->orderBy($column)
+            ->pluck($column)
             ->values()
             ->all();
+        $jobFamilies = $distinctValues('job_family');
+        $gradeLevels = $distinctValues('grade_level');
 
         $totals = DB::query()->fromSub($statusRows, 'ps')
             ->selectRaw('COALESCE(SUM(ps.total), 0) AS total, COALESCE(SUM(ps.filled), 0) AS filled')
@@ -313,21 +317,10 @@ class PositionController extends Controller
                 })
                 ->values();
 
-            if ($groups->count() <= self::STATUS_BREAKDOWN_LIMIT) {
-                return $groups->all();
-            }
-
-            $top = $groups->take(self::STATUS_BREAKDOWN_LIMIT);
-            $rest = $groups->slice(self::STATUS_BREAKDOWN_LIMIT);
-
-            return $top->push([
-                'key' => '__other__',
-                'label_en' => null,
-                'label_am' => null,
-                'total' => (int) $rest->sum('total'),
-                'filled' => (int) $rest->sum('filled'),
-                'vacant' => (int) $rest->sum('vacant'),
-            ])->all();
+            // Every organization, grade and job family is listed: no "other"
+            // bucket hides the smaller groups. Groups are distinct values, so
+            // the list stays bounded by the reference data, not by positions.
+            return $groups->all();
         };
 
         $groupingKey = $isOrganizationScoped ? 'unit' : 'organization';
@@ -370,6 +363,7 @@ class PositionController extends Controller
             'organizations' => $organizations,
             'organizationUnits' => $organizationUnits,
             'jobFamilies' => $jobFamilies,
+            'gradeLevels' => $gradeLevels,
             'isOrganizationScoped' => $isOrganizationScoped,
             'filters' => $request->only(['search', 'organization_id', 'organization_unit_id', 'job_family', 'grade_level', 'is_active', 'per_page']),
         ]);

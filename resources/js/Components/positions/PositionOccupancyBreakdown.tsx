@@ -24,7 +24,7 @@ type Props = {
 
 type TabKey = 'group' | 'grade_level' | 'job_family';
 
-/** Keys the backend uses for the rolled-up tail and for rows missing the grouping value. */
+/** Rolled-up tail key from older payloads; the backend now lists every group. */
 const OTHER_KEY = '__other__';
 
 const FILLED = 'bg-emerald-500 dark:bg-emerald-400';
@@ -87,7 +87,7 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                             className={cx('rounded-[calc(var(--radius-control)-2px)] px-3 py-1 text-xs font-medium transition-colors',
                                 entry.key === active.key ? 'bg-(--app-surface) text-(--app-foreground) shadow-xs'
                                     : 'text-(--app-muted-foreground) hover:text-(--app-foreground)')}>
-                            {entry.label}
+                            {entry.label} <span className="tabular-nums opacity-70">({entry.data.length})</span>
                         </button>
                     ))}
                 </div>
@@ -96,7 +96,8 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
             {rows.length === 0 ? (
                 <EmptyState title={t('positions.noPositionStatusFound')} />
             ) : (
-                <ul className="space-y-3.5">
+                // Every group is listed; a long list scrolls inside the card rather than stretching the page.
+                <ul className={cx('space-y-3.5', rows.length > 12 && 'max-h-[36rem] overflow-y-auto pr-2')}>
                     {rows.map((row) => (
                         <li key={row.key}>
                             <div className="flex items-baseline justify-between gap-4 text-sm">

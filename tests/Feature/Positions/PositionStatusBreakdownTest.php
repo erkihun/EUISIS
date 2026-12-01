@@ -111,3 +111,49 @@ it('groups the status breakdown by unit for an organization-scoped user', functi
                 ->and(collect($breakdowns['by_group'])->pluck('label_en'))->toContain('Breakdown Unit');
         });
 });
+
+it('lists every grade level and job family instead of rolling the tail into other', function (): void {
+    $unitId = OrganizationUnit::query()->where('code', 'BRK-UNIT')->value('id');
+
+    // Ten more grades and families: past the old cap of eight named slices.
+    foreach (range(1, 10) as $index) {
+        Position::query()->create([
+            'organization_id' => $this->breakdownOrganization->id,
+            'organization_unit_id' => $unitId,
+            'job_position_code' => "BRK-MANY-{$index}",
+            'title_en' => "Many {$index}",
+            'grade_level' => "G{$index}",
+            'job_family' => "Family {$index}",
+            'is_active' => true,
+        ]);
+    }
+
+    $this->actingAs(positionStatusBreakdownUser())
+        ->get(route('positions.status'))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $breakdowns = $page->toArray()['props']['breakdowns'];
+
+            foreach (['by_group', 'by_grade_level', 'by_job_family'] as $key) {
+                expect(collect($breakdowns[$key])->pluck('key'))->not->toContain('__other__');
+            }
+
+            // X, Y and G1..G10; Finance, Family 1..10 and the unassigned bucket.
+            expect($breakdowns['by_grade_level'])->toHaveCount(12)
+                ->and($breakdowns['by_job_family'])->toHaveCount(12);
+        });
+});
+
+it('offers every grade level and job family as a filter option, even while one is chosen', function (): void {
+    $this->actingAs(positionStatusBreakdownUser())
+        ->get(route('positions.status', ['job_family' => 'Finance', 'grade_level' => 'X']))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
+
+            expect($props['jobFamilies'])->toBe(['Finance'])
+                ->and($props['gradeLevels'])->toBe(['X', 'Y'])
+                ->and($props['positions']['meta']['total'])->toBe(2)
+                ->and($props['filters'])->toMatchArray(['job_family' => 'Finance', 'grade_level' => 'X']);
+        });
+});
