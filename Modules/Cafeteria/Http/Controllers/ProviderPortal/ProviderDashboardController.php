@@ -33,14 +33,14 @@ class ProviderDashboardController extends Controller
         $transactions = CafeteriaTransaction::query()
             ->with(['employee.currentAssignment.organization', 'employee.currentAssignment.position', 'provider', 'consumedDays'])
             ->where('cafeteria_provider_id', $provider->id)
-            ->whereDate('transaction_date', $today)
+            ->where('transaction_date', $today)
             ->orderByDesc('scanned_at')
             ->limit(8)
             ->get();
 
         $acceptedQuery = CafeteriaTransaction::query()
             ->where('cafeteria_provider_id', $provider->id)
-            ->whereDate('transaction_date', $today)
+            ->where('transaction_date', $today)
             ->where('status', CafeteriaTransactionStatus::Accepted->value);
 
         $orders = CafeteriaFoodOrder::query()

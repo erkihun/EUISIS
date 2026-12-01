@@ -541,7 +541,8 @@
       "domain": "human_resources",
       "en": "Immediate supervisor",
       "am": "የቅርብ ኃላፊ",
-      "status": "legal"
+      "status": "legal",
+      "note": "In this system: the employee placed on the position marked as the head of the employee's work unit (ADR 0025, amended 2026-12-01)."
     },
     {
       "id": "higher_official",

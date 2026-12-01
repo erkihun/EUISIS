@@ -18,6 +18,7 @@ use App\Models\WorkWeekSchedule;
 use App\Services\Calendar\WorkWeekAssignmentService;
 use App\Services\Calendar\WorkWeekResolver;
 use App\Services\OrganizationScope\OrganizationScopeService;
+use App\Services\SystemSettings\SystemSettingsPageNav;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +42,10 @@ class WorkWeekController extends Controller
         private readonly WorkWeekResolver $resolver,
         private readonly WorkWeekAssignmentService $assignments,
         private readonly WriteAuditLogAction $audit,
-    ) {}
+    ) {
+        // Drawn inside the System Settings frame (ADR 0048): the frame's list of tabs, resolved when the page is sent.
+        Inertia::share('settingsShell', fn (): array => app(SystemSettingsPageNav::class)->shellProps(request()->user()));
+    }
 
     public function index(Request $request): Response
     {
@@ -94,7 +98,11 @@ class WorkWeekController extends Controller
     {
         abort_unless($request->user()->can('work_weeks.manage'), 403);
 
-        return Inertia::render('WorkWeeks/ScheduleForm', ['workWeekSchedule' => null, 'workWeekDaysLocked' => false]);
+        return Inertia::render('WorkWeeks/ScheduleForm', [
+            'workWeekSchedule' => null,
+            'workWeekDaysLocked' => false,
+            'workWeekSuggestedHours' => (array) config('civil_service.suggested_hours', []),
+        ]);
     }
 
     public function storeSchedule(Request $request): RedirectResponse
@@ -106,11 +114,14 @@ class WorkWeekController extends Controller
             if ($data['is_default']) {
                 WorkWeekSchedule::query()->update(['is_default' => false]);
             }
+            if ($data['counts_statutory_deadlines']) {
+                WorkWeekSchedule::query()->update(['counts_statutory_deadlines' => false]);
+            }
 
             return WorkWeekSchedule::query()->create([...$data, 'created_by' => $request->user()->id]);
         });
         $this->audit->execute(AuditEventType::WorkWeekScheduleCreated, $request->user(), $schedule, null,
-            newValues: ['code' => $schedule->code, 'days' => $schedule->days, 'is_default' => $schedule->is_default]);
+            newValues: ['code' => $schedule->code, 'days' => $schedule->days, 'hours' => $schedule->hours, 'is_default' => $schedule->is_default, 'counts_statutory_deadlines' => $schedule->counts_statutory_deadlines]);
         $this->resolver->forget();
 
         return to_route('work-weeks.index')->with('success', __('work-weeks.schedule_saved'));
@@ -123,6 +134,7 @@ class WorkWeekController extends Controller
         return Inertia::render('WorkWeeks/ScheduleForm', [
             'workWeekSchedule' => $this->scheduleSummary($workWeekSchedule) + ['is_active' => $workWeekSchedule->is_active],
             'workWeekDaysLocked' => $this->daysLocked($workWeekSchedule),
+            'workWeekSuggestedHours' => (array) config('civil_service.suggested_hours', []),
         ]);
     }
 
@@ -141,15 +153,21 @@ class WorkWeekController extends Controller
             throw ValidationException::withMessages(['is_active' => __('work-weeks.default_must_be_active')]);
         }
 
-        $old = ['name_en' => $workWeekSchedule->name_en, 'days' => $workWeekSchedule->days, 'is_default' => $workWeekSchedule->is_default, 'is_active' => $workWeekSchedule->is_active];
+        $snapshot = static fn (WorkWeekSchedule $s): array => [
+            'name_en' => $s->name_en, 'days' => $s->days, 'hours' => $s->hours, 'is_default' => $s->is_default,
+            'counts_statutory_deadlines' => $s->counts_statutory_deadlines, 'is_active' => $s->is_active,
+        ];
+        $old = $snapshot($workWeekSchedule);
         DB::transaction(function () use ($data, $workWeekSchedule, $request): void {
             if ($data['is_default'] && ! $workWeekSchedule->is_default) {
                 WorkWeekSchedule::query()->whereKeyNot($workWeekSchedule->id)->update(['is_default' => false]);
             }
+            if ($data['counts_statutory_deadlines'] && ! $workWeekSchedule->counts_statutory_deadlines) {
+                WorkWeekSchedule::query()->whereKeyNot($workWeekSchedule->id)->update(['counts_statutory_deadlines' => false]);
+            }
             $workWeekSchedule->update([...$data, 'updated_by' => $request->user()->id]);
         });
-        $this->audit->execute(AuditEventType::WorkWeekScheduleUpdated, $request->user(), $workWeekSchedule, null, oldValues: $old,
-            newValues: ['name_en' => $workWeekSchedule->name_en, 'days' => $workWeekSchedule->days, 'is_default' => $workWeekSchedule->is_default, 'is_active' => $workWeekSchedule->is_active]);
+        $this->audit->execute(AuditEventType::WorkWeekScheduleUpdated, $request->user(), $workWeekSchedule, null, oldValues: $old, newValues: $snapshot($workWeekSchedule));
         $this->resolver->forget();
 
         return to_route('work-weeks.index')->with('success', __('work-weeks.schedule_saved'));
@@ -241,7 +259,12 @@ class WorkWeekController extends Controller
             'name_am' => ['nullable', 'string', 'max:120'],
             'days' => ['required', 'array'],
             'days.*' => ['required', Rule::in($kinds)],
+            'hours' => ['nullable', 'array'],
+            'hours.*' => ['array', 'max:2'],
+            'hours.*.*' => ['array', 'size:2'],
+            'hours.*.*.*' => ['nullable', 'date_format:H:i'],
             'is_default' => ['boolean'],
+            'counts_statutory_deadlines' => ['boolean'],
             'is_active' => ['boolean'],
         ]);
         $days = WorkWeekSchedule::normalizeDays($data['days']);
@@ -254,9 +277,54 @@ class WorkWeekController extends Controller
             'name_en' => trim($data['name_en']),
             'name_am' => filled($data['name_am'] ?? null) ? trim((string) $data['name_am']) : null,
             'days' => $days,
+            'hours' => $this->validatedHours((array) ($data['hours'] ?? []), $days),
             'is_default' => (bool) ($data['is_default'] ?? false),
+            'counts_statutory_deadlines' => (bool) ($data['counts_statutory_deadlines'] ?? false),
             'is_active' => (bool) ($data['is_active'] ?? true),
         ];
+    }
+
+    /**
+     * Working hours as entered (ADR 0048): none at all, or for every
+     * working day. Each period ends after it starts, the afternoon starts
+     * no earlier than the morning ends, and a half day has one period.
+     *
+     * @param  array<int|string, mixed>  $hours
+     * @param  array<string, string>  $days
+     * @return array<string, list<array{0: string, 1: string}>>|null
+     */
+    private function validatedHours(array $hours, array $days): ?array
+    {
+        $normalized = WorkWeekSchedule::normalizeHours($hours, $days);
+        if ($normalized === null) {
+            return null;
+        }
+
+        foreach ($days as $day => $kind) {
+            if ($kind === WorkDayKind::Rest->value) {
+                continue;
+            }
+            $segments = $normalized[$day] ?? [];
+            $key = "hours.{$day}";
+            if ($segments === []) {
+                throw ValidationException::withMessages([$key => __('work-weeks.hours_missing_day')]);
+            }
+            if ($kind === WorkDayKind::Half->value && count($segments) > 1) {
+                throw ValidationException::withMessages([$key => __('work-weeks.hours_half_day_one_period')]);
+            }
+            $previousEnd = null;
+            foreach ($segments as [$from, $to]) {
+                if ($from === '' || $to === '' || $from >= $to) {
+                    throw ValidationException::withMessages([$key => __('work-weeks.hours_end_after_start')]);
+                }
+                if ($previousEnd !== null && $from < $previousEnd) {
+                    throw ValidationException::withMessages([$key => __('work-weeks.hours_overlap')]);
+                }
+                $previousEnd = $to;
+            }
+        }
+
+        return $normalized;
     }
 
     /**
@@ -268,7 +336,7 @@ class WorkWeekController extends Controller
         return $schedule->is_default || $schedule->assignments()->exists();
     }
 
-    /** @return array{id: ?int, code: string, name_en: string, name_am: ?string, days: array<string, string>, is_default: bool} */
+    /** @return array{id: ?int, code: string, name_en: string, name_am: ?string, days: array<string, string>, hours: ?array<string, list<array{0: string, 1: string}>>, weekly_minutes: ?int, is_default: bool, counts_statutory_deadlines: bool} */
     private function scheduleSummary(?WorkWeekSchedule $schedule): array
     {
         $schedule ??= $this->resolver->defaultSchedule();
@@ -279,7 +347,10 @@ class WorkWeekController extends Controller
             'name_en' => (string) $schedule->name_en,
             'name_am' => $schedule->name_am,
             'days' => WorkWeekSchedule::normalizeDays((array) $schedule->days),
+            'hours' => $schedule->hasHours() ? $schedule->hours : null,
+            'weekly_minutes' => $schedule->weeklyMinutes(),
             'is_default' => (bool) $schedule->is_default,
+            'counts_statutory_deadlines' => (bool) $schedule->counts_statutory_deadlines,
         ];
     }
 

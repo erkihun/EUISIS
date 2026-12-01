@@ -1,6 +1,5 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import PageHeader from '@/Components/PageHeader';
-import { Head, Link, useForm } from '@inertiajs/react';
+import SettingsShell from '@/Components/settings/SettingsShell';
+import { Link, useForm } from '@inertiajs/react';
 import { FormEvent, ReactNode } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
@@ -32,8 +31,7 @@ export default function HolidaysEdit({ holiday }: { holiday: Holiday }) {
     function submit(e: FormEvent) { e.preventDefault(); form.patch(route('cafeteria.holidays.update', holiday.id)); }
 
     return (
-        <AuthenticatedLayout contentWidth="form" header={<PageHeader title={t('cafeteria.editHoliday')} />}>
-            <Head title={t('cafeteria.editHoliday')} />
+        <SettingsShell active="public_holidays" title={t('cafeteria.editHoliday')} backHref={route('cafeteria.holidays.index')} narrow>
             <form onSubmit={submit} className="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)">
                 <div className="grid gap-5 p-6 md:grid-cols-2">
                     {isComputed ? (
@@ -77,7 +75,7 @@ export default function HolidaysEdit({ holiday }: { holiday: Holiday }) {
                     <button type="submit" disabled={form.processing} className={buttonClassName({ variant: 'primary' })}>{t('common.save')}</button>
                 </div>
             </form>
-        </AuthenticatedLayout>
+        </SettingsShell>
     );
 }
 

@@ -2,7 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import EmptyState from '@/Components/EmptyState';
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
-import MethodologyForm, { type MethodologyRecord, type Strategy } from '@/Components/organizationDesign/MethodologyForm';
+import MethodologyForm, { type CalendarHours, type MethodologyRecord, type Strategy } from '@/Components/organizationDesign/MethodologyForm';
 import { StatusPill, nameOf, useDesignText } from '@/Components/organizationDesign/ui';
 import { Button, FilterField, FilterPanel, Input, ListPagination, Select, TableCard, Table, TBody, Td, Th, THead, Tr, badgeClassName, type LaravelPageMeta, TableTools } from '@/Components/ui';
 import { useConfirm } from '@/hooks/useConfirm';
@@ -11,9 +11,9 @@ import { useState } from 'react';
 import AppActionMenu from '@/Components/ui/AppActionMenu';
 
 type Row = MethodologyRecord & { id: string; version_no: number; lineage_key: string; status: string; created_by: string | null; approved_by: string | null; missing_parameters: string[]; can: { update: boolean; publish: boolean; version: boolean } };
-type Props = { methodologies: LaravelPageMeta & { data: Row[] }; filters: { status?: string; calculation_type?: string; search?: string }; strategies: Strategy[]; roundingRules: string[]; statuses: string[]; can: { manage: boolean; approve: boolean } };
+type Props = { methodologies: LaravelPageMeta & { data: Row[] }; filters: { status?: string; calculation_type?: string; search?: string }; strategies: Strategy[]; calendarWorkingHours?: CalendarHours | null; roundingRules: string[]; statuses: string[]; can: { manage: boolean; approve: boolean } };
 
-export default function MethodologiesIndex({ methodologies, filters, strategies, roundingRules, statuses, can }: Props) {
+export default function MethodologiesIndex({ methodologies, filters, strategies, calendarWorkingHours, roundingRules, statuses, can }: Props) {
     const { t, locale, tt } = useDesignText();
     const { confirm } = useConfirm();
     const [draft, setDraft] = useState({ status: filters.status ?? '', calculation_type: filters.calculation_type ?? '', search: filters.search ?? '' });
@@ -103,7 +103,7 @@ export default function MethodologiesIndex({ methodologies, filters, strategies,
                 </TableCard>
             </div>
 
-            {editing && <MethodologyForm record={editing.record} mode={editing.mode} strategies={strategies} roundingRules={roundingRules} onClose={() => setEditing(null)} />}
+            {editing && <MethodologyForm record={editing.record} mode={editing.mode} strategies={strategies} roundingRules={roundingRules} calendarHours={calendarWorkingHours} onClose={() => setEditing(null)} />}
         </AuthenticatedLayout>
     );
 }

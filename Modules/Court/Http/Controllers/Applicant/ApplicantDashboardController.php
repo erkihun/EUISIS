@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Modules\Court\Application\Services\CaseParties;
+use Modules\Court\Application\Services\DecisionCopies;
 use Modules\Court\Application\Support\DecisionPdf;
 use Modules\Court\Application\Support\EthiopianDate;
 use Modules\Court\Domain\Models\Decision;
@@ -28,6 +29,10 @@ class ApplicantDashboardController extends Controller
 
         abort_unless($ownsCase, 404);
         abort_unless($decision->isDownloadableByParties(), 403);
+
+        // ADR 0050: taking the decision here is the day its copy reached the applicant's side.
+        $applicant = auth('applicant')->user();
+        app(DecisionCopies::class)->tookInPortal($decision, 'applicant', $applicant ? CaseParties::fullName($applicant) : null);
 
         return DecisionPdf::render($decision)->download(DecisionPdf::filename($decision));
     }

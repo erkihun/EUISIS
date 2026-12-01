@@ -4,10 +4,9 @@ import PageHeader from '@/Components/PageHeader';
 import { Card, CardDescription, CardTitle, buttonClassName } from '@/Components/ui';
 import { useLocale } from '@/hooks/useLocale';
 import { formatNumber } from '@/utils/displayFormat';
-import { fill } from '@/court/i18n/useAccessForms';
 import type { TeamsShowProps } from '@/court/types/access';
 
-/** One team: where it sits, who leads it, what it is for, and its members. */
+/** One team: who leads it, what it is for, and its members. */
 export default function TeamsShow({ team }: TeamsShowProps) {
     const { t } = useLocale();
 
@@ -21,7 +20,7 @@ export default function TeamsShow({ team }: TeamsShowProps) {
             <div className="space-y-4">
                 <Card>
                     <CardTitle className="text-lg">{team.name}</CardTitle>
-                    <CardDescription>{team.parent_name ? fill(t('cm.teams.labels.reports_to'), { team: team.parent_name }) : t('cm.teams.labels.top_level')}</CardDescription>
+                    <CardDescription>{t('cm.teams.descriptions.staff_source')}</CardDescription>
                     <p className="mt-3 text-sm text-(--app-muted-foreground)">
                         {t('cm.teams.labels.leader_prefix')}{' '}
                         <span className="font-semibold text-(--app-foreground)">{team.leader_name ?? t('cm.teams.meta.unassigned')}</span>
@@ -45,7 +44,9 @@ export default function TeamsShow({ team }: TeamsShowProps) {
                                     <li key={member.id} className="flex items-center justify-between py-2">
                                         <div>
                                             <div className="font-semibold text-(--app-foreground)">{member.name}</div>
-                                            <div className="text-xs text-(--app-muted-foreground)">{member.email}</div>
+                                            <div className="text-xs text-(--app-muted-foreground)">
+                                                {member.position ? t(`cm.work_unit.responsibilities.${member.position}`) : t('cm.teams.descriptions.no_longer_staff')}
+                                            </div>
                                         </div>
                                     </li>
                                 ))}

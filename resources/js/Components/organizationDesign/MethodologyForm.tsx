@@ -12,7 +12,10 @@ export type MethodologyRecord = {
 };
 
 /** A methodology draft (POST), draft edit (PUT) or new version (POST versions; strategy and code locked). */
-export default function MethodologyForm({ record, mode, strategies, roundingRules, onClose }: { record: MethodologyRecord | null; mode: 'create' | 'edit' | 'version'; strategies: Strategy[]; roundingRules: string[]; onClose: () => void }) {
+/** Working time of the year from the Working Days calendar (ADR 0048); hours is null when no working hours are entered for the default work week. */
+export type CalendarHours = { year: number; hours: string | null };
+
+export default function MethodologyForm({ record, mode, strategies, roundingRules, calendarHours, onClose }: { record: MethodologyRecord | null; mode: 'create' | 'edit' | 'version'; strategies: Strategy[]; roundingRules: string[]; calendarHours?: CalendarHours | null; onClose: () => void }) {
     const { tt } = useDesignText();
     const form = useForm({
         code: record?.code ?? '', name_en: record?.name_en ?? '', name_am: record?.name_am ?? '', description_en: record?.description_en ?? '', description_am: record?.description_am ?? '',
@@ -68,6 +71,18 @@ export default function MethodologyForm({ record, mode, strategies, roundingRule
                                 </FormField>
                             ))}
                         </div>
+                        {strategy?.parameters.annual_working_hours && calendarHours && (
+                            <p className="mt-2 text-xs text-(--app-muted-foreground)">
+                                {calendarHours.hours === null ? tt('methodologies.calendarHoursMissing') : (
+                                    <>
+                                        {tt('methodologies.calendarHours').replace(':year', String(calendarHours.year)).replace(':hours', calendarHours.hours)}{' '}
+                                        <button type="button" className="font-medium text-primary hover:underline" onClick={() => form.setData('parameters', { ...form.data.parameters, annual_working_hours: calendarHours.hours ?? '' })}>
+                                            {tt('methodologies.useCalendarHours')}
+                                        </button>
+                                    </>
+                                )}
+                            </p>
+                        )}
                         <FieldError>{errors.parameters}</FieldError>
                     </fieldset>
 

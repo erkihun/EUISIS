@@ -16,6 +16,7 @@ use Modules\Cafeteria\Application\Actions\ArchiveCafeteriaProviderAction;
 use Modules\Cafeteria\Application\Actions\CreateCafeteriaProviderAction;
 use Modules\Cafeteria\Application\Actions\RestoreCafeteriaProviderAction;
 use Modules\Cafeteria\Application\Actions\UpdateCafeteriaProviderAction;
+use Modules\Cafeteria\Application\Services\CafeteriaProviderAccessService;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaProviderAssignment;
 use Modules\Cafeteria\Domain\Models\CafeteriaServiceNetwork;
@@ -35,6 +36,9 @@ class CafeteriaProviderController extends Controller
         $isActiveFilter = $request->string('is_active')->toString();
 
         $query = CafeteriaProvider::query()
+            // Only the cafeterias the user may open: an assigned operator saw
+            // every cafeteria in the list and a 403 on each one they opened (SEC-7).
+            ->tap(fn ($q) => app(CafeteriaProviderAccessService::class)->filterProviderScopedQuery($request->user(), $q, 'id'))
             ->when($isActiveFilter === '0', fn ($q) => $q->onlyTrashed())
             ->when($isActiveFilter === '', fn ($q) => $q->withoutTrashed())
             ->when($request->string('search')->toString() !== '', function ($q) use ($request): void {

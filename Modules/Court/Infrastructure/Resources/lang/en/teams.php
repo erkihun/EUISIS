@@ -18,10 +18,14 @@ return [
     ],
 
     'descriptions' => [
-        'current' => 'Only one team per user is allowed, and assignments happen inside the team detail views.',
-        'details' => 'Name, description and hierarchy are required for organizing your court teams.',
+        'current' => 'A team is formed from the staff of the court\'s work unit and from nobody else. Each person belongs to one team.',
+        'staff_source' => 'Only employees assigned a position in the court\'s work unit can lead or join a team.',
+        'no_staff' => 'No employee is assigned in the court\'s work unit yet. Assign the court\'s staff on the Court Work Unit page first; teams are formed from them.',
+        'open_work_unit' => 'Open the Court Work Unit page',
+        'no_longer_staff' => 'No longer court staff',
+        'details' => 'Give the team a name and choose its leader from the staff of the court\'s work unit. A team is a group of that staff, not a work unit of its own.',
         'edit_notice' => 'Changes here are reflected in case assignment dropdowns and reports.',
-        'members_edit_notice' => 'Assign users to this team (each user may belong to only one team).',
+        'members_edit_notice' => 'Choose the team\'s members from the staff of the court\'s work unit (each person may belong to only one team).',
         'members_leader_notice' => 'Team leader must always remain a member; unchecking them here will have no effect.',
         'leader_optional' => 'Optional. Choose a primary contact for this team.',
         'description_optional' => 'No description supplied.',
@@ -36,11 +40,8 @@ return [
         'description' => 'Description',
         'actions' => 'Actions',
         'name' => 'Name',
-        'parent' => 'Parent team',
         'team_leader' => 'Team leader',
         'none' => 'None',
-        'reports_to' => 'Reports to :team',
-        'top_level' => 'Top-level team',
         'member_count' => 'members',
         'assigned' => 'assigned',
         'leader_prefix' => 'Leader:',
@@ -70,7 +71,7 @@ return [
     ],
 
     'errors' => [
-        'parent_cycle' => 'A team cannot report to itself or to one of its sub-teams.',
+        'not_work_unit_staff' => 'A team is formed from the staff of the court\'s work unit: choose only employees assigned a position there.',
         'fix' => 'Please fix the following:',
     ],
 ];

@@ -12,15 +12,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * An existing organization unit designated as a Grievance Team or Grievance
- * Directorate (ADR 0029). The unit itself stays in the organization structure;
- * this row only records the designation and owns the named member terms.
+ * An existing organization unit designated as a Grievance Team, the Grievance
+ * Directorate (ADR 0029) or the Bureau Head's office (ADR 0047). The unit itself
+ * stays in the organization structure; this row only records the designation
+ * and owns the named member terms.
  */
 class GrievanceHandlerUnit extends Model
 {
     use HasUuidPrimaryKey;
 
-    public const KINDS = ['team', 'directorate'];
+    public const KINDS = ['team', 'directorate', self::BUREAU_HEAD];
+
+    /** The Bureau Head level: above the Grievance Directorate, the last one before the court (ADR 0047). */
+    public const BUREAU_HEAD = 'bureau_head';
+
+    /** Kinds the system holds one of (ADR 0030, ADR 0047). */
+    public const SINGLE_KINDS = ['directorate', self::BUREAU_HEAD];
 
     protected $fillable = [
         'organization_id',

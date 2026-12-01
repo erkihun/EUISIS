@@ -699,7 +699,7 @@ final class DefaultRoleMatrix
                 'court.applicants.manage', 'court.file.create', 'court.file.update',
                 'court.hearing.create', 'court.hearing.update', 'court.letters.create', 'court.letters.update',
                 'court.appeals.create', 'court.appeals.edit', 'court.inspection-requests.manage',
-                'court.message.create', 'court.notes.manage',
+                'court.message.create', 'court.notes.manage', 'court.decision.copy.record',
             ], 'The registry: registers, reviews and merges cases, keeps parties, files, hearings, letters and appeal records, assigns cases to teams and members and writes to the parties. Decides nothing and approves no letter.',
                 'መዝገብ ቤት፡ ጉዳዮችን ይመዘግባል፣ ይገመግማል፣ ያዋህዳል፤ ተከራካሪዎችን፣ ሰነዶችን፣ ችሎቶችን፣ ደብዳቤዎችን እና የይግባኝ መዝገቦችን ይይዛል፤ ጉዳዮችን ለቡድኖችና ለአባላት ይመድባል፤ ለተከራካሪዎች ይጽፋል። ምንም አይወስንም፤ ደብዳቤ አያጸድቅም።'),
             'Court Judge' => self::role(self::SCOPE_SCOPED, self::COURT_JUDGE,
@@ -707,7 +707,7 @@ final class DefaultRoleMatrix
                 'በተሰጣቸው ጉዳዮች፣ ችሎቶች እና የዳኛ ማስታወሻዎች ላይ ዳኛ፡ ችሎት ይቀጥራል፣ የዳኛ ማስታወሻ ይይዛል፣ ውሳኔዎችን ያረቅቃል፣ ያስተካክላል፣ ለተከራካሪዎች ይጽፋል። ውሳኔን ማጽደቅ የፍርድ ቤቱ ፕሬዚዳንት ነው።'),
             'Court President' => self::role(self::SCOPE_SCOPED, [
                 ...self::COURT_JUDGE,
-                'court.decision.approve', 'court.decision.view.all', 'court.letters.approve', 'court.appeals.decide',
+                'court.decision.approve', 'court.decision.view.all', 'court.decision.copy.record', 'court.letters.approve', 'court.appeals.decide',
                 'court.cases.assign', 'court.cases.assign.team', 'court.cases.assign.member', 'court.assign.inspections', 'court.teams.manage',
             ], 'Presides over the court: everything a judge does, plus assigning cases, teams and inspections, approving decisions and letters, deciding appeals and viewing every decision.',
                 'ፍርድ ቤቱን ይመራል፡ ዳኛ የሚሠራው ሁሉ፣ በተጨማሪም ጉዳዮችን፣ ቡድኖችን እና ምርመራዎችን መመደብ፣ ውሳኔዎችንና ደብዳቤዎችን ማጽደቅ፣ ይግባኞችን መወሰን እና እያንዳንዱን ውሳኔ ማየት።'),
@@ -718,12 +718,12 @@ final class DefaultRoleMatrix
                 'የተመደቡላቸውን የጉዳይ ምርመራዎች ያካሂዳል፣ ግኝቶችንና ጥያቄዎችን ይመዘግባል። ጉዳዩንና ሰነዶቹን ብቻ ያነባል፤ ችሎት፣ ውሳኔ ወይም ደብዳቤ የለም።'),
             'Court Administrator' => self::role(self::SCOPE_SCOPED, [
                 'dashboard.view', ...self::COURT_READ, 'reports.export', 'court.reports.export',
-                'court.settings.manage', 'court.about.manage', 'court.announcements.manage', 'court.teams.manage', 'court.templates.manage',
+                'court.settings.manage', 'court.teams.manage', 'court.work-unit.manage', 'court.templates.manage',
                 'court.letters.templet.create', 'court.letters.templet.update', 'court.letters.templet.delete', 'court.decision.templet.create',
                 'court.cases.types', 'court.applicants.manage', 'court.assign.inspections',
                 'court.cases.delete', 'court.file.delete', 'court.hearing.delete', 'court.letters.delete', 'court.decision.delete', 'court.delete.inspections',
-            ], 'Administers the court: settings, terms, landing page, announcements, teams, case types, letter and decision templates, exports, and the removal of records entered in error. Sits on no bench and drafts no decision.',
-                'ፍርድ ቤቱን ያስተዳድራል፡ ቅንብሮች፣ ውሎች፣ የመግቢያ ገጽ፣ ማስታወቂያዎች፣ ቡድኖች፣ የጉዳይ ዓይነቶች፣ የደብዳቤና የውሳኔ አብነቶች፣ ወደ ውጭ መላክ እና በስህተት የገቡ መዝገቦችን ማስወገድ። በችሎት አይቀመጥም፤ ውሳኔ አያረቅቅም።'),
+            ], 'Administers the court: its work unit and staff, teams, case types, letter and decision templates, exports, and the removal of records entered in error. Sits on no bench and drafts no decision.',
+                'ፍርድ ቤቱን ያስተዳድራል፡ የሥራ ክፍሉና ሠራተኞቹ፣ ቡድኖች፣ የጉዳይ ዓይነቶች፣ የደብዳቤና የውሳኔ አብነቶች፣ ወደ ውጭ መላክ እና በስህተት የገቡ መዝገቦችን ማስወገድ። በችሎት አይቀመጥም፤ ውሳኔ አያረቅቅም።'),
 
             // ── Employee Discipline (Regulation 201/2018) ─────────────────────
             // Roles make a user eligible; case work still needs a seat on the

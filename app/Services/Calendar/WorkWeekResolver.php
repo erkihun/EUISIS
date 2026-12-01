@@ -123,6 +123,82 @@ class WorkWeekResolver
         return $this->employeeDayKind($employeeId, $date)->weight();
     }
 
+    /**
+     * The employee's working periods on $date (ADR 0048), "HH:MM" pairs in
+     * the business timezone: none on a rest day or a public holiday, and
+     * none when their schedule has no hours.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public function employeeDaySegments(string $employeeId, string $date): array
+    {
+        $day = Carbon::parse($date);
+        if ($this->holidays->isHoliday($day)) {
+            return [];
+        }
+
+        return $this->scheduleForEmployee($employeeId, $date)->segmentsOn($day->dayOfWeekIso);
+    }
+
+    /**
+     * Minutes the employee works on $date: 0 on a rest day or a public
+     * holiday, null when their schedule has no hours (nothing to count in).
+     */
+    public function employeeDayMinutes(string $employeeId, string $date): ?int
+    {
+        $schedule = $this->scheduleForEmployee($employeeId, $date);
+        if (! $schedule->hasHours()) {
+            return null;
+        }
+        $day = Carbon::parse($date);
+
+        return $this->holidays->isHoliday($day) ? 0 : (int) $schedule->minutesOn($day->dayOfWeekIso);
+    }
+
+    /**
+     * Is the institution at work at this moment of its own day: true or
+     * false when its schedule has hours, null when it has none (the caller
+     * then checks the day only).
+     */
+    public function isWithinOrganizationHours(string $organizationId, Carbon $at): ?bool
+    {
+        $schedule = $this->scheduleFor($at->toDateString(), organizationId: $organizationId);
+        if (! $schedule->hasHours()) {
+            return null;
+        }
+        if ($this->holidays->isHoliday($at)) {
+            return false;
+        }
+        $clock = $at->format('H:i');
+        foreach ($schedule->segmentsOn($at->dayOfWeekIso) as [$from, $to]) {
+            if ($clock >= $from && $clock < $to) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * When the institution's working day ends on $date ("HH:MM"): null on a
+     * rest day, a public holiday, or when its schedule has no hours.
+     */
+    public function organizationClosingTime(string $organizationId, Carbon $date): ?string
+    {
+        if ($this->holidays->isHoliday($date)) {
+            return null;
+        }
+        $segments = $this->scheduleFor($date->toDateString(), organizationId: $organizationId)->segmentsOn($date->dayOfWeekIso);
+
+        return $segments === [] ? null : (string) end($segments)[1];
+    }
+
+    /** The schedule whose days count statutory deadlines, when one is marked. */
+    public function statutorySchedule(): ?WorkWeekSchedule
+    {
+        return collect($this->schedules())->first(fn (WorkWeekSchedule $schedule): bool => (bool) $schedule->counts_statutory_deadlines);
+    }
+
     /** Is the institution open on $date: a full or half day of its schedule and not a public holiday. */
     public function isOrganizationWorkingDay(string $organizationId, Carbon $date): bool
     {
@@ -151,6 +227,33 @@ class WorkWeekResolver
 
         return collect($this->schedules())->only($inUse->all())
             ->contains(fn (WorkWeekSchedule $schedule): bool => $schedule->kindOn($weekday)->isWorking());
+    }
+
+    /**
+     * When the working day ends on $date for each schedule someone works on
+     * that day (ADR 0048): "HH:MM", or null for a schedule without hours.
+     * Empty on a public holiday or when nobody works. Jobs that act at the
+     * end of the working day use it to know when the first one ends.
+     *
+     * @return list<?string>
+     */
+    public function closingTimesOn(Carbon $date): array
+    {
+        if ($this->holidays->isHoliday($date)) {
+            return [];
+        }
+        $weekday = $date->dayOfWeekIso;
+        $inUse = WorkWeekAssignment::query()->on($date->toDateString())->distinct()->pluck('work_week_schedule_id');
+        $schedules = collect($this->schedules())->only($inUse->all())->values()->push($this->defaultSchedule());
+
+        return $schedules
+            ->filter(fn (WorkWeekSchedule $schedule): bool => $schedule->kindOn($weekday)->isWorking())
+            ->map(function (WorkWeekSchedule $schedule) use ($weekday): ?string {
+                $segments = $schedule->segmentsOn($weekday);
+
+                return $segments === [] ? null : (string) end($segments)[1];
+            })
+            ->unique()->values()->all();
     }
 
     /**

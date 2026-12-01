@@ -47,10 +47,17 @@ class CafeteriaReportController extends Controller
                 });
             })
             ->orderByDesc('generated_at')->orderByDesc('id');
-        // Saved totals cannot be redacted: require access to every provider in the snapshot.
-        $visible = $query->get()->filter(fn ($report) => $request->user()->can('view', $report))->values();
-        $page = (int) $request->input('page', 1);
-        $reports = new LengthAwarePaginator($visible->forPage($page, 20)->values(), $visible->count(), 20, $page, ['path' => $request->url(), 'query' => $request->query()]);
+        if ($this->providerAccess->canAccessAllProviders($request->user())) {
+            // City-wide oversight may open every report (CafeteriaReportRunPolicy::view),
+            // so the database pages the list; the saved reports grow by one or
+            // more a day and were all loaded on every visit.
+            $reports = $query->paginate(20)->withQueryString();
+        } else {
+            // Saved totals cannot be redacted: require access to every provider in the snapshot.
+            $visible = $query->get()->filter(fn ($report) => $request->user()->can('view', $report))->values();
+            $page = (int) $request->input('page', 1);
+            $reports = new LengthAwarePaginator($visible->forPage($page, 20)->values(), $visible->count(), 20, $page, ['path' => $request->url(), 'query' => $request->query()]);
+        }
 
         return Inertia::render('Cafeteria/Reports/Index', [
             'reports' => CafeteriaReportRunResource::collection($reports)->resolve(),

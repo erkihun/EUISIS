@@ -36,11 +36,14 @@ use Modules\Feedback\Domain\Models\PublicFeedbackRoutingRule;
  * administrators are told; the submission never falls to the target employee
  * (§46).
  *
- * A Corruption Tip-off is routed ONLY by a rule that names the corruption tip
- * type. Rules written for suggestions before Tip-off types existed, and any
- * rule without a tip type, never receive one: with no designated handler it
- * stays UNROUTED for an authorized routing review. No corruption-investigation
- * route is assumed here (OFFICIAL_TIP_ROUTING_POLICY_REQUIRED).
+ * Among the rules, a Corruption Tip-off is taken ONLY by one that names the
+ * corruption tip type. Rules written for suggestions before Tip-off types
+ * existed, and any rule without a tip type, never receive one.
+ *
+ * ADR 0052 (owner, 2026-12-02): the handler of a public Tip-off is the staff
+ * of the work unit the institution designated for Tip-offs. A Tip-off no rule
+ * claimed, of either tip type, goes to that unit; only an institution with no
+ * such unit leaves it UNROUTED for the routing administrators.
  */
 final class PublicFeedbackRoutingService
 {
@@ -126,24 +129,10 @@ final class PublicFeedbackRoutingService
             }
         }
 
-        // ADR 0035: with no rule, a complaint goes straight to the institution's complaint committee.
-        if ($submission->type === ServiceFeedbackType::Complaint && $submission->organization_id !== null) {
-            $committee = PublicCaseHandlingUnit::query()->where('organization_id', $submission->organization_id)
-                ->where('case_type', 'complaint')->where('stage', 'first_instance')->where('status', 'active')->orderBy('created_at')->first();
-            if ($committee !== null) {
-                try {
-                    $this->assignments->assign(
-                        $submission,
-                        $committee->isCommittee() ? PublicFeedbackHandlerType::Committee : PublicFeedbackHandlerType::OrganizationUnit,
-                        $committee->isCommittee() ? (string) $committee->getKey() : (string) $committee->organization_unit_id,
-                        null, null, null, $request,
-                    );
-
-                    return;
-                } catch (ValidationException) {
-                    // Fall through to unrouted.
-                }
-            }
+        // With no rule the case goes straight to the institution's own body: a complaint to its
+        // complaint committee (ADR 0035), a Tip-off to the work unit designated for Tip-offs (ADR 0052).
+        if ($this->assignToHandlingBody($submission, $request)) {
+            return;
         }
 
         // No reason text for the reader: the UI explains an unrouted system transition in its own language.
@@ -159,6 +148,65 @@ final class PublicFeedbackRoutingService
             request: $request,
         );
         $this->notifier->unrouted($submission);
+    }
+
+    /**
+     * ADR 0035, ADR 0052: the body an institution set up for these cases — its
+     * complaint committee, team or directorate, or its Tip-off unit — receives
+     * a case no rule claimed. The staff serving in it are the handlers.
+     */
+    private function assignToHandlingBody(EmployeeServiceFeedback $submission, ?Request $request = null): bool
+    {
+        if ($submission->organization_id === null || ! in_array($submission->type->value, PublicCaseHandlingUnit::ROUTED_TYPES, true)) {
+            return false;
+        }
+        $body = PublicCaseHandlingUnit::query()->where('organization_id', $submission->organization_id)
+            ->where('case_type', $submission->type->value)->where('stage', 'first_instance')->where('status', 'active')->orderBy('created_at')->first();
+        if ($body === null) {
+            return false;
+        }
+
+        try {
+            $this->assignments->assign(
+                $submission,
+                $body->isCommittee() ? PublicFeedbackHandlerType::Committee : PublicFeedbackHandlerType::OrganizationUnit,
+                $body->isCommittee() ? (string) $body->getKey() : (string) $body->organization_unit_id,
+                null, null, null, $request,
+            );
+
+            return true;
+        } catch (ValidationException) {
+            // The body cannot take it; the case stays where it is.
+            return false;
+        }
+    }
+
+    /**
+     * ADR 0052: open Tip-offs that nobody holds go to the institution's Tip-off
+     * unit once it has one. Run when a unit is designated or switched back on,
+     * and by `tip-offs:route-waiting` for cases received before this rule.
+     *
+     * @return int how many Tip-offs were handed over
+     */
+    public function routeWaitingTipOffs(?string $organizationId = null): int
+    {
+        $routed = 0;
+        EmployeeServiceFeedback::query()
+            ->where('type', ServiceFeedbackType::Suggestion->value)
+            // Unrouted, or opened for review in the days before handlers existed: open, and held by nobody.
+            ->whereIn('status', [ServiceFeedbackStatus::Unrouted->value, ServiceFeedbackStatus::Assigned->value, ServiceFeedbackStatus::UnderReview->value])
+            ->whereDoesntHave('currentAssignment')
+            ->whereNotNull('organization_id')
+            ->when($organizationId !== null, fn (Builder $q) => $q->where('organization_id', $organizationId))
+            ->orderBy('created_at')
+            ->get()
+            ->each(function (EmployeeServiceFeedback $submission) use (&$routed): void {
+                if ($this->assignToHandlingBody($submission)) {
+                    $routed++;
+                }
+            });
+
+        return $routed;
     }
 
     /** ADR 0035: an appeal is heard by the appeal committee or the head, never moved up the first-instance ladder. */

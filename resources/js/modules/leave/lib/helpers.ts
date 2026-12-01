@@ -32,7 +32,8 @@ export function fill(template: string, params: Record<string, string | number>):
 export function formatDays(value: number | null | undefined): string {
     if (value === null || value === undefined) return '—';
 
-    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+    // Whole and half days as before; a share of a day (leave by the hour) to two decimals.
+    return Number.isInteger(value) ? String(value) : String(Math.round(value * 100) / 100);
 }
 
 export function formatBytes(bytes: number | null | undefined): string {

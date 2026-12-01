@@ -13,9 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Grievance\Application\Services\GrievanceHandlerRegistry;
 use Modules\Grievance\Application\Services\GrievanceHandlerUnitService;
-use Modules\Grievance\Domain\Enums\GrievanceUnitEndReason;
 use Modules\Grievance\Domain\Enums\GrievanceUnitResponsibility;
 use Modules\Grievance\Domain\Models\GrievanceHandlerUnit;
 use Modules\Grievance\Domain\Models\GrievanceHandlerUnitMember;
@@ -32,7 +30,6 @@ class GrievanceHandlerUnitController extends Controller
     public function __construct(
         private readonly GrievanceHandlerUnitService $units,
         private readonly OrganizationScopeService $scope,
-        private readonly GrievanceHandlerRegistry $handlers,
     ) {}
 
     public function index(Request $request): Response
@@ -40,14 +37,12 @@ class GrievanceHandlerUnitController extends Controller
         $user = $request->user();
         abort_unless($user->can('grievance_committees.view'), 403);
 
-        // Teams and the Grievance Directorate are separate pages (route default `kind`).
+        // Teams, the Grievance Directorate and the Bureau Head are separate pages (route default `kind`).
         $kind = in_array($request->route('kind'), GrievanceHandlerUnit::KINDS, true) ? (string) $request->route('kind') : 'team';
         $all = fn () => $this->scope->applyOrganizationScope(GrievanceHandlerUnit::query(), $user);
         $base = fn () => $all()->where('kind', $kind);
-        $query = $base()->with([
-            'organization:id,name_en,name_am', 'organizationUnit:id,name_en,name_am',
-            'members' => fn ($q) => $q->servingOn(now())->with(['employee.currentAssignment.organizationUnit:id,name_en,name_am', 'employee.currentAssignment.position:id,title_en,title_am']),
-        ]);
+        $serving = ['members' => fn ($q) => $q->servingOn(now())->with(['employee.currentAssignment.organizationUnit:id,name_en,name_am', 'employee.currentAssignment.position:id,title_en,title_am'])];
+        $query = $base()->with(['organization:id,name_en,name_am', 'organizationUnit:id,name_en,name_am', ...$serving]);
         foreach (['organization_id', 'status'] as $filter) {
             if ($request->filled($filter)) {
                 $query->where($filter, (string) $request->string($filter));
@@ -59,6 +54,13 @@ class GrievanceHandlerUnitController extends Controller
         }
 
         $page = $query->orderBy('kind')->orderBy('created_at')->paginate(12)->withQueryString();
+        // Nobody ends these terms by hand: one whose holder has left the unit or the job
+        // position is closed here, so the page shows who serves today.
+        foreach ($page->getCollection() as $shown) {
+            if ($shown->isActive() && $this->units->endTermsOfThoseWhoLeft($shown) > 0) {
+                $shown->load($serving);
+            }
+        }
         $page->through(fn (GrievanceHandlerUnit $d) => [
             'id' => $d->getKey(),
             'kind' => $d->kind,
@@ -78,8 +80,6 @@ class GrievanceHandlerUnitController extends Controller
                     'effective_to' => $m->effective_to?->toDateString(),
                     'appointment_reference' => $m->appointment_reference,
                     'signature' => $m->hasSignature(),
-                    // Moved to another unit or institution (or no longer active): the term should be ended.
-                    'placed' => $m->employee !== null && $this->handlers->isPlacedIn($m->employee, (string) $d->organization_unit_id),
                     'signature_url' => $m->hasSignature() ? route('grievances.units.members.signature', [$d, $m]) : null,
                 ])->values(),
             'can_update' => $user->can('grievance_committees.manage') && $this->scope->canExercisePermission($user, 'grievance_committees.manage', $d->organization_id),
@@ -90,19 +90,22 @@ class GrievanceHandlerUnitController extends Controller
 
         return Inertia::render('Grievances/Units/Index', [
             'kind' => $kind,
-            // One Grievance Directorate in the system (ADR 0030): its page offers no second designation.
+            // One Grievance Directorate and one Bureau Head level in the system (ADR 0030, 0047):
+            // their pages offer no second designation.
             'directorate_exists' => GrievanceHandlerUnit::query()->where('kind', 'directorate')->where('status', 'active')->exists(),
+            'bureau_head_exists' => GrievanceHandlerUnit::query()->where('kind', GrievanceHandlerUnit::BUREAU_HEAD)->where('status', 'active')->exists(),
+            'directorate_organization_id' => GrievanceHandlerUnit::query()->where('kind', 'directorate')->where('status', 'active')->value('organization_id'),
             'units' => $page,
             'filters' => $request->only(['organization_id', 'status', 'search']),
             'options' => [
                 'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->limit(1000)->get(['id', 'name_en', 'name_am']),
                 'kinds' => GrievanceHandlerUnit::KINDS,
                 'responsibilities' => GrievanceUnitResponsibility::values(),
-                'end_reasons' => GrievanceUnitEndReason::values(),
             ],
             'summary' => [
                 'teams' => $all()->where('kind', 'team')->count(),
                 'directorates' => $all()->where('kind', 'directorate')->count(),
+                'bureau_heads' => $all()->where('kind', GrievanceHandlerUnit::BUREAU_HEAD)->count(),
                 'members' => GrievanceHandlerUnitMember::query()->servingOn(now())->whereIn('handler_unit_id', $designations)->count(),
                 'unsigned' => GrievanceHandlerUnitMember::query()->servingOn(now())->whereIn('handler_unit_id', $designations)->with('employee:id,signature_path')->get()
                     ->reject(fn (GrievanceHandlerUnitMember $m) => $m->hasSignature())->count(),
@@ -113,6 +116,21 @@ class GrievanceHandlerUnitController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // ADR 0047: the Bureau Head is chosen by institution and person; no work unit is asked for.
+        // No appointment letter either, here or for team and directorate members: they hold
+        // their posts in the institution's regular structure. Only committee members are appointed.
+        if ($request->input('kind') === GrievanceHandlerUnit::BUREAU_HEAD) {
+            $data = $request->validate([
+                'organization_id' => ['required', 'uuid', 'exists:organizations,id'],
+                'employee_id' => ['required', 'uuid', 'exists:employees,id'],
+                'effective_from' => ['required', 'date'],
+                'signature' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:1024'],
+            ], ['signature.required' => __('grievances.errors.committee_member_signature_required')]);
+            $this->units->designateBureauHead($request->user(), [...$data, 'signature' => $request->file('signature')]);
+
+            return back()->with('flash', ['message' => __('grievances.unitDesignated'), 'type' => 'success']);
+        }
+
         $data = $request->validate([
             'organization_id' => ['required', 'uuid', 'exists:organizations,id'],
             'organization_unit_id' => ['required', 'uuid', Rule::exists('organization_units', 'id')->where('organization_id', (string) $request->input('organization_id'))],
@@ -145,7 +163,6 @@ class GrievanceHandlerUnitController extends Controller
             'responsibility' => ['required', Rule::in(GrievanceUnitResponsibility::values())],
             'effective_from' => ['required', 'date'],
             'effective_to' => ['nullable', 'date', 'after:effective_from'],
-            'appointment_reference' => ['nullable', 'string', 'max:255'],
             'signature' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:1024'],
         ], ['signature.required' => __('grievances.errors.committee_member_signature_required')]);
         $this->units->addMember($unit, $request->user(), [...$data, 'signature' => $request->file('signature')]);
@@ -159,24 +176,11 @@ class GrievanceHandlerUnitController extends Controller
             'responsibility' => ['required', Rule::in(GrievanceUnitResponsibility::values())],
             'effective_from' => ['required', 'date'],
             'effective_to' => ['nullable', 'date', 'after:effective_from'],
-            'appointment_reference' => ['nullable', 'string', 'max:255'],
             'signature' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'max:1024'],
         ]);
         $this->units->updateMember($unit, $member, $request->user(), [...$data, 'signature' => $request->file('signature')]);
 
         return back()->with('flash', ['message' => __('grievances.memberUpdated'), 'type' => 'success']);
-    }
-
-    public function endMember(Request $request, GrievanceHandlerUnit $unit, GrievanceHandlerUnitMember $member): RedirectResponse
-    {
-        $data = $request->validate([
-            'end_reason_code' => ['required', Rule::in(GrievanceUnitEndReason::values())],
-            'reason' => ['nullable', 'string', 'max:1000'],
-            'effective_to' => ['nullable', 'date'],
-        ]);
-        $this->units->endMember($unit, $member, $request->user(), GrievanceUnitEndReason::from($data['end_reason_code']), $data['reason'] ?? null, $data['effective_to'] ?? null);
-
-        return back()->with('flash', ['message' => __('grievances.memberRemoved'), 'type' => 'success']);
     }
 
     /** A member's employee photo, for viewers of the unit (see the committee equivalent). */

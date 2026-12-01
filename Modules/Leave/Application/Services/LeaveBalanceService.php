@@ -50,7 +50,7 @@ class LeaveBalanceService
             ->groupBy('leave_type_id', 'status')
             ->selectRaw('leave_type_id, status, SUM(days_counted) as days')->get();
         $daysIn = static fn (string $typeId, array $statuses): float => round((float) $held->where('leave_type_id', $typeId)
-            ->filter(fn ($row): bool => in_array($row->status instanceof LeaveStatus ? $row->status : LeaveStatus::from((string) $row->status), $statuses, true))->sum('days'), 1);
+            ->filter(fn ($row): bool => in_array($row->status instanceof LeaveStatus ? $row->status : LeaveStatus::from((string) $row->status), $statuses, true))->sum('days'), 2);
 
         $types = [];
         foreach (LeaveType::query()->active()->orderBy('sort_order')->orderBy('name_en')->get() as $type) {
@@ -61,7 +61,7 @@ class LeaveBalanceService
             $row = [
                 'id' => $type->id, 'code' => $type->code, 'name_en' => $type->name_en, 'name_am' => $type->name_am,
                 'category' => $type->category->value, 'day_unit' => $type->day_unit, 'pay_class' => $type->pay_class,
-                'uses_balance' => $type->uses_balance, 'allows_half_day' => $type->allows_half_day,
+                'uses_balance' => $type->uses_balance, 'allows_half_day' => $type->allows_half_day, 'allows_hours' => $type->allows_hours,
                 'requires_document' => $type->requires_document, 'employee_can_request' => $type->employee_can_request,
                 'has_rule' => $rule !== null,
                 'taken' => $daysIn($type->id, [LeaveStatus::Approved]),
@@ -83,6 +83,8 @@ class LeaveBalanceService
             'has_rules' => $ruleSet !== null,
             'rules_confirmed' => (bool) $ruleSet?->is_confirmed,
             'types' => $types,
+            // The employee's usual working hours by weekday (ADR 0048), for the estimate on the request form.
+            'work_hours' => $this->calendar->usualWeekHours((string) $employee->id, $today),
         ];
     }
 
@@ -164,7 +166,7 @@ class LeaveBalanceService
         $buckets = $this->ledger->buckets($employee->id, $type->id);
         $usable = $this->ledger->usableBuckets($employee->id, $type, $rule, $budgetYear);
         $usableYears = array_column($usable, 'year');
-        $available = round((float) array_sum(array_column($usable, 'balance')), 1);
+        $available = round((float) array_sum(array_column($usable, 'balance')), 2);
         $pending = $this->ledger->pendingDays($employee->id, $type->id);
 
         // Days of earlier years that wait for the head of the institution's decision.
@@ -177,7 +179,7 @@ class LeaveBalanceService
 
         $granted = round((float) LeaveLedgerEntry::query()
             ->where('employee_id', $employee->id)->where('leave_type_id', $type->id)->where('entitlement_year', $budgetYear)
-            ->whereIn('entry_type', [LeaveEntryType::Grant->value, LeaveEntryType::Opening->value])->sum('days'), 1);
+            ->whereIn('entry_type', [LeaveEntryType::Grant->value, LeaveEntryType::Opening->value])->sum('days'), 2);
         $reason = null;
         if ($rule !== null && $granted <= 0) {
             $reason = $this->grants->entitlement($employee, $type, $rule, $budgetYear, $today)['reason'];
@@ -185,9 +187,9 @@ class LeaveBalanceService
 
         return [
             'granted' => $granted,
-            'carried' => round((float) array_sum(array_map(static fn (array $b): float => $b['year'] < $budgetYear ? $b['balance'] : 0.0, $usable)), 1),
+            'carried' => round((float) array_sum(array_map(static fn (array $b): float => $b['year'] < $budgetYear ? $b['balance'] : 0.0, $usable)), 2),
             'available' => $available,
-            'free' => round($available - $pending, 1),
+            'free' => round($available - $pending, 2),
             'buckets' => array_values($usable),
             'waiting' => $waiting,
             'carry_over_mode' => $rule?->carry_over_mode,

@@ -174,13 +174,14 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
             // Two pages over the same designations: the Grievance Teams, and the one Grievance Directorate (ADR 0030).
             Route::get('/teams', [GrievanceHandlerUnitController::class, 'index'])->defaults('kind', 'team')->name('teams.index');
             Route::get('/directorate', [GrievanceHandlerUnitController::class, 'index'])->defaults('kind', 'directorate')->name('directorate.index');
+            // The Bureau Head: the level above the directorate and the last one before the court (ADR 0047).
+            Route::get('/bureau-head', [GrievanceHandlerUnitController::class, 'index'])->defaults('kind', 'bureau_head')->name('bureau-head.index');
             Route::controller(GrievanceHandlerUnitController::class)->prefix('units')->name('units.')->group(function (): void {
                 Route::redirect('/', '/grievances/teams')->name('index');
                 Route::post('/', 'store')->name('store');
                 Route::patch('/{unit}', 'update')->name('update');
                 Route::post('/{unit}/members', 'addMember')->name('members.store');
                 Route::post('/{unit}/members/{member}', 'updateMember')->name('members.update');
-                Route::post('/{unit}/members/{member}/end', 'endMember')->name('members.end');
                 Route::get('/{unit}/members/{member}/signature', 'memberSignature')->name('members.signature');
                 Route::get('/{unit}/members/{member}/photo', 'memberPhoto')->name('members.photo');
             });

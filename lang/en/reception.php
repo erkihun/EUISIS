@@ -10,6 +10,7 @@ return [
         'active_ticket' => 'This visit already has a queue ticket.',
         'invalid_transition' => 'That queue transition is not allowed from the current status.',
         'non_working_day' => 'Appointments must be scheduled on a configured working day that is not a public holiday.',
+        'outside_working_hours' => 'Appointments must be scheduled inside the working hours of the institution on that day.',
         'appointment_scope' => 'The selected appointment is not active for this reception desk.',
         'counter_scope' => 'The selected counter does not belong to this reception desk.',
         'visitor_scope' => 'The selected visitor is not available to this institution.',

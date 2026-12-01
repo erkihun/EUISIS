@@ -85,7 +85,7 @@ function Sidebar({
             ].join(' ')}>
                 {collapsed ? (
                     /* Icon-only: clicking expands */
-                    <button onClick={onToggle} title="Expand" aria-label="Expand sidebar"
+                    <button onClick={onToggle} title={t('providerPortal.sidebarExpand')} aria-label={t('providerPortal.sidebarExpand')}
                         className="flex h-10 w-10 items-center justify-center rounded-card transition-transform hover:scale-105 focus:outline-hidden"
                         style={{ background: `linear-gradient(135deg,${PRIMARY},${ACCENT})` }}>
                         <svg className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -104,18 +104,18 @@ function Sidebar({
                             </svg>
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="text-[14px] font-bold leading-tight text-(--app-foreground)">Cafeteria</p>
-                            <p className="text-[11px] leading-tight text-(--app-muted-foreground)">Provider Portal</p>
+                            <p className="text-[14px] font-bold leading-tight text-(--app-foreground)">{t('providerPortal.sidebarBrand')}</p>
+                            <p className="text-[11px] leading-tight text-(--app-muted-foreground)">{t('providerPortal.sidebarBrandSubtitle')}</p>
                         </div>
 
                         {/* Collapse / close buttons */}
                         {onClose ? (
-                            <button onClick={onClose} aria-label="Close"
+                            <button onClick={onClose} aria-label={t('providerPortal.closePortalMenu')}
                                 className="rounded-lg p-1.5 text-(--app-muted-foreground) hover:bg-(--app-surface-muted) hover:text-(--app-foreground) focus:outline-hidden">
                                 <X className="h-4 w-4" />
                             </button>
                         ) : (
-                            <button onClick={onToggle} title="Collapse" aria-label="Collapse sidebar"
+                            <button onClick={onToggle} title={t('providerPortal.sidebarCollapse')} aria-label={t('providerPortal.sidebarCollapse')}
                                 className="rounded-lg p-1.5 text-(--app-muted-foreground) hover:bg-(--app-surface-muted) hover:text-(--app-foreground) dark:hover:text-(--app-muted-foreground) focus:outline-hidden">
                                 <ChevronLeftSmall className="h-4 w-4" />
                             </button>
@@ -176,10 +176,10 @@ function Sidebar({
             )}
 
             {/* ── Navigation ── */}
-            <nav className="flex-1 overflow-y-auto py-3" aria-label="Portal navigation">
+            <nav className="flex-1 overflow-y-auto py-3" aria-label={t('providerPortal.sidebarNavigationLabel')}>
                 {!collapsed && (
                     <p className="mb-1 px-4 text-[10px] font-semibold text-(--app-muted-foreground)">
-                        Menu
+                        {t('providerPortal.sidebarMenuHeading')}
                     </p>
                 )}
                 <ul role="list" className={collapsed ? 'flex flex-col items-center gap-0.5 px-1.5' : 'space-y-0.5 px-2'}>
@@ -246,7 +246,7 @@ function Sidebar({
             {/* ── Footer ── */}
             {!collapsed && (
                 <div className="shrink-0 border-t border-(--app-border) px-4 py-3">
-                    <p className="text-[11px] text-(--app-muted-foreground)">© {new Date().getFullYear()} Provider Portal</p>
+                    <p className="text-[11px] text-(--app-muted-foreground)">© {new Date().getFullYear()} {t('providerPortal.sidebarBrandSubtitle')}</p>
                 </div>
             )}
         </div>
@@ -277,7 +277,7 @@ function TopBar({ onMenuClick, title }: { onMenuClick: () => void; title: string
             <button
                 type="button"
                 onClick={onMenuClick}
-                aria-label="Open sidebar"
+                aria-label={t('providerPortal.openPortalMenu')}
                 className="rounded-lg p-1.5 text-(--app-muted-foreground) hover:bg-(--app-surface-muted) hover:text-(--app-foreground) focus:outline-hidden lg:hidden"
             >
                 <MenuIcon className="h-5 w-5" />

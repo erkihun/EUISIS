@@ -237,6 +237,7 @@ const settings = {
     sectionsNav: 'Settings sections',
     navGroups: {
         organization: 'Organization',
+        workingDays: 'Working Days',
         communication: 'Communication',
         security: 'Security & access',
     },
@@ -506,6 +507,9 @@ const settings = {
         assistant: 'Assistant',
         api_management: 'API Management',
         integrations: 'Event Integration',
+        working_days_calendar: 'Year Calendar',
+        work_weeks: 'Work Weeks and Hours',
+        public_holidays: 'Public Holidays',
     },
     descriptions: {
         general: 'Core application identity, public contact details, and login branding.',

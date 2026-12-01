@@ -74,7 +74,6 @@ final class CourtNavigation
                     'key' => 'courtNotices', 'label_key' => 'cm.app.Notifications', 'icon' => 'ClipboardListIcon',
                     'items' => [
                         ['route' => 'court.admin.notifications.index', 'label_key' => 'cm.app.Notifications', 'icon' => 'ClipboardListIcon', 'permission' => null],
-                        ['route' => 'court.announcements.index', 'label_key' => 'cm.app.Announcements', 'icon' => 'ClipboardTextIcon', 'permission' => 'announcements.manage'],
                     ],
                 ],
             ],
@@ -100,9 +99,6 @@ final class CourtNavigation
                     'key' => 'courtSetup', 'label_key' => 'cm.app.Settings', 'icon' => 'SettingsIcon',
                     'items' => [
                         ['route' => 'court.settings.system.edit', 'label_key' => 'cm.app.System_Settings', 'icon' => 'SettingsIcon', 'permission' => 'settings.manage'],
-                        ['route' => 'court.terms.index', 'label_key' => 'cm.app.Terms', 'icon' => 'ClipboardTextIcon', 'permission' => 'settings.manage'],
-                        ['route' => 'court.about.index', 'label_key' => 'cm.app.About', 'icon' => 'CityIcon', 'permission' => 'about.manage'],
-                        ['route' => 'court.admin.landing.index', 'label_key' => 'court.nav.landing', 'icon' => 'PaletteIcon', 'permission' => 'settings.manage'],
                     ],
                 ],
             ],

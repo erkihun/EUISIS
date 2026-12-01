@@ -365,18 +365,21 @@ export type CommitteesIndexProps = {
 export type HandlerUnitMember = {
     id: string; employee: EmployeeRef | null; responsibility: 'head' | 'expert';
     effective_from: string | null; effective_to: string | null; appointment_reference: string | null; signature: boolean; signature_url: string | null;
-    placed: boolean;
 };
 export type HandlerUnitItem = {
-    id: string; kind: 'team' | 'directorate'; status: 'active' | 'inactive'; description_en: string | null; description_am: string | null;
+    id: string; kind: HandlerUnitKind; status: 'active' | 'inactive'; description_en: string | null; description_am: string | null;
     organization: Bilingual | null; unit: Bilingual | null; problems: string[]; members: HandlerUnitMember[]; can_update: boolean; can_manage_members: boolean;
 };
+/** A Grievance Team, the Grievance Directorate, or the Bureau Head level above it (ADR 0047). */
+export type HandlerUnitKind = 'team' | 'directorate' | 'bureau_head';
 export type HandlerUnitsIndexProps = {
-    kind: 'team' | 'directorate'; directorate_exists: boolean;
+    kind: HandlerUnitKind; directorate_exists: boolean; bureau_head_exists: boolean;
+    /** The bureau that holds the Grievance Directorate: the Bureau Head is that bureau's head. */
+    directorate_organization_id: string | null;
     units: Paginated<HandlerUnitItem>;
     filters: { organization_id?: string; status?: string; search?: string };
-    options: { organizations: Bilingual[]; kinds: string[]; responsibilities: string[]; end_reasons: string[] };
-    summary: { teams: number; directorates: number; members: number; unsigned: number };
+    options: { organizations: Bilingual[]; kinds: string[]; responsibilities: string[] };
+    summary: { teams: number; directorates: number; bureau_heads: number; members: number; unsigned: number };
     can: { designate: boolean };
 };
 export type CommitteeCreateProps = { options: { organizations: Bilingual[] } };

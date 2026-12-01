@@ -53,7 +53,7 @@ final class GrievanceHandlerUnitService
         if (GrievanceHandlerUnit::query()->where('organization_unit_id', $unit->getKey())->exists()) {
             throw ValidationException::withMessages(['organization_unit_id' => __('grievances.errors.unit_already_designated')]);
         }
-        $this->assertSingleDirectorate($data['kind'], null);
+        $this->assertSingleOfKind($data['kind'], (string) $unit->organization_id, null);
 
         $designation = GrievanceHandlerUnit::query()->create([
             'organization_id' => $unit->organization_id,
@@ -69,6 +69,44 @@ final class GrievanceHandlerUnitService
         return $designation;
     }
 
+    /**
+     * ADR 0047: an institution has one Bureau Head, so that level is set up by choosing
+     * the institution and the person. No work unit is asked for; the designation still
+     * needs one to hang on, and takes the institution's top work unit (else any free one).
+     *
+     * @param  array{organization_id: string, employee_id: string, effective_from: string, appointment_reference?: string|null, signature?: mixed, signature_path?: string|null}  $data
+     */
+    public function designateBureauHead(User $actor, array $data): GrievanceHandlerUnit
+    {
+        $organizationId = (string) $data['organization_id'];
+        $this->assertManage($actor, $organizationId);
+
+        return DB::transaction(function () use ($actor, $data, $organizationId): GrievanceHandlerUnit {
+            if (GrievanceHandlerUnit::query()->where('organization_id', $organizationId)->where('kind', GrievanceHandlerUnit::BUREAU_HEAD)->exists()) {
+                throw ValidationException::withMessages(['organization_id' => __('grievances.errors.bureau_head_already_set')]);
+            }
+            $employee = Employee::query()->find($data['employee_id']);
+            if ($employee === null || $this->handlers->placementOf($employee)['organization_id'] !== $organizationId) {
+                throw ValidationException::withMessages(['employee_id' => __('grievances.errors.bureau_head_outside_institution')]);
+            }
+            $anchor = OrganizationUnit::query()->where('organization_id', $organizationId)->where('status', 'active')
+                ->whereNotIn('id', GrievanceHandlerUnit::query()->select('organization_unit_id'))
+                ->orderByRaw('case when parent_unit_id is null then 0 else 1 end')->orderBy('created_at')->orderBy('id')->first();
+            if ($anchor === null) {
+                throw ValidationException::withMessages(['organization_id' => __('grievances.errors.bureau_head_no_unit')]);
+            }
+
+            $designation = $this->designate($actor, ['organization_unit_id' => $anchor->getKey(), 'kind' => GrievanceHandlerUnit::BUREAU_HEAD]);
+            $this->addMember($designation, $actor, [
+                'employee_id' => $employee->getKey(), 'responsibility' => GrievanceUnitResponsibility::Head->value,
+                'effective_from' => $data['effective_from'], 'appointment_reference' => $data['appointment_reference'] ?? null,
+                'signature' => $data['signature'] ?? null, 'signature_path' => $data['signature_path'] ?? null,
+            ]);
+
+            return $designation;
+        });
+    }
+
     /** @param  array{kind?: string, status?: string, description_en?: string|null, description_am?: string|null}  $data */
     public function update(GrievanceHandlerUnit $designation, User $actor, array $data): GrievanceHandlerUnit
     {
@@ -81,7 +119,7 @@ final class GrievanceHandlerUnitService
             throw ValidationException::withMessages(['status' => __('validation.in', ['attribute' => 'status'])]);
         }
         if (($changes['status'] ?? $designation->status) === 'active') {
-            $this->assertSingleDirectorate((string) ($changes['kind'] ?? $designation->kind), $designation);
+            $this->assertSingleOfKind((string) ($changes['kind'] ?? $designation->kind), (string) $designation->organization_id, $designation);
         }
         $old = $designation->only(array_keys($changes));
         $designation->forceFill($changes)->save();
@@ -110,14 +148,17 @@ final class GrievanceHandlerUnitService
             if ($employee === null || ($employee->status?->value ?? $employee->status) !== 'active') {
                 throw ValidationException::withMessages(['employee_id' => __('grievances.errors.employee_not_active')]);
             }
-            // Members are the unit's own staff: placed in the unit or a unit beneath it.
-            if (! in_array((string) $designation->organization_unit_id, $this->handlers->placementOf($employee)['unit_ids'], true)) {
-                throw ValidationException::withMessages(['employee_id' => __('grievances.errors.member_outside_unit')]);
+            // Members are the unit's own staff: placed in the unit or a unit beneath it. The
+            // Bureau Head level takes anyone whose current assignment is in the institution.
+            if (! $this->handlers->isPlacedIn($employee, (string) $designation->organization_unit_id)) {
+                throw ValidationException::withMessages(['employee_id' => __($designation->kind === GrievanceHandlerUnit::BUREAU_HEAD ? 'grievances.errors.bureau_head_outside_institution' : 'grievances.errors.member_outside_unit')]);
             }
             // Regulation 201/2018 Art. 6(2), as for committee members.
             if (app(StatutoryCommitteeRules::class)->employeeEligibility((string) $employee->getKey(), $from)['problems'] !== []) {
                 throw ValidationException::withMessages(['employee_id' => __('grievances.errors.member_disciplined')]);
             }
+            // A head who has since left the unit or the post no longer blocks naming the next one.
+            $this->endTermsOfThoseWhoLeft($designation);
             if ($designation->members()->servingOn($from)->where('employee_id', $employee->getKey())->exists()) {
                 throw ValidationException::withMessages(['employee_id' => __('grievances.errors.already_member')]);
             }
@@ -131,6 +172,8 @@ final class GrievanceHandlerUnitService
                 'handler_unit_id' => $designation->getKey(),
                 'employee_id' => $employee->getKey(),
                 'responsibility' => $responsibility->value,
+                // The post the term rests on: it ends by itself when the employee leaves it.
+                'position_id' => $this->handlers->placementOf($employee)['position_id'],
                 'effective_from' => $from->toDateString(),
                 'effective_to' => $to?->toDateString(),
                 'status' => 'active',
@@ -217,6 +260,34 @@ final class GrievanceHandlerUnitService
         return $member;
     }
 
+    /**
+     * Owner decision (2026-12-01): these members are on the institution's regular
+     * structure, so nobody ends their term by hand. It lasts while the employee stays
+     * in the work unit (the institution, for the Bureau Head level) and in the job
+     * position held when named, and is closed here, with the reason, once they have
+     * left. Runs when the unit pages open, before a member is named and once a day.
+     *
+     * @return int terms ended
+     */
+    public function endTermsOfThoseWhoLeft(?GrievanceHandlerUnit $only = null): int
+    {
+        $ended = 0;
+        $designations = $only !== null ? collect([$only]) : GrievanceHandlerUnit::query()->where('status', 'active')->get();
+        foreach ($designations as $designation) {
+            foreach ($designation->members()->servingOn(now())->with('employee')->get() as $member) {
+                $reason = $this->handlers->leftPostReason($member, (string) $designation->organization_unit_id);
+                if ($reason === null) {
+                    continue;
+                }
+                $member->forceFill(['status' => 'inactive', 'effective_to' => now()->toDateString(), 'end_reason_code' => $reason->value])->save();
+                $this->audit->record(AuditEventType::GrievanceHandlerUnitMemberEnded, null, $designation, ['employee_id' => $member->employee_id, 'effective_to' => now()->toDateString(), 'end_reason_code' => $reason->value, 'automatic' => true]);
+                $ended++;
+            }
+        }
+
+        return $ended;
+    }
+
     // ── Reading ──────────────────────────────────────────────────────────────
 
     /**
@@ -231,18 +302,22 @@ final class GrievanceHandlerUnitService
         }
         $serving = $designation->members()->servingOn(now())->with('employee')->get();
         $problems = [];
-        if ($serving->isEmpty()) {
-            $problems[] = 'grievances.errors.unit_has_no_members';
-        }
-        if ($serving->where('responsibility', GrievanceUnitResponsibility::Head->value)->count() !== 1) {
-            $problems[] = 'grievances.errors.unit_needs_one_head';
+        $heads = $serving->where('responsibility', GrievanceUnitResponsibility::Head->value)->count();
+        if ($designation->kind === GrievanceHandlerUnit::BUREAU_HEAD) {
+            // ADR 0047: this level is one person; nobody else handles its cases meanwhile.
+            if ($heads !== 1) {
+                $problems[] = 'grievances.errors.bureau_head_not_named';
+            }
+        } else {
+            if ($serving->isEmpty()) {
+                $problems[] = 'grievances.errors.unit_has_no_members';
+            }
+            if ($heads !== 1) {
+                $problems[] = 'grievances.errors.unit_needs_one_head';
+            }
         }
         if ($serving->contains(fn (GrievanceHandlerUnitMember $m) => ! $m->hasSignature())) {
             $problems[] = 'grievances.errors.unit_signatures_missing';
-        }
-        $unitId = (string) $designation->organization_unit_id;
-        if ($serving->contains(fn (GrievanceHandlerUnitMember $m) => $m->employee === null || ! $this->handlers->isPlacedIn($m->employee, $unitId))) {
-            $problems[] = 'grievances.errors.unit_member_moved';
         }
 
         return $problems;
@@ -256,16 +331,24 @@ final class GrievanceHandlerUnitService
 
     // ── Internals ────────────────────────────────────────────────────────────
 
-    /** ADR 0030: the system has one Grievance Directorate — the last internal level before the court. */
-    private function assertSingleDirectorate(string $kind, ?GrievanceHandlerUnit $self): void
+    /**
+     * ADR 0030 and 0047: the system has one Grievance Directorate and, above it, one
+     * Bureau Head level — the head of the bureau the directorate belongs to.
+     */
+    private function assertSingleOfKind(string $kind, string $organizationId, ?GrievanceHandlerUnit $self): void
     {
-        if ($kind !== 'directorate') {
+        if (! in_array($kind, GrievanceHandlerUnit::SINGLE_KINDS, true)) {
             return;
         }
-        $other = GrievanceHandlerUnit::query()->where('kind', 'directorate')->where('status', 'active')
-            ->when($self !== null, fn ($q) => $q->whereKeyNot($self->getKey()))->exists();
-        if ($other) {
-            throw ValidationException::withMessages(['kind' => __('grievances.errors.only_one_directorate')]);
+        $active = fn (string $of) => GrievanceHandlerUnit::query()->where('kind', $of)->where('status', 'active')
+            ->when($self !== null, fn ($q) => $q->whereKeyNot($self->getKey()));
+        if ($active($kind)->exists()) {
+            throw ValidationException::withMessages(['kind' => __($kind === GrievanceHandlerUnit::BUREAU_HEAD ? 'grievances.errors.only_one_bureau_head' : 'grievances.errors.only_one_directorate')]);
+        }
+        $counterpart = $kind === GrievanceHandlerUnit::BUREAU_HEAD ? 'directorate' : GrievanceHandlerUnit::BUREAU_HEAD;
+        $counterpartOrganization = $active($counterpart)->value('organization_id');
+        if ($counterpartOrganization !== null && (string) $counterpartOrganization !== $organizationId) {
+            throw ValidationException::withMessages(['kind' => __('grievances.errors.bureau_head_other_institution')]);
         }
     }
 

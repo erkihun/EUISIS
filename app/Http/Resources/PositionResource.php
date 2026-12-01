@@ -54,13 +54,43 @@ class PositionResource extends JsonResource
             'assignments_count' => $this->whenCounted('assignments'),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
-            'can' => [
-                'view' => $user?->can('view', $this->resource) ?? false,
-                'update' => $user?->can('update', $this->resource) ?? false,
-                'move' => $user?->can('move', $this->resource) ?? false,
-                'archive' => $user?->can('archive', $this->resource) ?? false,
-                'restore' => $user?->can('restore', $this->resource) ?? false,
-            ],
+            'can' => $this->abilities($request, $user),
         ];
+    }
+
+    /**
+     * Every PositionPolicy answer turns on the organization, whether the
+     * position is active and whether it sits in a unit, so rows that share
+     * those share the answer. A 50-row registry page asks the gate a few
+     * times instead of 250 (about 2.5 ms each). Kept for the request only.
+     *
+     * @return array{view: bool, update: bool, move: bool, archive: bool, restore: bool}
+     */
+    private function abilities(Request $request, mixed $user): array
+    {
+        if ($user === null) {
+            return ['view' => false, 'update' => false, 'move' => false, 'archive' => false, 'restore' => false];
+        }
+
+        $key = implode('|', [
+            $user->getAuthIdentifier(),
+            $this->organization_id ?? '',
+            $this->is_active ? '1' : '0',
+            $this->organization_unit_id === null ? '0' : '1',
+        ]);
+        $cache = $request->attributes->get('position_resource.abilities', []);
+
+        if (! isset($cache[$key])) {
+            $cache[$key] = [
+                'view' => $user->can('view', $this->resource),
+                'update' => $user->can('update', $this->resource),
+                'move' => $user->can('move', $this->resource),
+                'archive' => $user->can('archive', $this->resource),
+                'restore' => $user->can('restore', $this->resource),
+            ];
+            $request->attributes->set('position_resource.abilities', $cache);
+        }
+
+        return $cache[$key];
     }
 }

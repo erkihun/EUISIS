@@ -20,6 +20,11 @@ readonly class PositionPolicy
         return $user->can('positions.viewAny');
     }
 
+    /*
+     * PositionResource reuses one answer for rows with the same organization,
+     * active flag and unit presence. A rule that reads any other field of the
+     * position must be added to that key.
+     */
     public function view(User $user, Position $position): bool
     {
         return $user->can('positions.view')

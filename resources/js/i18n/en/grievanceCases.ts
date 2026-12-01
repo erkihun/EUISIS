@@ -32,7 +32,9 @@ const grievanceCases = {
         },
         system: {
             directorate: 'No Grievance Directorate',
-            directorateHelp: 'designate the one Grievance Directorate, the last internal level before the Administrative Court.',
+            directorateHelp: 'designate the one Grievance Directorate, the level below the Bureau Head.',
+            bureau_head: 'No Bureau Head level',
+            bureau_headHelp: 'choose the institution and name its Bureau Head, the last level inside the system before the Administrative Court. Until then the Grievance Directorate is the last level.',
             appeal_deadline: 'No appeal-filing deadline',
             appeal_deadlineHelp: 'add an appeal-filing deadline profile; until then appeals stay open with no end date.',
         },

@@ -1,8 +1,7 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import PageHeader from '@/Components/PageHeader';
+import SettingsShell from '@/Components/settings/SettingsShell';
 import EmptyState from '@/Components/EmptyState';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
-import { Head, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { useConfirm } from '@/hooks/useConfirm';
@@ -36,19 +35,16 @@ export default function HolidaysIndex({ holidays, meta, year, can }: { holidays:
     }
 
     return (
-        <AuthenticatedLayout
-            header={
-                <PageHeader
-                    title={t('cafeteria.holidays')}
-                    actions={can.create ? (
-                        <Link href={route('cafeteria.holidays.create')} className={buttonClassName({ variant: 'primary' })}>
-                            + {t('cafeteria.addHoliday')}
-                        </Link>
-                    ) : undefined}
-                />
-            }
+        <SettingsShell
+            active="public_holidays"
+            title={t('nav.publicHolidays')}
+            description={t('workWeeks.holidaysDescription')}
+            actions={can.create ? (
+                <Link href={route('cafeteria.holidays.create')} className={buttonClassName({ variant: 'primary' })}>
+                    + {t('cafeteria.addHoliday')}
+                </Link>
+            ) : undefined}
         >
-            <Head title={t('cafeteria.holidays')} />
             <div className="space-y-4">
                 <FilterPanel onSubmit={submit} onReset={() => router.get(route('cafeteria.holidays.index'))} hasActiveFilters={hasActiveFilters}>
                     <FilterField label={t('cafeteria.year')}>
@@ -101,6 +97,6 @@ export default function HolidaysIndex({ holidays, meta, year, can }: { holidays:
                     <ListPagination meta={meta} />
                 </div>
             </div>
-        </AuthenticatedLayout>
+        </SettingsShell>
     );
 }

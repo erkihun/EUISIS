@@ -140,7 +140,7 @@ export default function Balances({ leaveEmployees, leaveTypes, budgetYears, filt
             <LeavePopup show={open !== null} onClose={close} title={open ? lt(PANEL_TITLE[open.panel]) : ''} subtitle={open ? `${name(open.employee)} · ${open.employee.employee_number ?? ''}` : null}>
                 {open && (
                     <>
-                        <ActionErrors except={['leave_type_id', 'starts_on', 'ends_on', 'is_half_day', 'expected_delivery_on', 'reason', 'contact_during_leave', 'days', 'until_year', 'entitlement_year']} />
+                        <ActionErrors except={['leave_type_id', 'starts_on', 'ends_on', 'is_half_day', 'is_hourly', 'from_time', 'to_time', 'expected_delivery_on', 'reason', 'contact_during_leave', 'days', 'until_year', 'entitlement_year']} />
                         {!loaded ? <PopupLoading /> : (
                             <>
                                 {!loaded.employee.service_start_date && <Notice tone="warning">{lt('employee.noServiceStart')}</Notice>}

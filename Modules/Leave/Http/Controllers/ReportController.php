@@ -46,7 +46,7 @@ class ReportController extends Controller
             'byType' => LeaveType::query()->orderBy('sort_order')->get()->map(fn (LeaveType $type): array => [
                 'id' => $type->id, 'name_en' => $type->name_en, 'name_am' => $type->name_am, 'day_unit' => $type->day_unit,
                 'requests' => (int) ($taken->get($type->id)->requests ?? 0),
-                'days' => round((float) ($taken->get($type->id)->days ?? 0), 1),
+                'days' => round((float) ($taken->get($type->id)->days ?? 0), 2),
             ])->all(),
             'leaveOpenRequest' => $popups->request($request),
             'today' => $today,

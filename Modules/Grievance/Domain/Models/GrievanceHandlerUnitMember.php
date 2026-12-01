@@ -26,6 +26,7 @@ class GrievanceHandlerUnitMember extends Model
         'handler_unit_id',
         'employee_id',
         'responsibility',
+        'position_id',
         'effective_from',
         'effective_to',
         'status',

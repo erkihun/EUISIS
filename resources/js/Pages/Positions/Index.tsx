@@ -45,7 +45,7 @@ type PositionRow = {
     is_active: boolean;
     establishment: EstablishmentSummary;
     holder: Holder;
-    /** Positions in the same organization with this old code (1 = unique, 0 = no old code). */
+    /** Positions anywhere in the system with this old code (1 = unique, 0 = no old code). */
     old_code_count: number;
     can: { view: boolean; update: boolean; move: boolean; archive: boolean; restore: boolean };
 };
@@ -73,6 +73,29 @@ type Filters = {
     is_active?: string;
     occupancy?: string;
     old_code?: string;
+    repeated_old_code?: string;
+};
+
+/** One old code that more than one position carries, anywhere in the system. */
+type RepeatedOldCode = {
+    old_code: string;
+    /** Every position in the system with this code. */
+    total: number;
+    /** Positions with this code in institutions the user may not see. */
+    hidden: number;
+    /** The positions with this code that the user may see. */
+    positions: {
+        id: string;
+        job_position_code: string;
+        title_en: string;
+        title_am: string | null;
+        is_active: boolean;
+        organization_id: string | null;
+        organization_name_en: string | null;
+        organization_name_am: string | null;
+        unit_name_en: string | null;
+        unit_name_am: string | null;
+    }[];
 };
 
 interface Props {
@@ -86,6 +109,8 @@ interface Props {
     positions: PositionRow[];
     positions_pagination?: Pagination;
     summary: Summary;
+    /** Most repeated first, capped; `total` is how many repeated codes the filters match. */
+    repeatedOldCodes: { items: RepeatedOldCode[]; total: number };
     filters: Filters;
     can: { create: boolean; approve_establishment: boolean };
 }
@@ -101,6 +126,7 @@ export default function PositionsIndex({
     positions,
     positions_pagination,
     summary,
+    repeatedOldCodes,
     filters,
     can,
 }: Props) {
@@ -118,23 +144,34 @@ export default function PositionsIndex({
         is_active: filters.is_active ?? '',
         occupancy: filters.occupancy ?? '',
         old_code: filters.old_code ?? '',
+        repeated_old_code: filters.repeated_old_code ?? '',
     });
     useEffect(() => {
         filterForm.setData({
             search: filters.search ?? '', organization_id: filters.organization_id ?? '',
             organization_unit_id: filters.organization_unit_id ?? '', job_family: filters.job_family ?? '',
             grade_level: filters.grade_level ?? '', is_active: filters.is_active ?? '', occupancy: filters.occupancy ?? '',
-            old_code: filters.old_code ?? '',
+            old_code: filters.old_code ?? '', repeated_old_code: filters.repeated_old_code ?? '',
         });
     }, [filters]);
 
-    /* The Flags column opens every position in the organization that shares this old code. */
+    /* A repeat is system-wide, so opening one shows every institution the user may see. */
+    function showOldCode(oldCode: string) {
+        router.get(route('positions.index'), { old_code: oldCode }, visitOptions);
+    }
+
+    function showRepeatedCode(item: RepeatedOldCode) {
+        showOldCode(item.old_code);
+    }
+
+    function showAllRepeated() {
+        router.get(route('positions.index'), { ...filterForm.data, old_code: '', repeated_old_code: '1' }, visitOptions);
+    }
+
+    /* The Flags column opens every position that shares this old code. */
     function showOldCodeRepeats(position: PositionRow) {
         if (!position.old_code) return;
-        router.get(route('positions.index'), {
-            organization_id: position.organization?.id ?? filters.organization_id ?? '',
-            old_code: position.old_code,
-        }, visitOptions);
+        showOldCode(position.old_code);
     }
 
     function clearOldCode() {
@@ -301,6 +338,100 @@ export default function PositionsIndex({
                     />
                 </div>
 
+                {/* Which old codes repeat, not just how many positions carry one. */}
+                {repeatedOldCodes.total > 0 && (
+                    <details className="group rounded-card border border-red-200 bg-(--app-surface) dark:border-red-900/50" open={filters.repeated_old_code === '1'}>
+                        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3 text-sm font-semibold text-(--app-foreground) focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary">
+                            <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />
+                            {t('positions.repeatedOldCodesTitle')}
+                            <span className={badgeClassName('danger')}>{repeatedOldCodes.total.toLocaleString()}</span>
+                            <span className="ml-auto text-xs font-normal text-(--app-muted-foreground) group-open:hidden">{t('positions.repeatedOldCodesOpen')}</span>
+                        </summary>
+                        <div className="space-y-3 border-t border-(--app-border) px-4 py-3">
+                            <p className="text-sm text-(--app-muted-foreground)">
+                                {t('positions.repeatedOldCodesSummary').replace(':count', repeatedOldCodes.total.toLocaleString())}
+                                {repeatedOldCodes.items.length < repeatedOldCodes.total && (
+                                    <> {t('positions.repeatedOldCodesShowing')
+                                        .replace(':shown', repeatedOldCodes.items.length.toLocaleString())
+                                        .replace(':total', repeatedOldCodes.total.toLocaleString())}</>
+                                )}
+                            </p>
+                            {/* One group of rows per code: the code once, then every position that carries it. */}
+                            <div className="max-h-[28rem] overflow-auto rounded-md border border-(--app-border)">
+                                <table className="min-w-full text-left text-sm">
+                                    <caption className="sr-only">{t('positions.repeatedOldCodesTitle')}</caption>
+                                    <thead className="sticky top-0 z-10 bg-(--app-surface-muted)">
+                                        <tr>
+                                            <th scope="col" className="px-3 py-2 text-xs font-semibold text-(--app-muted-foreground)">{t('positions.columnOldPositionNumber')}</th>
+                                            <th scope="col" className="px-3 py-2 text-xs font-semibold text-(--app-muted-foreground)">{t('positions.standardName')}</th>
+                                            <th scope="col" className="px-3 py-2 text-xs font-semibold text-(--app-muted-foreground)">{t('positions.organizationUnit')}</th>
+                                            <th scope="col" className="px-3 py-2 text-xs font-semibold text-(--app-muted-foreground)">{t('positions.organization')}</th>
+                                        </tr>
+                                    </thead>
+                                    {repeatedOldCodes.items.map((item) => {
+                                        const selected = filters.old_code === item.old_code;
+                                        // A last row says how many carry the code outside the user's institutions.
+                                        const rows = [...item.positions, ...(item.hidden > 0 || item.positions.length === 0 ? [null] : [])];
+
+                                        return (
+                                            <tbody key={item.old_code} className={cx('border-t border-(--app-border)', selected && 'bg-red-50/60 dark:bg-red-900/10')}>
+                                                {rows.map((position, index) => (
+                                                    <tr key={position?.id ?? 'hidden'} className={index > 0 ? 'border-t border-dashed border-(--app-border)' : undefined}>
+                                                        {index === 0 && (
+                                                            <th scope="rowgroup" rowSpan={rows.length} className="w-44 px-3 py-2 align-top font-normal">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => showRepeatedCode(item)}
+                                                                    title={t('positions.oldCodeRepeatedTooltip').replace(':code', item.old_code).replace(':count', String(item.total))}
+                                                                    className="inline-flex items-center gap-2 rounded-sm text-left hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
+                                                                >
+                                                                    <span className="font-mono font-semibold text-(--app-foreground)">{item.old_code}</span>
+                                                                    <span className={badgeClassName('danger')}>× {item.total}</span>
+                                                                </button>
+                                                            </th>
+                                                        )}
+                                                        {position ? (
+                                                            <>
+                                                                <td className="px-3 py-2">
+                                                                    <Link
+                                                                        href={route('positions.show', position.id)}
+                                                                        title={position.job_position_code}
+                                                                        className="text-(--app-foreground) hover:text-primary hover:underline"
+                                                                    >
+                                                                        {localizedName(position.title_en, position.title_am, locale)}
+                                                                    </Link>
+                                                                    {!position.is_active && (
+                                                                        <span className={cx(badgeClassName('neutral'), 'ml-2')}>{t('common.inactive')}</span>
+                                                                    )}
+                                                                </td>
+                                                                <td className="px-3 py-2 text-(--app-muted-foreground)">
+                                                                    {position.unit_name_en ? localizedName(position.unit_name_en, position.unit_name_am, locale) : '—'}
+                                                                </td>
+                                                                <td className="px-3 py-2 text-(--app-muted-foreground)">
+                                                                    {position.organization_name_en ? organizationName(position.organization_name_en, position.organization_name_am) : '—'}
+                                                                </td>
+                                                            </>
+                                                        ) : (
+                                                            <td colSpan={3} className="px-3 py-2 text-xs italic text-(--app-muted-foreground)">
+                                                                {t('positions.repeatedOldCodeHidden').replace(':count', item.hidden.toLocaleString())}
+                                                            </td>
+                                                        )}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        );
+                                    })}
+                                </table>
+                            </div>
+                            {filters.repeated_old_code !== '1' && (
+                                <button type="button" onClick={showAllRepeated} className={buttonClassName({ variant: 'outline', size: 'sm' })}>
+                                    {t('positions.showRepeatedOldCodePositions')}
+                                </button>
+                            )}
+                        </div>
+                    </details>
+                )}
+
                 <FilterPanel
                     label={t('positions.registryFilters')}
                     onSubmit={submitFilters}
@@ -361,6 +492,12 @@ export default function PositionsIndex({
                             <option value="">{t('positions.occupancyAll')}</option>
                             <option value="vacant">{t('positions.occupancyVacant')}</option>
                             <option value="held">{t('positions.occupancyHeld')}</option>
+                        </Select>
+                    </FilterField>
+                    <FilterField label={t('positions.oldCode')}>
+                        <Select value={filterForm.data.repeated_old_code} onChange={(e) => filterForm.setData('repeated_old_code', e.target.value)}>
+                            <option value="">{t('positions.oldCodeFilterAll')}</option>
+                            <option value="1">{t('positions.oldCodeFilterRepeated')}</option>
                         </Select>
                     </FilterField>
                 </FilterPanel>

@@ -35,7 +35,7 @@ class CafeteriaDashboardController extends Controller
         $activeProviderQuery = CafeteriaProvider::query()->where('is_active', true);
         $this->providerAccess->filterProviderScopedQuery($request->user(), $activeProviderQuery, 'id');
 
-        $todayQuery = CafeteriaTransaction::query()->whereDate('transaction_date', $today);
+        $todayQuery = CafeteriaTransaction::query()->where('transaction_date', $today->toDateString());
         $this->providerAccess->filterProviderScopedQuery($request->user(), $todayQuery);
 
         $activeProviders = $activeProviderQuery->count();

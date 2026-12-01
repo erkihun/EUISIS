@@ -1,10 +1,9 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import PageHeader from '@/Components/PageHeader';
+import SettingsShell from '@/Components/settings/SettingsShell';
 import EmptyState from '@/Components/EmptyState';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
-import DayStrip, { DayLegend, type WorkWeekScheduleSummary } from '@/Components/WorkWeeks/DayStrip';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import DayStrip, { DayLegend, formatWorkMinutes, type WorkWeekScheduleSummary } from '@/Components/WorkWeeks/DayStrip';
+import { Link, router, useForm } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { localizedName } from '@/utils/localizedName';
@@ -48,21 +47,17 @@ export default function WorkWeeksIndex({ workWeekSchedules, workWeekAssignments,
     }
 
     return (
-        <AuthenticatedLayout
-            header={
-                <PageHeader
-                    title={t('workWeeks.title')}
-                    description={t('workWeeks.description')}
-                    actions={
-                        <div className="flex flex-wrap gap-2">
-                            {workWeekCan.manage && <Link href={route('work-weeks.schedules.create')} className={buttonClassName({ variant: 'secondary' })}>+ {t('workWeeks.addSchedule')}</Link>}
-                            {workWeekCan.assign && <Link href={route('work-weeks.assignments.create')} className={buttonClassName({ variant: 'primary' })}>{t('workWeeks.assign')}</Link>}
-                        </div>
-                    }
-                />
+        <SettingsShell
+            active="work_weeks"
+            title={t('workWeeks.title')}
+            description={t('workWeeks.description')}
+            actions={
+                <>
+                    {workWeekCan.manage && <Link href={route('work-weeks.schedules.create')} className={buttonClassName({ variant: 'secondary' })}>+ {t('workWeeks.addSchedule')}</Link>}
+                    {workWeekCan.assign && <Link href={route('work-weeks.assignments.create')} className={buttonClassName({ variant: 'primary' })}>{t('workWeeks.assign')}</Link>}
+                </>
             }
         >
-            <Head title={t('workWeeks.title')} />
             <div className="space-y-6">
                 <TableCard
                     title={t('workWeeks.schedulesTitle')}
@@ -81,6 +76,7 @@ export default function WorkWeeksIndex({ workWeekSchedules, workWeekAssignments,
                                     <tr>
                                         <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('workWeeks.name')}</th>
                                         <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('workWeeks.days')}</th>
+                                        <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('workWeeks.hoursColumn')}</th>
                                         <th className={cx(tableHeaderCellClassName, 'text-right')}>{t('workWeeks.inUse')}</th>
                                         <th className={cx(tableHeaderCellClassName, 'text-left')}>{t('workWeeks.status')}</th>
                                         <th className={cx(tableHeaderCellClassName, 'text-right')} />
@@ -92,8 +88,12 @@ export default function WorkWeeksIndex({ workWeekSchedules, workWeekAssignments,
                                             <td className={cx(tableCellClassName, 'font-medium text-(--app-foreground)')}>
                                                 {name(s)}
                                                 {s.is_default && <span className="ml-2 rounded-full bg-(--color-primary-50,#eef1fa) px-2 py-0.5 text-xs font-semibold text-primary">{t('workWeeks.defaultBadge')}</span>}
+                                                {s.counts_statutory_deadlines && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{t('workWeeks.statutoryBadge')}</span>}
                                             </td>
                                             <td className={tableCellClassName}><DayStrip days={s.days} /></td>
+                                            <td className={cx(tableCellClassName, 'tabular-nums', s.weekly_minutes == null && 'text-(--app-muted-foreground)')}>
+                                                {s.weekly_minutes == null ? t('workWeeks.noHours') : formatWorkMinutes(s.weekly_minutes, t)}
+                                            </td>
                                             <td className={cx(tableCellClassName, 'text-right tabular-nums')}>{s.assignments_count}</td>
                                             <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')}>{s.is_active ? t('workWeeks.active') : t('workWeeks.inactive')}</td>
                                             <td className={cx(tableCellClassName, 'text-right')}>
@@ -157,7 +157,7 @@ export default function WorkWeeksIndex({ workWeekSchedules, workWeekAssignments,
                     </TableCard>
                 </div>
             </div>
-        </AuthenticatedLayout>
+        </SettingsShell>
     );
 }
 

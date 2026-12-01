@@ -16,4 +16,14 @@ final readonly class ResolverEmployeeWorkWeek implements EmployeeWorkWeek
     {
         return $this->resolver->employeeDayWeight($employeeId, $date);
     }
+
+    public function dayMinutes(string $employeeId, string $date): ?int
+    {
+        return $this->resolver->employeeDayMinutes($employeeId, $date);
+    }
+
+    public function daySegments(string $employeeId, string $date): array
+    {
+        return $this->resolver->employeeDaySegments($employeeId, $date);
+    }
 }

@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Grievance\Contracts\Data\CommitteeType;
 use Modules\Grievance\Domain\Enums\GrievanceHandlerType;
+use Modules\Grievance\Domain\Enums\GrievanceUnitEndReason;
 use Modules\Grievance\Domain\Models\GrievanceCommittee;
 use Modules\Grievance\Domain\Models\GrievanceCommitteeMember;
 use Modules\Grievance\Domain\Models\GrievanceExternalAuthority;
@@ -64,12 +65,15 @@ final class GrievanceHandlerRegistry
         $type = is_string($type) ? GrievanceHandlerType::tryFrom($type) : $type;
         $model = $type === null ? null : $this->find($type, $id);
         $organization = $model === null ? null : $this->organizationModelOf($type, $model);
+        // ADR 0047: the Bureau Head level is shown as the Bureau Head of its institution,
+        // never by the work unit it is anchored on.
+        $bureauHead = $type === GrievanceHandlerType::OrganizationUnit && $id !== null && $this->bureauHeadInstitutionOf($id) !== null;
 
         return [
             'type' => $type?->value ?? '',
             'id' => $id,
-            'name_en' => (string) ($model?->getAttribute('name_en') ?? ''),
-            'name_am' => $model?->getAttribute('name_am'),
+            'name_en' => $bureauHead ? (string) __('grievances.handlers.bureau_head', [], 'en') : (string) ($model?->getAttribute('name_en') ?? ''),
+            'name_am' => $bureauHead ? (string) __('grievances.handlers.bureau_head', [], 'am') : $model?->getAttribute('name_am'),
             'organization_id' => $organization?->getKey(),
             'organization_name_en' => $organization?->name_en,
             'organization_name_am' => $organization?->name_am,
@@ -98,10 +102,29 @@ final class GrievanceHandlerRegistry
 
         return match ($type) {
             GrievanceHandlerType::Committee => $this->committeeProblems($model),
-            GrievanceHandlerType::OrganizationUnit => ($model->status?->value ?? $model->status) === 'active' ? [] : ['grievances.errors.handler_inactive'],
+            GrievanceHandlerType::OrganizationUnit => $this->unitProblems($model),
             GrievanceHandlerType::ExternalAuthority => $model->is_active ? [] : ['grievances.errors.handler_inactive'],
             GrievanceHandlerType::Organization => ['grievances.errors.handler_invalid'],
         };
+    }
+
+    /**
+     * A unit takes cases while it is active. The Bureau Head level (ADR 0047) is one
+     * person, so it also needs that person named and still placed in the unit.
+     *
+     * @return list<string>
+     */
+    private function unitProblems(Model $unit): array
+    {
+        if (($unit->status?->value ?? $unit->status) !== 'active') {
+            return ['grievances.errors.handler_inactive'];
+        }
+        if ($this->isDesignatedAs((string) $unit->getKey(), GrievanceHandlerUnit::BUREAU_HEAD)
+            && ! in_array('head', $this->designatedStaff((string) $unit->getKey()) ?? [], true)) {
+            return ['grievances.errors.bureau_head_not_named'];
+        }
+
+        return [];
     }
 
     /** @return list<string> */
@@ -242,6 +265,8 @@ final class GrievanceHandlerRegistry
      * ADR 0029: the named staff of a designated Team/Directorate, as
      * employee_id => responsibility. Null when the unit is not an active
      * designation or has no serving member yet: then the HR-placement rule applies.
+     * The Bureau Head's office (ADR 0047) never falls back to it: with nobody named
+     * it has no staff (an empty list), so the rest of that office handles no case.
      *
      * @return array<string, string>|null
      */
@@ -254,29 +279,98 @@ final class GrievanceHandlerRegistry
         // A member who has since moved to another unit or institution, retired or left no
         // longer handles the unit's cases, even before the term is formally ended.
         $staff = $designation === null ? [] : $designation->members()->servingOn(now())->with('employee')->get()
-            ->filter(fn (GrievanceHandlerUnitMember $m) => $m->employee !== null && $this->isPlacedIn($m->employee, $unitId))
+            ->filter(fn (GrievanceHandlerUnitMember $m) => $this->leftPostReason($m, $unitId) === null)
             ->mapWithKeys(fn (GrievanceHandlerUnitMember $m) => [(string) $m->employee_id => (string) $m->responsibility])->all();
 
-        return $this->designatedStaffCache[$unitId] = $staff === [] ? null : $staff;
-    }
+        $fallsBack = $staff === [] && $designation?->kind !== GrievanceHandlerUnit::BUREAU_HEAD;
 
-    /** Whether an active employee's current assignment is in the unit or a unit beneath it. */
-    public function isPlacedIn(Employee $employee, string $unitId): bool
-    {
-        return ($employee->status?->value ?? $employee->status) === 'active'
-            && in_array($unitId, $this->placementOf($employee)['unit_ids'], true);
+        return $this->designatedStaffCache[$unitId] = $fallsBack ? null : $staff;
     }
 
     /**
-     * ADR 0030: the Grievance Directorate — the one designated directorate, the
-     * only handler from which a case may go to the Administrative Court.
+     * Whether an active employee's current assignment is in the unit or a unit beneath it.
+     * The Bureau Head level (ADR 0047) belongs to the institution, not to one work unit:
+     * there the employee's current assignment only has to be in that institution.
      */
-    public function isGrievanceDirectorate(GrievanceHandlerType|string|null $type, ?string $id): bool
+    public function isPlacedIn(Employee $employee, string $unitId): bool
+    {
+        if (($employee->status?->value ?? $employee->status) !== 'active') {
+            return false;
+        }
+        $placement = $this->placementOf($employee);
+        $bureauHeadInstitution = $this->bureauHeadInstitutionOf($unitId);
+
+        return $bureauHeadInstitution !== null
+            ? $placement['organization_id'] === $bureauHeadInstitution
+            : in_array($unitId, $placement['unit_ids'], true);
+    }
+
+    /**
+     * Why a named member no longer holds the post the term rests on, or null while
+     * they still do. A term lasts as long as the employee stays in the work unit (the
+     * institution, for the Bureau Head level) and in the job position held when named.
+     */
+    public function leftPostReason(GrievanceHandlerUnitMember $member, string $unitId): ?GrievanceUnitEndReason
+    {
+        $employee = $member->employee;
+        if ($employee === null || ($employee->status?->value ?? $employee->status) !== 'active') {
+            return GrievanceUnitEndReason::LeftService;
+        }
+        $placement = $this->placementOf($employee);
+        if ($placement['assignment_id'] === null) {
+            return GrievanceUnitEndReason::LeftService;
+        }
+        if (! $this->isPlacedIn($employee, $unitId)) {
+            $institution = GrievanceHandlerUnit::query()->where('organization_unit_id', $unitId)->value('organization_id');
+
+            return $institution !== null && $placement['organization_id'] !== (string) $institution
+                ? GrievanceUnitEndReason::TransferredOrganization : GrievanceUnitEndReason::TransferredUnit;
+        }
+
+        return $member->position_id !== null && $placement['position_id'] !== (string) $member->position_id
+            ? GrievanceUnitEndReason::ChangedPosition : null;
+    }
+
+    /** The institution whose Bureau Head level is anchored on this unit, if it is one. */
+    public function bureauHeadInstitutionOf(string $unitId): ?string
+    {
+        $organizationId = GrievanceHandlerUnit::query()->where('organization_unit_id', $unitId)
+            ->where('kind', GrievanceHandlerUnit::BUREAU_HEAD)->value('organization_id');
+
+        return $organizationId === null ? null : (string) $organizationId;
+    }
+
+    /**
+     * The last level inside the system — the only handler from which a case may go
+     * to the Administrative Court. It is the Bureau Head once that level is
+     * designated (ADR 0047); until then the Grievance Directorate (ADR 0030).
+     */
+    public function isCourtGateway(GrievanceHandlerType|string|null $type, ?string $id): bool
     {
         $type = is_string($type) ? GrievanceHandlerType::tryFrom($type) : $type;
 
-        return $type === GrievanceHandlerType::OrganizationUnit && $id !== null
-            && GrievanceHandlerUnit::query()->where('organization_unit_id', $id)->where('kind', 'directorate')->where('status', 'active')->exists();
+        return $type === GrievanceHandlerType::OrganizationUnit && $id !== null && $this->isDesignatedAs($id, $this->courtGatewayKind());
+    }
+
+    /** `bureau_head` or `directorate`: the kind of unit the court is reached from today. */
+    public function courtGatewayKind(): string
+    {
+        $bureauHead = GrievanceHandlerUnit::query()->where('kind', GrievanceHandlerUnit::BUREAU_HEAD)->where('status', 'active')->exists();
+
+        return $bureauHead ? GrievanceHandlerUnit::BUREAU_HEAD : 'directorate';
+    }
+
+    /** The message for a move to the court from anywhere else. */
+    public function courtGatewayError(): string
+    {
+        return $this->courtGatewayKind() === GrievanceHandlerUnit::BUREAU_HEAD
+            ? 'grievances.errors.court_only_from_bureau_head' : 'grievances.errors.court_only_from_directorate';
+    }
+
+    /** Whether the unit is an active designation of that kind. */
+    public function isDesignatedAs(string $unitId, string $kind): bool
+    {
+        return GrievanceHandlerUnit::query()->where('organization_unit_id', $unitId)->where('kind', $kind)->where('status', 'active')->exists();
     }
 
     /**
@@ -297,8 +391,8 @@ final class GrievanceHandlerRegistry
             ->whereHas('handlerUnit', fn ($q) => $q->where('status', 'active'))
             ->with('handlerUnit:id,organization_unit_id')->get();
         foreach ($serving as $member) {
-            // Moved out of the unit (another unit or institution): no longer its staff.
-            if ($this->isPlacedIn($employee, (string) $member->handlerUnit->organization_unit_id)) {
+            // Moved out of the unit or the job position: no longer its staff.
+            if ($this->leftPostReason($member->setRelation('employee', $employee), (string) $member->handlerUnit->organization_unit_id) === null) {
                 $ids[] = (string) $member->handlerUnit->organization_unit_id;
             }
         }

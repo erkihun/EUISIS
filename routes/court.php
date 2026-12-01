@@ -12,9 +12,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Modules\Court\Application\Support\EuisisParties;
-use Modules\Court\Http\Controllers\Admin\AboutController;
 use Modules\Court\Http\Controllers\Admin\AdminNotificationController;
-use Modules\Court\Http\Controllers\Admin\AnnouncementController;
 use Modules\Court\Http\Controllers\Admin\AppealController;
 // Applicant-facing controllers
 use Modules\Court\Http\Controllers\Admin\ApplicantController;
@@ -26,10 +24,10 @@ use Modules\Court\Http\Controllers\Admin\CasePartiesController;
 use Modules\Court\Http\Controllers\Admin\CaseTypeController;
 use Modules\Court\Http\Controllers\Admin\DashboardController;
 use Modules\Court\Http\Controllers\Admin\DecisionController;
+use Modules\Court\Http\Controllers\Admin\DecisionCopyController;
 use Modules\Court\Http\Controllers\Admin\DecisionTemplateController;
 use Modules\Court\Http\Controllers\Admin\EuisisCaseLinkController;
 use Modules\Court\Http\Controllers\Admin\HearingController;
-use Modules\Court\Http\Controllers\Admin\LandingPageController;
 use Modules\Court\Http\Controllers\Admin\LanguageController;
 use Modules\Court\Http\Controllers\Admin\LawyerController;
 use Modules\Court\Http\Controllers\Admin\LetterCategoryController;
@@ -41,7 +39,7 @@ use Modules\Court\Http\Controllers\Admin\NotificationFeedController;
 use Modules\Court\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use Modules\Court\Http\Controllers\Admin\RecordController;
 use Modules\Court\Http\Controllers\Admin\TeamController;
-use Modules\Court\Http\Controllers\Admin\TermsAndConditionsController;
+use Modules\Court\Http\Controllers\Admin\WorkUnitController;
 use Modules\Court\Http\Controllers\Applicant\ApplicantAuthController;
 use Modules\Court\Http\Controllers\Applicant\ApplicantCaseController;
 use Modules\Court\Http\Controllers\Applicant\ApplicantDashboardController;
@@ -56,7 +54,6 @@ use Modules\Court\Http\Controllers\Applicant\EuisisSignInController;
 use Modules\Court\Http\Controllers\Lawyer\LawyerAuthController;
 use Modules\Court\Http\Controllers\Lawyer\LawyerCaseController;
 use Modules\Court\Http\Controllers\PortalNotificationFeedController;
-use Modules\Court\Http\Controllers\PublicHomeController;
 use Modules\Court\Http\Controllers\PublicSignageController;
 use Modules\Court\Http\Controllers\Respondent\CaseSearchController;
 use Modules\Court\Http\Controllers\Respondent\DashboardController as RespondentDashboardController;
@@ -66,8 +63,6 @@ use Modules\Court\Http\Controllers\Respondent\ResponseController;
 // Localization middleware
 use Modules\Court\Http\Controllers\Respondent\ResponseReplyController;
 use Modules\Court\Http\Controllers\SecureFileController;
-use Modules\Court\Http\Controllers\TermsDisplayController;
-use Modules\Court\Http\Controllers\UserManualController;
 use Modules\Court\Http\Middleware\CourtPortalInEuisis;
 use Modules\Court\Http\Middleware\EnforceSystemAvailability;
 use Modules\Court\Http\Middleware\ResolveCourtStaff;
@@ -104,19 +99,13 @@ Route::middleware([CourtPortalInEuisis::class, SetLocale::class, EnforceSystemAv
     */
     // Single canonical language switch route (matches admin layout)
     Route::get('/language/{locale}', [LanguageController::class, 'switch'])->name('language.switch');
-    Route::get('/user-manual', UserManualController::class)->name('landing.user-manual');
-
-    Route::get('/home', [PublicHomeController::class, 'home'])->name('landing.home');
 
     if (app()->environment('local')) {
         Route::get('/debug-locale', fn () => 'locale='.app()->getLocale());
     }
-    // With the portal in EUISIS (Flow 6) the court's home is its public site.
-    Route::get('/', fn () => redirect()->route(EuisisParties::portalClosed() ? 'court.landing.home' : 'court.applicant.login'))->name('root');
-    Route::get('/resources', [PublicHomeController::class, 'resources'])->name('public.resources');
-    Route::get('/news', [PublicHomeController::class, 'newsIndex'])->name('public.news');
-    Route::get('/news/{announcement}', [PublicHomeController::class, 'newsItem'])->whereNumber('announcement')->name('public.news.show');
-    Route::get('/terms', [TermsDisplayController::class, 'show'])->name('public.terms');
+    // The court is a module of the system and has no website of its own (ADR 0051): with the
+    // portal in the system (Flow 6) its address leads to the system's own front page.
+    Route::get('/', fn () => EuisisParties::portalClosed() ? redirect('/') : redirect()->route('court.applicant.login'))->name('root');
     Route::get('/signage', [PublicSignageController::class, 'show'])
         ->middleware(['throttle:30,1'])
         ->name('public.signage');
@@ -392,45 +381,6 @@ Route::middleware([CourtPortalInEuisis::class, SetLocale::class, EnforceSystemAv
             Route::get('/dashboard/stats', [DashboardController::class, 'stats'])
                 ->name('admin.dashboard.stats');
 
-            // Landing page manager: the public home page is part of the system settings.
-            Route::middleware('court.perm:settings.manage')->group(function () {
-                Route::get('/landing', [LandingPageController::class, 'index'])->name('admin.landing.index');
-                Route::post('/landing/slides', [LandingPageController::class, 'storeSlide'])->name('admin.landing.slides.store');
-                Route::put('/landing/slides/{slide}/update', [LandingPageController::class, 'updateSlide'])->name('admin.landing.slides.update');
-                Route::delete('/landing/slides/{slide}', [LandingPageController::class, 'destroySlide'])->name('admin.landing.slides.destroy');
-                Route::patch('/landing/slides/{slide}/toggle', [LandingPageController::class, 'toggleSlide'])->name('admin.landing.slides.toggle');
-                Route::post('/landing/slides/reorder', [LandingPageController::class, 'reorderSlides'])->name('admin.landing.slides.reorder');
-                Route::post('/landing/faqs', [LandingPageController::class, 'storeFaq'])->name('admin.landing.faqs.store');
-                Route::put('/landing/faqs/{faq}/update', [LandingPageController::class, 'updateFaq'])->name('admin.landing.faqs.update');
-                Route::delete('/landing/faqs/{faq}', [LandingPageController::class, 'destroyFaq'])->name('admin.landing.faqs.destroy');
-                Route::patch('/landing/faqs/{faq}/toggle', [LandingPageController::class, 'toggleFaq'])->name('admin.landing.faqs.toggle');
-                Route::put('/landing/sections', [LandingPageController::class, 'updateSections'])->name('admin.landing.sections.update');
-                Route::put('/landing/metrics', [LandingPageController::class, 'updateMetrics'])->name('admin.landing.metrics.update');
-                Route::post('/landing/services', [LandingPageController::class, 'storeService'])->name('admin.landing.services.store');
-                Route::put('/landing/services/{service}/update', [LandingPageController::class, 'updateService'])->name('admin.landing.services.update');
-                Route::delete('/landing/services/{service}', [LandingPageController::class, 'destroyService'])->name('admin.landing.services.destroy');
-                Route::patch('/landing/services/{service}/toggle', [LandingPageController::class, 'toggleService'])->name('admin.landing.services.toggle');
-                // Timeline steps
-                Route::post('/landing/steps', [LandingPageController::class, 'storeStep'])->name('admin.landing.steps.store');
-                Route::put('/landing/steps/{step}/update', [LandingPageController::class, 'updateStep'])->name('admin.landing.steps.update');
-                Route::delete('/landing/steps/{step}', [LandingPageController::class, 'destroyStep'])->name('admin.landing.steps.destroy');
-                Route::patch('/landing/steps/{step}/toggle', [LandingPageController::class, 'toggleStep'])->name('admin.landing.steps.toggle');
-                // Resources
-                Route::post('/landing/resources', [LandingPageController::class, 'storeResource'])->name('admin.landing.resources.store');
-                Route::put('/landing/resources/{resource}/update', [LandingPageController::class, 'updateResource'])->name('admin.landing.resources.update');
-                Route::delete('/landing/resources/{resource}', [LandingPageController::class, 'destroyResource'])->name('admin.landing.resources.destroy');
-                Route::patch('/landing/resources/{resource}/toggle', [LandingPageController::class, 'toggleResource'])->name('admin.landing.resources.toggle');
-                Route::put('/landing/user-manual', [LandingPageController::class, 'updateUserManual'])->name('admin.landing.user-manual.update');
-                // Footer settings
-                Route::put('/landing/footer', [LandingPageController::class, 'updateFooter'])->name('admin.landing.footer.update');
-                Route::put('/landing/about', [LandingPageController::class, 'updateAbout'])->name('admin.landing.about.update');
-                Route::post('/landing/members', [LandingPageController::class, 'storeMember'])->name('admin.landing.members.store');
-                Route::put('/landing/members/{member}/update', [LandingPageController::class, 'updateMember'])->name('admin.landing.members.update');
-                Route::delete('/landing/members/{member}', [LandingPageController::class, 'destroyMember'])->name('admin.landing.members.destroy');
-                Route::patch('/landing/members/{member}/toggle', [LandingPageController::class, 'toggleMember'])->name('admin.landing.members.toggle');
-                Route::post('/landing/members/reorder', [LandingPageController::class, 'reorderMembers'])->name('admin.landing.members.reorder');
-            });
-
             /*
              * Cases (admin)
              */
@@ -551,6 +501,18 @@ Route::middleware([CourtPortalInEuisis::class, SetLocale::class, EnforceSystemAv
                 ->middleware('court.perm:teams.manage')
                 ->name('teams.destroy');
 
+            // The court's work unit and the employees assigned in it (ADR 0049)
+            Route::middleware('court.perm:work-unit.manage')->prefix('work-unit')->name('work-unit.')->controller(WorkUnitController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/units', 'units')->name('units');
+                Route::get('/candidates', 'candidates')->name('candidates');
+                Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+                Route::patch('/{workUnit}', 'update')->name('update');
+                Route::post('/{workUnit}/members', 'storeMember')->middleware('throttle:60,1')->name('members.store');
+                Route::patch('/members/{workUnitMember}', 'updateMember')->name('members.update');
+                Route::post('/members/{workUnitMember}/end', 'endMember')->name('members.end');
+            });
+
             /*
              * Appeals (admin)
              */
@@ -590,6 +552,10 @@ Route::middleware([CourtPortalInEuisis::class, SetLocale::class, EnforceSystemAv
             Route::patch('/decisions/{decision}/approve', [DecisionController::class, 'approve'])
                 ->middleware('court.perm:decision.approve')
                 ->name('decisions.approve');
+            // The day the copy of the decision reached a side: five working days from the decision (ADR 0050)
+            Route::post('/decisions/{decision}/copies', [DecisionCopyController::class, 'store'])
+                ->middleware(['court.perm:decision.copy.record', 'throttle:60,1'])
+                ->name('decisions.copies.store');
             Route::post('/decisions/{decision}/reviews', [DecisionController::class, 'storeReview'])
                 ->middleware('court.perm:decision.update')
                 ->name('decisions.reviews.store');
@@ -647,6 +613,8 @@ Route::middleware([CourtPortalInEuisis::class, SetLocale::class, EnforceSystemAv
             Route::get('/case-types', [CaseTypeController::class, 'index'])->name('case-types.index');
             Route::get('/case-types/create', [CaseTypeController::class, 'create'])->name('case-types.create');
             Route::post('/case-types', [CaseTypeController::class, 'store'])->name('case-types.store');
+            // The court's three services from its approved structure study, added as case types (ADR 0049).
+            Route::post('/case-types/standard', [CaseTypeController::class, 'loadStandard'])->middleware('throttle:10,1')->name('case-types.standard');
             Route::get('/case-types/{id}/edit', [CaseTypeController::class, 'edit'])->name('case-types.edit');
             Route::patch('/case-types/{id}', [CaseTypeController::class, 'update'])->name('case-types.update');
             Route::delete('/case-types/{id}', [CaseTypeController::class, 'destroy'])->name('case-types.delete');
@@ -671,15 +639,6 @@ Route::middleware([CourtPortalInEuisis::class, SetLocale::class, EnforceSystemAv
             Route::delete('/letter-templates/{letter_template}', [LetterTemplateController::class, 'destroy'])
                 ->middleware('court.perm:letters.templet.delete')
                 ->name('letter-templates.destroy');
-
-            Route::resource('terms', TermsAndConditionsController::class)
-                ->except(['show'])
-                ->middleware('court.perm:settings.manage')
-                ->names('terms');
-
-            Route::resource('about', AboutController::class)
-                ->middleware('court.perm:about.manage')
-                ->names('about');
 
             Route::get('/case-inspections', function (Request $request) {
                 $user = $request->user();
@@ -817,11 +776,6 @@ Route::middleware([CourtPortalInEuisis::class, SetLocale::class, EnforceSystemAv
             Route::delete('/letters/{letter}', [LetterController::class, 'destroy'])
                 ->middleware('court.perm:letters.delete')
                 ->name('letters.destroy');
-
-            Route::middleware('court.perm:announcements.manage')->group(function () {
-                Route::resource('announcements', AnnouncementController::class)
-                    ->names('announcements');
-            });
 
         });
 

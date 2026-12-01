@@ -112,13 +112,21 @@ class ServiceSubmissionController extends Controller
                 ->orWhereHas('organizationTarget', fn (Builder $o) => $o->where('name_en', 'like', $like)->orWhere('name_am', 'like', $like)->orWhere('code', 'like', $like)));
         }
 
+        // Newest first unless the reader asks for the longest-waiting cases on top.
+        $sort = $request->query('sort') === 'oldest' ? 'oldest' : 'newest';
+
         $page = $query->with(['employee:id,full_name,employee_number', 'organization:id,name_en,name_am', 'organizationTarget:id,code,name_en,name_am', 'currentAssignment'])
-            ->latest('created_at')->paginate(20)->withQueryString();
+            ->orderBy('created_at', $sort === 'oldest' ? 'asc' : 'desc')->paginate(20)->withQueryString();
         // ADR 0035: the hearing stage each complaint is in (committee, appeal committee, head).
         $stages = $kind === ServiceFeedbackType::Complaint
             ? PublicComplaintStage::query()->whereIn('submission_id', collect($page->items())->pluck('id'))
                 ->selectRaw('submission_id, MAX(stage) AS stage')->groupBy('submission_id')->pluck('stage', 'submission_id')
             : collect();
+        // ADR 0052: the handler is the staff serving in the unit (or committee) that holds the case.
+        $staff = app(PublicCaseHandlingUnitService::class)->servingStaffNames(
+            collect($page->items())->map(fn (EmployeeServiceFeedback $entry) => $entry->currentAssignment)->filter()->values(),
+            $kind->value,
+        );
 
         return Inertia::render('ServiceFeedback/SubmissionInbox', [
             'type' => $kind->value,
@@ -126,6 +134,7 @@ class ServiceSubmissionController extends Controller
                 'due_at' => $entry->currentAssignment?->due_at?->toIso8601String(),
                 'overdue' => (bool) $entry->currentAssignment?->isOverdue(),
                 'level' => $entry->currentAssignment?->level,
+                'handler_staff' => $staff[(string) $entry->currentAssignment?->getKey()] ?? [],
                 'stage' => isset($stages[$entry->id]) ? (int) $stages[$entry->id] : null,
             ]),
             'counts' => $this->scoped($user, $kind)
@@ -133,7 +142,7 @@ class ServiceSubmissionController extends Controller
             'overdueCount' => $this->scoped($user, $kind)->whereHas('assignments', fn (Builder $q) => $q->overdue())->count(),
             'mineCount' => $this->scoped($user, $kind)->whereHas('currentAssignment', fn (Builder $q) => $this->handledBy($q, $user))->count(),
             'statuses' => self::STATUS_ORDER[$kind->value],
-            'filters' => ['status' => $status, 'mine' => $mine, 'tip_type' => $tipType, 'overdue' => $overdue, 'q' => $search],
+            'filters' => ['status' => $status, 'mine' => $mine, 'tip_type' => $tipType, 'overdue' => $overdue, 'q' => $search, 'sort' => $sort],
             'canManageRouting' => $user->hasAnyPermission([PublicFeedbackRoutingService::PERMISSION]),
         ]);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\DailyWork\Http\Controllers\Employee;
 
+use App\Backbone\Contracts\EmployeeWorkWeek;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\PositionService;
@@ -78,6 +79,8 @@ class DailyActivityController extends Controller
             'today' => $today->toDateString(),
             'date' => $date->toDateString(),
             'day_status' => $dayStatus->value,
+            // Working time of the employee's own day (ADR 0048); null when no hours are entered for their work week.
+            'work_minutes' => app(EmployeeWorkWeek::class)->dayMinutes((string) $employee->id, $date->toDateString()),
             'placement' => $this->placement($log, $assignment),
             'log' => $log ? $this->presenter->detail($log) : null,
             'tasks' => $positionId === null ? [] : PositionService::query()

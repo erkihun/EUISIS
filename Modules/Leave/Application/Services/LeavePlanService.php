@@ -191,7 +191,7 @@ class LeavePlanService
             'budget_year' => $budgetYear,
             'year_starts_on' => $this->calendar->budgetYearStart($budgetYear),
             'year_ends_on' => $this->calendar->budgetYearEnd($budgetYear),
-            'planned_days' => round((float) $plans->where('status', '!=', LeavePlan::STATUS_REJECTED)->sum('days_counted'), 1),
+            'planned_days' => round((float) $plans->where('status', '!=', LeavePlan::STATUS_REJECTED)->sum('days_counted'), 2),
             'rows' => $plans->map(fn (LeavePlan $plan): array => $this->present($plan))->all(),
         ];
     }

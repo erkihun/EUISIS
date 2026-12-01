@@ -162,8 +162,8 @@ class CafeteriaQrScanService
                 ->where('employee_id', $employee->id)
                 ->where('status', CafeteriaTransactionStatus::Accepted)
                 ->where('is_extra_scan', true)
-                ->whereDate('transaction_date', '>=', $decision->weekStart->toDateString())
-                ->whereDate('transaction_date', '<=', $decision->weekStart->copy()->addDays(6)->toDateString())
+                ->where('transaction_date', '>=', $decision->weekStart->toDateString())
+                ->where('transaction_date', '<=', $decision->weekStart->copy()->addDays(6)->toDateString())
                 ->sum('employee_payable_amount');
 
             if (CafeteriaPricing::toCents((string) $usedExtra) + $pricing->employeeCents > CafeteriaPricing::toCents((string) $maxExtra)) {

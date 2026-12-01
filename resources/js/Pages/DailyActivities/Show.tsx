@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import ItemsReadOnly from '@/Components/dailyActivity/ItemsReadOnly';
+import WorkTimeNote from '@/Components/dailyActivity/WorkTimeNote';
 import { LateMark, LogStatusBadge } from '@/Components/dailyActivity/StatusBadges';
 import { formatBytes, inputCls, labelCls, named, panelCls, primaryBtn, secondaryBtn } from '@/Components/dailyActivity/helpers';
 import type { LogDetail } from '@/Components/dailyActivity/types';
@@ -88,6 +89,7 @@ export default function DailyActivitiesShow({ log, can }: Props): JSX.Element {
                         {t('dailyActivities.columns.activities')} ({log.items.length})
                     </h2>
                     <ItemsReadOnly items={log.items} />
+                    <WorkTimeNote recorded={log.reported_minutes ?? 0} workMinutes={log.work_minutes} className="border-t border-(--app-border) py-2 text-sm text-(--app-muted-foreground)" />
                 </section>
 
                 {log.attachments.length > 0 && (

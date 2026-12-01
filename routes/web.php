@@ -78,6 +78,7 @@ use App\Http\Controllers\Web\SystemSettingController;
 use App\Http\Controllers\Web\TypographyTestController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Controllers\Web\UserOrganizationScopeController;
+use App\Http\Controllers\Web\WorkingDaysController;
 use App\Http\Controllers\Web\WorkStructureController;
 use App\Http\Controllers\Web\WorkWeekController;
 use App\Models\IdCard;
@@ -894,6 +895,9 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::post('/organization-units/copy-structure', [OrganizationUnitController::class, 'copyStructure'])->name('organization-units.copy-structure');
     Route::get('/organizations/{organization}/units/options', [OrganizationUnitController::class, 'options'])->name('organizations.units.options');
     Route::get('/organizations/{organization}/units/tree', [OrganizationUnitController::class, 'tree'])->name('organizations.units.tree');
+
+    // Working Days: one institution's year, from its work weeks and the public holidays (ADR 0048)
+    Route::get('/working-days', [WorkingDaysController::class, 'calendar'])->name('working-days.calendar');
 
     // Work weeks per institution, unit and employee (ADR 0046)
     Route::get('/work-weeks', [WorkWeekController::class, 'index'])->name('work-weeks.index');

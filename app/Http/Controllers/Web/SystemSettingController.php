@@ -30,6 +30,7 @@ use App\Services\Intelligence\AI\AiGateway;
 use App\Services\Intelligence\AI\AiProviderCatalog;
 use App\Services\Intelligence\AI\AiProviderFactory;
 use App\Services\Intelligence\IntelligenceSettings;
+use App\Services\SystemSettings\SystemSettingsPageNav;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Http\JsonResponse;
@@ -54,20 +55,25 @@ class SystemSettingController extends Controller
         private readonly WriteAuditLogAction $writeAuditLogAction,
     ) {}
 
-    public function index(): Response
+    public function index(): Response|RedirectResponse
     {
-        $this->authorize('view', SystemSetting::class);
-
         $user = Auth::user();
+        $nav = app(SystemSettingsPageNav::class);
+        $canViewSettings = $nav->canViewSettings($user);
+        abort_unless($canViewSettings || $nav->canViewWorkingDays($user), 403);
+
+        // Working Days (ADR 0048): its tabs are pages of their own, drawn inside this page's frame.
+        $tab = (string) request()->query('tab', '');
+        if (isset(SystemSettingsPageNav::WORKING_DAYS_TABS[$tab])) {
+            return to_route(SystemSettingsPageNav::WORKING_DAYS_TABS[$tab]);
+        }
+        // Someone who keeps the work weeks or the holidays, but not the settings, has those tabs only.
+        if (! $canViewSettings) {
+            return to_route('working-days.calendar');
+        }
 
         $groups = [];
-        foreach (SystemSettingsRegistry::groups() as $group) {
-            // Edited under Public Site Management / Daily Activities > Settings;
-            // showing them here too would give one value two editors.
-            if (in_array($group, [SystemSettingsRegistry::GROUP_PUBLIC_SITE, SystemSettingsRegistry::GROUP_DAILY_ACTIVITY, SystemSettingsRegistry::GROUP_PERFORMANCE, SystemSettingsRegistry::GROUP_GRIEVANCES, SystemSettingsRegistry::GROUP_SERVICE_FEEDBACK], true)) {
-                continue;
-            }
-
+        foreach ($nav->sectionsFor($user) as $group) {
             $fields = $this->settingsService->getGroupForAdmin($group);
 
             if ($group === SystemSettingsRegistry::GROUP_SECURITY) {
@@ -128,6 +134,9 @@ class SystemSettingController extends Controller
                 // Drives the API Management tab beside Security.
                 'apiManagement' => $user?->can('api_management.view') ?? false,
                 'integrations' => $user?->can('integrations.view') ?? false,
+                // Drive the Working Days group (ADR 0048): pages of their own, linked from this page.
+                'workWeeks' => $user?->can('work_weeks.view') ?? false,
+                'publicHolidays' => $user?->can('public_holidays.viewAny') ?? false,
             ],
         ]);
     }

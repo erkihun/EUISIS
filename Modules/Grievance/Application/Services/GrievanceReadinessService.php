@@ -30,8 +30,8 @@ use Modules\Grievance\Domain\Models\GrievanceSlaProfile;
  *  - member_accounts: every serving committee, team and directorate member
  *    has an active account.
  *
- * System-wide: a designated Grievance Directorate and an appeal-filing
- * deadline profile.
+ * System-wide: a designated Grievance Directorate, the Bureau Head level
+ * above it (ADR 0047) and an appeal-filing deadline profile.
  */
 final class GrievanceReadinessService
 {
@@ -68,6 +68,9 @@ final class GrievanceReadinessService
         return [
             'system' => [
                 'directorate' => GrievanceHandlerUnit::query()->where('kind', 'directorate')->where('status', 'active')->exists(),
+                // ADR 0047: the Bureau Head level above the directorate, with the Bureau Head named.
+                'bureau_head' => GrievanceHandlerUnit::query()->where('kind', GrievanceHandlerUnit::BUREAU_HEAD)->where('status', 'active')
+                    ->whereHas('members', fn ($q) => $q->servingOn(now())->where('responsibility', 'head'))->exists(),
                 'appeal_deadline' => GrievanceSlaProfile::query()->where('purpose', 'appeal_filing')->where('is_active', true)->exists(),
             ],
             'organizations' => $rows,

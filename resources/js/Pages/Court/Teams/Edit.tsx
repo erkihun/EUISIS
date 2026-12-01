@@ -13,7 +13,7 @@ import TeamDetailsForm from './Partials/TeamDetailsForm';
  * members (teams.users.update). Each person belongs to one team, so the people
  * offered are the current members and those in no team; the leader always stays a member.
  */
-export default function TeamsEdit({ team, teams, users }: TeamsEditProps) {
+export default function TeamsEdit({ team, users }: TeamsEditProps) {
     const { t } = useLocale();
     const access = useAccessForms();
     const members = useForm<{ users: number[] }>({ users: team.user_ids });
@@ -38,7 +38,7 @@ export default function TeamsEdit({ team, teams, users }: TeamsEditProps) {
                 <Card>
                     <CardTitle className="text-lg">{t('cm.teams.headings.details')}</CardTitle>
                     <div className="mt-6">
-                        <TeamDetailsForm mode="edit" team={team} teams={teams} users={users} />
+                        <TeamDetailsForm mode="edit" team={team} users={users} />
                     </div>
                 </Card>
 
@@ -46,17 +46,26 @@ export default function TeamsEdit({ team, teams, users }: TeamsEditProps) {
                     <CardTitle className="text-lg">{t('cm.teams.headings.members')}</CardTitle>
                     <CardDescription>{t('cm.teams.descriptions.members_edit_notice')}</CardDescription>
                     <p className="mt-1 text-xs text-(--app-muted-foreground)">{t('cm.teams.descriptions.members_leader_notice')}</p>
+                    <p className="mt-1 text-xs text-(--app-muted-foreground)">
+                        {t('cm.teams.descriptions.staff_source')}{' '}
+                        <Link href={route('court.work-unit.index')} className="font-medium text-primary hover:underline">{t('cm.teams.descriptions.open_work_unit')}</Link>
+                    </p>
                     <form onSubmit={saveMembers} className="mt-6 space-y-4">
                         <div className="max-h-60 overflow-y-auto rounded-control border border-(--app-border) p-2 text-sm">
                             {users.length === 0
-                                ? <p className="px-2 py-1 text-(--app-muted-foreground)">{access('noUsersAvailable')}</p>
+                                ? <p className="px-2 py-1 text-(--app-muted-foreground)">{t('cm.teams.descriptions.no_staff')}</p>
                                 : (
                                     <div className="grid gap-2 sm:grid-cols-2">
                                         {users.map((user) => (
                                             <label key={user.id} className="flex items-center gap-2 rounded-control px-2 py-1 text-(--app-foreground) hover:bg-(--app-surface-muted)">
                                                 <input type="checkbox" className="h-4 w-4 rounded border-(--app-border) text-primary focus:ring-primary"
                                                     checked={members.data.users.includes(user.id)} onChange={(event) => toggle(user.id, event.target.checked)} />
-                                                <span className="min-w-0 truncate">{user.name} ({user.email})</span>
+                                                <span className="min-w-0">
+                                                    <span className="block truncate">{user.name}</span>
+                                                    <span className="block truncate text-xs text-(--app-muted-foreground)">
+                                                        {user.position ? t(`cm.work_unit.responsibilities.${user.position}`) : t('cm.teams.descriptions.no_longer_staff')}
+                                                    </span>
+                                                </span>
                                             </label>
                                         ))}
                                     </div>

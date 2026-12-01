@@ -8,9 +8,10 @@ use App\Enums\OrganizationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PublicHolidayResource;
 use App\Models\Organization;
-use App\Models\PublicHoliday;
+use App\Services\Calendar\PublicHolidayCalendar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -49,11 +50,20 @@ class CafeteriaSettingController extends Controller
             ->orderBy('day_of_week')
             ->get();
 
-        $year = request()->integer('year') ?: now()->year;
-        $holidays = PublicHoliday::query()
-            ->whereYear('holiday_date', $year)
-            ->orderBy('holiday_date')
-            ->get();
+        // The holidays of the year from the shared calendar, the same days
+        // the cafeteria's subsidy and scan rules count: recurring and computed
+        // holidays (Genna, Fasika, Eid, ...) included, not only stored dates.
+        $year = min(2200, max(1900, request()->integer('year') ?: now()->year));
+        $holidays = collect(app(PublicHolidayCalendar::class)->entriesBetween(
+            Carbon::create($year, 1, 1),
+            Carbon::create($year, 12, 31),
+            includeInactive: true,
+        ))->map(fn (array $entry): array => [
+            ...(new PublicHolidayResource($entry['holiday']))->resolve(request()),
+            'occurrence_key' => $entry['holiday']->id.'|'.$entry['date'],
+            'holiday_date' => $entry['date'],
+            'is_estimated' => $entry['estimated'],
+        ])->values()->all();
 
         $subsidyRules = CafeteriaSubsidyRule::query()
             ->withoutTrashed()
@@ -66,7 +76,7 @@ class CafeteriaSettingController extends Controller
             'readOnlySettingReasons' => CafeteriaSettingsService::READ_ONLY,
             'activeTab' => $tab,
             'dayRules' => CafeteriaDayRuleResource::collection($dayRules),
-            'holidays' => PublicHolidayResource::collection($holidays),
+            'holidays' => $holidays,
             'holidaysYear' => $year,
             'subsidyRules' => CafeteriaSubsidyRuleResource::collection($subsidyRules),
             'providerUsers' => $user?->can('cafeteria_settings.update') ? $this->providerUsers() : [],

@@ -1228,6 +1228,16 @@ const lang: Record<string, unknown> = {
             }
         }
     },
+    "case_types": {
+        "standard": {
+            "title": "The court's three services are not all in the list",
+            "help": "The court's approved structure study names three services: a petition or direct suit, an appeal, and an application for leave to appeal out of time. Add them as case types so that files can be opened under them. You can change their names and number prefixes afterwards.",
+            "missing": "Still to add:",
+            "load": "Add the missing case types",
+            "loaded": ":count case types were added.",
+            "none_missing": "The court's three services are already in the list."
+        }
+    },
     "cases": {
         "certify_appeal": "I certify the validity of my appeal in accordance with F/S/S/No. 92.",
         "certify_evidence": "I certify that the evidence I have presented is true in accordance with F.S./S.H./No. 92.",
@@ -1824,6 +1834,65 @@ const lang: Record<string, unknown> = {
         "no_responses": "No responses for your cases yet.",
         "no_decisions": "No decisions for your cases yet.",
         "reference_number": "Ref"
+    },
+    "decision_copies": {
+        "heading": "Copy of the decision",
+        "help": "The copy of the decision must reach the appellant and the respondent institution's representative within :days working days of the decision. Working days follow the work week and public holidays set under Working Days.",
+        "given_on": "Decision given on",
+        "due_on": "Last day for the copy",
+        "not_given": "The five working days start when the decision is published.",
+        "needs_approval": "The decision is published but not yet approved: no copy can be handed out until it is approved, and the days are already counting.",
+        "states": {
+            "not_given": "Not published yet",
+            "pending": "Copy to be delivered",
+            "overdue": "Copy overdue",
+            "delivered": "Copy delivered",
+            "delivered_late": "Copy delivered late"
+        },
+        "overdue_by": "Late by :days working days",
+        "late_by": "Reached :days working days late",
+        "on_time": "Within the time",
+        "parties": {
+            "applicant": "Appellant (applicant)",
+            "respondent": "Respondent institution's representative"
+        },
+        "methods": {
+            "in_person": "Handed over at the court",
+            "letter": "Sent with a covering letter",
+            "system": "Taken in the portal"
+        },
+        "not_delivered": "Not delivered yet",
+        "delivered_on": "Reached on",
+        "received_by": "Received by",
+        "recorded_by": "Recorded by",
+        "appeal_until": "Last day to appeal a basic error of law to the Addis Ababa City Appellate Court (:days days from receiving the copy)",
+        "record": "Record the delivery",
+        "correct": "Correct the record",
+        "fields": {
+            "delivered_on": "The day the copy reached them",
+            "method": "How it was delivered",
+            "recipient_name": "Name of the person who received it",
+            "note": "Note"
+        },
+        "save": "Save",
+        "cancel": "Cancel",
+        "register": {
+            "column": "Copy",
+            "due": "Due",
+            "overdue_notice": ":count published decisions have a copy that is overdue.",
+            "show_pending": "Show the decisions whose copy is still to be delivered",
+            "show_all": "Show all decisions",
+            "pending_filter": "Showing the decisions whose copy has not reached both sides, oldest first."
+        },
+        "errors": {
+            "not_published": "A copy can be recorded only after the decision is published.",
+            "not_approved": "The decision is not approved yet: no copy can be handed out.",
+            "before_decision": "The copy cannot have been delivered before the day of the decision.",
+            "in_future": "The day of delivery cannot be in the future."
+        },
+        "flash": {
+            "recorded": "The delivery of the copy has been recorded."
+        }
     },
     "decision_templates": {
         "title": "Decision Templates",
@@ -4085,10 +4154,14 @@ const lang: Record<string, unknown> = {
             "overview": "Team overview"
         },
         "descriptions": {
-            "current": "Only one team per user is allowed, and assignments happen inside the team detail views.",
-            "details": "Name, description and hierarchy are required for organizing your court teams.",
+            "current": "A team is formed from the staff of the court's work unit and from nobody else. Each person belongs to one team.",
+            "staff_source": "Only employees assigned a position in the court's work unit can lead or join a team.",
+            "no_staff": "No employee is assigned in the court's work unit yet. Assign the court's staff on the Court Work Unit page first; teams are formed from them.",
+            "open_work_unit": "Open the Court Work Unit page",
+            "no_longer_staff": "No longer court staff",
+            "details": "Give the team a name and choose its leader from the staff of the court's work unit. A team is a group of that staff, not a work unit of its own.",
             "edit_notice": "Changes here are reflected in case assignment dropdowns and reports.",
-            "members_edit_notice": "Assign users to this team (each user may belong to only one team).",
+            "members_edit_notice": "Choose the team's members from the staff of the court's work unit (each person may belong to only one team).",
             "members_leader_notice": "Team leader must always remain a member; unchecking them here will have no effect.",
             "leader_optional": "Optional. Choose a primary contact for this team.",
             "description_optional": "No description supplied.",
@@ -4102,11 +4175,8 @@ const lang: Record<string, unknown> = {
             "description": "Description",
             "actions": "Actions",
             "name": "Name",
-            "parent": "Parent team",
             "team_leader": "Team leader",
             "none": "None",
-            "reports_to": "Reports to :team",
-            "top_level": "Top-level team",
             "member_count": "members",
             "assigned": "assigned",
             "leader_prefix": "Leader:"
@@ -4131,7 +4201,7 @@ const lang: Record<string, unknown> = {
             "unknown_email": "Unknown email"
         },
         "errors": {
-            "parent_cycle": "A team cannot report to itself or to one of its sub-teams.",
+            "not_work_unit_staff": "A team is formed from the staff of the court's work unit: choose only employees assigned a position there.",
             "fix": "Please fix the following:"
         }
     },
@@ -4234,6 +4304,136 @@ const lang: Record<string, unknown> = {
         "no_roles_assigned": "No roles assigned",
         "admin_role_admin_only": "Only an administrator can assign the admin role.",
         "self_edit_notice": "Roles, status, password, signature and stamp can only be changed by a user administrator."
+    },
+    "work_unit": {
+        "title": "Court Work Unit",
+        "description": "The court is a work unit of its institution. Choose that work unit here, then give its employees their position in the court's approved structure.",
+        "unit": {
+            "heading": "The work unit",
+            "none_title": "No work unit has been chosen for the court yet",
+            "none_help": "Choose the institution, then the work unit that is the court. Nothing is created in the organization structure: the unit stays where it is.",
+            "none_no_access": "Only the Super Admin, or a court administrator whose role covers the institution, can choose the court's work unit.",
+            "institution": "Institution",
+            "institution_placeholder": "Choose the institution",
+            "work_unit": "Work unit",
+            "work_unit_placeholder": "Choose the work unit",
+            "work_unit_first": "Choose the institution first",
+            "loading_units": "Loading the work units…",
+            "units_failed": "The work units could not be loaded. Try again.",
+            "no_units": "This institution has no active work unit.",
+            "under": "under :parent",
+            "save": "Save the work unit",
+            "change": "Change the work unit",
+            "change_help": "Staff who are also placed in the new work unit keep their responsibility. The assignments of everyone else end today.",
+            "cancel": "Cancel",
+            "set_aside": "Set aside",
+            "set_aside_confirm": "While the work unit is set aside, the assignments below give no court permission. Set it aside?",
+            "reactivate": "Bring back",
+            "status_active": "In force",
+            "status_inactive": "Set aside",
+            "staff_in_unit": "Employees in the work unit",
+            "staff_in_unit_help": "Active employees placed in this unit or in a unit beneath it",
+            "assigned": "Assigned in the court",
+            "assigned_help": "Employees who hold a court responsibility today",
+            "without_account": "Without a user account",
+            "without_account_help": "Assigned employees who cannot sign in yet",
+            "ready": "Ready",
+            "needs_attention": "Needs attention"
+        },
+        "staff": {
+            "heading": "Court staff",
+            "help": "Only employees placed in the court's work unit can be assigned. An employee who is transferred out or leaves the service stops being court staff on the same day.",
+            "assign": "Assign an employee",
+            "employee": "Employee",
+            "employee_placeholder": "Choose an employee of the work unit",
+            "employee_search": "Search by name or employee number",
+            "loading_employees": "Loading the employees of the work unit…",
+            "employees_failed": "The employees could not be loaded. Try again.",
+            "no_candidates": "Every employee of the work unit already has a court responsibility.",
+            "responsibility": "Position in the court",
+            "effective_from": "Starts on",
+            "save": "Assign",
+            "none": "No employee has been assigned yet.",
+            "none_help": "Assign the presiding judge, the bench chairs, the judges and the staff of the two teams from the employees of the work unit.",
+            "since": "Since",
+            "no_account": "No user account yet",
+            "no_account_help": "The assignment takes effect when the employee has a user account.",
+            "you": "You",
+            "change_responsibility": "Change responsibility",
+            "save_responsibility": "Save",
+            "end": "End the assignment",
+            "end_confirm_title": "End this assignment?",
+            "end_confirm": ":name will stop being court staff today. The record of the assignment is kept.",
+            "ended_heading": "Ended assignments",
+            "ended_on": "Ended on",
+            "employee_number": "Employee number"
+        },
+        "responsibilities": {
+            "presiding_judge": "Presiding Judge of the court",
+            "bench_chair": "Bench Chair Judge",
+            "judge": "Judge",
+            "bench_service_lead": "Bench Services Team Leader",
+            "registrar": "Registrar",
+            "court_clerk": "Court Clerk",
+            "bench_assistant": "Bench Assistant",
+            "reception": "Customer Reception Officer",
+            "information_lead": "Information and Technology Team Leader",
+            "information_verifier": "Human Resource Information Verifier",
+            "records_officer": "Records and Archive Officer",
+            "data_encoder": "Data Encoder"
+        },
+        "groups": {
+            "bench": "The bench",
+            "bench_services": "Bench services team",
+            "information": "Information and technology team"
+        },
+        "duties": {
+            "heading": "What each position does in the system",
+            "presiding_judge": "Leads the court: everything a judge does, and also assigns cases, benches and investigations, approves decisions and letters, records appeal outcomes and assigns the court's staff on this page.",
+            "bench_chair": "Leads a bench: everything a judge does, and gives the bench's cases to its judges.",
+            "judge": "Sits on the cases and panels given to them: schedules hearings, keeps bench notes, drafts decisions and writes to the parties.",
+            "bench_service_lead": "Leads the registry: sees that petitions are checked and files opened, and does everything a registrar does.",
+            "registrar": "Receives petitions and appeals, checks them and opens the file, keeps parties, documents, hearings, letters and appeal records, and gives the parties the copy of the decision.",
+            "court_clerk": "Prepares the files for the bench, attaches replies and documents, and prepares the letters that carry decisions, orders and summonses.",
+            "bench_assistant": "Reads the cases and the hearing list to post and call the day's parties. Changes nothing.",
+            "reception": "Sees cases, hearings and parties so as to answer people who come to the court. Changes nothing.",
+            "information_lead": "Administers the court's system: case types, templates, teams, exports and this page. Sits on no bench.",
+            "information_verifier": "Carries out the investigations the judges order at the respondent institution and records the findings for the bench.",
+            "records_officer": "Keeps the files and archive: reads the cases and adds or corrects documents, such as scanned decisions.",
+            "data_encoder": "Enters case data from filing to decision: registers and corrects cases and adds their documents."
+        },
+        "end_reasons": {
+            "ended_by_court": "Ended by the court",
+            "left_unit": "Left the work unit",
+            "left_service": "No longer in active service",
+            "unit_changed": "The court's work unit changed"
+        },
+        "problems": {
+            "set_aside": "The work unit is set aside: its assignments give no court permission.",
+            "no_president": "No presiding judge has been assigned.",
+            "few_judges": "Fewer than three judges are assigned (the presiding judge and bench chairs count). A bench is a chair and two judges.",
+            "no_registrar": "No registrar or bench services team leader has been assigned."
+        },
+        "errors": {
+            "unit_not_active": "Choose an active work unit.",
+            "outside_scope": "Your role does not cover this institution.",
+            "another_active": "Another work unit is in force as the court. Set that one aside first.",
+            "unit_set_aside": "The court's work unit is set aside. Bring it back before assigning employees.",
+            "employee_not_active": "This employee is not in active service.",
+            "own_assignment": "You cannot give or change your own court responsibility.",
+            "outside_unit": "This employee is not placed in the court's work unit.",
+            "already_assigned": "This employee already has a court responsibility. Change it instead.",
+            "assignment_ended": "This assignment has ended.",
+            "president_taken": "The court already has a presiding judge. End or change that assignment first."
+        },
+        "flash": {
+            "designated": "The court's work unit has been saved.",
+            "set_aside": "The court's work unit has been set aside.",
+            "reactivated": "The court's work unit is in force again.",
+            "assigned": "The employee has been assigned.",
+            "responsibility_changed": "The responsibility has been changed.",
+            "ended": "The assignment has been ended."
+        }
     },
     "json": {
         "Add Case Type": "Add Case Type",

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Cafeteria\Application\Services\Policy;
 
+use App\Contracts\EmployeeLeaveProvider;
 use App\Models\Employee;
 use Illuminate\Support\Carbon;
 use Modules\Cafeteria\Application\Services\CafeteriaSettingsService;
@@ -42,6 +43,7 @@ class CafeteriaEntitlementService
         private readonly WorkingDayCalendarService $calendar,
         private readonly CafeteriaWeekWindowService $weekWindow,
         private readonly CafeteriaSettingsService $settings,
+        private readonly EmployeeLeaveProvider $leave,
     ) {}
 
     /**
@@ -118,7 +120,11 @@ class CafeteriaEntitlementService
             return $this->paidServiceAllowed($notEntitled, $today) ? $paid() : $deny($notEntitled);
         }
 
-        if ($policy->block_employee_leave && $this->isOnLeave($employee, $today)) {
+        // Approved leave from the Leave module for the rest of the window, read
+        // once: today's answer decides the scan, the later days leave the
+        // advance claim below.
+        $leaveDays = $policy->block_employee_leave ? $this->approvedLeaveDates($employee, $today, $weekEnd) : [];
+        if ($policy->block_employee_leave && (isset($leaveDays[$todayString]) || $this->hasActiveExclusion($employee, $today))) {
             return $this->settings->get('leave_scan_mode', 'reject') === 'employee_payable' ? $paid() : $deny('employee_on_leave');
         }
 
@@ -135,7 +141,10 @@ class CafeteriaEntitlementService
             }
         }
         if ($policy->block_employee_leave && $this->settings->getBool('exclude_leave_days_from_subsidy')) {
-            $future = $this->withoutLeaveDays($employee, $future);
+            $future = array_values(array_filter(
+                $this->withoutLeaveDays($employee, $future),
+                fn (string $date): bool => ! isset($leaveDays[$date]),
+            ));
         }
 
         $maxUses = max(1, (int) $policy->max_daily_uses);
@@ -198,7 +207,35 @@ class CafeteriaEntitlementService
         return $policy->isWeekdayEnabled($date) ? null : 'not_entitlement_day';
     }
 
+    /**
+     * On leave on the date: an approved full-day leave in the Leave module, or
+     * an active cafeteria exclusion (the record for absences the Leave module
+     * does not hold). A half-day leave does not count: the employee works
+     * part of that day.
+     */
     public function isOnLeave(Employee $employee, Carbon $date): bool
+    {
+        return isset($this->approvedLeaveDates($employee, $date, $date)[$date->toDateString()])
+            || $this->hasActiveExclusion($employee, $date);
+    }
+
+    /**
+     * Dates in the period on which the employee is on approved full-day leave
+     * (App\Contracts\EmployeeLeaveProvider, answered by the Leave module when
+     * it is switched on; nothing otherwise).
+     *
+     * @return array<string, true> Y-m-d => true
+     */
+    public function approvedLeaveDates(Employee $employee, Carbon $from, Carbon $to): array
+    {
+        if ($to->lt($from)) {
+            return [];
+        }
+
+        return $this->leave->fullDayLeaveDates([(string) $employee->id], $from->copy()->startOfDay(), $to->copy()->startOfDay())[(string) $employee->id] ?? [];
+    }
+
+    private function hasActiveExclusion(Employee $employee, Carbon $date): bool
     {
         return EmployeeCafeteriaExclusion::query()
             ->where('employee_id', $employee->id)
@@ -261,7 +298,7 @@ class CafeteriaEntitlementService
     {
         return CafeteriaTransaction::query()
             ->where('employee_id', $employee->id)
-            ->whereDate('transaction_date', $date)
+            ->where('transaction_date', $date)
             ->where('status', CafeteriaTransactionStatus::Accepted)
             ->count();
     }

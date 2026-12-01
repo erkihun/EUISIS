@@ -1,6 +1,5 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import PageHeader from '@/Components/PageHeader';
-import { Head, Link, useForm } from '@inertiajs/react';
+import SettingsShell from '@/Components/settings/SettingsShell';
+import { Link, useForm } from '@inertiajs/react';
 import { FormEvent, ReactNode } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
@@ -20,8 +19,7 @@ export default function HolidaysCreate() {
     function submit(e: FormEvent) { e.preventDefault(); form.post(route('cafeteria.holidays.store')); }
 
     return (
-        <AuthenticatedLayout contentWidth="form" header={<PageHeader title={t('cafeteria.addHoliday')} />}>
-            <Head title={t('cafeteria.addHoliday')} />
+        <SettingsShell active="public_holidays" title={t('cafeteria.addHoliday')} backHref={route('cafeteria.holidays.index')} narrow>
             <form onSubmit={submit} className="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)">
                 <div className="border-b border-(--app-border) px-6 py-4">
                     <h2 className="text-base font-semibold text-(--app-foreground)">{t('cafeteria.holiday')}</h2>
@@ -62,7 +60,7 @@ export default function HolidaysCreate() {
                     <button type="submit" disabled={form.processing} className={buttonClassName({ variant: 'primary' })}>{t('common.save')}</button>
                 </div>
             </form>
-        </AuthenticatedLayout>
+        </SettingsShell>
     );
 }
 

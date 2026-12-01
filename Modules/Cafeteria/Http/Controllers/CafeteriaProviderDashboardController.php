@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Cafeteria\Application\Services\CafeteriaProviderAccessService;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaProviderAssignment;
 use Modules\Cafeteria\Domain\Models\CafeteriaProviderBranch;
@@ -23,21 +24,28 @@ class CafeteriaProviderDashboardController extends Controller
 
         $today = Carbon::today()->toDateString();
 
+        // Every figure covers the cafeterias the user may open, as on the
+        // cafeteria dashboard: an assigned operator saw the day's meals and
+        // subsidy of every other cafeteria here (SEC-7).
+        $access = app(CafeteriaProviderAccessService::class);
+        $user = $request->user();
+        $scoped = fn ($query, string $column = 'cafeteria_provider_id') => $access->filterProviderScopedQuery($user, $query, $column);
+
         // Summary KPIs
-        $totalProviders = CafeteriaProvider::query()->count();
-        $activeProviders = CafeteriaProvider::query()->where('is_active', true)->count();
-        $totalBranches = CafeteriaProviderBranch::query()->whereNull('deleted_at')->count();
-        $totalUsers = CafeteriaProviderAssignment::query()->where('is_active', true)->count();
+        $totalProviders = $scoped(CafeteriaProvider::query(), 'id')->count();
+        $activeProviders = $scoped(CafeteriaProvider::query(), 'id')->where('is_active', true)->count();
+        $totalBranches = $scoped(CafeteriaProviderBranch::query())->whereNull('deleted_at')->count();
+        $totalUsers = $scoped(CafeteriaProviderAssignment::query())->where('is_active', true)->count();
 
         // Per-provider stats
-        $todayTxByProvider = CafeteriaTransaction::query()
+        $todayTxByProvider = $scoped(CafeteriaTransaction::query())
             ->select('cafeteria_provider_id', DB::raw('COUNT(*) as tx_count'), DB::raw('SUM(subsidy_amount_applied) as total_subsidy'))
-            ->whereDate('transaction_date', $today)
+            ->where('transaction_date', $today)
             ->groupBy('cafeteria_provider_id')
             ->get()
             ->keyBy('cafeteria_provider_id');
 
-        $providers = CafeteriaProvider::query()
+        $providers = $scoped(CafeteriaProvider::query(), 'id')
             ->withCount(['branches', 'portalAssignments as active_users_count' => fn ($q) => $q->where('is_active', true)])
             ->orderByDesc('is_active')
             ->orderBy('name_en')

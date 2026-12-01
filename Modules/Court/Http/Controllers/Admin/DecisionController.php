@@ -9,12 +9,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Modules\Court\Application\Services\DecisionCopies;
 use Modules\Court\Application\Support\DecisionPdf;
 use Modules\Court\Application\Support\EthiopianDate;
 use Modules\Court\Application\Support\Purifier;
 use Modules\Court\Domain\Models\CourtCase;
 use Modules\Court\Domain\Models\CourtStaffMember as User;
 use Modules\Court\Domain\Models\Decision;
+use Modules\Court\Domain\Models\DecisionCopy;
 use Modules\Court\Domain\Models\DecisionReview;
 use Modules\Court\Domain\Models\DecisionTemplate;
 use Modules\Court\Domain\Models\Team;
@@ -24,6 +26,9 @@ use Modules\Court\Http\Requests\Admin\StoreDecisionRequest;
 class DecisionController extends Controller
 {
     private const string VIEW_ALL_PERMISSION = 'decision.view.all';
+
+    /** Recording the day the copy of a decision reached a side (ADR 0050). */
+    private const string COPY_PERMISSION = 'decision.copy.record';
 
     private const STATUS_OPTIONS = [
         'draft',
@@ -35,7 +40,12 @@ class DecisionController extends Controller
     public function index(Request $request)
     {
         $search = trim($request->string('q')->toString());
-        $decisions = Decision::with(['courtCase.judge', 'reviewer'])
+        // ADR 0050: "copy=pending" lists the decisions whose copy has not reached both sides, oldest first.
+        $copyFilter = $request->string('copy')->toString() === 'pending' ? 'pending' : '';
+        $copies = app(DecisionCopies::class);
+        $decisions = Decision::with(['courtCase.judge', 'reviewer', 'copies'])
+            ->when($copyFilter === 'pending', fn ($query) => $query->where('status', 'published')
+                ->has('copies', '<', count(DecisionCopy::PARTIES))->orderBy('decision_date'))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
@@ -53,9 +63,10 @@ class DecisionController extends Controller
         $user = auth()->user();
         $canEdit = $user?->hasPermission('decision.update') ?? false;
         $canDelete = $user?->hasPermission('decision.delete') ?? false;
+        $copyStates = $copies->states($decisions->getCollection());
 
         return Inertia::render('Court/Decisions/Index', [
-            'decisions' => $decisions->through(function (Decision $decision) use ($canEdit, $canDelete): array {
+            'decisions' => $decisions->through(function (Decision $decision) use ($canEdit, $canDelete, $copyStates): array {
                 $open = $this->isPresidingJudgeOrUnassigned($decision) && $decision->status !== 'published';
 
                 return [
@@ -74,9 +85,12 @@ class DecisionController extends Controller
                     'approved' => $decision->isApproved(),
                     'can_edit' => $canEdit && $open,
                     'can_delete' => $canDelete && $open,
+                    // Where the copy stands against its five working days (ADR 0050).
+                    'copy' => $copyStates[(int) $decision->id],
                 ];
             }),
-            'filters' => ['q' => $search],
+            'filters' => ['q' => $search, 'copy' => $copyFilter],
+            'copy_overdue' => $this->handsOutCopies() || $this->canViewAllDecisions() ? $copies->overdueCount() : null,
             'canCreate' => $user?->hasPermission('decision.create') ?? false,
         ]);
     }
@@ -115,13 +129,26 @@ class DecisionController extends Controller
                 ->all()
             : [];
 
+        // ADR 0050: the registry hands out the copies of decisions already given, so it
+        // sees the published ones of every team, and never a draft.
+        $handsOutCopies = $this->handsOutCopies();
+
         if (empty($teamIds)) {
-            $query->whereRaw('1 = 0'); // No team => no decisions.
+            $handsOutCopies ? $query->where('status', 'published') : $query->whereRaw('1 = 0'); // No team => no decisions.
 
             return;
         }
 
-        $query->whereHas('courtCase', fn ($q) => $q->whereIn('assigned_team_id', $teamIds));
+        $query->where(fn ($scoped) => $scoped
+            ->whereHas('courtCase', fn ($q) => $q->whereIn('assigned_team_id', $teamIds))
+            ->when($handsOutCopies, fn ($q) => $q->orWhere('status', 'published')));
+    }
+
+    private function handsOutCopies(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->hasPermission(self::COPY_PERMISSION);
     }
 
     /**
@@ -129,7 +156,7 @@ class DecisionController extends Controller
      */
     private function canAccessDecision(Decision $decision): bool
     {
-        if ($this->canViewAllDecisions()) {
+        if ($this->canViewAllDecisions() || ($decision->isPublished() && $this->handsOutCopies())) {
             return true;
         }
 
@@ -167,7 +194,7 @@ class DecisionController extends Controller
 
     public function show(Decision $decision)
     {
-        $decision->loadMissing(['courtCase', 'reviews.reviewer', 'approver']);
+        $decision->loadMissing(['courtCase', 'reviews.reviewer', 'approver', 'copies.recorder']);
         abort_unless($this->canAccessDecision($decision), 403);
 
         $user = auth()->user();
@@ -214,7 +241,10 @@ class DecisionController extends Controller
                 ->map(fn (DecisionTemplate $template): array => ['id' => (int) $template->id, 'title' => $template->title])
                 ->all(),
             'statuses' => self::STATUS_OPTIONS,
+            // The copy of the decision and its five working days (ADR 0050).
+            'copy' => app(DecisionCopies::class)->summary($decision),
             'can' => [
+                'recordCopy' => $this->handsOutCopies() && $decision->isDownloadableByParties(),
                 // The middle judge edits a decision until it is published.
                 'edit' => $isMiddleJudge && ! $isPublished,
                 'changeStatus' => $canUpdate,

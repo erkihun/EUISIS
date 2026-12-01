@@ -588,6 +588,9 @@ const organizationDesign = {
         searchPlaceholder: 'በኮድ ወይም በስም ይፈልጉ',
         parameters: 'መለኪያዎች',
         missingParameters: 'የጎደሉ፡ :keys',
+        calendarHours: 'የሥራ ቀናት ቀን መቁጠሪያ በ:year ዓ.ም. :hours የሥራ ሰዓት ይቆጥራል። ይህ የነባሪው የሥራ ሳምንት ሲሆን በዓላት ተቀንሰዋል።',
+        useCalendarHours: 'ይህን ቁጥር ተጠቀም',
+        calendarHoursMissing: 'የዓመቱ የሥራ ሰዓት በራሱ እንዲቆጠር በ«የሥራ ቀናት» ክፍል ለነባሪው የሥራ ሳምንት የሥራ ሰዓት ያስገቡ።',
         strategy: 'ስልት',
         strategies: {
             WORKLOAD_STANDARD_TIME: 'የሥራ ጫና × የስታንዳርድ ጊዜ',

@@ -13,6 +13,7 @@ use App\Http\Requests\UpdatePublicHolidayRequest;
 use App\Http\Resources\PublicHolidayResource;
 use App\Models\PublicHoliday;
 use App\Services\Calendar\PublicHolidayCalendar;
+use App\Services\SystemSettings\SystemSettingsPageNav;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -21,6 +22,12 @@ use Inertia\Response;
 
 class PublicHolidayController extends Controller
 {
+    public function __construct()
+    {
+        // Drawn inside the System Settings frame (ADR 0048): the frame's list of tabs, resolved when the page is sent.
+        Inertia::share('settingsShell', fn (): array => app(SystemSettingsPageNav::class)->shellProps(request()->user()));
+    }
+
     public function index(Request $request, PublicHolidayCalendar $calendar): Response
     {
         $this->authorize('viewAny', PublicHoliday::class);

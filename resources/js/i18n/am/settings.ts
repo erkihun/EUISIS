@@ -237,6 +237,7 @@ const settings = {
     sectionsNav: 'የቅንብር ክፍሎች',
     navGroups: {
         organization: 'ተቋም',
+        workingDays: 'የሥራ ቀናት',
         communication: 'ግንኙነት',
         security: 'ደህንነት እና መዳረሻ',
     },
@@ -506,6 +507,9 @@ const settings = {
         id_cards: 'መታወቂያ ካርዶች',
         api_management: 'የAPI አስተዳደር',
         integrations: 'የክስተት ውህደት',
+        working_days_calendar: 'የዓመቱ ቀን መቁጠሪያ',
+        work_weeks: 'የሥራ ሳምንታትና ሰዓት',
+        public_holidays: 'ብሔራዊና ሃይማኖታዊ በዓላት',
     },
     descriptions: {
         field_work_gps: 'የመስክ ሥራ የቦታ ምዝገባን እና አፈጻጸሙን ያዋቅሩ። "አልተዋቀረም" የሆኑ እሴቶች ምንም የተደበቀ ደንብ አይጭኑም።',

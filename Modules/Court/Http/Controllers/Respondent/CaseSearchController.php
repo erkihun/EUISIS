@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Modules\Court\Application\Mail\RespondentViewedCaseMail;
+use Modules\Court\Application\Services\DecisionCopies;
 use Modules\Court\Application\Services\ResponseNotificationService;
 use Modules\Court\Application\Support\DecisionPdf;
 use Modules\Court\Application\Support\Purifier;
@@ -298,6 +299,10 @@ class CaseSearchController extends Controller
         abort_if(! $caseId, 404);
         abort_unless($this->hasCaseAccess((int) $caseId), 403);
         abort_unless($decision->isDownloadableByParties(), 403);
+
+        // ADR 0050: taking the decision here is the day its copy reached the respondent's side.
+        $respondent = $this->resolveActingRespondent();
+        app(DecisionCopies::class)->tookInPortal($decision, 'respondent', $respondent ? $this->formatRespondentName($respondent) : null);
 
         return DecisionPdf::render($decision)->download(DecisionPdf::filename($decision));
     }

@@ -6,8 +6,8 @@ import { useLocale } from '@/hooks/useLocale';
 import type { TeamsCreateProps } from '@/court/types/access';
 import TeamDetailsForm from './Partials/TeamDetailsForm';
 
-/** A new team: its name, where it sits in the hierarchy, who leads it, and a description. */
-export default function TeamsCreate({ teams, users }: TeamsCreateProps) {
+/** A new team: its name, who of the court work unit's staff leads it, and a description. */
+export default function TeamsCreate({ users }: TeamsCreateProps) {
     const { t } = useLocale();
 
     return (
@@ -18,7 +18,7 @@ export default function TeamsCreate({ teams, users }: TeamsCreateProps) {
                 <CardTitle className="text-lg">{t('cm.teams.headings.details')}</CardTitle>
                 <CardDescription>{t('cm.teams.descriptions.details')}</CardDescription>
                 <div className="mt-6">
-                    <TeamDetailsForm mode="create" teams={teams} users={users} />
+                    <TeamDetailsForm mode="create" users={users} />
                 </div>
             </Card>
         </AuthenticatedLayout>

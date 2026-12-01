@@ -40,6 +40,26 @@ class LeaveDayCounter
         return $rows;
     }
 
+    /**
+     * Leave for some hours of one day (ADR 0048): the share of the day that
+     * the minutes are of the employee's working time on it, to two decimals
+     * and never less than a hundredth. A half working day is worth half, so
+     * two of its four hours count a quarter of a day.
+     *
+     * @return list<array{leave_date: string, portion: float, is_full_day: bool, is_counted: bool}>
+     */
+    public function hours(LeaveType $type, string $employeeId, string $date, int $minutes, int $dayMinutes): array
+    {
+        $worth = $type->countsWorkingDays() ? $this->calendar->dayWeight($employeeId, $date) : 1.0;
+
+        return [[
+            'leave_date' => $date,
+            'portion' => max(0.01, round($worth * $minutes / $dayMinutes, 2)),
+            'is_full_day' => false,
+            'is_counted' => true,
+        ]];
+    }
+
     /** @param list<array{portion: float, is_counted: bool}> $rows */
     public function total(array $rows): float
     {

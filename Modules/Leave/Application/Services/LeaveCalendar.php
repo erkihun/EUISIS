@@ -72,6 +72,55 @@ class LeaveCalendar
     }
 
     /**
+     * Minutes the employee works on the date (ADR 0048): 0 on a rest day or
+     * a holiday, null when no working hours were entered for their week.
+     */
+    public function dayMinutes(string $employeeId, string $date): ?int
+    {
+        return $this->workWeek->dayMinutes($employeeId, $date);
+    }
+
+    /**
+     * The employee's usual working periods for each ISO weekday, read from
+     * the two weeks starting on $from so that a holiday does not hide a
+     * weekday. Empty when no hours were entered for their week. The request
+     * form shows an estimate from this; the request itself is counted from
+     * the chosen date.
+     *
+     * @return array<int, array{periods: list<array{0: string, 1: string}>, weight: float}>
+     */
+    public function usualWeekHours(string $employeeId, string $from): array
+    {
+        $week = [];
+        foreach ($this->datesBetween($from, $this->addDays($from, 13)) as $date) {
+            $weekday = Carbon::parse($date)->dayOfWeekIso;
+            if (! isset($week[$weekday]) && ($segments = $this->workWeek->daySegments($employeeId, $date)) !== []) {
+                $week[$weekday] = ['periods' => $segments, 'weight' => $this->dayWeight($employeeId, $date)];
+            }
+        }
+        ksort($week);
+
+        return $week;
+    }
+
+    /** Minutes of the clock period $from to $to ("HH:MM") that fall inside the employee's working hours on the date. */
+    public function workingMinutesWithin(string $employeeId, string $date, string $from, string $to): int
+    {
+        $clock = static function (string $time): int {
+            [$hours, $minutes] = array_map('intval', explode(':', $time) + [0, 0]);
+
+            return $hours * 60 + $minutes;
+        };
+
+        $minutes = 0;
+        foreach ($this->workWeek->daySegments($employeeId, $date) as [$start, $end]) {
+            $minutes += max(0, $clock(min($end, $to)) - $clock(max($start, $from)));
+        }
+
+        return $minutes;
+    }
+
+    /**
      * Every civil date from $from to $to, both included.
      *
      * @return list<string>

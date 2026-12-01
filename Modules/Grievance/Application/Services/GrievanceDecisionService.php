@@ -374,11 +374,12 @@ final class GrievanceDecisionService
         // Art. 35(2): issuing the signed decision letter is the written delivery to the applicant.
         $deadlines = app(StatutoryDeadlineService::class);
         $deadlines->complete($grievance, Regulation201::GRIEVANCE_DECISION_DELIVERY, now());
-        // ADR 0030 (owner decision): the case reaches the Administrative Court only from the
-        // Grievance Directorate, so only a directorate decision opens the Art. 38(1) 30-day
-        // window (rolled to the next working day per Art. 38(4)). A committee or team decision
-        // is appealed inside the system to the next level instead.
-        if (app(GrievanceHandlerRegistry::class)->isGrievanceDirectorate($stage->handler_type, (string) $stage->handler_id)) {
+        // ADR 0030 and 0047 (owner decisions): the case reaches the Administrative Court only
+        // from the last level inside the system — the Bureau Head, or the Grievance Directorate
+        // while no Bureau Head level is designated — so only that level's decision opens the
+        // Art. 38(1) 30-day window (rolled to the next working day per Art. 38(4)). A decision
+        // below it is appealed inside the system to the next level instead.
+        if (app(GrievanceHandlerRegistry::class)->isCourtGateway($stage->handler_type, (string) $stage->handler_id)) {
             $deadlines->snapshot($grievance, Regulation201::APPEAL_FILING, now());
         }
 

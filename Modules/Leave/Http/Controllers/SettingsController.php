@@ -55,7 +55,7 @@ class SettingsController extends Controller
             'leaveTypes' => LeaveType::query()->orderBy('sort_order')->get()->map(fn (LeaveType $type): array => [
                 'id' => $type->id, 'code' => $type->code, 'name_en' => $type->name_en, 'name_am' => $type->name_am,
                 'category' => $type->category->value, 'day_unit' => $type->day_unit, 'pay_class' => $type->pay_class,
-                'uses_balance' => $type->uses_balance, 'allows_half_day' => $type->allows_half_day,
+                'uses_balance' => $type->uses_balance, 'allows_half_day' => $type->allows_half_day, 'allows_hours' => $type->allows_hours,
                 'requires_supervisor_approval' => $type->requires_supervisor_approval, 'requires_document' => $type->requires_document,
                 'employee_can_request' => $type->employee_can_request, 'gender' => $type->gender, 'is_active' => $type->is_active,
                 'allows_past_start' => $type->allows_past_start, 'sort_order' => $type->sort_order, 'is_system' => $type->is_system,
@@ -161,6 +161,7 @@ class SettingsController extends Controller
             'gender' => ['nullable', Rule::in(['male', 'female'])],
             'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
             'allows_half_day' => ['required', 'boolean'],
+            'allows_hours' => ['sometimes', 'boolean'],
             'allows_past_start' => ['required', 'boolean'],
             'requires_supervisor_approval' => ['required', 'boolean'],
             'requires_document' => ['required', 'boolean'],

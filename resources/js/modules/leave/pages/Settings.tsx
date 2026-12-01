@@ -22,6 +22,7 @@ interface TypeRow {
     pay_class: 'full' | 'none' | 'by_period';
     uses_balance: boolean;
     allows_half_day: boolean;
+    allows_hours?: boolean;
     allows_past_start: boolean;
     requires_supervisor_approval: boolean;
     requires_document: boolean;
@@ -163,7 +164,7 @@ function TypeForm({ type, nextOrder, onDone }: { type: TypeRow | null; nextOrder
     const form = useForm({
         code: type?.code ?? '', name_en: type?.name_en ?? '', name_am: type?.name_am ?? '', category: type?.category ?? ('special' as LeaveCategory),
         day_unit: type?.day_unit ?? 'working', pay_class: type?.pay_class ?? 'full', uses_balance: type?.uses_balance ?? false, gender: type?.gender ?? '',
-        sort_order: type?.sort_order ?? nextOrder, allows_half_day: type?.allows_half_day ?? false, allows_past_start: type?.allows_past_start ?? false,
+        sort_order: type?.sort_order ?? nextOrder, allows_half_day: type?.allows_half_day ?? false, allows_hours: type?.allows_hours ?? false, allows_past_start: type?.allows_past_start ?? false,
         requires_supervisor_approval: type?.requires_supervisor_approval ?? true, requires_document: type?.requires_document ?? false,
         employee_can_request: type?.employee_can_request ?? true, is_active: type?.is_active ?? true,
     });
@@ -230,6 +231,7 @@ function TypeForm({ type, nextOrder, onDone }: { type: TypeRow | null; nextOrder
                 <Toggle id="lt-supervisor" label={lt('settings.type.requires_supervisor_approval')} help={lt('settings.type.requires_supervisor_approvalHelp')} checked={d.requires_supervisor_approval} onChange={(v) => form.setData('requires_supervisor_approval', v)} />
                 <Toggle id="lt-document" label={lt('settings.type.requires_document')} help={lt('settings.type.requires_documentHelp')} checked={d.requires_document} onChange={(v) => form.setData('requires_document', v)} />
                 <Toggle id="lt-half" label={lt('settings.type.allows_half_day')} help={lt('settings.type.allows_half_dayHelp')} checked={d.allows_half_day} onChange={(v) => form.setData('allows_half_day', v)} />
+                <Toggle id="lt-hours" label={lt('settings.type.allows_hours')} help={lt('settings.type.allows_hoursHelp')} checked={d.allows_hours} onChange={(v) => form.setData('allows_hours', v)} />
                 <Toggle id="lt-past" label={lt('settings.type.allows_past_start')} help={lt('settings.type.allows_past_startHelp')} checked={d.allows_past_start} onChange={(v) => form.setData('allows_past_start', v)} />
             </div>
             <div className="flex flex-wrap justify-end gap-3">
@@ -418,6 +420,7 @@ export default function Settings({ leaveTypes, ruleSets, leaveSettings }: Props)
                                             {flag(type.requires_supervisor_approval, lt('settings.types.flag.supervisor'))}
                                             {flag(type.requires_document, lt('settings.types.flag.document'))}
                                             {flag(type.allows_half_day, lt('settings.types.flag.halfDay'))}
+                                            {flag(type.allows_hours ?? false, lt('settings.types.flag.hours'))}
                                             {flag(type.allows_past_start, lt('settings.types.flag.pastStart'))}
                                             {flag(!type.employee_can_request, lt('settings.types.flag.notRequestable'))}
                                         </div>

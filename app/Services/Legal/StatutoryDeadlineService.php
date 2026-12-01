@@ -6,6 +6,7 @@ namespace App\Services\Legal;
 
 use App\Models\StatutoryDeadline;
 use App\Services\Calendar\WorkingDayCalculator;
+use App\Services\Calendar\WorkWeekResolver;
 use App\Support\Legal\Regulation201;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -25,6 +26,14 @@ final class StatutoryDeadlineService
     /** @return list<int> */
     public function workWeekDays(): array
     {
+        // Working Days → Work Weeks may mark one schedule as the week that
+        // counts statutory deadlines (ADR 0048); until one is marked, the
+        // configured civil-service week applies.
+        $marked = app(WorkWeekResolver::class)->statutorySchedule()?->workingWeekdays();
+        if ($marked !== null && $marked !== []) {
+            return $marked;
+        }
+
         $days = array_values(array_filter(
             array_map('intval', (array) config('civil_service.work_week_days', [1, 2, 3, 4, 5])),
             static fn (int $day): bool => $day >= 1 && $day <= 7,
