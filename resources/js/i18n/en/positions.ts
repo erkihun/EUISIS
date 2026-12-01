@@ -106,7 +106,6 @@ const positions = {
     occupancy: 'Occupancy',
     occupancyRate: 'Occupancy Rate',
     occupancyBreakdown: 'Occupancy Breakdown',
-    otherGroups: 'Other',
     notSpecified: 'Not specified',
     positionTitle: 'Title',
     unassignedDepartment: 'Unassigned Department',

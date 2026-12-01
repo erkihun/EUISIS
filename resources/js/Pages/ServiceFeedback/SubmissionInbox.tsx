@@ -302,7 +302,7 @@ function CaseTableRow({ type, entry, locale }: RowProps) {
         <td className={cx(tableCellClassName, 'hidden lg:table-cell')}>
             {staff.length > 0
                 ? <>
-                    <span className="block max-w-64 text-(--app-foreground) wrap-break-word">{staff.join(locale === 'am' ? '፣ ' : ', ')}</span>
+                    <span className="block max-w-64 text-(--app-foreground) wrap-break-word">{staff.join(t('serviceFeedback.listSeparator'))}</span>
                     <span className="block max-w-64 text-xs text-(--app-muted-foreground) wrap-break-word">{entry.handler}</span>
                 </>
                 : entry.handler
@@ -359,7 +359,7 @@ function CaseCard({ type, entry, locale }: RowProps) {
             <dl className="mt-2 space-y-1 text-xs text-(--app-muted-foreground)">
                 {entry.organization && <Meta label={i('organization')}>{entry.organization}{unit && <> · {unit}</>}</Meta>}
                 <Meta label={t('serviceFeedback.currentHandler')}>
-                    {(entry.handler_staff ?? []).length > 0 ? <>{(entry.handler_staff ?? []).join(locale === 'am' ? '፣ ' : ', ')} · {entry.handler}</> : entry.handler ?? t('serviceFeedback.noHandler')}
+                    {(entry.handler_staff ?? []).length > 0 ? <>{(entry.handler_staff ?? []).join(t('serviceFeedback.listSeparator'))} · {entry.handler}</> : entry.handler ?? t('serviceFeedback.noHandler')}
                 </Meta>
                 <Meta label={i('received')}><LocalizedDateDisplay value={received} withTime />{waiting && <> · {waiting}</>}</Meta>
                 {entry.due_at && <Meta label={i('due')}><span className={entry.overdue ? 'font-semibold text-red-700 dark:text-red-300' : undefined}><LocalizedDateDisplay value={entry.due_at} /></span></Meta>}

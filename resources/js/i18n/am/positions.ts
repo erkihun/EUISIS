@@ -106,7 +106,6 @@ const positions = {
     occupancy: 'ስምሪት',
     occupancyRate: 'የስምሪት መጠን',
     occupancyBreakdown: 'የስምሪት ዝርዝር',
-    otherGroups: 'ሌሎች',
     notSpecified: 'አልተገለጸም',
     positionTitle: 'ስያሜ',
     unassignedDepartment: 'ያልተመደበ ክፍል',
