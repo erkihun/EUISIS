@@ -85,10 +85,11 @@ class CafeteriaServicePolicyController extends Controller
         $policy->load(['organization', 'provider', 'network', 'cafeteria', 'assignment', 'supersedes']);
         $user = $request->user();
 
-        // The workflow refuses an approval by the drafter or submitter; say so
-        // on the page instead of offering a button that can only fail.
+        // Where a second person is required, the workflow refuses an approval
+        // by the drafter or submitter; say so on the page instead of offering
+        // a button that can only fail.
         $approvalBlocked = $policy->status->value === 'under_review'
-            && config('cafeteria.policy_requires_distinct_approver', true)
+            && config('cafeteria.policy_requires_distinct_approver', false)
             && in_array($user->id, array_filter([$policy->created_by, $policy->submitted_by]), true)
                 ? __('cafeteria-policy.validation.policy_same_approver')
                 : null;
