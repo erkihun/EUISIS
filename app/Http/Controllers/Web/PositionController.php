@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -110,6 +111,31 @@ class PositionController extends Controller
                     "COALESCE(positions.job_position_code, '')",
                 ]).' AS sort_key'),
             ]);
+    }
+
+    /**
+     * How many live positions carry each (organization, old code) pair found
+     * in $rows, keyed "organization_id|old_code". One grouped query, whatever
+     * the number of rows.
+     *
+     * @param  Collection<int, object{organization_id: mixed, old_code: mixed}>  $rows
+     * @return Collection<string, int>
+     */
+    private function oldCodeTotals(Collection $rows): Collection
+    {
+        $oldCodes = $rows->pluck('old_code')->filter(fn ($code) => filled($code))->unique()->values();
+
+        if ($oldCodes->isEmpty()) {
+            return collect();
+        }
+
+        return Position::query()
+            ->whereIn('organization_id', $rows->pluck('organization_id')->filter()->unique()->values())
+            ->whereIn('old_code', $oldCodes)
+            ->groupBy('organization_id', 'old_code')
+            ->selectRaw('organization_id, old_code, COUNT(*) AS total')
+            ->get()
+            ->mapWithKeys(fn ($row) => [$row->organization_id.'|'.$row->old_code => (int) $row->total]);
     }
 
     /** A query-string id filter, or null when absent or not a uuid. */
@@ -405,6 +431,19 @@ class PositionController extends Controller
         $search = trim($request->string('search')->toString());
         $occupancy = $request->string('occupancy')->toString();
 
+        // A repeated old code: another live position in the same organization
+        // carries it. One definition for the summary card, its filter and the
+        // list of codes, so the three always agree.
+        $repeatedOldCode = fn ($query) => $query
+            ->whereNotNull('positions.old_code')
+            ->where('positions.old_code', '<>', '')
+            ->whereExists(fn ($exists) => $exists->selectRaw('1')
+                ->from('positions as same_code')
+                ->whereColumn('same_code.organization_id', 'positions.organization_id')
+                ->whereColumn('same_code.old_code', 'positions.old_code')
+                ->whereColumn('same_code.id', '<>', 'positions.id')
+                ->whereNull('same_code.deleted_at'));
+
         $filtered = Position::query()
             ->when($isAccessRestricted, fn ($query) => $query->whereIn('organization_id', $accessibleOrganizationIds))
             ->when($organizationFilterIds !== null, fn ($query) => $query->whereIn('organization_id', $organizationFilterIds))
@@ -422,6 +461,7 @@ class PositionController extends Controller
             ->when($request->string('grade_level')->toString() !== '', fn ($q) => $q->where('grade_level', $request->string('grade_level')->toString()))
             // Exact old code: the Flags column opens every position sharing one.
             ->when($request->string('old_code')->toString() !== '', fn ($q) => $q->where('old_code', $request->string('old_code')->toString()))
+            ->when($request->boolean('repeated_old_code'), $repeatedOldCode)
             ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
             // Vacant / held, by the one Core rule: an active current assignment holds the seat.
             ->when(in_array($occupancy, ['vacant', 'held'], true), fn ($q) => $occupancy === 'held'
@@ -432,16 +472,37 @@ class PositionController extends Controller
         // never by loading the scope into PHP.
         $summaryTotal = (clone $filtered)->count();
         $summaryHeld = (clone $filtered)->whereHas('assignments', $heldSeat)->count();
-        $summaryRepeatedOldCode = (clone $filtered)
-            ->whereNotNull('old_code')
-            ->where('old_code', '<>', '')
-            ->whereExists(fn ($query) => $query->selectRaw('1')
-                ->from('positions as same_code')
-                ->whereColumn('same_code.organization_id', 'positions.organization_id')
-                ->whereColumn('same_code.old_code', 'positions.old_code')
-                ->whereColumn('same_code.id', '<>', 'positions.id')
-                ->whereNull('same_code.deleted_at'))
-            ->count();
+        $summaryRepeatedOldCode = $repeatedOldCode(clone $filtered)->count();
+
+        // Which old codes repeat: one row per organization and code among the
+        // positions the filters select, most repeated first. Capped so a messy
+        // import cannot bloat the page; `truncated` tells the UI there are more.
+        $repeatedOldCodeLimit = 100;
+        $repeatedOldCodePairs = $summaryRepeatedOldCode === 0 ? collect() : $repeatedOldCode(clone $filtered)
+            ->toBase()
+            ->select(['positions.organization_id', 'positions.old_code'])
+            ->groupBy('positions.organization_id', 'positions.old_code')
+            ->orderByRaw('COUNT(*) DESC')
+            ->orderBy('positions.old_code')
+            ->limit($repeatedOldCodeLimit + 1)
+            ->get();
+        $repeatedOldCodeTotals = $this->oldCodeTotals($repeatedOldCodePairs);
+        $repeatedOldCodes = $repeatedOldCodePairs
+            ->take($repeatedOldCodeLimit)
+            ->map(function ($pair) use ($organizations, $repeatedOldCodeTotals): array {
+                $organization = $organizations->firstWhere('id', $pair->organization_id);
+
+                return [
+                    'organization_id' => (string) $pair->organization_id,
+                    'organization_name_en' => $organization?->name_en,
+                    'organization_name_am' => $organization?->name_am,
+                    'old_code' => (string) $pair->old_code,
+                    'total' => (int) $repeatedOldCodeTotals->get($pair->organization_id.'|'.$pair->old_code, 0),
+                ];
+            })
+            ->sortBy([['total', 'desc'], ['old_code', 'asc']])
+            ->values()
+            ->all();
         $summaryNotApproved = (clone $filtered)
             ->whereNotIn('id', PositionEstablishment::query()
                 ->where('status', EstablishmentStatus::Approved->value)
@@ -472,14 +533,7 @@ class PositionController extends Controller
 
         // Flags: how many positions in the same organization carry each old
         // code on this page. One grouped query for the page, whatever its size.
-        $pageOldCodes = $paginated->getCollection()->pluck('old_code')->filter(fn ($code) => filled($code))->unique()->values();
-        $oldCodeCounts = $pageOldCodes->isEmpty() ? collect() : Position::query()
-            ->whereIn('organization_id', $paginated->getCollection()->pluck('organization_id')->filter()->unique()->values())
-            ->whereIn('old_code', $pageOldCodes)
-            ->groupBy('organization_id', 'old_code')
-            ->selectRaw('organization_id, old_code, COUNT(*) AS total')
-            ->get()
-            ->mapWithKeys(fn ($row) => [$row->organization_id.'|'.$row->old_code => (int) $row->total]);
+        $oldCodeCounts = $this->oldCodeTotals($paginated->getCollection());
 
         $positionData = collect(PositionResource::collection($paginated->getCollection())->resolve())
             ->map(function (array $row) use ($establishmentsByPosition, $paginated, $oldCodeCounts): array {
@@ -545,6 +599,10 @@ class PositionController extends Controller
                 'repeated_old_code' => $summaryRepeatedOldCode,
                 'not_approved' => $summaryNotApproved,
             ],
+            'repeatedOldCodes' => [
+                'items' => $repeatedOldCodes,
+                'truncated' => $repeatedOldCodePairs->count() > $repeatedOldCodeLimit,
+            ],
             'positions_pagination' => [
                 'current_page' => $paginated->currentPage(),
                 'last_page' => $paginated->lastPage(),
@@ -553,6 +611,7 @@ class PositionController extends Controller
             ],
             'filters' => [
                 ...$request->only(['search', 'job_family', 'grade_level', 'is_active', 'occupancy', 'old_code']),
+                'repeated_old_code' => $request->boolean('repeated_old_code') ? '1' : '',
                 'organization_id' => $organizationFilter ?? '',
                 'organization_unit_id' => $unitFilter ?? '',
             ],
