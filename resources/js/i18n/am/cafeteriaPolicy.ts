@@ -270,6 +270,8 @@ const cafeteriaPolicy = {
     healthTitle: 'የአደረጃጀት ጤንነት',
     healthOk: 'እያንዳንዱ ንቁ ምደባ ፖሊሲ አለው፣ እያንዳንዱ ፖሊሲም ፈቃድ አለው።',
     missingPolicy: 'ንቁ ፖሊሲ የሌላቸው ምደባዎች',
+    policiesStartingLater: 'የጸደቁ ግን ገና ያልጀመሩ ፖሊሲዎች',
+    policiesStartingLaterHint: 'እያንዳንዱ ፖሊሲ በተጠቀሰው ቀን በራሱ መሥራት ይጀምራል። እስከዚያ ቀን ድረስ የእነዚህ ተቋማት ሠራተኞች ካርድ በካፌቴሪያ ሲነበብ ይከለከላል።',
     accessWithoutPolicy: 'ፖሊሲ የሌለው የተቋም ፈቃድ',
     policyWithoutAccess: 'የተቋም ፈቃድ የሌላቸው ፖሊሲዎች',
     expiringPolicies: 'በቅርቡ የሚያበቁ ፖሊሲዎች (በራስ-ሰር አይታደሱም)',

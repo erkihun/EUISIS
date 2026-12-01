@@ -270,6 +270,8 @@ const cafeteriaPolicy = {
     healthTitle: 'Configuration Health',
     healthOk: 'Every active assignment has a policy and every policy has access.',
     missingPolicy: 'Assignments without an active policy',
+    policiesStartingLater: 'Approved policies that have not started yet',
+    policiesStartingLaterHint: 'Each policy starts by itself on the date shown. Until then, cards of these organizations are refused at the cafeteria.',
     accessWithoutPolicy: 'Organization access without a policy',
     policyWithoutAccess: 'Policies without organization access',
     expiringPolicies: 'Policies ending soon (not renewed automatically)',

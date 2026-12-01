@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Modules\Cafeteria\Application\Actions\ReverseCafeteriaTransactionAction;
 use Modules\Cafeteria\Application\Services\CafeteriaQrScanService;
 use Modules\Cafeteria\Application\Services\CafeteriaReportService;
+use Modules\Cafeteria\Application\Services\Policy\CafeteriaConfigurationHealthService;
 use Modules\Cafeteria\Application\Services\Settlement\CafeteriaSettlementService;
 use Modules\Cafeteria\Domain\Models\CafeteriaProviderAssignment;
 use Modules\Cafeteria\Domain\Models\CafeteriaProviderLedgerEntry;
@@ -185,4 +186,31 @@ test('the cafeteria list and the provider dashboard show an assigned operator th
     $oversight = ($this->userWith)(['cafeteria_providers.viewAny', 'cafeteria_providers.view', 'cafeteria_providers.viewAll']);
     $this->actingAs($oversight)->get(route('cafeteria.providers.dashboard'))->assertOk()
         ->assertInertia(fn ($page) => $page->has('providers', 2)->where('stats.total_providers', 2));
+});
+
+test('an approved policy that starts tomorrow is shown with its start date, not as a missing policy', function (): void {
+    // Organization 3 has access and an assignment; its only policy is approved for tomorrow.
+    $org3 = $this->s->organization('Organization 3');
+    $this->s->enroll($org3, '40.00', $this->s->main, policy: ['effective_from' => '2026-09-22']);
+    // Organization 4 has access and an assignment and no policy at all.
+    $org4 = $this->s->organization('Organization 4');
+    $this->s->grantAccess($org4, $this->s->main);
+    $this->s->assign($org4);
+
+    $health = app(CafeteriaConfigurationHealthService::class)->summary();
+
+    expect(collect($health['missing_policy'])->pluck('organization.id')->all())->toBe([$org4->id])
+        ->and(collect($health['access_without_policy'])->pluck('organization.id')->all())->toBe([$org4->id])
+        ->and($health['starting_later'])->toHaveCount(1)
+        ->and($health['starting_later'][0]['organization']['id'])->toBe($org3->id)
+        ->and($health['starting_later'][0]['effective_from'])->toBe('2026-09-22');
+
+    // On its first day the policy applies and the notice is gone.
+    $onTheDay = app(CafeteriaConfigurationHealthService::class)->summary(null, Carbon::parse('2026-09-22'));
+    expect($onTheDay['starting_later'])->toBe([])
+        ->and(collect($onTheDay['missing_policy'])->pluck('organization.id')->all())->toBe([$org4->id]);
+
+    // A next version waiting behind a policy in force needs no notice.
+    $this->s->policy($this->org1, '130.00', ['effective_from' => '2026-10-01', 'version_no' => 2]);
+    expect(app(CafeteriaConfigurationHealthService::class)->summary()['starting_later'])->toHaveCount(1);
 });

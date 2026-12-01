@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { Alert, AppDialog, Button, StatusBadge, type Tone } from '@euisis/ui';
+import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
 import { useLocale } from '@/hooks/useLocale';
 import { useState, type ReactNode } from 'react';
@@ -122,10 +123,12 @@ export function pageTo(url: string, filters: Record<string, unknown>) {
     return (page: number) => router.get(url, { ...filters, page }, { preserveState: true, preserveScroll: true });
 }
 
-type HealthItem = { id: string; organization?: NamePair; provider?: NamePair; network?: NamePair; organization_id?: string; effective_to?: string; version_no?: number };
+type HealthItem = { id: string; organization?: NamePair; provider?: NamePair; network?: NamePair; organization_id?: string; effective_from?: string; effective_to?: string; version_no?: number };
 export type Health = {
     missing_policy: HealthItem[];
     access_without_policy: HealthItem[];
+    /** Approved policies whose first day is still ahead, where nothing applies today. */
+    starting_later?: HealthItem[];
     policy_without_access: HealthItem[];
     expiring: HealthItem[];
     pending: { access: number; assignments: number; policies: number };
@@ -137,6 +140,7 @@ export function ConfigurationHealthPanel({ health }: { health: Health }) {
     const { label } = useNames();
     const problems = health.missing_policy.length + health.access_without_policy.length + health.policy_without_access.length;
     const pending = health.pending.access + health.pending.assignments + health.pending.policies;
+    const startingLater = health.starting_later ?? [];
 
     const List = ({ title, items, render, href }: { title: string; items: HealthItem[]; render: (item: HealthItem) => ReactNode; href: string }) => items.length === 0 ? null : (
         <div>
@@ -151,7 +155,20 @@ export function ConfigurationHealthPanel({ health }: { health: Health }) {
     return (
         <section aria-labelledby="cafeteria-health" className="space-y-3">
             <h2 id="cafeteria-health" className="text-base font-semibold text-(--app-foreground)">{t('cafeteriaPolicy.healthTitle')}</h2>
-            {problems === 0 && health.expiring.length === 0 && <Alert tone="success">{t('cafeteriaPolicy.healthOk')}</Alert>}
+            {problems === 0 && health.expiring.length === 0 && startingLater.length === 0 && <Alert tone="success">{t('cafeteriaPolicy.healthOk')}</Alert>}
+            {startingLater.length > 0 && (
+                <Alert tone="info" title={t('cafeteriaPolicy.policiesStartingLater')}>
+                    <p className="text-sm">{t('cafeteriaPolicy.policiesStartingLaterHint')}</p>
+                    <ul className="mt-1 list-inside list-disc text-sm">
+                        {startingLater.slice(0, 5).map((i) => (
+                            <li key={i.id}>
+                                <Link className="hover:underline" href={route('cafeteria.policies.show', i.id)}>{label(i.organization)} — {label(i.provider)}</Link>
+                                {': '}<LocalizedDateDisplay value={i.effective_from ?? null} />
+                            </li>
+                        ))}
+                    </ul>
+                </Alert>
+            )}
             {problems > 0 && (
                 <Alert tone="danger">
                     <div className="grid gap-4 md:grid-cols-3">
