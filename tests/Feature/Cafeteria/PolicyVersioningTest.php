@@ -75,12 +75,21 @@ test('34 an approved future version does not apply early', function (): void {
         ->and(app(CafeteriaPolicyResolver::class)->resolve($this->employee, $this->s->main, Carbon::parse('2026-09-30'))->policy->id)->toBe($this->v1->id);
 });
 
-test('the drafter cannot approve their own policy and approved terms cannot be edited', function (): void {
+test('the drafter may approve their own policy unless a second person is required, and approved terms cannot be edited', function (): void {
+    // Where the installation asks for a second person, the drafter is refused.
+    config(['cafeteria.policy_requires_distinct_approver' => true]);
     $draft = $this->workflow->createNewVersion($this->v1, $this->maker);
+    $this->workflow->updateDraft($draft, [...$draft->only(CafeteriaServicePolicy::TERMS), 'extra_scan_policy' => $draft->extra_scan_policy,
+        'daily_subsidy_amount' => '150.00', 'provider_price' => '150.00', 'effective_from' => '2026-10-01'], $this->maker);
     $this->workflow->submit($draft, $this->maker);
+    expect(fn () => $this->workflow->approve($draft->fresh(), $this->maker))->toThrow(ValidationException::class);
 
-    expect(fn () => $this->workflow->approve($draft->fresh(), $this->maker))->toThrow(ValidationException::class)
-        ->and(fn () => $this->workflow->updateDraft($this->v1->fresh(), ['daily_subsidy_amount' => '1.00', 'provider_price' => '1.00', 'monday_enabled' => true, 'effective_from' => '2026-01-01'], $this->maker))
+    // By default (owner decision, 2026-12-02) the person who prepared it approves it.
+    config(['cafeteria.policy_requires_distinct_approver' => false]);
+    expect($this->workflow->approve($draft->fresh(), $this->maker)->status->value)->toBe('approved')
+        ->and($draft->fresh()->approved_by)->toBe($this->maker->id);
+
+    expect(fn () => $this->workflow->updateDraft($this->v1->fresh(), ['daily_subsidy_amount' => '1.00', 'provider_price' => '1.00', 'monday_enabled' => true, 'effective_from' => '2026-01-01'], $this->maker))
         ->toThrow(ValidationException::class);
 });
 

@@ -136,7 +136,9 @@ class CafeteriaPolicyWorkflowService
             $policy->refresh();
             $this->assertStatus($policy, CafeteriaPolicyStatus::UnderReview);
 
-            if (config('cafeteria.policy_requires_distinct_approver', true)
+            // The drafter may approve their own policy unless the installation
+            // asks for a second person (config/cafeteria.php).
+            if (config('cafeteria.policy_requires_distinct_approver', false)
                 && in_array($actor->id, array_filter([$policy->created_by, $policy->submitted_by]), true)) {
                 throw ValidationException::withMessages(['status' => __('cafeteria-policy.validation.policy_same_approver')]);
             }

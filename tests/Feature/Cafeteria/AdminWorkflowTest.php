@@ -103,15 +103,24 @@ test('access, assignment and a two-person approved policy built through the page
     $policy = CafeteriaServicePolicy::query()->sole();
 
     $this->actingAs($this->maker)->post(route('cafeteria.policies.submit', $policy))->assertSessionHasNoErrors();
-    // Maker-checker: the drafter cannot approve, and the page says why instead
-    // of offering a button that can only fail; the second person gets the button.
+    // Where a second person is required (CAFETERIA_POLICY_DISTINCT_APPROVER=true),
+    // the drafter cannot approve, and the page says why instead of offering a
+    // button that can only fail; the second person gets the button.
+    config(['cafeteria.policy_requires_distinct_approver' => true]);
     $this->actingAs($this->maker)->get(route('cafeteria.policies.show', $policy))
         ->assertInertia(fn ($page) => $page->where('can.approve', false)
             ->where('approvalBlocked', __('cafeteria-policy.validation.policy_same_approver')));
     $this->actingAs($this->checker)->get(route('cafeteria.policies.show', $policy))
         ->assertInertia(fn ($page) => $page->where('can.approve', true)->where('approvalBlocked', null));
     $this->actingAs($this->maker)->post(route('cafeteria.policies.approve', $policy))->assertSessionHasErrors('status');
-    $this->actingAs($this->checker)->post(route('cafeteria.policies.approve', $policy))->assertSessionHasNoErrors();
+
+    // By default (owner decision, 2026-12-02) the person who prepared the
+    // policy is offered the Approve button and their approval goes through.
+    config(['cafeteria.policy_requires_distinct_approver' => false]);
+    $this->actingAs($this->maker)->get(route('cafeteria.policies.show', $policy))
+        ->assertInertia(fn ($page) => $page->where('can.approve', true)->where('approvalBlocked', null));
+    $this->actingAs($this->maker)->post(route('cafeteria.policies.approve', $policy))->assertSessionHasNoErrors();
+    expect($policy->fresh()->approved_by)->toBe($this->maker->id);
     $this->actingAs($this->checker)->get(route('cafeteria.policies.show', $policy))->assertOk()
         ->assertInertia(fn ($page) => $page->where('policy.status', 'approved')->where('preview.warnings', []));
 

@@ -55,7 +55,7 @@ draft ──submit──▶ under_review ──approve──▶ approved ──(
 ```
 
 - Only **drafts** are edited. A change to approved terms is **Create New Version**: a draft pre-filled from the current terms (`policy_group_id`, `version_no + 1`, `supersedes_policy_id`).
-- **Maker-checker**: the approver must differ from the drafter and submitter (`config/cafeteria.php`, `CAFETERIA_POLICY_DISTINCT_APPROVER`).
+- **Who approves** (owner decision, 2026-12-02): the person who drafted or submitted a policy may also approve it, provided they hold `cafeteria_policies.approve`. The approval is still a separate step after submission and is recorded in the audit trail with the approver's name. An installation that wants a second person sets `CAFETERIA_POLICY_DISTINCT_APPROVER=true` (`config/cafeteria.php`); the page then tells the drafter why there is no Approve button. Until 2026-12-02 the second person was required by default. Settlements are unchanged: the person who drafted a settlement never finalizes it (D-6).
 - Approval **locks the organization** and the scope's rows, trims the superseded version to end the day before, and refuses any overlap with another binding policy of the same `scope_key` (organization | provider | network | cafeteria).
 - Binding follows **dates**: approved, active, superseded and expired policies govern the dates they cover. An approved future version never applies early; nobody has to press "activate" on the day. `cafeteria:sync-policy-statuses` (daily, 00:05) only updates the labels.
 - Cancelling an approved future version restores the end date it had trimmed.
