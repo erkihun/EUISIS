@@ -96,8 +96,17 @@ final class PublicCaseHandlingUnitService
             'created_by' => $actor->getKey(),
         ]);
         $this->record(AuditEventType::ServiceFeedbackHandlingUnitSaved, $actor, $designation, ['organization_unit_id' => $unit->unitUuid, 'case_type' => $caseType, 'stage' => $stage, 'kind' => $kind, 'status' => 'active'], 'Public case handling unit designated');
+        $this->handOverWaitingTipOffs($designation);
 
         return $designation;
+    }
+
+    /** ADR 0052: the Tip-offs that waited unrouted for want of a unit go to the one now in place. */
+    private function handOverWaitingTipOffs(PublicCaseHandlingUnit $designation): void
+    {
+        if ($designation->case_type === 'suggestion' && $designation->isActive()) {
+            app(PublicFeedbackRoutingService::class)->routeWaitingTipOffs((string) $designation->organization_id);
+        }
     }
 
     /**
@@ -154,8 +163,12 @@ final class PublicCaseHandlingUnitService
             && $this->hasActiveDirectorate((string) $designation->organization_id)) {
             throw ValidationException::withMessages(['status' => __('service-feedback.complaint_kinds.directorate_taken')]);
         }
+        $switchedOn = ($changes['status'] ?? null) === 'active' && ! $designation->isActive();
         $designation->forceFill($changes)->save();
         $this->record(AuditEventType::ServiceFeedbackHandlingUnitSaved, $actor, $designation, $changes, 'Public case handling unit updated');
+        if ($switchedOn) {
+            $this->handOverWaitingTipOffs($designation);
+        }
 
         return $designation;
     }
@@ -309,6 +322,62 @@ final class PublicCaseHandlingUnitService
         $committee = PublicCaseHandlingUnit::query()->whereNull('organization_unit_id')->where('status', 'active')->find($committeeId);
 
         return $committee === null ? [] : $this->servingUsersOf($committee);
+    }
+
+    /**
+     * The names of the staff who serve today in the body that holds each case:
+     * a designated work unit (ADR 0034) or an institution committee (ADR 0035),
+     * head first. A case held by a person, a role or an undesignated unit has
+     * no entry.
+     *
+     * @param  iterable<PublicFeedbackAssignment>  $assignments
+     * @return array<string, list<string>> names by assignment id
+     */
+    public function servingStaffNames(iterable $assignments, string $caseType): array
+    {
+        $unitIds = [];
+        $committeeIds = [];
+        foreach ($assignments as $assignment) {
+            match ($assignment->handler_type) {
+                PublicFeedbackHandlerType::OrganizationUnit => $unitIds[] = (string) $assignment->handler_id,
+                PublicFeedbackHandlerType::Committee => $committeeIds[] = (string) $assignment->handler_id,
+                default => null,
+            };
+        }
+        if ($unitIds === [] && $committeeIds === []) {
+            return [];
+        }
+
+        $bodies = PublicCaseHandlingUnit::query()->where('status', 'active')
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->whereIn('organization_unit_id', $unitIds)->where('case_type', $caseType))
+                ->orWhere(fn ($q) => $q->whereNull('organization_unit_id')->whereIn('id', $committeeIds)))
+            ->get(['id', 'organization_unit_id']);
+        $names = [];
+        foreach (PublicCaseHandlingUnitMember::query()->servingOn(now())->whereIn('handling_unit_id', $bodies->modelKeys())
+            ->orderByRaw("CASE WHEN responsibility = 'head' THEN 0 ELSE 1 END")->orderBy('effective_from')
+            ->get(['handling_unit_id', 'employee_id']) as $member) {
+            $employee = $this->employees->findByUuid((string) $member->employee_id);
+            $name = $employee?->fullName ?? $employee?->nameEn;
+            if (filled($name)) {
+                $names[(string) $member->handling_unit_id][] = (string) $name;
+            }
+        }
+        // A work unit is named by its unit id on the assignment, a committee by its own id.
+        $byHandler = [];
+        foreach ($bodies as $body) {
+            $byHandler[(string) ($body->organization_unit_id ?? $body->getKey())] = $names[(string) $body->getKey()] ?? [];
+        }
+
+        $result = [];
+        foreach ($assignments as $assignment) {
+            $staff = $byHandler[(string) $assignment->handler_id] ?? null;
+            if ($staff !== null && in_array($assignment->handler_type, [PublicFeedbackHandlerType::OrganizationUnit, PublicFeedbackHandlerType::Committee], true)) {
+                $result[(string) $assignment->getKey()] = $staff;
+            }
+        }
+
+        return $result;
     }
 
     /** @return list<string> */

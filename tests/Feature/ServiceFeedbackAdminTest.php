@@ -185,6 +185,30 @@ it('keeps complaints out of the rating dashboard and behind dedicated permission
     $this->actingAs($orgAdmin)->get(route('public-complaints.cases.show', ['submission' => $complaint]))->assertForbidden();
 });
 
+it('lists cases newest first and puts the longest-waiting on top when asked', function (): void {
+    $make = fn (string $comment, int $daysAgo): EmployeeServiceFeedback => tap(EmployeeServiceFeedback::query()->create([
+        'employee_id' => $this->alpha['employee']->id,
+        'organization_id' => $this->alpha['org']->id,
+        'type' => ServiceFeedbackType::Complaint,
+        'comment' => $comment,
+        'status' => ServiceFeedbackStatus::Pending,
+    ]), fn (EmployeeServiceFeedback $entry) => $entry->forceFill(['created_at' => now()->subDays($daysAgo)])->save());
+    $old = $make('The older complaint.', 9);
+    $new = $make('The newer complaint.', 1);
+
+    $this->actingAs($this->superAdmin)->get(route('public-complaints.cases.index'))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('filters.sort', 'newest')
+        ->where('entries.data.0.id', $new->id));
+    $this->actingAs($this->superAdmin)->get(route('public-complaints.cases.index', ['sort' => 'oldest']))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('filters.sort', 'oldest')
+        ->where('entries.data.0.id', $old->id));
+    // Anything else falls back to newest first.
+    $this->actingAs($this->superAdmin)->get(route('public-complaints.cases.index', ['sort' => 'status; drop']))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page->where('filters.sort', 'newest'));
+});
+
 it('prevents the target employee from viewing or resolving their own complaint', function (): void {
     $complaint = EmployeeServiceFeedback::query()->create([
         'employee_id' => $this->alpha['employee']->id,

@@ -181,7 +181,7 @@ size; keep them short (for example ማብቂያ, not የሚያበቃበት ቀ�
 | Salary | ደመወዝ |  | Legal (Reg. 201) |  |
 | Employment type | የቅጥር ዓይነት |  | Approved |  |
 | Probation | የሙከራ ጊዜ |  | Approved |  |
-| Immediate supervisor | የቅርብ ኃላፊ |  | Legal (Reg. 201) |  |
+| Immediate supervisor | የቅርብ ኃላፊ |  | Legal (Reg. 201) | In this system: the employee placed on the position marked as the head of the employee's work unit (ADR 0025, amended 2026-12-01). |
 | Higher official | የበላይ ኃላፊ |  | Legal (Reg. 201) |  |
 | Leave | ፈቃድ |  | Approved | ፈቃድ is never used for a system permission. |
 

@@ -18,8 +18,9 @@ use Illuminate\Support\Str;
 use Tests\Support\ReportingHierarchyFixture;
 
 /*
- * The authoritative reporting model (ADR 0025): explicit published profile
- * line, else unit leadership; the person is whoever holds the supervising
+ * The authoritative reporting model (ADR 0025): a member of a unit answers to
+ * the unit's head; a head follows an explicit published profile line, else
+ * unit leadership; the person is whoever holds the supervising
  * position on the date, an acting appointment first. Nothing is guessed:
  * every gap, vacancy, ambiguity and loop is its own outcome.
  */
@@ -117,28 +118,38 @@ it('reports a missing parent organization head as configuration, not as the top'
     expect($r->outcome)->toBe(ReportingOutcome::HeadVacant);
 });
 
-it('lets an approved, effective position profile override the inferred line', function (): void {
+it('keeps the unit head as the immediate supervisor of a member whatever the member profile says', function (): void {
     rlProfile($this->f->member, $this->f->director->id);
     app(ReportingGraphRepository::class)->forget();
 
     $r = $this->resolver->directSupervisorOf($this->alice);
+    expect($r->outcome)->toBe(ReportingOutcome::Resolved)
+        ->and($r->basis)->toBe(ReportingBasis::UnitHead)
+        ->and($r->supervisorEmployeeUuid)->toBe($this->leader->id);
+});
+
+it('lets an approved, effective position profile override the inferred line of a unit head', function (): void {
+    rlProfile($this->f->teamLeader, $this->f->sectorHead->id);
+    app(ReportingGraphRepository::class)->forget();
+
+    $r = $this->resolver->directSupervisorOf($this->leader);
     expect($r->basis)->toBe(ReportingBasis::ExplicitProfile)
-        ->and($r->supervisorEmployeeUuid)->toBe($this->director->id);
+        ->and($r->supervisorEmployeeUuid)->toBe($this->sectorChief->id);
 });
 
 it('ignores draft, cancelled, future and expired profiles', function (): void {
-    rlProfile($this->f->member, $this->f->director->id, OrganizationDesignStatus::Draft->value);
-    rlProfile($this->f->member, $this->f->director->id, OrganizationDesignStatus::Cancelled->value);
-    rlProfile($this->f->member, $this->f->director->id, OrganizationDesignStatus::Published->value, now()->addMonth()->toDateString());
-    rlProfile($this->f->member, $this->f->director->id, OrganizationDesignStatus::Superseded->value, '2025-01-01', '2025-12-31');
+    rlProfile($this->f->teamLeader, $this->f->sectorHead->id, OrganizationDesignStatus::Draft->value);
+    rlProfile($this->f->teamLeader, $this->f->sectorHead->id, OrganizationDesignStatus::Cancelled->value);
+    rlProfile($this->f->teamLeader, $this->f->sectorHead->id, OrganizationDesignStatus::Published->value, now()->addMonth()->toDateString());
+    rlProfile($this->f->teamLeader, $this->f->sectorHead->id, OrganizationDesignStatus::Superseded->value, '2025-01-01', '2025-12-31');
     app(ReportingGraphRepository::class)->forget();
 
-    $r = $this->resolver->directSupervisorOf($this->alice);
-    expect($r->basis)->toBe(ReportingBasis::UnitHead)
-        ->and($r->supervisorEmployeeUuid)->toBe($this->leader->id);
+    $r = $this->resolver->directSupervisorOf($this->leader);
+    expect($r->basis)->toBe(ReportingBasis::ParentUnitHead)
+        ->and($r->supervisorEmployeeUuid)->toBe($this->director->id);
 
     // The future version becomes the line on its effective date.
-    $future = $this->resolver->directSupervisorOf($this->alice, null, now()->addMonth()->addDay());
+    $future = $this->resolver->directSupervisorOf($this->leader, null, now()->addMonth()->addDay());
     expect($future->basis)->toBe(ReportingBasis::ExplicitProfile);
 });
 
@@ -221,10 +232,10 @@ it('detects a loop through mixed explicit and inferred lines', function (): void
 });
 
 it('reports a position whose profile reports to itself', function (): void {
-    rlProfile($this->f->member, $this->f->member->id);
+    rlProfile($this->f->teamLeader, $this->f->teamLeader->id);
     app(ReportingGraphRepository::class)->forget();
 
-    expect($this->resolver->directSupervisorOf($this->alice)->outcome)->toBe(ReportingOutcome::SelfReporting);
+    expect($this->resolver->directSupervisorOf($this->leader)->outcome)->toBe(ReportingOutcome::SelfReporting);
 });
 
 it('distinguishes no assignment, pending transfer and several assignments', function (): void {

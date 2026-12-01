@@ -5,6 +5,7 @@ import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
 import { DayStatusBadge, LateMark, LogStatusBadge } from '@/Components/dailyActivity/StatusBadges';
 import ItemsReadOnly from '@/Components/dailyActivity/ItemsReadOnly';
+import WorkTimeNote from '@/Components/dailyActivity/WorkTimeNote';
 import {
     dangerBtn, fill, formatBytes, inputCls, labelCls, named, panelCls, primaryBtn, secondaryBtn,
 } from '@/Components/dailyActivity/helpers';
@@ -21,6 +22,8 @@ type Props = {
     today: string;
     date?: string;
     day_status?: string;
+    /** Working time of the employee's own day, in minutes; null when no hours are entered for their work week. */
+    work_minutes?: number | null;
     placement?: { organization: Named; organization_unit: Named; position: Named } | null;
     log?: LogDetail | null;
     tasks?: Option[];
@@ -159,7 +162,7 @@ type BodyProps = Props & {
     confirm: ReturnType<typeof useConfirm>['confirm'];
 };
 
-function EntryBody({ date, today, day_status, placement, log, tasks, structure, kpis, options, rules, can, week, today_status, recent, t, locale, confirm }: BodyProps) {
+function EntryBody({ date, today, day_status, work_minutes, placement, log, tasks, structure, kpis, options, rules, can, week, today_status, recent, t, locale, confirm }: BodyProps) {
     const form = useForm<{ items: EditableItem[]; late_reason: string; action: 'draft' | 'submit' }>({
         items: log?.items.length ? log.items.map(toEditable) : (can.edit ? [blankItem()] : []),
         late_reason: log?.late_reason ?? '',
@@ -385,6 +388,7 @@ function EntryBody({ date, today, day_status, placement, log, tasks, structure, 
                         {fill(t('dailyActivities.entry.readOnly'), { status: t(`dailyActivities.statuses.${log.status}`) })}
                     </p>
                     <ItemsReadOnly items={log.items} />
+                    <WorkTimeNote recorded={log.reported_minutes ?? 0} workMinutes={log.work_minutes} className="border-t border-(--app-border) py-2 text-sm text-(--app-muted-foreground)" />
                 </section>
             )}
 
@@ -400,6 +404,7 @@ function EntryBody({ date, today, day_status, placement, log, tasks, structure, 
                         </ul>
                     )}
 
+                    <WorkTimeNote recorded={form.data.items.reduce((sum, item) => sum + (item.duration_minutes ?? minutesBetween(item.started_at, item.ended_at) ?? 0), 0)} workMinutes={work_minutes} />
                     <fieldset disabled={busy} className="min-w-0 space-y-4">
                     {form.data.items.length === 0 && <p className={`${panelCls} p-8 text-center text-sm text-gray-500 dark:text-slate-400`}>{t('dailyActivities.entry.noItems')}</p>}
                     {form.data.items.map((item, index) => (

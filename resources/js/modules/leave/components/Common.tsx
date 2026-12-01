@@ -1,5 +1,6 @@
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import EmptyState from '@/Components/EmptyState';
+import { formatWorkTime } from '@/Components/WorkWeeks/DayStrip';
 import { ClipboardListIcon, EyeIcon } from '@/Components/Icons';
 import { AppActionMenu, Table, TableCard, TableTools, TBody, Td, Th, THead, Tr, cx } from '@/Components/ui';
 import { STATUS_TONE, badge, formatDays, mutedCls, useLeave } from '@/modules/leave/lib/helpers';
@@ -43,10 +44,12 @@ export function StatusBadge({ status }: { status: LeaveStatus }): JSX.Element {
 }
 
 /** "9 Nov – 13 Nov", or one date with the half of the day. */
-export function Period({ row }: { row: Pick<LeaveRow, 'starts_on' | 'ends_on' | 'is_half_day' | 'half_day_part'> }): JSX.Element {
-    const { lt } = useLeave();
+export function Period({ row }: { row: Pick<LeaveRow, 'starts_on' | 'ends_on' | 'is_half_day' | 'half_day_part'> & Partial<Pick<LeaveRow, 'from_time' | 'to_time'>> }): JSX.Element {
+    const { lt, locale } = useLeave();
     const single = row.starts_on === row.ends_on;
     const dates = single ? <LocalizedDateDisplay value={row.starts_on} /> : <><LocalizedDateDisplay value={row.starts_on} /> – <LocalizedDateDisplay value={row.ends_on} /></>;
+    // Leave for some hours of one day says which hours.
+    if (row.from_time && row.to_time) return <span>{dates} · {lt('common.hoursOfDay', { from: formatWorkTime(row.from_time, locale), to: formatWorkTime(row.to_time, locale) })}</span>;
     if (!row.is_half_day) return <span>{dates}</span>;
     // A half-day leave says which half, on its one day or on each day of its period.
     const half = lt(`common.half.${row.half_day_part ?? 'morning'}`);

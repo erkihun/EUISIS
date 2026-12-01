@@ -28,7 +28,7 @@ class LeaveType extends Model
     public const PAY_BY_PERIOD = 'by_period';
 
     protected $fillable = [
-        'code', 'name_en', 'name_am', 'category', 'day_unit', 'pay_class', 'uses_balance', 'allows_half_day', 'allows_past_start',
+        'code', 'name_en', 'name_am', 'category', 'day_unit', 'pay_class', 'uses_balance', 'allows_half_day', 'allows_hours', 'allows_past_start',
         'requires_supervisor_approval', 'requires_document', 'employee_can_request', 'gender', 'is_active', 'sort_order',
     ];
 
@@ -38,6 +38,7 @@ class LeaveType extends Model
             'category' => LeaveCategory::class,
             'uses_balance' => 'bool',
             'allows_half_day' => 'bool',
+            'allows_hours' => 'bool',
             'allows_past_start' => 'bool',
             'requires_supervisor_approval' => 'bool',
             'requires_document' => 'bool',

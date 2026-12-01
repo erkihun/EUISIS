@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
+use Modules\Court\Contracts\CourtWorkUnitSeats;
 use Modules\Court\Domain\Models\Concerns\Auditable;
 use Modules\Court\Domain\Models\Concerns\AuditableContract;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
@@ -134,12 +135,14 @@ class CourtStaffMember extends Authenticatable implements ActsThroughPlatformAcc
 
     /**
      * Whether a platform account works in the court: EUISIS manages that (ADR 0020).
-     * Super Admin, or any `court.*` permission from the account's EUISIS roles.
+     * Super Admin, any `court.*` permission from the account's EUISIS roles, or an
+     * assignment of the account's employee in the court's work unit (ADR 0049).
      */
     public static function platformAccess(PlatformUser $account): bool
     {
         return $account->hasRole('Super Admin')
-            || $account->getAllPermissions()->contains(fn ($permission): bool => str_starts_with((string) $permission->name, 'court.'));
+            || $account->getAllPermissions()->contains(fn ($permission): bool => str_starts_with((string) $permission->name, 'court.'))
+            || app(CourtWorkUnitSeats::class)->permissionsFor($account) !== [];
     }
 
     /** The court record of a platform account that works in the court, made the first time. */
@@ -186,8 +189,13 @@ class CourtStaffMember extends Authenticatable implements ActsThroughPlatformAcc
         return $this->hasCourtMsRole($role);
     }
 
+    /** From the account's EUISIS roles, or from its employee's assignment in the court's work unit (ADR 0049). */
     private function platformCan(PlatformUser $account, string $permission): bool
     {
+        if (in_array($permission, app(CourtWorkUnitSeats::class)->permissionsFor($account), true)) {
+            return true;
+        }
+
         try {
             return $account->hasPermissionTo($permission, 'web');
         } catch (PermissionDoesNotExist) {

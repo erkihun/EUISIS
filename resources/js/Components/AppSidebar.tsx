@@ -459,7 +459,6 @@ const navGroups: NavGroup[] = [
             { routeName: 'organization-types.index', labelKey: 'nav.organizationTypes', icon: TagsIcon,      permission: 'organization-types.viewAny' },
             { routeName: 'organization-units.index', labelKey: 'nav.organizationUnits', icon: GitBranchIcon, permission: 'organization-units.viewAny' },
             { routeName: 'organization-unit-types.index', labelKey: 'nav.organizationUnitTypes', icon: BoxesIcon, permission: 'organization-unit-types.viewAny' },
-            { routeName: 'work-weeks.index', labelKey: 'nav.workWeeks', icon: CalendarMarkIcon, permission: 'work_weeks.view' },
             { routeName: 'hierarchy-versions.index', labelKey: 'nav.hierarchyVersions', icon: GitForkIcon,   permission: 'hierarchy-versions.viewAny' },
             /*
              * Change requests. Four entries, each gated by the permission for
@@ -711,6 +710,7 @@ const navGroups: NavGroup[] = [
             { routeName: 'grievances.committees.index', labelKey: 'nav.grievanceCommittees', icon: UsersTwoIcon, permission: 'grievance_committees.view' },
             { routeName: 'grievances.teams.index', labelKey: 'nav.grievanceTeams', icon: Building2, permission: 'grievance_committees.view' },
             { routeName: 'grievances.directorate.index', labelKey: 'nav.grievanceDirectorate', icon: ShieldCheck, permission: 'grievance_committees.view' },
+            { routeName: 'grievances.bureau-head.index', labelKey: 'nav.grievanceBureauHead', icon: UserCheckIcon, permission: 'grievance_committees.view' },
             { routeName: 'grievances.routes.index', labelKey: 'nav.grievanceRouting', icon: SignpostIcon, permission: 'grievance_routes.view' },
             { routeName: 'grievances.sla.index', labelKey: 'nav.grievanceSla', icon: StopwatchIcon, permission: 'grievance_sla.view' },
             { routeName: 'grievances.settings.index', labelKey: 'nav.grievanceSettings', icon: SettingsIcon, permission: 'grievance_settings.view' },
@@ -770,12 +770,9 @@ const navGroups: NavGroup[] = [
             { routeName: 'court.letter-templates.index', labelKey: 'cm.app.letter_templates', icon: DocumentsIcon, permission: 'court.templates.manage' },
             { routeName: 'court.letter-categories.index', labelKey: 'cm.app.letter_categories', icon: FolderFilesIcon, permission: 'court.templates.manage' },
             // Court administration
+            { routeName: 'court.work-unit.index', labelKey: 'cm.work_unit.title', icon: Building2, permission: 'court.work-unit.manage' },
             { routeName: 'court.teams.index', labelKey: 'cm.app.Teams', icon: UsersTwoIcon, permission: 'court.teams.manage' },
-            // The court's public site
-            { routeName: 'court.announcements.index', labelKey: 'cm.app.Announcements', icon: MegaphoneIcon, permission: 'court.announcements.manage' },
-            { routeName: 'court.admin.landing.index', labelKey: 'court.nav.landing', icon: PaletteIcon, permission: 'court.settings.manage' },
-            { routeName: 'court.about.index', labelKey: 'cm.app.About', icon: CityIcon, permission: 'court.about.manage' },
-            { routeName: 'court.terms.index', labelKey: 'cm.app.Terms', icon: ChecklistIcon, permission: 'court.settings.manage' },
+            // No public-site pages: the court is a module of the system and has no website of its own (ADR 0051).
         ],
     },
     {
@@ -892,7 +889,6 @@ const navGroups: NavGroup[] = [
             { routeName: 'cafeteria.policies.index', labelKey: 'cafeteriaPolicy.navPolicies', icon: FileTextIcon, permission: 'cafeteria_policies.view' },
             { routeName: 'cafeteria.day-rules.index', labelKey: 'cafeteriaPolicy.navWorkingDays', icon: CalendarDateIcon, permission: 'cafeteria_day_rules.view' },
             { routeName: 'cafeteria.special-days.index', labelKey: 'nav.cafeteriaSpecialDays', icon: CalendarMarkIcon, permission: 'cafeteria_special_days.view' },
-            { routeName: 'cafeteria.holidays.index', labelKey: 'cafeteriaPolicy.navHolidays', icon: ConfettiIcon, permission: 'public_holidays.viewAny' },
             { routeName: 'cafeteria.transactions.index', labelKey: 'nav.cafeteriaTransactions', icon: ReceiptTextIcon, permission: 'cafeteria_transactions.view' },
             { routeName: 'cafeteria.ledger.index', labelKey: 'nav.cafeteriaLedger', icon: WalletIcon,      permission: 'cafeteria_ledger.view' },
             { routeName: 'cafeteria.settlements.index', labelKey: 'cafeteriaPolicy.navSettlements', icon: HandMoneyIcon, permission: 'cafeteria_settlements.view' },
@@ -992,8 +988,7 @@ const GROUP_CLUSTERS: Record<string, { labelKey: string; routes: string[] }[]> =
         { labelKey: 'court.nav.clusterJudgments', routes: ['court.decisions.index', 'court.decision-templates.index', 'court.appeals.index'] },
         { labelKey: 'court.nav.clusterParties', routes: ['court.applicants.index', 'court.lawyers.index'] },
         { labelKey: 'court.nav.clusterCorrespondence', routes: ['court.letters.index', 'court.letters.compose', 'court.letter-templates.index', 'court.letter-categories.index'] },
-        { labelKey: 'court.nav.clusterAdministration', routes: ['court.teams.index'] },
-        { labelKey: 'court.nav.clusterPublicSite', routes: ['court.announcements.index', 'court.admin.landing.index', 'court.about.index', 'court.terms.index'] },
+        { labelKey: 'court.nav.clusterAdministration', routes: ['court.work-unit.index', 'court.teams.index'] },
     ],
 };
 
@@ -1016,7 +1011,10 @@ const adminGroups: { labelKey: string; items: NavItem[] }[] = [
             { routeName: 'recycle-bin.index', labelKey: 'nav.recycleBin', icon: TrashIcon,    permission: 'recycle-bin.view' },
             // API Management lives as a tab inside System Settings, beside
             // Security — not as a separate sidebar entry.
-            { routeName: 'system-settings.index', labelKey: 'nav.systemSettings', icon: SettingsIcon, permission: 'system-settings.view' },
+            // Working Days (ADR 0048) is a group inside System Settings and nowhere else in the menu. Those who
+            // keep the work weeks or the holidays open System Settings for that group alone, and its pages
+            // keep this entry lit.
+            { routeName: 'system-settings.index', labelKey: 'nav.systemSettings', icon: SettingsIcon, anyPermission: ['system-settings.view', 'work_weeks.view', 'public_holidays.viewAny'], owns: ['working-days', 'work-weeks', 'cafeteria.holidays'] },
             { routeName: 'backups.index', labelKey: 'nav.backupRecovery', icon: DatabaseIcon, permission: 'backups.view_status' },
             { routeName: 'public-site-management.index', labelKey: 'publicSite.admin.title', icon: GlobalIcon, permission: 'public_site.view' },
         ],
@@ -1170,6 +1168,12 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
             groups: section.groups.map((group) => ({ ...group, items: allowedItems(group.items) })).filter((group) => group.items.length > 0),
         }))
         .filter((section) => section.groups.length > 0);
+    // ADR 0049: an employee assigned in the court's work unit does the court's work from
+    // My Portal, so the Tribunal Court menu follows their own (permission-filtered as ever).
+    const portalCourtGroups = visibleGroups.filter((group) => group.key === 'tribunalCourt');
+    if (isEmployeeUser && portalCourtGroups.length > 0) {
+        visiblePortalSections.push({ labelKey: 'nav.groupTribunalCourt', groups: portalCourtGroups });
+    }
     const workspaceName = workspace?.name === 'court' ? 'court.workspaceName' : 'core.workspaceName';
     const coreSections = workspace?.name === 'core' || workspace?.name === 'court'
         ? workspace.nav.map((section) => ({

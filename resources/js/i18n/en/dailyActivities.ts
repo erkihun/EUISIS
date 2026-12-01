@@ -457,4 +457,9 @@ export default {
     yes: 'Yes',
     no: 'No',
     none: '—',
+    workTime: {
+        recorded: 'Time recorded: {recorded}, of a working day of {day}.',
+        none: 'none yet',
+        over: 'This is more than the working day.',
+    },
 };

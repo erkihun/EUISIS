@@ -8,15 +8,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
-use Modules\Court\Domain\Models\AboutPage;
 use Modules\Court\Domain\Models\Announcement;
 use Modules\Court\Domain\Models\Applicant;
 use Modules\Court\Domain\Models\CaseType;
 use Modules\Court\Domain\Models\CourtCase;
 use Modules\Court\Domain\Models\CourtStaffMember as User;
-use Modules\Court\Domain\Models\HomeResource;
-use Modules\Court\Domain\Models\HomeSetting;
-use Modules\Court\Domain\Models\HomeSlide;
 use Modules\Court\Domain\Models\Permission;
 use Modules\Court\Domain\Models\Role;
 
@@ -57,156 +53,9 @@ function contentHardeningIsClean(string $html): bool
 
 beforeEach(fn () => Cache::flush());
 
-// ---------------------------------------------------------------- links on save
-
-test('slide and banner links accept only http(s), # anchors and site paths', function (): void {
-    $editor = contentHardeningStaff(['settings.manage']);
-    $slide = fn (array $links): array => [
-        'title' => 'File online', 'primary_label' => 'Start', 'bg_style' => 'blue', ...$links,
-    ];
-
-    foreach (['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,<b>x</b>', '//evil.test/x', 'vbscript:x'] as $bad) {
-        $this->actingAs($editor)->from(route('court.admin.landing.index'))
-            ->post(route('court.admin.landing.slides.store'), $slide(['primary_href' => $bad, 'secondary_label' => 'More', 'secondary_href' => $bad]))
-            ->assertSessionHasErrors(['primary_href', 'secondary_href']);
-    }
-    expect(HomeSlide::query()->count())->toBe(0);
-
-    foreach (['/court/applicant/register', '#statistics', 'https://court.test/file', 'http://court.test'] as $good) {
-        $this->actingAs($editor)->post(route('court.admin.landing.slides.store'), $slide(['primary_href' => $good]))->assertSessionHasNoErrors();
-    }
-    expect(HomeSlide::query()->count())->toBe(4);
-
-    $this->actingAs($editor)->from(route('court.admin.landing.index'))
-        ->put(route('court.admin.landing.sections.update'), ['cta' => ['visible' => true, 'primary_href' => 'javascript:alert(1)', 'secondary_href' => '/court/terms']])
-        ->assertSessionHasErrors(['cta.primary_href'])
-        ->assertSessionDoesntHaveErrors(['cta.secondary_href']);
-    expect(HomeSetting::getJson('section.cta'))->toBeEmpty();
-});
-
-test('social links and resource URLs accept only http(s) addresses', function (): void {
-    $editor = contentHardeningStaff(['settings.manage']);
-
-    // Laravel's own `url` rule lets "javascript://…" through; these must not.
-    $this->actingAs($editor)->from(route('court.admin.landing.index'))
-        ->put(route('court.admin.landing.footer.update'), ['social_facebook' => 'javascript://%0Aalert(1)', 'social_telegram' => '/relative', 'social_youtube' => 'https://youtube.com/@court'])
-        ->assertSessionHasErrors(['social_facebook', 'social_telegram'])
-        ->assertSessionDoesntHaveErrors(['social_youtube']);
-
-    $this->actingAs($editor)->from(route('court.admin.landing.index'))
-        ->post(route('court.admin.landing.resources.store'), ['title' => 'Form', 'type' => 'link', 'external_url' => 'javascript://%0Aalert(1)'])
-        ->assertSessionHasErrors(['external_url']);
-    expect(HomeResource::query()->count())->toBe(0);
-
-    $this->actingAs($editor)->post(route('court.admin.landing.resources.store'), ['title' => 'Form', 'type' => 'link', 'external_url' => 'https://court.test/form'])
-        ->assertSessionHasNoErrors();
-    expect(HomeResource::query()->value('external_url'))->toBe('https://court.test/form');
-});
-
-test('landing validation messages name the field in the request language', function (): void {
-    $editor = contentHardeningStaff(['settings.manage']);
-
-    $this->actingAs($editor)->withSession(['app_locale' => 'en'])->from(route('court.admin.landing.index'))
-        ->post(route('court.admin.landing.slides.store'), ['title' => 'x', 'primary_label' => 'Go', 'bg_style' => 'blue', 'primary_href' => 'javascript:alert(1)'])
-        ->assertSessionHasErrors(['primary_href' => __('court::admin_landing.validation.safe_link', ['attribute' => __('court::admin_landing.common.primary_button_url', [], 'en')], 'en')]);
-
-    $this->actingAs($editor)->withSession(['app_locale' => 'am'])->from(route('court.admin.landing.index'))
-        ->post(route('court.admin.landing.slides.store'), ['title' => '', 'primary_label' => 'Go', 'bg_style' => 'blue', 'primary_href' => 'javascript:alert(1)']);
-    $errors = session('errors')->getBag('default');
-    expect($errors->first('primary_href'))->toContain(__('court::admin_landing.common.primary_button_url', [], 'am'))
-        ->and($errors->first('title'))->toContain(__('court::admin_landing.common.title', [], 'am'))
-        ->and($errors->first('title'))->not->toContain('title');
-});
-
-// ---------------------------------------------------------------- links on output
-
-test('a stored unsafe link never reaches the public pages', function (): void {
-    HomeSlide::query()->create([
-        'sort_order' => 1, 'is_active' => true, 'title' => 'Old slide', 'primary_label' => 'Go', 'bg_style' => 'blue',
-        'primary_href' => 'javascript:alert(1)', 'secondary_label' => 'More', 'secondary_href' => 'https://court.test/more',
-    ]);
-    HomeResource::query()->create(['sort_order' => 1, 'is_active' => true, 'is_featured' => false, 'type' => 'link', 'title' => 'Old link', 'external_url' => 'javascript:alert(1)']);
-    HomeSetting::setJson('footer.settings', ['social_facebook' => 'javascript:alert(1)', 'social_telegram' => 'https://t.me/court', 'contact_email' => 'registry@court.test']);
-
-    $this->withSession(['app_locale' => 'en'])->get(route('court.landing.home'))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('slides.0.primary_href', '#')
-            ->where('slides.0.secondary_href', 'https://court.test/more')
-            ->where('resources.0.external_url', null)
-            ->where('publicSite.footer.social_facebook', null)
-            ->where('publicSite.footer.social_telegram', 'https://t.me/court')
-            ->where('publicSite.footer.contact_email', 'registry@court.test'));
-
-    $this->get(route('court.public.resources'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('resources.0.external_url', null));
-});
-
-// ---------------------------------------------------------------- rich text
-
-test('the user manual is purified with HTMLPurifier when saved and when shown', function (): void {
-    $editor = contentHardeningStaff(['settings.manage']);
-
-    $this->actingAs($editor)->put(route('court.admin.landing.user-manual.update'), [
-        'title_en' => 'Guide', 'title_am' => 'መመሪያ', 'content_en' => CONTENT_HARDENING_PAYLOAD, 'content_am' => '<p>ሰላም</p>', 'is_active' => true,
-    ])->assertSessionHasNoErrors();
-
-    $stored = (string) HomeSetting::getJson('user_manual.settings')['content_en'];
-    expect($stored)->toContain('<p>Hi</p>')->and(contentHardeningIsClean($stored))->toBeTrue();
-
-    // A manual saved before the save-side cleaning is cleaned on its way out.
-    HomeSetting::setJson('user_manual.settings', ['title_en' => 'Guide', 'content_en' => CONTENT_HARDENING_PAYLOAD, 'is_active' => true]);
-    $this->withSession(['app_locale' => 'en'])->get(route('court.landing.user-manual'))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('content', fn (string $html): bool => str_contains($html, '<p>Hi</p>') && contentHardeningIsClean($html)));
-});
-
-test('announcement content is purified when saved and when shown', function (): void {
-    $editor = contentHardeningStaff(['announcements.manage']);
-
-    $this->actingAs($editor)->post(route('court.announcements.store'), ['title' => 'Notice', 'content' => CONTENT_HARDENING_PAYLOAD, 'status' => 'active'])
-        ->assertRedirect(route('court.announcements.index'));
-    $saved = Announcement::query()->firstWhere('title', 'Notice');
-    expect($saved->content)->toContain('<p>Hi</p>')->and(contentHardeningIsClean($saved->content))->toBeTrue();
-
-    $this->actingAs($editor)->put(route('court.announcements.update', $saved), ['title' => 'Notice', 'content' => CONTENT_HARDENING_PAYLOAD, 'status' => 'active'])
-        ->assertRedirect(route('court.announcements.index'));
-    expect(contentHardeningIsClean($saved->fresh()->content))->toBeTrue();
-
-    $legacy = Announcement::query()->create(['title' => 'Legacy', 'content' => CONTENT_HARDENING_PAYLOAD, 'status' => 'inactive']);
-    $this->actingAs($editor)->get(route('court.announcements.show', $legacy))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('announcement.content', fn (string $html): bool => contentHardeningIsClean($html)));
-});
-
-test('About page bodies are purified when saved', function (): void {
-    $editor = contentHardeningStaff(['about.manage']);
-
-    $this->actingAs($editor)->post(route('court.about.store'), ['title' => 'About us', 'body' => CONTENT_HARDENING_PAYLOAD, 'is_published' => 1])
-        ->assertRedirect(route('court.about.index'));
-    $page = AboutPage::query()->firstWhere('title', 'About us');
-    expect($page->body)->toContain('Hi')->and(contentHardeningIsClean($page->body))->toBeTrue();
-
-    $this->actingAs($editor)->put(route('court.about.update', $page), ['title' => 'About us', 'body' => CONTENT_HARDENING_PAYLOAD, 'is_published' => 1])
-        ->assertRedirect(route('court.about.index'));
-    expect(contentHardeningIsClean($page->fresh()->body))->toBeTrue();
-});
-
-// ---------------------------------------------------------------- section settings
-
-test('section settings store only the validated keys', function (): void {
-    $editor = contentHardeningStaff(['settings.manage']);
-
-    $this->actingAs($editor)->put(route('court.admin.landing.sections.update'), [
-        'metrics' => ['visible' => true, 'title' => 'Figures', 'subtitle' => 'Live', 'injected' => '<script>x</script>'],
-        'bogus' => ['visible' => true, 'title' => 'Not a section'],
-    ])->assertSessionHasNoErrors();
-
-    expect(HomeSetting::getJson('section.metrics'))->toBe(['visible' => true, 'title' => 'Figures', 'subtitle' => 'Live'])
-        ->and(HomeSetting::getJson('section.bogus'))->toBeEmpty();
-});
-
 // ---------------------------------------------------------------- signage
+// The court has no website of its own (ADR 0051): the checks on its landing, manual,
+// announcement and About content went with those pages.
 
 test('the public signage board names the parties of the next sitting only', function (): void {
     $type = CaseType::query()->create(['name' => 'Labour']);

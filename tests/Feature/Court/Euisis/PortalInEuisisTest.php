@@ -45,8 +45,8 @@ test('a court account still signed in is signed out, and the home page is the pu
     $this->actingAs($applicant, 'applicant')->get('/court/applicant/dashboard')->assertNotFound();
     $this->assertGuest('applicant');
 
-    $this->get('/court')->assertRedirect(route('court.landing.home'));
-    $this->get(route('court.landing.home'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('courtPortal.closed', true));
+    // The court has no website of its own (ADR 0051): its address leads to the system's front page.
+    $this->get('/court')->assertRedirect('/');
 });
 
 test('EUISIS gets no sign-in link to the closed portal', function (): void {

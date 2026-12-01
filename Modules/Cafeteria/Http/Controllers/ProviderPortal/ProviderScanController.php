@@ -11,12 +11,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Cafeteria\Application\Actions\ProcessCafeteriaQrScanAction;
 use Modules\Cafeteria\Application\Services\CafeteriaCalendarService;
-use Modules\Cafeteria\Application\Services\CafeteriaProviderLedgerService;
 use Modules\Cafeteria\Application\Services\CafeteriaSettingsService;
 use Modules\Cafeteria\Application\Services\Portal\CafeteriaPortalSelector;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
@@ -39,7 +37,7 @@ class ProviderScanController extends Controller
         $todayScans = CafeteriaTransaction::query()
             ->with(['employee.currentAssignment.organization', 'employee.currentAssignment.position', 'provider', 'consumedDays'])
             ->where('cafeteria_provider_id', $provider->id)
-            ->whereDate('transaction_date', Carbon::today())
+            ->where('transaction_date', Carbon::today()->toDateString())
             ->orderByDesc('scanned_at')
             ->limit(25)
             ->get();
@@ -59,31 +57,20 @@ class ProviderScanController extends Controller
 
         $scannedAt = Carbon::now();
 
-        // The scan and its ledger credit commit together: the ledger can no
-        // longer miss a recorded scan (risk register CON-9). The ledger
-        // service keeps a running balance under the provider lock instead of
-        // summing the provider's whole ledger on every scan.
-        $operator = $context->actor($request);
-        $result = DB::transaction(function () use ($action, $request, $provider, $scannedAt, $operator): array {
-            $result = $action->execute(
-                $request->validated('qr_token'),
-                $provider,
-                $scannedAt,
-                $operator,
-                $request,
-                [
-                    'usage_mode' => $request->validated('usage_mode'),
-                    'scan_nonce' => $request->validated('scan_nonce'),
-                ],
-            );
-
-            $transaction = $result['transaction'];
-            if ($result['allowed'] && $transaction !== null && ! ($result['duplicate'] ?? false)) {
-                app(CafeteriaProviderLedgerService::class)->credit($transaction, $this->staffUserId($request));
-            }
-
-            return $result;
-        });
+        // The ledger credit is posted with the scan itself, in the scan's own
+        // database transaction (CafeteriaTransactionService::record), so the
+        // ledger cannot miss a recorded scan (risk register CON-9).
+        $result = $action->execute(
+            $request->validated('qr_token'),
+            $provider,
+            $scannedAt,
+            $context->actor($request),
+            $request,
+            [
+                'usage_mode' => $request->validated('usage_mode'),
+                'scan_nonce' => $request->validated('scan_nonce'),
+            ],
+        );
 
         return back()->with([
             'provider_scan_result' => $this->scanResultPayload($result),
@@ -104,7 +91,7 @@ class ProviderScanController extends Controller
         $scans = CafeteriaTransaction::query()
             ->with(['employee.currentAssignment.organization', 'employee.currentAssignment.organizationUnit', 'employee.currentAssignment.position', 'provider', 'consumedDays'])
             ->where('cafeteria_provider_id', $provider->id)
-            ->whereDate('transaction_date', Carbon::today())
+            ->where('transaction_date', Carbon::today()->toDateString())
             ->orderByDesc('scanned_at')
             ->limit(50)
             ->get();

@@ -1,6 +1,7 @@
 # ADR 0025: Reporting hierarchy and supervisor resolution
 
-- Status: accepted (2026-11-02)
+- Status: accepted (2026-11-02); amended 2026-12-01 (see "Amendment" at the end: the unit head is
+  always the immediate supervisor of the unit's members, and the flag is on by default)
 - Context: EUISIS records organization units (`parent_unit_id`), positions (`is_unit_head`), employee
   assignments with effective dates, and versioned position profiles with `reports_to_position_id`,
   but nothing connected them into "who is this employee's supervisor". Field work, daily activity,
@@ -92,3 +93,25 @@
   is allowed indirectly). Owner input is needed before widening.
 - Which committees or HR steps, if any, should consult the structural chain beyond the direct
   supervisor. This ADR leaves every HR, committee and final-approval authority as it was.
+
+## Amendment (2026-12-01): the owner's definition of the immediate supervisor
+
+The owner defined the term for the whole system: the **immediate supervisor** (ቅርብ ኃላፊ) of an
+employee is the employee placed on the position that was chosen as the head of the employee's work
+unit. In a team, whoever holds the position marked "Head of this unit" is the immediate supervisor
+of everyone placed on the team's other positions.
+
+Two of the decisions above were the delegated defaults of 2026-11-02 and change accordingly:
+
+- **Decision 1, precedence.** A member of a unit reports to that unit's head position, always. The
+  published profile's "reports to" no longer overrides it; it applies only where the definition is
+  silent: to a unit head's own line and to positions placed in no unit. A member's profile that
+  names another position is kept as a record and has no effect on the line. A unit without a marked
+  head has no immediate supervisor (`unit_head_not_configured`) until one is marked.
+- **Decision 7, the flag.** `FEATURE_STRUCTURAL_REPORTING` is on by default, so leave, field work,
+  daily activity, assessments and EPMS ask the structure first. Reviewer assignments stay the
+  fallback when the structure names nobody (no head marked, vacant head, head without an active
+  account); setting the flag to `false` returns to reviewer assignments only.
+
+Unchanged: the head of a unit reports to the head of the parent unit, acting appointments and
+delegations, live re-checking at decision time, and nobody deciding their own request.

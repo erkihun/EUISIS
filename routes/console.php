@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Modules\Grievance\Application\Services\GrievanceHandlerUnitService;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -44,6 +45,10 @@ Schedule::command('service-feedback:escalate-overdue')->everyFifteenMinutes()->w
 // ADR 0035: complaints whose appeal period passed with no answer from the complainant close.
 Schedule::command('public-complaints:close-lapsed-appeals')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('grievances:process-sla')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
+// ADR 0047: a Team, Directorate or Bureau Head member's term is not ended by hand. It closes
+// by itself once the employee has left the work unit, the job position or the service.
+Schedule::call(fn () => app(GrievanceHandlerUnitService::class)->endTermsOfThoseWhoLeft())
+    ->name('grievances:end-terms-of-members-who-left')->dailyAt('01:30')->withoutOverlapping()->onOneServer();
 
 // Regulation 201/2018 deadlines the institution owes: due-soon and overdue alerts, once each.
 Schedule::command('legal:statutory-deadline-alerts')->dailyAt('06:45')->withoutOverlapping()->onOneServer();

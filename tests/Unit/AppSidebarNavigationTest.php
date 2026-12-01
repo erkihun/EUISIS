@@ -8,6 +8,40 @@ it('starts admin navigation with organization structure, HR master data, then em
     expect($sidebar)->toMatch("/labelKey: 'nav\\.sidebarPeople', keys: \\['organization', 'hrMasterData', 'employeeManagement'/");
 });
 
+it('opens work weeks and public holidays as tabs inside System Settings only (ADR 0048)', function (): void {
+    $sidebar = file_get_contents(__DIR__.'/../../resources/js/Components/AppSidebar.tsx');
+    $tabs = file_get_contents(__DIR__.'/../../resources/js/Components/settings/settingsTabs.tsx');
+
+    // No menu entry of their own; the System Settings entry opens for their keepers and stays lit on their pages.
+    expect($sidebar)->not->toContain("routeName: 'working-days.calendar'")
+        ->not->toContain("routeName: 'work-weeks.index'")
+        ->not->toContain("routeName: 'cafeteria.holidays.index'")
+        ->not->toContain("key: 'workingDays'")
+        ->toContain("routeName: 'system-settings.index', labelKey: 'nav.systemSettings', icon: SettingsIcon, anyPermission: ['system-settings.view', 'work_weeks.view', 'public_holidays.viewAny'], owns: ['working-days', 'work-weeks', 'cafeteria.holidays']")
+        // What one service does on a day stays with that service.
+        ->toContain("routeName: 'cafeteria.day-rules.index'")
+        ->toContain("routeName: 'cafeteria.special-days.index'")
+        // Inside System Settings they are a group of tabs of their own.
+        ->and($tabs)->toContain("['organization', 'workingDays', 'communication', 'security']")
+        ->toContain("id: 'working_days_calendar', routeName: 'working-days.calendar'")
+        ->toContain("id: 'work_weeks', routeName: 'work-weeks.index'")
+        ->toContain("id: 'public_holidays', routeName: 'cafeteria.holidays.index'");
+
+    // Every page of the three, lists and forms, is drawn inside the System Settings frame.
+    foreach ([
+        'WorkingDays/Calendar' => 'working_days_calendar',
+        'WorkWeeks/Index' => 'work_weeks',
+        'WorkWeeks/ScheduleForm' => 'work_weeks',
+        'WorkWeeks/AssignmentForm' => 'work_weeks',
+        'Cafeteria/Holidays/Index' => 'public_holidays',
+        'Cafeteria/Holidays/Create' => 'public_holidays',
+        'Cafeteria/Holidays/Edit' => 'public_holidays',
+    ] as $page => $tab) {
+        $source = file_get_contents(__DIR__."/../../resources/js/Pages/{$page}.tsx");
+        expect($source)->toContain('<SettingsShell')->toContain("active=\"{$tab}\"")->not->toContain('<AuthenticatedLayout');
+    }
+});
+
 it('lists every admin group once in workflow order', function (): void {
     $sidebar = file_get_contents(__DIR__.'/../../resources/js/Components/AppSidebar.tsx');
     $definitions = substr($sidebar, strpos($sidebar, 'const navGroups:'), strpos($sidebar, 'const dashboardNav:') - strpos($sidebar, 'const navGroups:'));
@@ -23,7 +57,7 @@ it('lists every admin group once in workflow order', function (): void {
 
     expect($groups)->toBe([
         ['organization', 'hrMasterData', 'employeeManagement', 'identity', 'transferManagement', 'leave', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'],
-        ['situationRoom', 'intelligence', 'serviceMonitoring', 'institutionServices', 'serviceManagement', 'reception', 'providers', 'cafeteria', 'transport'],
+        ['situationRoom', 'intelligence', 'letters', 'reporting', 'serviceMonitoring', 'institutionServices', 'serviceManagement', 'reception', 'providers', 'cafeteria', 'transport'],
         ['serviceFeedback', 'serviceSuggestions', 'serviceComplaints'],
         ['grievances', 'grievanceSetup', 'discipline', 'tribunalCourt', 'auditMonitoring'],
         ['myWork'],

@@ -85,9 +85,11 @@ class LeaveRequestService
         }
 
         $halfDay = (bool) ($data['is_half_day'] ?? false);
+        // Leave for some hours of one day (ADR 0048): the last day is the first day.
+        $hourly = (bool) ($data['is_hourly'] ?? false);
         $startsOn = Carbon::parse((string) $data['starts_on'])->toDateString();
         // Half days may run over several days: half a day on each counted day of the period.
-        $endsOn = Carbon::parse((string) ($data['ends_on'] ?? $data['starts_on']))->toDateString();
+        $endsOn = $hourly ? $startsOn : Carbon::parse((string) ($data['ends_on'] ?? $data['starts_on']))->toDateString();
         $expectedDelivery = empty($data['expected_delivery_on']) ? null : Carbon::parse((string) $data['expected_delivery_on'])->toDateString();
 
         $rule = $this->rules->ruleFor($type, $startsOn);
@@ -96,6 +98,12 @@ class LeaveRequestService
         }
         if ($halfDay && ! $type->allows_half_day) {
             throw $this->invalid('is_half_day', 'half_day_not_allowed');
+        }
+        if ($hourly && ! $type->allows_hours) {
+            throw $this->invalid('is_hourly', 'hours_not_allowed');
+        }
+        if ($hourly && $halfDay) {
+            throw $this->invalid('is_hourly', 'hours_or_half_day');
         }
         // Leave is asked for ahead of time: a request never starts before the day it is made (owner, 2026-11-27),
         // and the settings page may ask for some days of notice. A type that "may start in the past" (sickness,
@@ -117,14 +125,38 @@ class LeaveRequestService
             throw $this->invalid('ends_on', 'ends_before_start');
         }
 
-        $rows = $this->counter->days($type, (string) $employee->id, $startsOn, $endsOn, $halfDay);
+        $fromTime = $toTime = $minutes = null;
+        if ($hourly) {
+            if ($type->category === LeaveCategory::Maternity) {
+                throw $this->invalid('is_hourly', 'hours_not_allowed');
+            }
+            $fromTime = substr((string) ($data['from_time'] ?? ''), 0, 5);
+            $toTime = substr((string) ($data['to_time'] ?? ''), 0, 5);
+            $dayMinutes = $this->calendar->dayMinutes((string) $employee->id, $startsOn);
+            if ($dayMinutes === null) {
+                throw $this->invalid('is_hourly', 'hours_not_set');
+            }
+            if ($dayMinutes === 0) {
+                throw $this->invalid('starts_on', 'no_leave_days');
+            }
+            $minutes = $this->calendar->workingMinutesWithin((string) $employee->id, $startsOn, $fromTime, $toTime);
+            if ($minutes <= 0) {
+                throw $this->invalid('from_time', 'hours_outside_work');
+            }
+            if ($minutes >= $dayMinutes) {
+                throw $this->invalid('to_time', 'hours_whole_day');
+            }
+            $rows = $this->counter->hours($type, (string) $employee->id, $startsOn, $minutes, $dayMinutes);
+        } else {
+            $rows = $this->counter->days($type, (string) $employee->id, $startsOn, $endsOn, $halfDay);
+        }
         $total = $this->counter->total($rows);
         if ($total <= 0) {
             throw $this->invalid('starts_on', 'no_leave_days');
         }
         $budgetYear = $this->calendar->budgetYearOf($startsOn);
 
-        $request = DB::transaction(function () use ($actor, $employee, $assignment, $type, $rule, $data, $halfDay, $startsOn, $endsOn, $expectedDelivery, $rows, $total, $budgetYear, $today): LeaveRequest {
+        $request = DB::transaction(function () use ($actor, $employee, $assignment, $type, $rule, $data, $halfDay, $startsOn, $endsOn, $expectedDelivery, $rows, $total, $budgetYear, $today, $fromTime, $toTime, $minutes): LeaveRequest {
             /** @var EmployeeAssignment $assignment */
             $this->lockEmployee($employee);
             $this->grants->settle($employee);
@@ -159,6 +191,9 @@ class LeaveRequestService
                 'ends_on' => $endsOn,
                 'is_half_day' => $halfDay,
                 'half_day_part' => $halfDay ? (($data['half_day_part'] ?? null) === LeaveRequest::HALF_AFTERNOON ? LeaveRequest::HALF_AFTERNOON : LeaveRequest::HALF_MORNING) : null,
+                'from_time' => $fromTime,
+                'to_time' => $toTime,
+                'minutes_counted' => $minutes,
                 'days_counted' => $total,
                 'pay_breakdown' => $payBreakdown,
                 'expected_delivery_on' => $expectedDelivery,
@@ -349,7 +384,7 @@ class LeaveRequestService
                 throw $this->invalid('last_day_on', 'invalid_last_day');
             }
             $after = $locked->days()->whereDate('leave_date', '>', $lastDayOn);
-            $returned = round((float) (clone $after)->where('is_counted', true)->sum('portion'), 1);
+            $returned = round((float) (clone $after)->where('is_counted', true)->sum('portion'), 2);
             $after->delete();
 
             $type = $locked->leaveType()->firstOrFail();
@@ -357,7 +392,7 @@ class LeaveRequestService
                 $this->ledger->giveBack($locked, $returned, (int) $actor->getKey(), 'Leave ended early.');
             }
             $before = ['ends_on' => $locked->ends_on->toDateString(), 'days' => (float) $locked->days_counted];
-            $locked->forceFill(['ends_on' => $lastDayOn, 'ended_early_on' => $lastDayOn, 'days_counted' => max(0, round((float) $locked->days_counted - $returned, 1))])->save();
+            $locked->forceFill(['ends_on' => $lastDayOn, 'ended_early_on' => $lastDayOn, 'days_counted' => max(0, round((float) $locked->days_counted - $returned, 2))])->save();
             $this->event($locked, 'ended_early', $actor, $reason, ['returned_days' => $returned]);
             $this->audit->execute(AuditEventType::LeaveEndedEarly, $actor, $locked, $locked->organization_id, $before, ['ends_on' => $lastDayOn, 'days' => (float) $locked->days_counted, 'returned_days' => $returned], $reason);
 
@@ -645,7 +680,7 @@ class LeaveRequestService
         }
         $full = max(0.0, min($total, $fullMonths * self::DAYS_PER_MONTH - $usedInYear));
 
-        return ['full' => round($full, 1), 'half' => round($total - $full, 1)];
+        return ['full' => round($full, 2), 'half' => round($total - $full, 2)];
     }
 
     /** The rule the request was counted under; a request never moves to a newer law. */
@@ -702,6 +737,6 @@ class LeaveRequestService
 
     private function number(float $days): string
     {
-        return rtrim(rtrim(number_format($days, 1, '.', ''), '0'), '.');
+        return rtrim(rtrim(number_format($days, 2, '.', ''), '0'), '.');
     }
 }

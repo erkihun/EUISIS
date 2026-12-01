@@ -33,6 +33,12 @@ Example — Provider A:
 
 The settlement page shows both views: liability per employee organization, and lines per service location.
 
+**Organization scope (decided 2026-12-01).** A settlement lists what each organization owes a provider, so it follows the same scope as policies and analytics. A manager whose organization scope is unrestricted previews, drafts and sees every organization's meals. A manager whose scope is restricted previews and drafts only the meals billed to their own organizations, and lists, opens, finalizes or cancels only settlements made wholly of those organizations (403 otherwise). The meals of other organizations stay unsettled until a city-wide manager, or those organizations' own manager, settles them; no transaction is ever settled twice. The Settlement Report in analytics follows the same rule.
+
+**The cafeteria's ledger (provider portal).** Every accepted scan credits the cafeteria's ledger in the scan's own database transaction, whoever recorded it: the provider's operator in the portal, a staff operator at the back-office scanner, or an NFC terminal. A reversal debits it. Before 2026-12-01 only portal scans were credited, so the ledger understated cafeterias scanned by staff.
+
+Totals are summed by the database in integer cents; the cast is `SIGNED` on MySQL/MariaDB and `INTEGER` on PostgreSQL/SQLite (`CafeteriaSettlementService::centsSum`). MySQL rejects `CAST(… AS INTEGER)`, and MariaDB accepts it, so a MariaDB test run does not show the difference.
+
 ## Legacy transactions
 
 Transactions recorded before policies keep their stored amounts (`pricing_source = legacy`). Their payee comes from the cafeteria's provider; their billing organization only from the one employee assignment effective on the transaction date. When that cannot be determined it stays empty and the settlement line reads **Unattributed (legacy)** — it is never guessed from today's assignment.
@@ -47,4 +53,4 @@ Every transaction can be reported by employee organization, provider, network, c
 
 Configuration health on the cafeteria dashboard (users with `cafeteria_policies.view`): active assignments without a binding policy; organization access without a policy; policies without organization access; policies ending within 30 days without an approved successor (never renewed automatically); and counts of access, assignments and policies awaiting a decision.
 
-Covered by `tests/Feature/Cafeteria/SettlementTest.php` and `AdminWorkflowTest.php`.
+Covered by `tests/Feature/Cafeteria/SettlementTest.php`, `AdminWorkflowTest.php` and `ProductionReadinessTest.php`.

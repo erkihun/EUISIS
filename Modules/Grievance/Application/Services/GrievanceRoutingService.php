@@ -182,8 +182,8 @@ final class GrievanceRoutingService
             $routes = $this->routesFrom($stage->handler_type, [(string) $stage->handler_id], GrievanceMovementType::TimeoutEscalation, $categoryId);
         }
 
-        // ADR 0030: only the Grievance Directorate may send a case to the court.
-        $fromDirectorate = $this->handlers->isGrievanceDirectorate($stage->handler_type, (string) $stage->handler_id);
+        // ADR 0030 and 0047: only the last level (the Bureau Head, else the Grievance Directorate) may send a case to the court.
+        $fromDirectorate = $this->handlers->isCourtGateway($stage->handler_type, (string) $stage->handler_id);
         $options = [];
         foreach ($routes as $route) {
             // "All teams" (scoped): the designated team nearest the committee's institution.
@@ -247,10 +247,11 @@ final class GrievanceRoutingService
         if ($problems !== []) {
             throw ValidationException::withMessages(['route' => __($problems[0])]);
         }
-        // ADR 0030: the court is reached from the Grievance Directorate only, never from a committee or team.
+        // ADR 0030 and 0047: the court is reached from the last level only (the Bureau Head, else
+        // the Grievance Directorate), never from a committee or team.
         if ($type === GrievanceHandlerType::ExternalAuthority
-            && ($from === null || ! $this->handlers->isGrievanceDirectorate($from->handler_type, (string) $from->handler_id))) {
-            throw ValidationException::withMessages(['route' => __('grievances.errors.court_only_from_directorate')]);
+            && ($from === null || ! $this->handlers->isCourtGateway($from->handler_type, (string) $from->handler_id))) {
+            throw ValidationException::withMessages(['route' => __($this->handlers->courtGatewayError())]);
         }
 
         $now = now();

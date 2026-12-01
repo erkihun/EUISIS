@@ -100,6 +100,19 @@ returned_for_correction → complainant corrects (amendment recorded) → resubm
   are chosen among them); an undesignated unit keeps the HR-placement rule below.
   A route can only name a designated Team/Directorate; the routes page shows each
   unit target's readiness (designated, head named) and counts the unready ones.
+- **Unit terms end by themselves (ADR 0047).** Team, Directorate and Bureau Head members are
+  on the institution's regular structure: no appointment letter is asked for and nobody ends
+  a term by hand. A term closes, with its reason, once the employee has left the work unit,
+  the job position held when named, or the service.
+- **The Bureau Head (ADR 0047).** Grievance Management → Bureau Head
+  (`grievances.bureau-head.index`) is set up by choosing the institution and the person (no
+  work unit is asked for); the level is kind `bureau_head` with the Bureau Head as its
+  `head`. It is the level above the
+  Grievance Directorate: one in the system, in the directorate's bureau, handled only by
+  the named Bureau Head (no HR-placement fallback, and no case goes there until the head
+  is named). Once it is designated the court is reached from it instead of from the
+  directorate: routes to an external authority, the Art. 38(1) window, the court notice on
+  the decision letter and the overdue appeal all move up to it.
 - **Administrative hierarchy is not the grievance route.** Every move follows an explicit,
   approved, effective route (`grievance_routes`) for a movement type: initial assignment
   (source = the complainant's organization, optionally "and descendants"), timeout

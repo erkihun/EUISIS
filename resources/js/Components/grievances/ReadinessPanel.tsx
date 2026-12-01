@@ -7,20 +7,21 @@ import { useLocale } from '@/hooks/useLocale';
 export type ReadinessCheck = 'committee' | 'approval_rule' | 'seal' | 'appeal_route' | 'member_accounts';
 
 export type Readiness = {
-    system: { directorate: boolean; appeal_deadline: boolean };
+    system: { directorate: boolean; bureau_head: boolean; appeal_deadline: boolean };
     organizations: { id: string; name: string; checks: Record<ReadinessCheck, boolean>; missing_accounts: number }[];
 };
 
 const CHECKS: ReadinessCheck[] = ['committee', 'approval_rule', 'seal', 'appeal_route', 'member_accounts'];
 
 /** Where each missing piece is set up. */
-const FIX: Record<ReadinessCheck | 'directorate' | 'appeal_deadline', () => string> = {
+const FIX: Record<ReadinessCheck | 'directorate' | 'bureau_head' | 'appeal_deadline', () => string> = {
     committee: () => route('grievances.committees.index'),
     approval_rule: () => route('grievances.settings.index', { tab: 'approval_rules' }),
     seal: () => route('grievances.settings.index', { tab: 'seals' }),
     appeal_route: () => route('grievances.routes.index'),
     member_accounts: () => route('grievances.committees.index'),
     directorate: () => route('grievances.directorate.index'),
+    bureau_head: () => route('grievances.bureau-head.index'),
     appeal_deadline: () => route('grievances.sla.index'),
 };
 
@@ -33,7 +34,7 @@ export default function ReadinessPanel({ readiness }: { readiness: Readiness }):
     const { t } = useLocale();
     const r = (key: string) => t(`grievanceCases.readiness.${key}`);
     const gaps = readiness.organizations.filter((org) => CHECKS.some((c) => !org.checks[c]));
-    const systemGaps = (['directorate', 'appeal_deadline'] as const).filter((k) => !readiness.system[k]);
+    const systemGaps = (['directorate', 'bureau_head', 'appeal_deadline'] as const).filter((k) => !readiness.system[k]);
     const ready = gaps.length === 0 && systemGaps.length === 0;
     const [open, setOpen] = useState(!ready);
     const total = readiness.organizations.length;

@@ -1,6 +1,8 @@
 # ADR 0030: One Grievance Directorate, and the court is reached only from it
 
-- Status: accepted
+- Status: accepted; extended by ADR 0047 (2026-12-01): once a Bureau Head level
+  is designated above the directorate, the court is reached from the Bureau
+  Head instead, and what this ADR says of the directorate applies to that level
 - Date: 2026-11-07
 - Deciders: product owner (the rule), engineering (implementation)
 

@@ -12,6 +12,7 @@ use App\Models\OrganizationLetterhead;
 use App\Models\OrganizationSeal;
 use App\Models\PublicHoliday;
 use App\Models\User;
+use App\Services\Legal\StatutoryDeadlineService;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
@@ -85,7 +86,7 @@ class GrievanceSettingsController extends Controller
             'holidays' => PublicHoliday::query()->where('is_active', true)->count(),
             'holidays_url' => $user->can('viewAny', PublicHoliday::class) ? route('cafeteria.holidays.index') : null,
             // Statutory periods use the civil-service work week, not the SLA setting.
-            'work_week_days' => array_values(array_map('intval', (array) config('civil_service.work_week_days', [1, 2, 3, 4, 5]))),
+            'work_week_days' => app(StatutoryDeadlineService::class)->workWeekDays(),
         ];
     }
 

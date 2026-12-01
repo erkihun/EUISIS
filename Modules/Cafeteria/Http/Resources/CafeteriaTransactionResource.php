@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Cafeteria\Http\Resources;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Modules\Cafeteria\Application\Services\CafeteriaProviderAccessService;
 
 class CafeteriaTransactionResource extends JsonResource
 {
+    private const REVERSE_CONTEXT = 'cafeteria.transaction_reverse_context';
+
     public function toArray(Request $request): array
     {
-        $user = $request->user();
         $employee = $this->relationLoaded('employee') ? $this->employee : null;
         $assignment = $employee?->currentAssignment;
 
@@ -67,8 +70,39 @@ class CafeteriaTransactionResource extends JsonResource
             ]),
             'created_at' => $this->created_at?->toISOString(),
             'can' => [
-                'reverse' => $user?->can('reverse', $this->resource) ?? false,
+                'reverse' => $this->mayReverse($request),
             ],
         ];
+    }
+
+    /**
+     * CafeteriaTransactionPolicy::reverse, answered once per request instead
+     * of once per row: the permission and the user's cafeterias are the same
+     * for every row of a list, and each gate check cost a few milliseconds
+     * (plus a query for an assigned operator) on lists the scanner reloads
+     * after every scan. The reversal itself is still authorized by the policy.
+     */
+    private function mayReverse(Request $request): bool
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return false; // provider portal operators never reverse
+        }
+
+        $context = $request->attributes->get(self::REVERSE_CONTEXT);
+        if (! is_array($context) || ($context['user_id'] ?? null) !== $user->getKey()) {
+            $access = app(CafeteriaProviderAccessService::class);
+            $permitted = $user->can('cafeteria_transactions.reverse');
+            $all = $permitted && $access->canAccessAllProviders($user);
+            $context = [
+                'user_id' => $user->getKey(),
+                'permitted' => $permitted,
+                'all' => $all,
+                'cafeterias' => $permitted && ! $all ? array_flip($access->accessibleProviderIds($user)) : [],
+            ];
+            $request->attributes->set(self::REVERSE_CONTEXT, $context);
+        }
+
+        return $context['permitted'] && ($context['all'] || isset($context['cafeterias'][$this->cafeteria_provider_id]));
     }
 }

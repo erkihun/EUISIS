@@ -14,11 +14,12 @@ import { formatNumber } from '@/utils/displayFormat';
 import type { CaseTypeRow, CaseTypesIndexProps } from '@/court/types/misc';
 
 /** The case types: name, number prefix and how many cases use each; a type in use cannot be deleted. */
-export default function CaseTypesIndex({ types, filters }: CaseTypesIndexProps) {
+export default function CaseTypesIndex({ types, filters, standard_missing }: CaseTypesIndexProps) {
     const { t } = useLocale();
     const { confirm } = useConfirm();
     const [q, setQ] = useState(filters.q);
     const [busy, setBusy] = useState<number | null>(null);
+    const [loading, setLoading] = useState(false);
     const title = t('cm.json.Case Types');
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -41,6 +42,17 @@ export default function CaseTypesIndex({ types, filters }: CaseTypesIndexProps) 
             <Head title={title} />
 
             <div className="space-y-4">
+                {/* The court's three services from its approved structure study: offered until all are in the list. */}
+                {standard_missing.length > 0 && <section className="rounded-card border border-(--app-border) bg-(--app-surface) p-5 shadow-xs" aria-labelledby="court-standard-types">
+                    <h2 id="court-standard-types" className="text-base font-semibold text-(--app-foreground)">{t('cm.case_types.standard.title')}</h2>
+                    <p className="mt-1 max-w-3xl text-sm text-(--app-muted-foreground)">{t('cm.case_types.standard.help')}</p>
+                    <p className="mt-3 text-sm text-(--app-foreground)"><span className="font-medium">{t('cm.case_types.standard.missing')}</span> {standard_missing.join('፣ ')}</p>
+                    <button type="button" disabled={loading} className={cx(buttonClassName({ variant: 'primary' }), 'mt-4')}
+                        onClick={() => router.post(route('court.case-types.standard'), {}, { preserveScroll: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) })}>
+                        {t('cm.case_types.standard.load')}
+                    </button>
+                </section>}
+
                 <FilterPanel onSubmit={submit} onReset={() => router.get(route('court.case-types.index'))} hasActiveFilters={Boolean(filters.q)} label={title} submitLabel={t('cm.json.Search')}>
                     <FilterField label={t('cm.json.Name')} className="sm:col-span-2">
                         <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder={t('cm.json.Search name…')} />

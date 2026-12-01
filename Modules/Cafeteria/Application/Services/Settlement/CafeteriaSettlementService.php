@@ -41,18 +41,22 @@ class CafeteriaSettlementService
      *
      * @return array{lines: list<array<string, mixed>>, totals: array<string, mixed>}
      */
-    public function preview(string $providerId, Carbon $from, Carbon $to): array
+    public function preview(string $providerId, Carbon $from, Carbon $to, ?array $organizationIds = null): array
     {
-        return $this->summarize($this->unsettled($providerId, $from, $to));
+        return $this->summarize($this->unsettled($providerId, $from, $to, $organizationIds));
     }
 
-    public function createDraft(string $providerId, Carbon $from, Carbon $to, User $actor, ?string $notes = null, ?Request $request = null): CafeteriaSettlement
+    /**
+     * @param  list<string>|null  $organizationIds  the employee organizations the
+     *                                              drafter may settle; null = every organization (city-wide oversight)
+     */
+    public function createDraft(string $providerId, Carbon $from, Carbon $to, User $actor, ?string $notes = null, ?Request $request = null, ?array $organizationIds = null): CafeteriaSettlement
     {
         if ($to->lt($from)) {
             throw ValidationException::withMessages(['period_end' => __('cafeteria-policy.validation.settlement_period')]);
         }
 
-        return DB::transaction(function () use ($providerId, $from, $to, $actor, $notes, $request): CafeteriaSettlement {
+        return DB::transaction(function () use ($providerId, $from, $to, $actor, $notes, $request, $organizationIds): CafeteriaSettlement {
             $settlement = CafeteriaSettlement::query()->create([
                 'settlement_number' => app(GenerateCodeAction::class)->execute(CodeRuleEntityType::CafeteriaSettlement, [], null, null, 'settlement_number'),
                 'provider_id' => $providerId,
@@ -69,7 +73,7 @@ class CafeteriaSettlementService
             // never load or bind every transaction id in PHP. The UPDATE locks
             // each row it changes, and PostgreSQL re-checks the IS NULL
             // condition after waiting, so a parallel draft cannot take them too.
-            $claimed = $this->unsettled($providerId, $from, $to)->update(['cafeteria_settlement_id' => $settlement->id]);
+            $claimed = $this->unsettled($providerId, $from, $to, $organizationIds)->update(['cafeteria_settlement_id' => $settlement->id]);
             if ($claimed === 0) {
                 throw ValidationException::withMessages(['period_start' => __('cafeteria-policy.validation.settlement_empty')]);
             }
@@ -145,13 +149,60 @@ class CafeteriaSettlementService
         });
     }
 
-    /** @return Builder<CafeteriaTransaction> */
-    private function unsettled(string $providerId, Carbon $from, Carbon $to): Builder
+    /**
+     * Whether every line of the settlement bills an organization in the list.
+     * A scoped manager works only on settlements made wholly of their own
+     * organizations; a settlement that also bills another organization is
+     * city-wide business.
+     *
+     * @param  list<string>  $organizationIds
+     */
+    public function billsOnly(CafeteriaSettlement $settlement, array $organizationIds): bool
+    {
+        return $this->billingOnly(CafeteriaSettlement::query()->whereKey($settlement->getKey()), $organizationIds)->exists();
+    }
+
+    /**
+     * Narrows a settlement query to those whose lines all bill organizations
+     * in the list (and that have at least one line).
+     *
+     * @param  Builder<CafeteriaSettlement>  $query
+     * @param  list<string>  $organizationIds
+     * @return Builder<CafeteriaSettlement>
+     */
+    public function billingOnly(Builder $query, array $organizationIds): Builder
+    {
+        return $query
+            ->whereHas('lines')
+            ->whereDoesntHave('lines', fn (Builder $lines) => $lines->where(
+                fn (Builder $outside) => $outside->whereNull('employee_organization_id')->orWhereNotIn('employee_organization_id', $organizationIds),
+            ));
+    }
+
+    /**
+     * SUM of a money column in integer cents. The integer type CAST accepts
+     * differs by database: MySQL takes SIGNED and rejects INTEGER outright
+     * (MariaDB accepts both, so a MariaDB test run does not catch it);
+     * PostgreSQL and SQLite take INTEGER.
+     */
+    public static function centsSum(string $column, string $driver): string
+    {
+        $integer = in_array($driver, ['mysql', 'mariadb'], true) ? 'SIGNED' : 'INTEGER';
+
+        return "SUM(CAST(ROUND(COALESCE({$column}, 0) * 100) AS {$integer}))";
+    }
+
+    /**
+     * @param  list<string>|null  $organizationIds  null = every employee organization
+     * @return Builder<CafeteriaTransaction>
+     */
+    private function unsettled(string $providerId, Carbon $from, Carbon $to, ?array $organizationIds = null): Builder
     {
         return CafeteriaTransaction::query()
             ->where('provider_id', $providerId)
             ->where('status', CafeteriaTransactionStatus::Accepted->value)
             ->whereNull('cafeteria_settlement_id')
+            ->when($organizationIds !== null, fn (Builder $q) => $q->whereIn('employee_organization_id', $organizationIds))
             // transaction_date is a DATE column: plain range bounds keep the index usable.
             ->where('transaction_date', '>=', $from->toDateString())
             ->where('transaction_date', '<=', $to->toDateString());
@@ -167,7 +218,8 @@ class CafeteriaSettlementService
      */
     private function summarize(Builder $transactions): array
     {
-        $cents = fn (string $column): string => "SUM(CAST(ROUND(COALESCE({$column}, 0) * 100) AS INTEGER))";
+        $driver = $transactions->getQuery()->getConnection()->getDriverName();
+        $cents = fn (string $column): string => self::centsSum($column, $driver);
 
         $lines = (clone $transactions)->toBase()
             ->reorder()

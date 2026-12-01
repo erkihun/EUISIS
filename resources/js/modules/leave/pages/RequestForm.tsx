@@ -22,7 +22,7 @@ export default function RequestForm({ leaveEmployee, leaveSummary, today }: Prop
     return (
         <AuthenticatedLayout header={<PageHeader title={lt('form.title')} description={lt('form.description')} backHref={back} />}>
             <Head title={lt('form.title')} />
-            <ActionErrors except={['leave_type_id', 'starts_on', 'ends_on', 'is_half_day', 'expected_delivery_on', 'reason', 'contact_during_leave']} />
+            <ActionErrors except={['leave_type_id', 'starts_on', 'ends_on', 'is_half_day', 'is_hourly', 'from_time', 'to_time', 'expected_delivery_on', 'reason', 'contact_during_leave']} />
             <div className="mx-auto max-w-3xl space-y-5 pb-6">
                 {leaveSummary && (
                     <LeaveRequestForm employee={leaveEmployee} summary={leaveSummary} today={today}

@@ -136,6 +136,9 @@ return [
             'App\Models\TemporaryRoleGrant',
             'App\Models\User',
             'App\Models\UserOrganizationScope',
+            // Working Days (ADR 0046, ADR 0048): the work weeks sit beside the public holidays.
+            'App\Models\WorkWeekAssignment',
+            'App\Models\WorkWeekSchedule',
         ],
     ],
     'Integration' => [
@@ -700,7 +703,10 @@ return [
             'Modules\Court\Domain\Models\CourtCase',
             'Modules\Court\Domain\Models\CourtMember',
             'Modules\Court\Domain\Models\CourtStaffMember',
+            'Modules\Court\Domain\Models\CourtWorkUnit',
+            'Modules\Court\Domain\Models\CourtWorkUnitMember',
             'Modules\Court\Domain\Models\Decision',
+            'Modules\Court\Domain\Models\DecisionCopy',
             'Modules\Court\Domain\Models\DecisionReview',
             'Modules\Court\Domain\Models\DecisionTemplate',
             'Modules\Court\Domain\Models\EuisisCaseUpdate',

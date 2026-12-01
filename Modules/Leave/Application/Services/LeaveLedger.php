@@ -46,7 +46,7 @@ class LeaveLedger
         $buckets = [];
         foreach ($rows as $row) {
             $year = (int) $row->entitlement_year;
-            $buckets[$year] = ['year' => $year, 'balance' => round((float) $row->balance, 1), 'postponed_until' => $row->postponed_until === null ? null : (int) $row->postponed_until];
+            $buckets[$year] = ['year' => $year, 'balance' => round((float) $row->balance, 2), 'postponed_until' => $row->postponed_until === null ? null : (int) $row->postponed_until];
         }
 
         return $buckets;
@@ -72,7 +72,7 @@ class LeaveLedger
 
     public function available(string $employeeId, LeaveType $type, ?LeaveRule $rule, int $budgetYear): float
     {
-        return round((float) array_sum(array_column($this->usableBuckets($employeeId, $type, $rule, $budgetYear), 'balance')), 1);
+        return round((float) array_sum(array_column($this->usableBuckets($employeeId, $type, $rule, $budgetYear), 'balance')), 2);
     }
 
     /** Days asked for and not yet decided: they are not spent, but they are spoken for. */
@@ -82,7 +82,7 @@ class LeaveLedger
             ->where('employee_id', $employeeId)->where('leave_type_id', $leaveTypeId)
             ->whereIn('status', LeaveStatus::values(LeaveStatus::PENDING))
             ->when($exceptRequestId !== null, fn ($query) => $query->whereKeyNot($exceptRequestId))
-            ->sum('days_counted'), 1);
+            ->sum('days_counted'), 2);
     }
 
     /**
@@ -153,7 +153,7 @@ class LeaveLedger
     {
         $attributes = [
             'employee_id' => $employeeId, 'leave_type_id' => $leaveTypeId, 'entitlement_year' => $entitlementYear,
-            'entry_type' => $type->value, 'days' => round($days, 1), 'created_at' => now(), ...$extra,
+            'entry_type' => $type->value, 'days' => round($days, 2), 'created_at' => now(), ...$extra,
         ];
         $key = $attributes['unique_key'] ?? null;
         if ($key === null) {

@@ -31,14 +31,16 @@ return [
 
     /*
     | structural_reporting — supervisor resolution from the organization
-    | structure (ADR 0025, docs/reporting-lines.md). Off: workflows that need a
-    | direct supervisor (field work, daily activity, assessments, EPMS) keep
-    | using the explicit reviewer assignments only, exactly as before. On: the
-    | unit-head / position-profile / acting-appointment resolution is asked
-    | first and the reviewer assignments remain the fallback when it cannot
-    | name anyone. The reporting-line pages and diagnostics work either way.
+    | structure (ADR 0025, docs/reporting-lines.md). On (the default since
+    | 2026-12-01): the immediate supervisor of an employee is whoever holds
+    | the position marked as the head of their unit; that answer is asked
+    | first by every workflow that needs a direct supervisor (leave, field
+    | work, daily activity, assessments, EPMS) and the reviewer assignments
+    | remain the fallback when the structure cannot name anyone. Off: the
+    | explicit reviewer assignments only. The reporting-line pages and
+    | diagnostics work either way.
     */
-    'structural_reporting' => (bool) env('FEATURE_STRUCTURAL_REPORTING', false),
+    'structural_reporting' => (bool) env('FEATURE_STRUCTURAL_REPORTING', true),
 
     /*
     | Staged rollout inside Transport (docs/transport/production-readiness.md).

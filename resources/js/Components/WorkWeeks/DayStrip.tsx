@@ -4,14 +4,47 @@ import { useLocale } from '@/hooks/useLocale';
 export type DayKind = 'full' | 'half' | 'rest';
 export type WorkWeekDays = Record<string, DayKind>;
 
+/** One working period of a day, "HH:MM" to "HH:MM" on the 24-hour clock. */
+export type WorkPeriod = [string, string];
+export type WorkWeekHours = Record<string, WorkPeriod[]>;
+
 export type WorkWeekScheduleSummary = {
     id: number | null;
     code: string;
     name_en: string;
     name_am: string | null;
     days: WorkWeekDays;
+    hours?: WorkWeekHours | null;
+    weekly_minutes?: number | null;
     is_default: boolean;
+    counts_statutory_deadlines?: boolean;
 };
+
+export function periodMinutes([from, to]: WorkPeriod): number {
+    const clock = (time: string) => {
+        const [h = 0, m = 0] = time.split(':').map(Number);
+        return h * 60 + m;
+    };
+    return from && to ? Math.max(0, clock(to) - clock(from)) : 0;
+}
+
+/** "8 hours", "7 hours 30 minutes", "45 minutes". */
+export function formatWorkMinutes(minutes: number, t: (key: string) => string): string {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    if (hours === 0) return t('workWeeks.duration.minutes').replace('{m}', String(rest));
+    if (rest === 0) return t('workWeeks.duration.hours').replace('{h}', String(hours));
+    return t('workWeeks.duration.hoursMinutes').replace('{h}', String(hours)).replace('{m}', String(rest));
+}
+
+/** A clock time for reading: the Ethiopian clock in Amharic, the 24-hour clock otherwise. */
+export function formatWorkTime(time: string, locale: string): string {
+    if (locale !== 'am') return time;
+    const [h = 0, m = 0] = time.split(':').map(Number);
+    const hour = ((h + 18) % 24) % 12 || 12;
+    const part = h >= 6 && h < 12 ? 'ጠዋት' : h >= 12 && h < 18 ? 'ከሰዓት' : h >= 18 ? 'ማታ' : 'ሌሊት';
+    return `${part} ${hour}፡${String(m).padStart(2, '0')}`;
+}
 
 export const WEEKDAYS = ['1', '2', '3', '4', '5', '6', '7'] as const;
 

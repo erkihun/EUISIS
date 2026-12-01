@@ -46,7 +46,6 @@ export default {
         workspaceName: 'የፍርድ ቤት ጉዳዮች አስተዳደር',
         exit: 'ከፍርድ ቤት የሥራ ቦታ ውጣ',
         nav: {
-            landing: 'የመግቢያ ገጽ',
             dashboard: 'የፍርድ ቤት ዳሽቦርድ',
             notices: 'የፍርድ ቤት ማሳወቂያዎች',
             referredCases: 'የተላለፉ ቅሬታዎች',
@@ -56,7 +55,6 @@ export default {
             clusterParties: 'ተከራካሪዎችና ጠበቆች',
             clusterCorrespondence: 'ደብዳቤና መልዕክት',
             clusterAdministration: 'የፍርድ ቤት አስተዳደር',
-            clusterPublicSite: 'የፍርድ ቤቱ ድረ-ገጽ',
         },
         decisions: {
             deleteConfirm: 'ይህ ውሳኔ ይሰረዝ? ይህ ሊቀለበስ አይችልም።',

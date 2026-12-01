@@ -178,7 +178,7 @@ class DailyActivityCalendarService
      *
      * @param  Collection<int, Employee>  $employees
      * @param  (callable(EmployeeAssignment): bool)|null  $inScope
-     * @return array<int, array{employee: Employee, date: string, status: DailyActivityDayStatus, log: ?DailyActivityLog, assignment: EmployeeAssignment, missing: bool}>
+     * @return array<int, array{employee: Employee, date: string, status: DailyActivityDayStatus, log: ?DailyActivityLog, assignment: EmployeeAssignment, missing: bool, closes_at: ?string}>
      */
     public function rows(Collection $employees, Carbon $from, Carbon $to, ?callable $inScope = null): array
     {
@@ -201,11 +201,26 @@ class DailyActivityCalendarService
                     'log' => $day['log'],
                     'assignment' => $day['assignment'],
                     'missing' => $day['status']->isRequiredDay() && $this->isMissing($day['status'], $date, $today),
+                    'closes_at' => $this->closingTime($employee, $day['assignment'], $date),
                 ];
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * When the employee's working day ends on the date ("HH:MM", ADR 0048):
+     * the end of the last working period of the work week they follow. Null
+     * when that week has no hours or the weekday is a rest day.
+     */
+    private function closingTime(Employee $employee, EmployeeAssignment $assignment, string $date): ?string
+    {
+        $segments = $this->workWeek
+            ->scheduleFor($date, (string) $employee->id, $assignment->organization_unit_id !== null ? (string) $assignment->organization_unit_id : null, $assignment->organization_id !== null ? (string) $assignment->organization_id : null)
+            ->segmentsOn((int) Carbon::parse($date)->dayOfWeekIso);
+
+        return $segments === [] ? null : (string) end($segments)[1];
     }
 
     /**

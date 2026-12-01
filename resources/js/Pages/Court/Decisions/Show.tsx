@@ -9,6 +9,7 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
 import { formatDateDisplay } from '@/lib/calendar/dateFormat';
 import type { DecisionPanelSeat, DecisionReviewRow, DecisionShowProps } from '@/court/types/decisions';
+import DecisionCopyPanel from './DecisionCopyPanel';
 import { OUTCOME_TONES, useDecisionText } from './useDecisionText';
 
 const NOTE_OUTCOMES = ['reject', 'improve'];
@@ -120,7 +121,7 @@ function AddReviewForm({ decisionId }: { decisionId: number }) {
  * once published; change the status until then; generate or download the PDF
  * from a template), the decision text and the reviews with their form.
  */
-export default function DecisionShow({ decision, reviews, templates, statuses, can }: DecisionShowProps) {
+export default function DecisionShow({ decision, reviews, templates, statuses, copy, can }: DecisionShowProps) {
     const { t, text, fill, locale } = useDecisionText();
     const { confirm } = useConfirm();
     const calendar = useCalendarSystem();
@@ -263,6 +264,8 @@ export default function DecisionShow({ decision, reviews, templates, statuses, c
                             </form>
                         </div>
                     </section>
+
+                    <DecisionCopyPanel decisionId={decision.id} copy={copy} approved={decision.approved} canRecord={can.recordCopy} />
 
                     <div className="grid items-start gap-6 lg:grid-cols-3">
                         <Card className="overflow-hidden p-0 lg:col-span-2">

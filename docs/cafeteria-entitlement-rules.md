@@ -9,7 +9,11 @@ Part of the [cafeteria policy architecture](cafeteria-policy-architecture.md). I
    - the weekday is enabled in the policy (`not_entitlement_day` otherwise) — Organization A Mon–Fri and Organization B Mon–Sat eating in the same cafeteria each follow their own policy;
    - `exclude_public_holidays` + a public holiday (`public_holidays`, the existing calendar) → not entitled (`cafeteria_closed_holiday`);
    - a special *no-subsidy* day → not entitled; a special *subsidy* day entitles regardless of weekday;
-   - `block_employee_leave` + an active leave/exclusion (`employee_cafeteria_exclusions`, the authoritative leave record today) → `employee_on_leave`.
+   - `block_employee_leave` + the employee is on leave → `employee_on_leave`. On leave means either of two records (owner rule 2026-12-01: an employee on leave cannot use the cafeteria):
+     - an **approved full-day leave in the Leave module**, read through `App\Contracts\EmployeeLeaveProvider` (the Leave module answers it while `features.leave` is on). Leave still waiting for approval, a cancelled leave and a half-day leave do not block: on a half day the employee works part of the day (confirmed by the owner, 2026-12-01);
+     - an active **cafeteria exclusion** (`employee_cafeteria_exclusions`), for absences the Leave module does not hold.
+
+   Leave days later in the week are also left out of an advance ("use remaining week") claim when `exclude_leave_days_from_subsidy` is on, and the scanner's week calendar shows them as leave. Covered by `tests/Feature/Cafeteria/LeaveBlocksCafeteriaTest.php`.
 
 A non-entitlement day may still be served **employee-paid** when the system's weekend/holiday/leave scan mode says so; no entitlement is consumed.
 

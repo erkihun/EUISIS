@@ -231,6 +231,10 @@ final readonly class ReceptionOperations
         if (! $this->workWeek->isOrganizationWorkingDay((string) $desk->organization_id, $scheduled)) {
             throw ValidationException::withMessages(['scheduled_at' => __('reception.validation.non_working_day')]);
         }
+        // Inside the institution's working hours, where its work week has them (ADR 0048).
+        if ($this->workWeek->isWithinOrganizationHours((string) $desk->organization_id, $scheduled) === false) {
+            throw ValidationException::withMessages(['scheduled_at' => __('reception.validation.outside_working_hours')]);
+        }
         $appointment = ReceptionAppointment::query()->create([
             ...$data, 'reference' => $this->codes->execute(CodeRuleEntityType::ReceptionAppointment, ['organization_id' => $desk->organization_id], $actor, null, 'reference'),
             'organization_id' => $desk->organization_id, 'created_by' => $actor->id,
@@ -248,6 +252,9 @@ final readonly class ReceptionOperations
             $scheduled = Carbon::parse($data['scheduled_at']);
             if (! $this->workWeek->isOrganizationWorkingDay((string) $appointment->desk->organization_id, $scheduled)) {
                 throw ValidationException::withMessages(['scheduled_at' => __('reception.validation.non_working_day')]);
+            }
+            if ($this->workWeek->isWithinOrganizationHours((string) $appointment->desk->organization_id, $scheduled) === false) {
+                throw ValidationException::withMessages(['scheduled_at' => __('reception.validation.outside_working_hours')]);
             }
         }
         $appointment->update($data);

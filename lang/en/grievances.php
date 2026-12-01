@@ -22,8 +22,12 @@ return [
         'disabled' => 'The connection to the tribunal court (court-ms) is switched off.',
     ],
 
+    'handlers' => [
+        'bureau_head' => 'Bureau Head',
+    ],
     'appeal' => [
         'directorate_overdue' => 'The Grievance Directorate did not decide your grievance by its due date. You may now appeal to the Administrative Court from here.',
+        'bureau_head_overdue' => 'The Bureau Head did not decide your grievance by the due date. You may now appeal to the Administrative Court from here.',
     ],
     'flash' => [
         'draft_saved' => 'Draft saved.',
@@ -121,6 +125,13 @@ return [
         'member_term_ended' => 'This term has already ended and is kept as history; register a new term instead.',
         'court_only_from_directorate' => 'Only the Grievance Directorate can send a case to the Administrative Court; a committee or a team cannot.',
         'only_one_directorate' => 'There is one Grievance Directorate in the system. Deactivate the current one before designating another.',
+        'court_only_from_bureau_head' => 'Only the Bureau Head can send a case to the Administrative Court; a committee, a team or the Grievance Directorate cannot.',
+        'only_one_bureau_head' => 'There is one Bureau Head level in the system. Deactivate the current one before designating another.',
+        'bureau_head_other_institution' => 'The Bureau Head level and the Grievance Directorate belong to the same bureau. Choose the bureau that holds the Grievance Directorate.',
+        'bureau_head_outside_institution' => 'The Bureau Head is chosen from the institution’s own employees; this employee’s current assignment is in another institution.',
+        'bureau_head_already_set' => 'This institution already has a Bureau Head level. Change the Bureau Head on its card instead.',
+        'bureau_head_no_unit' => 'This institution has no work unit registered yet. Register the institution’s structure first.',
+        'bureau_head_not_named' => 'The Bureau Head is not named yet. Name the Bureau Head on the Bureau Head page before a case is sent there.',
         'all_target_not_allowed' => '"All" as a target is only for institutions → all committees (each institution\'s own committee) or committees → all teams (the team nearest the committee\'s institution).',
         'all_source_not_allowed' => '"All" can start a route only from institutions, committees, teams or the directorate.',
         'unit_not_designated' => 'Designate this unit as a Grievance Team or Directorate first (Grievance Management → Teams & Directorates).',
@@ -131,7 +142,6 @@ return [
         'unit_has_no_members' => 'No member is named yet; until then anyone placed in the unit handles its cases.',
         'unit_needs_one_head' => 'Exactly one head (Team leader or Director) must be serving.',
         'unit_signatures_missing' => 'A serving member has no signature on file.',
-        'unit_member_moved' => 'A member has moved to another unit or institution, or is no longer active. End that term with its reason.',
         'recusal_exists' => 'A conflict of interest is already recorded for you on this stage.',
         'replacement_not_eligible' => 'The replacement cannot be the complainant, the respondent or someone already on the panel.',
         'separation_of_duties' => 'The same person cannot both prepare and approve this.',
@@ -206,6 +216,7 @@ return [
     'letters' => [
         'appeal_notice' => 'If you are not satisfied with this decision, you may appeal to the Administrative Court within 30 days of receiving it in writing. You may ask the institution for a copy of the committee record; it must give you a sealed, certified copy within 5 consecutive working days.',
         'appeal_notice_internal' => 'If you are not satisfied with this decision, you may appeal from My Portal; your grievance then goes to the next level (the Grievance Team or the Grievance Directorate). An appeal to the Administrative Court is made after the Grievance Directorate has decided, or if it does not decide in time.',
+        'appeal_notice_internal_bureau_head' => 'If you are not satisfied with this decision, you may appeal from My Portal; your grievance then goes to the next level (the Grievance Team, the Grievance Directorate or the Bureau Head). An appeal to the Administrative Court is made after the Bureau Head has decided, or if the Bureau Head does not decide in time.',
     ],
 
     'enums' => [

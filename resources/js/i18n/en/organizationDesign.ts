@@ -588,6 +588,9 @@ const organizationDesign = {
         searchPlaceholder: 'Search by code or name',
         parameters: 'Parameters',
         missingParameters: 'Missing: :keys',
+        calendarHours: 'The Working Days calendar counts :hours working hours in :year (default work week, public holidays taken out).',
+        useCalendarHours: 'Use this figure',
+        calendarHoursMissing: 'Enter working hours for the default work week under Working Days to have the annual working hours counted for you.',
         strategy: 'Strategy',
         strategies: {
             WORKLOAD_STANDARD_TIME: 'Workload × standard time',

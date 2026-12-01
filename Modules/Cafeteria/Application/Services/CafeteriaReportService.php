@@ -8,6 +8,7 @@ use App\Actions\CodeRules\GenerateCodeAction;
 use App\Enums\CodeRuleEntityType;
 use App\Models\User;
 use App\Services\OrganizationScope\OrganizationScopeService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Cafeteria\Domain\Enums\CafeteriaReportType;
@@ -71,10 +72,7 @@ class CafeteriaReportService
             ->where('status', CafeteriaTransactionStatus::Accepted);
 
         if ($organizationId) {
-            $query->whereHas(
-                'employee.currentAssignment',
-                fn ($q) => $q->where('organization_id', $organizationId)
-            );
+            $this->billedTo($query, $organizationId);
         }
 
         if ($user !== null) {
@@ -148,10 +146,7 @@ class CafeteriaReportService
             ->groupBy('employee_id');
 
         if ($organizationId) {
-            $query->whereHas(
-                'employee.currentAssignment',
-                fn ($q) => $q->where('organization_id', $organizationId)
-            );
+            $this->billedTo($query, $organizationId);
         }
 
         return $query->get()->map(fn ($row) => [
@@ -161,6 +156,24 @@ class CafeteriaReportService
             'total_deductions' => (float) $row->total_deductions,
             'net_payroll_deduction' => max(0.0, (float) $row->total_deductions - (float) $row->total_subsidy),
         ]);
+    }
+
+    /**
+     * Meals billed to the organization: the employee organization recorded on
+     * the transaction when the meal was served — the same owner settlements
+     * and analytics use — not wherever the employee works today, so a transfer
+     * never moves past meals between organizations' reports. Rows from before
+     * the snapshot existed fall back to the current placement.
+     *
+     * @param  Builder<CafeteriaTransaction>  $query
+     */
+    private function billedTo(Builder $query, string $organizationId): void
+    {
+        $query->where(fn (Builder $owner) => $owner
+            ->where('employee_organization_id', $organizationId)
+            ->orWhere(fn (Builder $legacy) => $legacy
+                ->whereNull('employee_organization_id')
+                ->whereHas('employee.currentAssignment', fn ($assignment) => $assignment->where('organization_id', $organizationId))));
     }
 
     /**

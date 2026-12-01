@@ -12,6 +12,7 @@ import { useConfirm } from '@/hooks/useConfirm';
 import { buttonClassName, cx, inputClassName, selectClassName, tableBodyClassName, tableCellClassName, tableClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName, TableTools } from '@/Components/ui';
 import AppActionMenu from '@/Components/ui/AppActionMenu';
 import { localizedName } from '@/utils/localizedName';
+import { holidayRepeatsKey } from '@/lib/holidayRules';
 // ─── shared types ────────────────────────────────────────────────────────────
 type Settings = Record<string, unknown>;
 type InPageTab = 'general' | 'subsidy' | 'days' | 'scan' | 'day-rules' | 'holidays' | 'subsidy-rules' | 'reports' | 'provider-users';
@@ -23,8 +24,9 @@ type DayRule = {
     notes: string | null;
 };
 type Holiday = {
-    id: string; name_en: string; name_am: string | null;
-    holiday_date: string; is_recurring: boolean;
+    id: string; occurrence_key: string; name_en: string; name_am: string | null;
+    holiday_date: string; is_recurring: boolean; is_active: boolean;
+    recurrence_type: string | null; is_estimated: boolean;
     deleted_at: string | null;
     can: { update: boolean; archive: boolean };
 };
@@ -199,7 +201,7 @@ export default function CafeteriaSettingsIndex({
 
     const currentHolidaysYear = holidaysYear ?? new Date().getFullYear();
     const holidayYearOptions = Array.from(
-        { length: 7 },
+        { length: 14 },
         (_, index) => new Date().getFullYear() - 3 + index,
     ).concat(currentHolidaysYear)
         .filter((year, index, all) => all.indexOf(year) === index)
@@ -716,17 +718,23 @@ export default function CafeteriaSettingsIndex({
                                                 <th className={thCls}>{t('cafeteria.holidayDate')}</th>
                                                 <th className={thCls}>{t('cafeteria.nameEn')}</th>
                                                 <th className={thCls}>{t('cafeteria.nameAm')}</th>
-                                                <th className={cx(tableHeaderCellClassName, 'text-center')}>{t('cafeteria.isRecurring')}</th>
+                                                <th className={thCls}>{t('cafeteria.holidayRepeats')}</th>
                                                 <th className={cx(tableHeaderCellClassName, 'text-left')} />
                                             </tr>
                                         </thead>
                                         <tbody className={tableBodyClassName}>
                                             {holidays.map(h => (
-                                                <tr key={h.id} className={tableRowClassName}>
-                                                    <td className={`${tdCls} font-medium text-(--app-foreground)`}><LocalizedDateDisplay value={h.holiday_date} /></td>
+                                                <tr key={h.occurrence_key} className={cx(tableRowClassName, !h.is_active && 'opacity-60')}>
+                                                    <td className={`${tdCls} font-medium text-(--app-foreground)`}>
+                                                        <LocalizedDateDisplay value={h.holiday_date} />
+                                                        {h.is_estimated && <p className="mt-0.5 text-xs font-normal text-amber-700 dark:text-amber-400">{t('cafeteria.holidayEstimated')}</p>}
+                                                    </td>
                                                     <td className={tdCls}>{localizedName(h.name_en, h.name_am, locale)}</td>
                                                     <td className={tdCls}>{h.name_am ?? '—'}</td>
-                                                    <td className={cx(tableCellClassName, 'text-center')}>{h.is_recurring ? '✓' : '—'}</td>
+                                                    <td className={tdCls}>
+                                                        {t(holidayRepeatsKey(h))}
+                                                        {!h.is_active && <span className="ml-2 rounded-sm bg-(--app-surface-muted) px-1.5 py-0.5 text-xs text-(--app-muted-foreground)">{t('cafeteria.holidayInactive')}</span>}
+                                                    </td>
                                                     <td className={cx(tableCellClassName, 'text-right')}>
                                                         <div className="flex justify-end">
                                                             <AppActionMenu

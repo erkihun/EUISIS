@@ -56,7 +56,7 @@ export default function MyLeave({ hasEmployee, leaveSummary, leaveRequests, leav
             )}
 
             <LeavePopup show={asking !== null} onClose={() => setAsking(null)} title={lt('form.title')} subtitle={leaveEmployee ? `${name(leaveEmployee)} · ${leaveEmployee.employee_number ?? ''}` : null}>
-                <ActionErrors except={['leave_type_id', 'starts_on', 'ends_on', 'is_half_day', 'expected_delivery_on', 'reason', 'contact_during_leave']} />
+                <ActionErrors except={['leave_type_id', 'starts_on', 'ends_on', 'is_half_day', 'is_hourly', 'from_time', 'to_time', 'expected_delivery_on', 'reason', 'contact_during_leave']} />
                 {asking?.plan && <Notice tone="info">{lt('schedule.askingFromPlan')}</Notice>}
                 {leaveSummary && asking && (
                     <LeaveRequestForm key={asking.plan?.id ?? 'new'} employee={leaveEmployee} summary={leaveSummary} today={today} stay onSuccess={() => setAsking(null)}

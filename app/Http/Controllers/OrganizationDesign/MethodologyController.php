@@ -9,10 +9,13 @@ use App\Enums\RoundingRule;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\OrganizationDesign\MethodologyRequest;
 use App\Models\WorkforcePlanningMethodology;
+use App\Services\Calendar\EthiopianCalendarService;
+use App\Services\Calendar\WorkingYearCalculator;
 use App\Services\OrganizationDesign\ManpowerCalculationService;
 use App\Services\OrganizationDesign\WorkforcePlanningService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,6 +39,8 @@ class MethodologyController extends Controller
             'methodologies' => $methodologies,
             'filters' => $request->only(['status', 'calculation_type', 'search']),
             'strategies' => $this->strategyCatalog(),
+            // Annual working hours as the Working Days calendar counts them, to fill the parameter from (ADR 0048).
+            'calendarWorkingHours' => $this->calendarWorkingHours(),
             'roundingRules' => RoundingRule::values(),
             'statuses' => [OrganizationDesignStatus::Draft->value, OrganizationDesignStatus::Published->value, OrganizationDesignStatus::Superseded->value, OrganizationDesignStatus::Cancelled->value],
             'can' => ['manage' => $user->can('create', WorkforcePlanningMethodology::class), 'approve' => $user->can('methodologies.approve')],
@@ -86,6 +91,26 @@ class MethodologyController extends Controller
                 'version' => $m->status === OrganizationDesignStatus::Published && $user->can('version', $m),
             ],
         ];
+    }
+
+    /**
+     * The working time of the current Ethiopian year under the default work
+     * week: its working days less the public holidays, in the hours entered
+     * for that week. Null hours when no working hours are entered.
+     *
+     * @return array{year: int, hours: ?string}
+     */
+    private function calendarWorkingHours(): array
+    {
+        $ethiopian = app(EthiopianCalendarService::class);
+        $calculator = app(WorkingYearCalculator::class);
+        $today = now('Africa/Addis_Ababa');
+        $year = $ethiopian->gregorianToEthiopian($today->year, $today->month, $today->day)['year'];
+        $from = Carbon::parse($ethiopian->ethiopianToGregorian($year, 1, 1)->toDateString());
+        $to = Carbon::parse($ethiopian->ethiopianToGregorian($year, 13, $ethiopian->isEthiopianLeapYear($year) ? 6 : 5)->toDateString());
+        $minutes = $calculator->totals($calculator->days($from, $to))['working_minutes'];
+
+        return ['year' => $year, 'hours' => $minutes === null ? null : rtrim(rtrim(number_format($minutes / 60, 2, '.', ''), '0'), '.')];
     }
 
     /** @return list<array{type: string, parameters: array<string, array<string, mixed>>, inputs: array<string, array<string, mixed>>}> */

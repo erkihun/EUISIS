@@ -7,8 +7,10 @@ use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
 use App\Models\OrganizationClosurePath;
 use App\Models\OrganizationUnit;
+use App\Models\Position;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +24,6 @@ use Modules\Grievance\Application\Services\GrievanceRoutingService;
 use Modules\Grievance\Contracts\Data\GrievanceRoles;
 use Modules\Grievance\Domain\Enums\GrievanceCaseOfficerRole;
 use Modules\Grievance\Domain\Enums\GrievanceMovementType;
-use Modules\Grievance\Domain\Enums\GrievanceUnitEndReason;
 use Modules\Grievance\Domain\Models\Grievance;
 use Modules\Grievance\Domain\Models\GrievanceCaseStage;
 use Modules\Grievance\Domain\Models\GrievanceCommittee;
@@ -203,27 +204,39 @@ it('routes a case end to end to a designated team handled by its named members',
         ->and($queue($this->s->teamOfficer))->toContain($g->id);
 });
 
-it('ends a term with its reason and flags members who moved out of the unit', function (): void {
+it('ends a term by itself once the member has left the work unit or the job position', function (): void {
     $designation = $this->units->designate($this->admin, ['organization_unit_id' => $this->s->team->id, 'kind' => 'team']);
+    $position = Position::query()->create(['organization_id' => $this->s->subcity->id, 'job_position_code' => 'POS-TEAMLEAD', 'title_en' => 'Team Leader', 'is_active' => true]);
+    EmployeeAssignment::query()->whereKey($this->s->teamLead->employee->current_assignment_id)->update(['position_id' => $position->id]);
     $head = $this->units->addMember($designation, $this->admin, ['employee_id' => $this->s->teamLead->employee_id, 'responsibility' => 'head', 'effective_from' => '2026-10-05']);
     $expert = $this->units->addMember($designation, $this->admin, ['employee_id' => $this->s->teamOfficer->employee_id, 'responsibility' => 'expert', 'effective_from' => '2026-10-05']);
     $registry = fn () => app()->make(GrievanceHandlerRegistry::class);
 
-    // The expert is transferred to another unit by HR: flagged, and no longer the team's staff.
+    // Nobody ends a term by hand: there is no such action, and nothing changes while they stay.
+    expect(Route::has('grievances.units.members.end'))->toBeFalse()
+        ->and($head->position_id)->toBe($position->id)
+        ->and($this->units->endTermsOfThoseWhoLeft())->toBe(0);
+
+    // HR transfers the expert to another unit: no longer the team's staff, and the term closes with its reason.
     $elsewhere = GrievanceScenario::unit($this->s->subcity, 'directorate', 'Finance');
     EmployeeAssignment::query()->whereKey($this->s->teamOfficer->employee->current_assignment_id)->update(['organization_unit_id' => $elsewhere->id]);
-    expect($this->units->problems($designation->refresh()))->toContain('grievances.errors.unit_member_moved')
-        ->and($registry()->designatedStaff($this->s->team->id))->toHaveKey($this->s->teamLead->employee_id)
+    expect($registry()->designatedStaff($this->s->team->id))->toHaveKey($this->s->teamLead->employee_id)
         ->and($registry()->designatedStaff($this->s->team->id))->not->toHaveKey($this->s->teamOfficer->employee_id);
 
-    // "Other" needs a note; a listed reason does not.
-    expect(fn () => $this->units->endMember($designation, $expert, $this->admin, GrievanceUnitEndReason::Other))
-        ->toThrow(ValidationException::class);
-    $this->actingAs($this->admin)->post(route('grievances.units.members.end', [$designation, $expert]), ['end_reason_code' => 'transferred_unit'])
-        ->assertSessionHasNoErrors();
-    expect($expert->refresh()->end_reason_code)->toBe('transferred_unit')->and($expert->status)->toBe('inactive')
-        ->and($this->units->problems($designation->refresh()))->not->toContain('grievances.errors.unit_member_moved')
+    $this->actingAs($this->admin)->get(route('grievances.teams.index'))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('units.data.0.members', 1));
+    expect($expert->refresh()->status)->toBe('inactive')->and($expert->end_reason_code)->toBe('transferred_unit')
+        ->and($expert->effective_to?->toDateString())->toBe('2026-10-05')
         ->and($head->refresh()->status)->toBe('active');
+
+    // The head stays in the unit but takes another job position: that term closes too, and a new head can be named.
+    $other = Position::query()->create(['organization_id' => $this->s->subcity->id, 'job_position_code' => 'POS-OTHER', 'title_en' => 'Adviser', 'is_active' => true]);
+    EmployeeAssignment::query()->whereKey($this->s->teamLead->employee->current_assignment_id)->update(['position_id' => $other->id]);
+    expect($registry()->designatedStaff($this->s->team->id))->toBeNull();
+    $successor = GrievanceScenario::employee($this->s->subcity, $this->s->team);
+    $newHead = $this->units->addMember($designation, $this->admin, ['employee_id' => $successor->id, 'responsibility' => 'head', 'effective_from' => '2026-10-05']);
+    expect($head->refresh()->end_reason_code)->toBe('changed_position')->and($head->status)->toBe('inactive')
+        ->and($newHead->status)->toBe('active');
 });
 
 it('saves routes with Team / Directorate choices and an "all teams" source, preferring a specific route', function (): void {

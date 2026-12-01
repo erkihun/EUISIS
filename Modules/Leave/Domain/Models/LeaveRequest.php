@@ -44,6 +44,7 @@ class LeaveRequest extends Model
             'is_half_day' => 'bool',
             'registered_by_hr' => 'bool',
             'days_counted' => 'float',
+            'minutes_counted' => 'integer',
             'budget_year' => 'integer',
             'pay_breakdown' => 'array',
             'submitted_at' => 'datetime',

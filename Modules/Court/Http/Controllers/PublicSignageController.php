@@ -90,8 +90,8 @@ class PublicSignageController extends Controller
         return Inertia::render('Court/Public/Signage', [
             'now' => $now->toIso8601String(),
             'timezone' => $tz,
-            // The benches in a fixed order, so each keeps its colour on the board.
-            'benches' => DB::table('court_teams')->whereNull('parent_id')->orderBy('id')->get(['id', 'name'])
+            // The benches in a fixed order, so each keeps its colour on the board. Teams have no hierarchy: each is a bench.
+            'benches' => DB::table('court_teams')->orderBy('id')->get(['id', 'name'])
                 ->map(fn (object $bench): array => ['id' => (int) $bench->id, 'name' => (string) $bench->name])->values(),
             'today' => [
                 'date' => $today->toDateString(),

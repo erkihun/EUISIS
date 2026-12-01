@@ -193,7 +193,7 @@ export function handlerFields({ prefix = '', options, locale, title, organizatio
     const units = options.handler_units;
     // With designated units listed, Team and Directorate are separate choices (both are units underneath).
     const types = options.handler_types.filter(type => (allowOrganization || type !== 'organization') && !(units && type === 'organization_unit'));
-    if (units) types.splice(Math.max(types.indexOf('committee') + 1, 0), 0, 'team', 'directorate');
+    if (units) types.splice(Math.max(types.indexOf('committee') + 1, 0), 0, 'team', 'directorate', 'bureau_head');
     const result: AdminField[] = [{ key: typeKey, label: title, type: 'select', options: choices(types), enumGroup: 'handler_type', required, clearOnChange: [idKey, orgKey] }];
     const all = (label: string | undefined) => (label ? [{ value: 'all', label }] : []);
     for (const [type, rows, allLabel] of [['organization', options.organizations, allLabels?.organization], ['committee', options.committees, allLabels?.committee], ['external_authority', options.external_authorities, undefined]] as const) {
@@ -204,6 +204,8 @@ export function handlerFields({ prefix = '', options, locale, title, organizatio
         const unitList = (kind: string) => units.filter(unit => unit.kind === kind).map(unit => ({ value: unit.id!, label: `${nameOf(unit, locale)} — ${nameOf(unit.organization, locale)}` }));
         result.push({ key: idKey, label: title, type: 'select', required, options: [...all(allLabels?.team), ...unitList('team')], visible: data => data[typeKey] === 'team' });
         result.push({ key: idKey, label: title, type: 'select', required, options: unitList('directorate'), visible: data => data[typeKey] === 'directorate' });
+        // ADR 0047: the Bureau Head, the level above the directorate.
+        result.push({ key: idKey, label: title, type: 'select', required, options: unitList('bureau_head'), visible: data => data[typeKey] === 'bureau_head' });
         return result;
     }
     result.push({ key: orgKey, label: organizationLabel, type: 'select', options: list(options.organizations), visible: data => data[typeKey] === 'organization_unit', clearOnChange: [idKey] });

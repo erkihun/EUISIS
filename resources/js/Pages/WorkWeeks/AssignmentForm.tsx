@@ -1,9 +1,8 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import PageHeader from '@/Components/PageHeader';
+import SettingsShell from '@/Components/settings/SettingsShell';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
 import SearchableSelect from '@/Components/ui/SearchableSelect';
 import DayStrip, { DayLegend, type WorkWeekScheduleSummary } from '@/Components/WorkWeeks/DayStrip';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { localizedName } from '@/utils/localizedName';
@@ -72,8 +71,7 @@ export default function WorkWeekAssignmentForm({ workWeekOrganizations, workWeek
     }
 
     return (
-        <AuthenticatedLayout contentWidth="form" header={<PageHeader title={t('workWeeks.assign')} backHref={route('work-weeks.index')} />}>
-            <Head title={t('workWeeks.assign')} />
+        <SettingsShell active="work_weeks" title={t('workWeeks.assign')} backHref={route('work-weeks.index')} narrow>
             <form onSubmit={submit} className="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)">
                 <section className="space-y-5 p-6">
                     <h2 className="text-base font-semibold text-(--app-foreground)">{t('workWeeks.assignWhoTitle')}</h2>
@@ -172,7 +170,7 @@ export default function WorkWeekAssignmentForm({ workWeekOrganizations, workWeek
                     <button type="submit" disabled={form.processing || !subjectId || !chosen} className={buttonClassName({ variant: 'primary' })}>{t('workWeeks.assign')}</button>
                 </div>
             </form>
-        </AuthenticatedLayout>
+        </SettingsShell>
     );
 }
 

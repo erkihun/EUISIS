@@ -4,7 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import EmptyState from '@/Components/EmptyState';
 import {
-    buttonClassName, cx,
+    Alert, buttonClassName, cx,
     tableBodyClassName, tableCellClassName, tableClassName, tableContainerClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName,
     TableTools,
 } from '@/Components/ui';
@@ -13,8 +13,8 @@ import { useLocale } from '@/hooks/useLocale';
 import { formatNumber } from '@/utils/displayFormat';
 import type { TeamRow, TeamsIndexProps } from '@/court/types/access';
 
-/** The teams: each with its parent, members, leader and description; a team with members cannot be deleted. */
-export default function TeamsIndex({ teams }: TeamsIndexProps) {
+/** The teams: each with its members, leader and description; a team with members cannot be deleted. */
+export default function TeamsIndex({ teams, staff_count }: TeamsIndexProps) {
     const { t } = useLocale();
     const { confirm } = useConfirm();
     const [busy, setBusy] = useState<number | null>(null);
@@ -38,6 +38,16 @@ export default function TeamsIndex({ teams }: TeamsIndexProps) {
         )}>
             <Head title={t('cm.teams.title')} />
 
+            {/* Teams are formed from the court work unit's staff: say so while there is nobody to form them from. */}
+            {staff_count === 0 && (
+                <Alert tone="warning" className="mb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span>{t('cm.teams.descriptions.no_staff')}</span>
+                        <Link href={route('court.work-unit.index')} className={buttonClassName({ variant: 'outline', size: 'sm' })}>{t('cm.teams.descriptions.open_work_unit')}</Link>
+                    </div>
+                </Alert>
+            )}
+
             <div className={tableContainerClassName}>
                 <div className="overflow-x-auto">
                     <TableTools id="court-teams-index"><table className={cx(tableClassName, 'min-w-full text-left')}>
@@ -53,9 +63,6 @@ export default function TeamsIndex({ teams }: TeamsIndexProps) {
                                 <tr key={team.id} className={cx(tableRowClassName, busy === team.id && 'opacity-60')}>
                                     <td className={cx(tableCellClassName, 'align-top')}>
                                         <div className="font-semibold text-(--app-foreground)">{team.name}</div>
-                                        <div className="text-xs text-(--app-muted-foreground)">
-                                            {team.parent_name ? t('cm.teams.labels.reports_to').replace(':team', team.parent_name) : t('cm.teams.labels.top_level')}
-                                        </div>
                                     </td>
                                     <td className={cx(tableCellClassName, 'align-top')}>
                                         <div className="font-semibold tabular-nums text-(--app-foreground)">{formatNumber(team.members_count)}</div>

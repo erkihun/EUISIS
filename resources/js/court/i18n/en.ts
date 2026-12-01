@@ -46,7 +46,6 @@ export default {
         workspaceName: 'Court Case Management',
         exit: 'Leave the court workspace',
         nav: {
-            landing: 'Landing Page',
             // The Tribunal Court menu, grouped the way a tribunal registry works (ADR 0020).
             dashboard: 'Court dashboard',
             notices: 'Court notices',
@@ -57,7 +56,6 @@ export default {
             clusterParties: 'Parties & counsel',
             clusterCorrespondence: 'Correspondence',
             clusterAdministration: 'Court administration',
-            clusterPublicSite: 'Court public site',
         },
         decisions: {
             deleteConfirm: 'Delete this decision? This cannot be undone.',

@@ -28,6 +28,8 @@ export interface CaseTypeRow {
 export interface CaseTypesIndexProps {
     types: LaravelPageMeta & { data: CaseTypeRow[] };
     filters: { q: string };
+    /** Names of the court's three standard services not yet in the list (StandardCaseTypes). */
+    standard_missing: string[];
 }
 
 /** The notifications page (Admin\AdminNotificationController::index): four lists, each paged on its own. */

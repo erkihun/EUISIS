@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Cafeteria\Application\Services\Policy\CafeteriaConfigurationHealthService;
 use Modules\Cafeteria\Application\Services\Policy\CafeteriaPricing;
+use Modules\Cafeteria\Application\Services\Settlement\CafeteriaSettlementService;
 use Modules\Cafeteria\Domain\Enums\CafeteriaTransactionStatus;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaServiceNetwork;
@@ -61,7 +62,7 @@ class CafeteriaAnalyticsReportService
             'policy_history' => $this->policyHistory($filters, $organizationIds),
             'missing_policy' => $this->missingPolicy($organizationIds),
             'access_matrix' => $this->accessMatrix($filters, $organizationIds),
-            'settlement_report' => $this->settlementReport($filters),
+            'settlement_report' => $this->settlementReport($filters, $organizationIds),
             default => ['columns' => [], 'rows' => []],
         };
     }
@@ -206,10 +207,12 @@ class CafeteriaAnalyticsReportService
     }
 
     /** @return array{columns: list<string>, rows: list<array<string, mixed>>} */
-    private function settlementReport(array $filters): array
+    private function settlementReport(array $filters, ?array $organizationIds): array
     {
         $rows = CafeteriaSettlement::query()
             ->with('provider:id,name_en,name_am')
+            // As on the Settlements page: a scoped reader sees the settlements made wholly of their own organizations.
+            ->when($organizationIds !== null, fn (Builder $q) => app(CafeteriaSettlementService::class)->billingOnly($q, $organizationIds))
             ->when(filled($filters['provider_id'] ?? null), fn (Builder $q) => $q->where('provider_id', $filters['provider_id']))
             ->whereDate('period_end', '>=', $filters['date_from'])
             ->whereDate('period_start', '<=', $filters['date_to'])
@@ -235,8 +238,8 @@ class CafeteriaAnalyticsReportService
     {
         return CafeteriaTransaction::query()
             ->where('status', CafeteriaTransactionStatus::Accepted->value)
-            ->whereDate('transaction_date', '>=', $filters['date_from'])
-            ->whereDate('transaction_date', '<=', $filters['date_to'])
+            ->where('transaction_date', '>=', Carbon::parse($filters['date_from'])->toDateString())
+            ->where('transaction_date', '<=', Carbon::parse($filters['date_to'])->toDateString())
             ->when($organizationIds !== null, fn (Builder $q) => $q->whereIn('employee_organization_id', $organizationIds))
             ->when(filled($filters['organization_id'] ?? null), fn (Builder $q) => $q->where('employee_organization_id', $filters['organization_id']))
             ->when(filled($filters['provider_id'] ?? null), fn (Builder $q) => $q->where('provider_id', $filters['provider_id']))

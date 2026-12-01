@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\DailyWork\Application\Services;
 
+use App\Backbone\Contracts\EmployeeWorkWeek;
 use App\Models\Employee;
 use Modules\DailyWork\Contracts\PerformanceItemSource;
 use Modules\DailyWork\Domain\Models\DailyActivityAttachment;
@@ -72,6 +73,12 @@ class DailyActivityPresenter
             'reopened_at' => $log->reopened_at?->toIso8601String(),
             'reopened_by' => $log->reopener?->name,
             'reopen_reason' => $log->reopen_reason,
+            // The time recorded against the working time of the employee's own day (ADR 0048);
+            // work_minutes is null when no working hours are entered for their work week.
+            'reported_minutes' => (int) $log->items->sum(fn (DailyActivityItem $item): int => (int) $item->duration_minutes),
+            'work_minutes' => $log->employee_id !== null
+                ? app(EmployeeWorkWeek::class)->dayMinutes((string) $log->employee_id, $log->activityDateString())
+                : null,
             'items' => $log->items->map(fn (DailyActivityItem $item): array => $this->item($item))->values()->all(),
             'attachments' => $log->attachments->map(fn (DailyActivityAttachment $attachment): array => $this->attachment($attachment))->values()->all(),
             'history' => $log->histories->map(fn (DailyActivityHistory $history): array => [

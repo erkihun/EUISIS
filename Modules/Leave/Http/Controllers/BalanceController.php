@@ -89,7 +89,7 @@ class BalanceController extends Controller
                 ...(array) $this->presenter->employee($employee),
                 'service_start_date' => $employee->service_start_date?->toDateString(),
                 // Keyed "<leave type id>:<budget year>".
-                'totals' => $totals->where('employee_id', $employee->id)->mapWithKeys(fn ($row): array => ["{$row->leave_type_id}:{$row->entitlement_year}" => round((float) $row->days, 1)])->all(),
+                'totals' => $totals->where('employee_id', $employee->id)->mapWithKeys(fn ($row): array => ["{$row->leave_type_id}:{$row->entitlement_year}" => round((float) $row->days, 2)])->all(),
             ]),
             'leaveTypes' => $types->map(fn (LeaveType $type): array => [
                 'id' => $type->id, 'name_en' => $type->name_en, 'name_am' => $type->name_am,

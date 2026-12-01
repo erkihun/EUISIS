@@ -15,15 +15,14 @@ function accessAdmin(): User
     return $user;
 }
 
-test('the teams list shows each team with its parent, members and leader', function (): void {
+test('the teams list shows each team with its members and leader, and no hierarchy', function (): void {
     $admin = accessAdmin();
-    $parent = Team::query()->create(['name' => 'Registry']);
-    $team = Team::query()->create(['name' => 'Bench A', 'parent_id' => $parent->id, 'team_leader_id' => $admin->id, 'description' => 'First bench']);
+    $team = Team::query()->create(['name' => 'Bench A', 'team_leader_id' => $admin->id, 'description' => 'First bench']);
     $team->users()->attach($admin);
 
     $this->actingAs($admin)->get(route('court.teams.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Court/Teams/Index')
-            ->where('teams', fn ($teams) => collect($teams)->contains(fn ($row) => $row['name'] === 'Bench A' && $row['parent_name'] === 'Registry' && $row['members_count'] === 1 && $row['leader_name'] === $admin->name)));
+            ->where('teams', fn ($teams) => collect($teams)->contains(fn ($row) => $row['name'] === 'Bench A' && ! array_key_exists('parent_name', $row) && $row['members_count'] === 1 && $row['leader_name'] === $admin->name)));
 });

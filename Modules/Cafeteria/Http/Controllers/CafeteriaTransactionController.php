@@ -217,7 +217,7 @@ class CafeteriaTransactionController extends Controller
         $todayCount = $selectedProvider
             ? CafeteriaTransaction::query()
                 ->where('cafeteria_provider_id', $selectedProvider->id)
-                ->whereDate('transaction_date', Carbon::today())
+                ->where('transaction_date', Carbon::today()->toDateString())
                 ->count()
             : 0;
 
@@ -465,7 +465,7 @@ class CafeteriaTransactionController extends Controller
         $query = CafeteriaTransaction::query()
             ->with(['employee.currentAssignment.organization', 'employee.currentAssignment.organizationUnit', 'employee.currentAssignment.position', 'provider', 'consumedDays'])
             ->where('cafeteria_provider_id', $providerId)
-            ->whereDate('transaction_date', Carbon::today())
+            ->where('transaction_date', Carbon::today()->toDateString())
             ->orderByDesc('scanned_at')
             ->limit(50);
 

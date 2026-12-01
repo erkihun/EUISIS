@@ -37,11 +37,14 @@ class CafeteriaCalendarService
             $blocked = ! $resolution->resolved();
         }
 
+        // Approved full-day leave from the Leave module, read once for the week.
+        $leaveDays = $employee === null ? [] : app(CafeteriaEntitlementService::class)->approvedLeaveDates($employee, $weekStart, $weekEnd);
+
         $days = [];
         $current = $weekStart->copy();
 
         while ($current->lte($weekEnd)) {
-            $days[] = $this->buildDay($current, $employee, $provider, $consumed, $policy, $blocked);
+            $days[] = $this->buildDay($current, $employee, $provider, $consumed, $policy, $blocked, $leaveDays);
             $current->addDay();
         }
 
@@ -77,9 +80,10 @@ class CafeteriaCalendarService
 
     /**
      * @param  array<string, CafeteriaTransactionConsumedDay>  $consumed
+     * @param  array<string, true>  $leaveDays  approved full-day leave, Y-m-d => true
      * @return array<string, mixed>
      */
-    private function buildDay(Carbon $date, ?Employee $employee, ?CafeteriaProvider $provider, array $consumed, ?CafeteriaServicePolicy $policy = null, bool $blocked = false): array
+    private function buildDay(Carbon $date, ?Employee $employee, ?CafeteriaProvider $provider, array $consumed, ?CafeteriaServicePolicy $policy = null, bool $blocked = false, array $leaveDays = []): array
     {
         $dateString = $date->toDateString();
         $holiday = $this->workingDays->getHolidayForDate($date);
@@ -103,7 +107,9 @@ class CafeteriaCalendarService
             ? $isOpen && app(CafeteriaEntitlementService::class)->nonEntitlementReason($policy, $date, $provider) === null
             : ! $blocked && $this->workingDays->isSubsidyDay($date, $provider);
         $isInWindow = $date->lte($this->weekWindow->weekEnd($date));
-        $excludesLeave = $exclusion !== null && $this->settings->getBool('exclude_leave_days_from_subsidy');
+        // On leave: an approved leave day in the Leave module, or a cafeteria exclusion.
+        $onLeave = $exclusion !== null || isset($leaveDays[$dateString]);
+        $excludesLeave = $onLeave && $this->settings->getBool('exclude_leave_days_from_subsidy');
         $isConsumed = isset($consumed[$dateString]);
         $isPast = $date->lt(Carbon::today());
 
@@ -130,7 +136,7 @@ class CafeteriaCalendarService
             'is_subsidy_day' => $isSubsidyDay,
             'is_public_holiday' => $holiday !== null,
             'is_special_day' => $special !== null,
-            'is_employee_excluded' => $exclusion !== null,
+            'is_employee_excluded' => $onLeave,
             'is_consumed' => $isConsumed,
             'consumed_by_transaction_id' => $consumed[$dateString]->cafeteria_transaction_id ?? null,
             'is_available' => ! $isConsumed && ! $excludesLeave && $isOpen && $isSubsidyDay && ! $isPast && $isInWindow,

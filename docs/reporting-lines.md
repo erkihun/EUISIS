@@ -7,7 +7,7 @@ Decision record: [ADR 0025](architecture/adr/0025-reporting-hierarchy-and-superv
 
 | Question | Answered by | Rule |
 |---|---|---|
-| Which position supervises position P? | `App\Services\ReportingLines\PositionReportingGraph` | 1. published profile in force says "reports to"; 2. unit member → unit head; 3. unit head → parent unit head, top-level unit head → organization head; 4. organization-level staff → organization head; 5. organization head → parent organization head in the published hierarchy, else **top of hierarchy** |
+| Which position supervises position P? | `App\Services\ReportingLines\PositionReportingGraph` | 1. unit member → unit head, always (the immediate supervisor is whoever holds the position marked as the unit's head); 2. for a unit head or a position in no unit, the published profile in force says "reports to"; 3. otherwise unit head → parent unit head, top-level unit head → organization head; 4. organization-level staff → organization head; 5. organization head → parent organization head in the published hierarchy, else **top of hierarchy** |
 | Who holds that position on the date? | `OccupantResolver` | acting appointment in force first; else the assignment in force (any status but pending transfer, dates covering the date); the employee must be active on the date |
 | Which placement is the employee's? | `ReportingLineResolver::assignmentOn` | the one assignment covering the date, or the one marked current among several; otherwise ambiguous |
 | Where does it stop? | `ReportingOutcome` | every gap is its own outcome (see below); only `top_of_hierarchy` is a legitimate "nobody" |
@@ -20,7 +20,8 @@ Outcomes: `resolved`, `top_of_hierarchy`, `no_assignment`, `ambiguous_assignment
 Configuration lives where it already did: the **head of a unit** is the position's "Head of this
 unit" mark (Positions › Edit; one per unit, and one head position with no unit per organization);
 the **explicit line** is the position profile's "reports to" (Organization Design › Positions),
-effective once published; the **organization hierarchy** is the published hierarchy version.
+effective once published and only for a unit head or a position placed in no unit (a member of a
+unit always answers to the unit's head); the **organization hierarchy** is the published hierarchy version.
 
 ## 2. Authorization
 
@@ -51,7 +52,8 @@ granted to indirect (higher) supervisors.
 | Daily activity review | reviewer-assignment coverage (unchanged) | `daily_activities.review*` | unchanged | unchanged |
 | Assessment "direct manager" evaluator, EPMS line manager | the Daily Work contract's direct manager (structure first when the flag is on, reviewer assignment as fallback) | the modules' own permissions and coverage | the module's existing "nobody" handling | the module's existing rule |
 
-With `FEATURE_STRUCTURAL_REPORTING=false` (default) every workflow behaves exactly as before.
+Leave asks the same contract for the supervisor step of a request. The flag is on by default since
+2026-12-01; with `FEATURE_STRUCTURAL_REPORTING=false` every workflow uses reviewer assignments only.
 Completed decisions keep their actor and basis whatever happens to the authority afterwards.
 
 ## 4. Temporary authority
@@ -99,12 +101,13 @@ Every list is paginated; employee rows carry number, name, position and unit onl
    the Roles page with `reporting-lines.view_team` and `reporting-lines.delegate`.
 3. **Configure:** mark unit heads (Positions › Edit, or `reporting:apply-unit-heads file.csv
    --dry-run` then `--actor=admin@example`), one organization-head position per organization,
-   publish profile lines where a unit's inference is wrong. Re-run `reporting:diagnose` until the
+   publish profile lines where a unit head's inferred line is wrong. Re-run `reporting:diagnose` until the
    errors are gone; `reporting:ensure-head-indexes` once duplicates are resolved.
 4. **Assign:** give the `Supervisor` role to the people holding head positions who should see
    their teams and delegate. Nothing is assigned automatically.
-5. **Enable:** `FEATURE_STRUCTURAL_REPORTING=true`, then `php artisan config:clear`. Field work
-   submissions from then on name the structural supervisor; reviewer assignments stay as fallback.
+5. **Enabled by default** (since 2026-12-01; `FEATURE_STRUCTURAL_REPORTING=false` then
+   `php artisan config:clear` switches it off). Leave and field work submissions name the
+   structural supervisor; reviewer assignments stay as fallback.
 6. **Disable / roll back:** set the flag to `false` (workflows return to reviewer assignments at the
    next request; nothing recorded changes). `php artisan migrate:rollback --step=2` drops the two
    tables, the two field-work columns, the indexes and the permissions; completed decisions keep

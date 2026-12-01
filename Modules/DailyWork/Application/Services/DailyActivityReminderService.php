@@ -64,8 +64,22 @@ class DailyActivityReminderService
 
         // Each employee's own work week decides in rows(); this only skips days
         // on which no schedule in use works (ADR 0046).
-        if ($clock >= $this->settings->reminderTime() && $this->workWeek->isWorkingDayAnywhere($today)) {
-            $sent['end_of_day'] = $this->remind($today, 'end_of_day', fn (DailyActivityDayStatus $status): bool => in_array($status, [DailyActivityDayStatus::Required, DailyActivityDayStatus::Draft], true));
+        //
+        // The end of the day is the end of the employee's own working hours
+        // (ADR 0048): an office that closes at midday on Saturday is reminded
+        // then, not in the evening. Where no hours are entered for a work
+        // week, the configured reminder time stands. The walk starts when the
+        // first working day ends; an employee whose day has not ended yet is
+        // left for a later run.
+        $fallback = $this->settings->reminderTime();
+        $dueTimes = array_map(static fn (?string $closesAt): string => $closesAt ?? $fallback, $this->workWeek->closingTimesOn($today));
+        if ($dueTimes !== [] && $clock >= min($dueTimes) && $this->workWeek->isWorkingDayAnywhere($today)) {
+            $sent['end_of_day'] = $this->remind(
+                $today,
+                'end_of_day',
+                fn (DailyActivityDayStatus $status): bool => in_array($status, [DailyActivityDayStatus::Required, DailyActivityDayStatus::Draft], true),
+                fn (array $row): bool => $clock >= ($row['closes_at'] ?? $fallback),
+            );
         }
 
         $previous = $this->workCalendar->previousWorkingDay($today);
@@ -76,8 +90,11 @@ class DailyActivityReminderService
         return $sent;
     }
 
-    /** @param callable(DailyActivityDayStatus): bool $shouldRemind */
-    private function remind(Carbon $date, string $type, callable $shouldRemind): int
+    /**
+     * @param  callable(DailyActivityDayStatus): bool  $shouldRemind
+     * @param  (callable(array<string, mixed>): bool)|null  $isDue  false: not yet, look again on a later run
+     */
+    private function remind(Carbon $date, string $type, callable $shouldRemind, ?callable $isDue = null): int
     {
         $count = 0;
 
@@ -100,7 +117,7 @@ class DailyActivityReminderService
             // Keyset paging (id > last), not OFFSET: every claim below removes
             // an employee from this query's result, which would make OFFSET
             // pages skip employees who were never reached.
-            ->chunkById($this->chunkSize, function ($employees) use ($date, $type, $shouldRemind, &$count): void {
+            ->chunkById($this->chunkSize, function ($employees) use ($date, $type, $shouldRemind, $isDue, &$count): void {
                 $users = $this->users->usersFor($employees);
 
                 $skipped = [];
@@ -114,6 +131,11 @@ class DailyActivityReminderService
                             'reminder_type' => $type, 'sent_at' => now(), 'skipped' => true,
                         ];
 
+                        continue;
+                    }
+
+                    // Their working day has not ended yet: nothing is recorded, so a later run looks again.
+                    if ($isDue !== null && ! $isDue($row)) {
                         continue;
                     }
 

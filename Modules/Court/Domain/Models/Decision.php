@@ -71,6 +71,12 @@ class Decision extends Model
         return $this->hasMany(DecisionReview::class);
     }
 
+    /** The day the copy of the decision reached each side (ADR 0050). */
+    public function copies()
+    {
+        return $this->hasMany(DecisionCopy::class, 'decision_id');
+    }
+
     public function isApproved(): bool
     {
         return $this->approved_at !== null;

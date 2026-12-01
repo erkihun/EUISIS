@@ -47,8 +47,8 @@ export default function Index({ routes, filters, options, summary, can }: Routin
         { key: 'sla_profile_id', type: 'select', options: options.sla_profiles.map(value => ({ value: value.id!, label: nameOf(value, locale) })) },
         { key: 'priority', type: 'number', required: true, min: 1, max: 1000 }, { key: 'effective_from', type: 'date', required: true }, { key: 'effective_to', type: 'date' }, { key: 'notes', type: 'textarea' },
     ];
-    // Filter by Grievance Team and Grievance Directorate separately.
-    const filterTypes = options.handler_types.flatMap(type => (type === 'organization_unit' ? ['team', 'directorate'] : [type]));
+    // Filter by Grievance Team, Grievance Directorate and Bureau Head separately.
+    const filterTypes = options.handler_types.flatMap(type => (type === 'organization_unit' ? ['team', 'directorate', 'bureau_head'] : [type]));
     const state = (item: RouteRow) => !item.is_active ? 'inactive' : item.approved_at ? 'active' : 'pending_approval';
 
     return <AuthenticatedLayout header={<PageHeader title={t('grievanceAdmin.routing')} description={t('grievanceAdmin.routingHelp')}

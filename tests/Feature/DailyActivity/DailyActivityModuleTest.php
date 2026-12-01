@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\WorkWeekAssignment;
-use App\Models\WorkWeekSchedule;
-use App\Services\Calendar\WorkWeekResolver;
 use App\Contracts\EmployeeLeaveProvider;
 use App\Models\AuditLog;
 use App\Models\Employee;
@@ -21,8 +18,11 @@ use App\Models\PublicHoliday;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
+use App\Models\WorkWeekAssignment;
+use App\Models\WorkWeekSchedule;
 use App\Services\Calendar\CalendarService;
 use App\Services\Calendar\LocalizedDateService;
+use App\Services\Calendar\WorkWeekResolver;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
@@ -788,6 +788,26 @@ test('31b. each employee is evaluated once per date and type, never on every run
     expect($row($this->employeeF->id)?->skipped)->toBeFalse()
         ->and($row($this->employeeB->id)?->skipped)->toBeTrue()
         ->and($row($this->employeeA->id))->toBeNull();
+});
+
+test('31c. the end-of-day reminder waits for the end of the working hours of the work week (ADR 0048)', function (): void {
+    daFakeLeave([$this->employeeB->id => [DA_TODAY => true]]);
+    daPost($this->userA, DA_TODAY, daItems(), 'submit');
+
+    // The default work week ends at 16:00, an hour before the configured reminder time.
+    $day = [['08:30', '12:30'], ['13:30', '16:00']];
+    WorkWeekSchedule::query()->where('is_default', true)->firstOrFail()
+        ->update(['hours' => ['1' => $day, '2' => $day, '3' => $day, '4' => $day, '5' => $day]]);
+    app(WorkWeekResolver::class)->forget();
+
+    $reminders = app(DailyActivityReminderService::class);
+    $before = $reminders->sendDue(Carbon::parse(DA_TODAY.' 15:45:00', 'Africa/Addis_Ababa'));
+    expect($before['end_of_day'])->toBe(0)
+        ->and(DailyActivityReminder::query()->where('reminder_type', 'end_of_day')->count())->toBe(0);
+
+    $after = $reminders->sendDue(Carbon::parse(DA_TODAY.' 16:05:00', 'Africa/Addis_Ababa'));
+    expect($after['end_of_day'])->toBe(1)
+        ->and($this->userF->notifications()->get()->where('data.kind', 'end_of_day')->count())->toBe(1);
 });
 
 // ── Pages ───────────────────────────────────────────────────────────────────

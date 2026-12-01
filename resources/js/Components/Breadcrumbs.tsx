@@ -4,6 +4,17 @@ import { ChevronRight } from '@/Components/NavIcons';
 import { useCan } from '@/hooks/useCan';
 import { useLocale } from '@/hooks/useLocale';
 
+/**
+ * Pages that a menu entry owns without listing them, named by their route.
+ * Working Days (ADR 0048) is reached from System Settings only, so its pages
+ * have no menu label of their own.
+ */
+const ROUTE_LABEL_KEYS: Record<string, string> = {
+    'working-days.calendar': 'nav.workingDaysCalendar',
+    'work-weeks.index': 'nav.workWeeks',
+    'cafeteria.holidays.index': 'nav.publicHolidays',
+};
+
 /** Fallback labels for pages outside the navigation tree, keyed by URL segment. */
 const SEGMENT_LABEL_KEYS: Record<string, string> = {
     'dashboard': 'nav.dashboard',
@@ -91,7 +102,7 @@ export default function Breadcrumbs({ className = '' }: { className?: string }) 
         if (!isCurrent) {
             // A sub-page of the module: name it by its action (create/edit/show) or by its own route segment.
             const segment = current.split('.').filter((part) => part !== 'index').pop() ?? '';
-            const key = ACTION_LABEL_KEYS[segment] ?? SEGMENT_LABEL_KEYS[segment] ?? 'common.' + segment.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+            const key = ROUTE_LABEL_KEYS[current] ?? ACTION_LABEL_KEYS[segment] ?? SEGMENT_LABEL_KEYS[segment] ?? 'common.' + segment.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
             crumbs.push({ label: lookup(key, humanize(segment)) });
         }
     } else {

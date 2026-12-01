@@ -119,6 +119,9 @@ export type LogDetail = LogSummary & {
     reopened_at: string | null;
     reopened_by: string | null;
     reopen_reason: string | null;
+    /** Minutes recorded on the day's activities, and the working time of the employee's day (null: no hours entered). */
+    reported_minutes?: number;
+    work_minutes?: number | null;
     items: ActivityItem[];
     attachments: Attachment[];
     history: HistoryEntry[];

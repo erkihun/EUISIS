@@ -280,10 +280,11 @@ class GrievanceRoutingController extends Controller
             || (! $targetAll && $this->handlers->find(GrievanceHandlerType::from($data['target_handler_type']), $data['target_handler_id']) === null)) {
             throw ValidationException::withMessages(['target_handler_id' => __('grievances.errors.handler_missing')]);
         }
-        // ADR 0030: a route to the court (an external authority) starts from the Grievance Directorate only.
-        $fromDirectorate = $sourceAll ? $data['source_unit_kind'] === 'directorate' : $this->handlers->isGrievanceDirectorate($sourceType, $data['source_handler_id']);
-        if ($data['target_handler_type'] === GrievanceHandlerType::ExternalAuthority->value && ! $fromDirectorate) {
-            throw ValidationException::withMessages(['source_handler_id' => __('grievances.errors.court_only_from_directorate')]);
+        // ADR 0030 and 0047: a route to the court (an external authority) starts from the last level
+        // only: the Bureau Head, or the Grievance Directorate while no Bureau Head level is designated.
+        $fromLastLevel = $sourceAll ? $data['source_unit_kind'] === $this->handlers->courtGatewayKind() : $this->handlers->isCourtGateway($sourceType, $data['source_handler_id']);
+        if ($data['target_handler_type'] === GrievanceHandlerType::ExternalAuthority->value && ! $fromLastLevel) {
+            throw ValidationException::withMessages(['source_handler_id' => __($this->handlers->courtGatewayError())]);
         }
         // ADR 0029: a Team/Directorate in a route is a designated unit (Teams / Directorate pages).
         foreach (['source', 'target'] as $side) {
@@ -354,7 +355,10 @@ class GrievanceRoutingController extends Controller
             'handler_units' => GrievanceHandlerUnit::query()->where('status', 'active')->with(['organizationUnit:id,name_en,name_am', 'organization:id,name_en,name_am'])->get()
                 ->filter(fn (GrievanceHandlerUnit $u) => $u->organizationUnit !== null)
                 ->map(fn (GrievanceHandlerUnit $u) => [
-                    'id' => $u->organization_unit_id, 'name_en' => $u->organizationUnit->name_en, 'name_am' => $u->organizationUnit->name_am,
+                    // ADR 0047: the Bureau Head is named as such, not by the work unit it is anchored on.
+                    'id' => $u->organization_unit_id,
+                    'name_en' => $u->kind === GrievanceHandlerUnit::BUREAU_HEAD ? __('grievances.handlers.bureau_head', [], 'en') : $u->organizationUnit->name_en,
+                    'name_am' => $u->kind === GrievanceHandlerUnit::BUREAU_HEAD ? __('grievances.handlers.bureau_head', [], 'am') : $u->organizationUnit->name_am,
                     'kind' => $u->kind, 'organization' => $u->organization?->only(['id', 'name_en', 'name_am']),
                 ])->sortBy('name_en')->values(),
             'categories' => GrievanceCategory::query()->where('is_active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_am']),

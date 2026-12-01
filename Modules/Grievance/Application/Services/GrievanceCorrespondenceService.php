@@ -35,6 +35,7 @@ use Modules\Grievance\Domain\Enums\GrievanceRecipientType;
 use Modules\Grievance\Domain\Enums\GrievanceSignatureMethod;
 use Modules\Grievance\Domain\Models\Grievance;
 use Modules\Grievance\Domain\Models\GrievanceDecision;
+use Modules\Grievance\Domain\Models\GrievanceHandlerUnit;
 use Modules\Grievance\Domain\Models\GrievanceHearing;
 use Modules\Grievance\Domain\Models\GrievanceInformationRequest;
 use Modules\Grievance\Domain\Models\GrievanceLetter;
@@ -158,11 +159,14 @@ final class GrievanceCorrespondenceService
                 'approved_by_name' => $approver?->employee instanceof Employee ? ($am ? $approver->employee->full_name : ($approver->employee->name_en ?: $approver->employee->full_name)) : $approver?->name,
                 'approved_by_position' => $decision->approver_position_id ? $this->positionTitle(Position::query()->find($decision->approver_position_id), $am) : null,
             ];
-            // ADR 0030: only a Grievance Directorate decision points to the Administrative Court;
-            // a committee or team decision is appealed to the next level inside the system.
-            $fromDirectorate = $decision->stage !== null
-                && $this->handlers->isGrievanceDirectorate($decision->stage->handler_type, (string) $decision->stage->handler_id);
-            $values['appeal_notice'] = (string) __($fromDirectorate ? 'grievances.letters.appeal_notice' : 'grievances.letters.appeal_notice_internal', [], $am ? 'am' : 'en');
+            // ADR 0030 and 0047: only the last level's decision (the Bureau Head's, or the Grievance
+            // Directorate's while no Bureau Head level is designated) points to the Administrative
+            // Court; a decision below it is appealed to the next level inside the system.
+            $fromLastLevel = $decision->stage !== null
+                && $this->handlers->isCourtGateway($decision->stage->handler_type, (string) $decision->stage->handler_id);
+            $internalNotice = $this->handlers->courtGatewayKind() === GrievanceHandlerUnit::BUREAU_HEAD
+                ? 'grievances.letters.appeal_notice_internal_bureau_head' : 'grievances.letters.appeal_notice_internal';
+            $values['appeal_notice'] = (string) __($fromLastLevel ? 'grievances.letters.appeal_notice' : $internalNotice, [], $am ? 'am' : 'en');
         }
         $hearing = $context['hearing'] ?? null;
         if ($hearing instanceof GrievanceHearing) {

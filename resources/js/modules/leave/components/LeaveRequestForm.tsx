@@ -1,5 +1,8 @@
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
+import LocalizedTimePicker from '@/Components/Calendar/LocalizedTimePicker';
+import { formatWorkMinutes, formatWorkTime } from '@/Components/WorkWeeks/DayStrip';
+import { useLocale } from '@/hooks/useLocale';
 import { cx } from '@/Components/ui';
 import { Notice } from '@/modules/leave/components/Common';
 import { errorCls, formatDays, inputCls, labelCls, mutedCls, panelCls, primaryBtn, sectionTitleCls, textareaCls, useLeave } from '@/modules/leave/lib/helpers';
@@ -13,6 +16,10 @@ interface Values {
     ends_on: string;
     is_half_day: boolean;
     half_day_part: 'morning' | 'afternoon';
+    /** Some hours of one day, on the 24-hour clock. */
+    is_hourly: boolean;
+    from_time: string;
+    to_time: string;
     expected_delivery_on: string;
     reason: string;
     contact_during_leave: string;
@@ -42,6 +49,21 @@ function spanOf(from: string, to: string): { calendar: number; weekdays: number 
     return { calendar, weekdays };
 }
 
+function clockMinutes(time: string): number {
+    const [hours = 0, minutes = 0] = time.split(':').map(Number);
+
+    return hours * 60 + minutes;
+}
+
+function clockTime(minutes: number): string {
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** ISO weekday (1 = Monday) of a civil date. */
+function isoWeekday(iso: string): string {
+    return String(new Date(`${iso}T00:00:00Z`).getUTCDay() || 7);
+}
+
 /**
  * The leave request form: one form, top to bottom. What the chosen leave
  * type allows and what the request will take is shown as it is filled. The
@@ -62,10 +84,12 @@ export function LeaveRequestForm({ employee, summary, today, cancel, stay = fals
     onSuccess?: () => void;
 }): JSX.Element {
     const { lt, name, dayCount } = useLeave();
+    const { t, locale } = useLocale();
     const types = useMemo(() => (summary.types).filter((type) => type.has_rule && type.employee_can_request), [summary]);
     const form = useForm<Values>({
         leave_type_id: initial?.leave_type_id ?? '', starts_on: initial?.starts_on ?? '', ends_on: initial?.ends_on ?? '',
-        is_half_day: false, half_day_part: 'morning', expected_delivery_on: '', reason: '', contact_during_leave: '', plan_id: initial?.plan_id ?? '', documents: [],
+        is_half_day: false, half_day_part: 'morning', is_hourly: false, from_time: '', to_time: '',
+        expected_delivery_on: '', reason: '', contact_during_leave: '', plan_id: initial?.plan_id ?? '', documents: [],
     });
     const d = form.data;
     const type: TypeSummary | undefined = types.find((candidate) => candidate.id === d.leave_type_id);
@@ -75,16 +99,43 @@ export function LeaveRequestForm({ employee, summary, today, cancel, stay = fals
     // Maternity with an expected date: the last day is set by the law, not typed.
     const plannedEnd = maternity && d.expected_delivery_on && postnatal !== null ? addDays(d.expected_delivery_on, postnatal - 1) : '';
     // Half days may run over several days; with no last day chosen it is the first day alone.
-    const endsOn = plannedEnd || d.ends_on || (d.is_half_day ? d.starts_on : '');
+    const endsOn = d.is_hourly ? d.starts_on : plannedEnd || d.ends_on || (d.is_half_day ? d.starts_on : '');
     const span = spanOf(d.starts_on, endsOn);
     const counted = span === null ? null : type?.day_unit === 'working' ? span.weekdays : span.calendar;
-    const asked = counted === null ? null : d.is_half_day ? counted / 2 : counted;
+    // Leave by the hour (ADR 0048): the share of the day that the chosen hours are of the working time on it.
+    const workHours = summary.work_hours ?? {};
+    const hoursEntered = Object.keys(workHours).length > 0;
+    const workDay = d.starts_on ? workHours[isoWeekday(d.starts_on)] : undefined;
+    const dayMinutes = (workDay?.periods ?? []).reduce((sum, [from, to]) => sum + clockMinutes(to) - clockMinutes(from), 0);
+    const hourMinutes = d.is_hourly && d.from_time && d.to_time
+        ? (workDay?.periods ?? []).reduce((sum, [from, to]) => sum + Math.max(0, Math.min(clockMinutes(to), clockMinutes(d.to_time)) - Math.max(clockMinutes(from), clockMinutes(d.from_time))), 0)
+        : 0;
+    const hourShare = dayMinutes > 0 && hourMinutes > 0 && hourMinutes < dayMinutes
+        ? Math.max(0.01, Math.round((type?.day_unit === 'working' ? (workDay?.weight ?? 1) : 1) * hourMinutes / dayMinutes * 100) / 100)
+        : null;
+    const asked = d.is_hourly ? hourShare : counted === null ? null : d.is_half_day ? counted / 2 : counted;
     const free = type?.uses_balance ? (type.free ?? 0) : null;
     const error = (field: keyof Values | 'employee' | 'documents.0') => (form.errors as Record<string, string>)[field] ? <p className={errorCls}>{(form.errors as Record<string, string>)[field]}</p> : null;
 
+    /** Switch leave by the hour on with the first hour of the working day chosen, or off. */
+    const setHourly = (on: boolean) => {
+        const first = workDay?.periods[0] ?? Object.values(workHours)[0]?.periods[0];
+        const from = first?.[0] ?? '08:30';
+        form.setData((data) => ({
+            ...data, is_hourly: on, is_half_day: on ? false : data.is_half_day,
+            from_time: on ? (data.from_time || from) : '',
+            to_time: on ? (data.to_time || clockTime(Math.min(clockMinutes(first?.[1] ?? '12:30'), clockMinutes(from) + 60))) : '',
+        }));
+    };
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform((data) => ({ ...data, ends_on: plannedEnd || data.ends_on || (data.is_half_day ? data.starts_on : ''), ...(stay ? { stay: 1 } : {}) }));
+        form.transform((data) => ({
+            ...data,
+            ends_on: data.is_hourly ? data.starts_on : plannedEnd || data.ends_on || (data.is_half_day ? data.starts_on : ''),
+            from_time: data.is_hourly ? data.from_time : '', to_time: data.is_hourly ? data.to_time : '',
+            ...(stay ? { stay: 1 } : {}),
+        }));
         form.post(route('employee.leave.store'), { forceFormData: true, preserveScroll: true, onSuccess });
     };
 
@@ -96,7 +147,7 @@ export function LeaveRequestForm({ employee, summary, today, cancel, stay = fals
                     <div>
                         <label htmlFor="lv-type" className={labelCls}>{lt('form.type')}<span className="text-red-600"> *</span></label>
                         <select id="lv-type" className={inputCls} value={d.leave_type_id} required
-                            onChange={(e) => form.setData((data) => ({ ...data, leave_type_id: e.target.value, is_half_day: false, expected_delivery_on: '' }))}>
+                            onChange={(e) => form.setData((data) => ({ ...data, leave_type_id: e.target.value, is_half_day: false, is_hourly: false, from_time: '', to_time: '', expected_delivery_on: '' }))}>
                             <option value="">{lt('form.chooseType')}</option>
                             {types.map((option) => <option key={option.id} value={option.id}>{name(option)}</option>)}
                         </select>
@@ -122,7 +173,7 @@ export function LeaveRequestForm({ employee, summary, today, cancel, stay = fals
                     {type?.allows_half_day && (
                         <div className="flex flex-wrap items-center gap-4">
                             <label className="flex items-center gap-2 text-sm">
-                                <input type="checkbox" checked={d.is_half_day} onChange={(e) => form.setData('is_half_day', e.target.checked)} />
+                                <input type="checkbox" checked={d.is_half_day} onChange={(e) => form.setData((data) => ({ ...data, is_half_day: e.target.checked, ...(e.target.checked ? { is_hourly: false, from_time: '', to_time: '' } : {}) }))} />
                                 {lt('form.halfDay')}
                             </label>
                             {d.is_half_day && (
@@ -132,6 +183,36 @@ export function LeaveRequestForm({ employee, summary, today, cancel, stay = fals
                                 </select>
                             )}
                             {error('is_half_day')}
+                        </div>
+                    )}
+
+                    {type?.allows_hours && (
+                        <div className="space-y-2">
+                            <label className="flex items-center gap-2 text-sm">
+                                <input type="checkbox" checked={d.is_hourly} disabled={!hoursEntered} onChange={(e) => setHourly(e.target.checked)} />
+                                {lt('form.byHours')}
+                            </label>
+                            {!hoursEntered && <p className={cx(mutedCls, 'text-xs')}>{lt('form.hoursNotSet')}</p>}
+                            {d.is_hourly && (
+                                <div className="flex flex-wrap items-end gap-4">
+                                    <div>
+                                        <span className={labelCls}>{lt('form.fromTime')}</span>
+                                        <LocalizedTimePicker value={d.from_time} onChange={(v) => form.setData('from_time', v)} />
+                                        {error('from_time')}
+                                    </div>
+                                    <div>
+                                        <span className={labelCls}>{lt('form.toTime')}</span>
+                                        <LocalizedTimePicker value={d.to_time} onChange={(v) => form.setData('to_time', v)} />
+                                        {error('to_time')}
+                                    </div>
+                                </div>
+                            )}
+                            {d.is_hourly && workDay && (
+                                <p className={cx(mutedCls, 'text-xs')}>
+                                    {lt('form.workDay', { periods: workDay.periods.map(([from, to]) => lt('common.hoursOfDay', { from: formatWorkTime(from, locale), to: formatWorkTime(to, locale) })).join(lt('common.listSeparator')) })}
+                                </p>
+                            )}
+                            {error('is_hourly' as keyof Values)}
                         </div>
                     )}
 
@@ -150,7 +231,7 @@ export function LeaveRequestForm({ employee, summary, today, cancel, stay = fals
                             <LocalizedDatePicker value={d.starts_on} min={type && ['sick', 'maternity', 'paternity'].includes(type.category) ? undefined : today} onChange={(v) => form.setData('starts_on', v)} />
                             {error('starts_on')}
                         </div>
-                        {(
+                        {!d.is_hourly && (
                             <div>
                                 <span className={labelCls}>{lt('form.endsOn')}{!d.is_half_day && <span className="text-red-600"> *</span>}</span>
                                 {plannedEnd ? <p className="pt-2 text-sm font-medium text-(--app-foreground)"><LocalizedDateDisplay value={plannedEnd} /> <span className={cx(mutedCls, 'text-xs font-normal')}>{lt('form.setByLaw')}</span></p>
@@ -160,9 +241,19 @@ export function LeaveRequestForm({ employee, summary, today, cancel, stay = fals
                         )}
                     </div>
 
+                    {type && d.is_hourly && d.starts_on && asked === null && (
+                        <div className="rounded-control border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100" role="status">
+                            {lt(dayMinutes > 0 && hourMinutes >= dayMinutes ? 'form.result.hoursWholeDay' : 'form.result.hoursOutside')}
+                        </div>
+                    )}
+
                     {type && asked !== null && (
                         <div className={cx('rounded-control border px-3 py-2 text-sm', free !== null && asked > free ? 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100' : 'border-(--app-border) text-(--app-foreground)')} role="status">
-                            <p className="font-medium">{lt(type.day_unit === 'working' ? 'form.result.aboutWorking' : 'form.result.days', { days: formatDays(asked) })}</p>
+                            <p className="font-medium">
+                                {d.is_hourly
+                                    ? lt('form.result.hours', { time: formatWorkMinutes(hourMinutes, t), dayTime: formatWorkMinutes(dayMinutes, t), days: formatDays(asked) })
+                                    : lt(type.day_unit === 'working' ? 'form.result.aboutWorking' : 'form.result.days', { days: formatDays(asked) })}
+                            </p>
                             {free !== null && <p className="text-xs">{asked > free ? lt('form.result.notEnough', { free: formatDays(free) }) : lt('form.result.remaining', { left: formatDays(free - asked) })}</p>}
                             {d.is_half_day && <p className="text-xs">{lt('form.result.halfEachDay')}</p>}
                             {type.day_unit === 'working' && <p className={cx(mutedCls, 'text-xs')}>{lt('form.result.holidayNote')}</p>}

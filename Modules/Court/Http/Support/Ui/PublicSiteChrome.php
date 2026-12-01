@@ -10,13 +10,13 @@ use Modules\Court\Application\Support\EuisisParties;
 use Modules\Court\Domain\Models\HomeSetting;
 
 /**
- * What the React public layout (resources/js/court/public/PublicLayout.tsx)
- * shows around a page: the landing manager's footer and contact settings in
- * the request's language, the user manual link, and where parties work on
- * their cases (the EUISIS employee portal). Read through the same cache keys
- * as the home page (PublicHomeController), so the landing manager's flush
- * refreshes both. A text saved in English only is shown in English, except
- * the footer description, whose reviewed Amharic translation is kept.
+ * The court's contact details and where parties work on their cases (the
+ * EUISIS employee portal), in the request's language, for the hearing board
+ * shown in the court building (PublicSignageController). The court has no
+ * website of its own any more (ADR 0051): the landing manager that edited
+ * these settings is gone, so the board shows what is stored, or its built-in
+ * text. A text saved in English only is shown in English, except the footer
+ * description, whose reviewed Amharic translation is kept.
  */
 final class PublicSiteChrome
 {

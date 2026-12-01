@@ -19,6 +19,7 @@ use Modules\Grievance\Domain\Models\Grievance;
 use Modules\Grievance\Domain\Models\GrievanceAppeal;
 use Modules\Grievance\Domain\Models\GrievanceCaseStage;
 use Modules\Grievance\Domain\Models\GrievanceDecision;
+use Modules\Grievance\Domain\Models\GrievanceHandlerUnit;
 
 /**
  * Employee appeal (docs/grievance-management.md §6.5): the handler DECIDED
@@ -46,7 +47,7 @@ final class GrievanceAppealService
             return $deny('grievances.errors.appeal_disabled');
         }
         if ($grievance->status !== GrievanceStatus::DecisionIssued) {
-            return $this->overdueDirectorateEligibility($grievance) ?? $deny('grievances.errors.appeal_not_available');
+            return $this->overdueLastLevelEligibility($grievance) ?? $deny('grievances.errors.appeal_not_available');
         }
         $stage = $grievance->current_stage_id ? GrievanceCaseStage::query()->find($grievance->current_stage_id) : null;
         $decision = $stage?->decisions()->where('status', GrievanceDecisionStatus::Issued->value)->orderByDesc('version_no')->first();
@@ -67,19 +68,21 @@ final class GrievanceAppealService
     }
 
     /**
-     * ADR 0030: the Grievance Directorate did not decide by its due date, so the
-     * employee may take the case to the Administrative Court without a decision.
-     * Null when that path does not apply.
+     * ADR 0030 and 0047: the last level inside the system (the Bureau Head, or the
+     * Grievance Directorate while no Bureau Head level is designated) did not decide
+     * by its due date, so the employee may take the case to the Administrative Court
+     * without a decision. Null when that path does not apply.
      *
      * @return array{allowed: bool, reason: string|null, decision: null, deadline: null, overdue: bool, stage: GrievanceCaseStage}|null
      */
-    private function overdueDirectorateEligibility(Grievance $grievance): ?array
+    private function overdueLastLevelEligibility(Grievance $grievance): ?array
     {
+        $handlers = app(GrievanceHandlerRegistry::class);
         $open = [GrievanceStatus::Submitted, GrievanceStatus::IntakeReview, GrievanceStatus::UnderReview, GrievanceStatus::AwaitingInformation,
             GrievanceStatus::HearingScheduled, GrievanceStatus::DecisionDrafting, GrievanceStatus::PendingApproval, GrievanceStatus::Appealed];
         $stage = $grievance->current_stage_id ? GrievanceCaseStage::query()->find($grievance->current_stage_id) : null;
         if ($stage === null || ! in_array($grievance->status, $open, true) || $stage->due_at === null || ! $stage->due_at->isPast()
-            || ! app(GrievanceHandlerRegistry::class)->isGrievanceDirectorate($stage->handler_type, (string) $stage->handler_id)) {
+            || ! $handlers->isCourtGateway($stage->handler_type, (string) $stage->handler_id)) {
             return null;
         }
         if ($stage->decisions()->where('status', GrievanceDecisionStatus::Issued->value)->exists()
@@ -92,7 +95,9 @@ final class GrievanceAppealService
             return null;
         }
 
-        return ['allowed' => true, 'reason' => 'grievances.appeal.directorate_overdue', 'decision' => null, 'deadline' => null, 'overdue' => true, 'stage' => $stage];
+        $reason = $handlers->courtGatewayKind() === GrievanceHandlerUnit::BUREAU_HEAD ? 'grievances.appeal.bureau_head_overdue' : 'grievances.appeal.directorate_overdue';
+
+        return ['allowed' => true, 'reason' => $reason, 'decision' => null, 'deadline' => null, 'overdue' => true, 'stage' => $stage];
     }
 
     /** @param  list<UploadedFile>  $files */

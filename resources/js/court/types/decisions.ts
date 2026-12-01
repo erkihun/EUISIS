@@ -17,12 +17,46 @@ export interface DecisionRow {
     /** The middle judge may edit and delete a decision that is not published. */
     can_edit: boolean;
     can_delete: boolean;
+    /** Where the copy stands against its five working days (DecisionCopies::states). */
+    copy: { state: DecisionCopyState; due_on: string | null; working_days_late: number };
+}
+
+/** The copy of a decision against its five working days (ADR 0050). */
+export type DecisionCopyState = 'not_given' | 'pending' | 'overdue' | 'delivered' | 'delivered_late';
+
+export type DecisionCopyParty = 'applicant' | 'respondent';
+
+/** One side's copy (DecisionCopies::summary). */
+export interface DecisionCopyPartyRow {
+    party: DecisionCopyParty;
+    /** ISO date. */
+    delivered_on: string | null;
+    method: 'in_person' | 'letter' | 'system' | null;
+    recipient_name: string | null;
+    note: string | null;
+    recorded_by: string | null;
+    on_time: boolean | null;
+    working_days_late: number;
+    /** ISO date: sixty days from receiving the copy. */
+    appeal_until: string | null;
+}
+
+export interface DecisionCopySummary {
+    state: DecisionCopyState;
+    given_on: string | null;
+    due_on: string | null;
+    working_days: number;
+    appeal_days: number;
+    working_days_late: number;
+    parties: DecisionCopyPartyRow[];
 }
 
 export interface DecisionsIndexProps {
     decisions: LaravelPageMeta & { data: DecisionRow[] };
-    filters: { q: string };
+    filters: { q: string; copy: '' | 'pending' };
     canCreate: boolean;
+    /** Published decisions whose copy is overdue; null for those who neither hand out copies nor see every decision. */
+    copy_overdue: number | null;
 }
 
 /** A case the decision form offers (closed cases on create; the decision's own case is always included on edit). */
@@ -125,7 +159,10 @@ export interface DecisionShowProps {
     reviews: DecisionReviewRow[];
     templates: DecisionTemplateOption[];
     statuses: string[];
+    copy: DecisionCopySummary;
     can: {
+        /** decision.copy.record, once the decision is published and approved. */
+        recordCopy: boolean;
         /** The middle judge, while the decision is not published. */
         edit: boolean;
         /** decision.update: change the status (until published) and review. */

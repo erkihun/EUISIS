@@ -10,6 +10,8 @@ export type SettingsNavItem = {
     icon: ComponentType<SVGProps<SVGSVGElement>>;
     /** A separate page (such as API Management) rather than a section of this form. */
     href?: string;
+    /** With `href`: the page opens inside the System Settings frame, so it reads as a tab, not as a way out. */
+    inPlace?: boolean;
     /** A short status shown beside the label, such as "Off" for a disabled channel. */
     status?: string;
 };
@@ -48,7 +50,7 @@ export default function SettingsNav({ groups, active, onSelect }: Props) {
             <item.icon aria-hidden="true" className={cx('h-4 w-4 shrink-0', selected && 'text-primary')} />
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
             {item.status && <span className="shrink-0 rounded-sm px-1.5 text-[11px] font-medium text-(--app-muted-foreground) ring-1 ring-inset ring-(--app-border)">{item.status}</span>}
-            {item.href && <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-60" />}
+            {item.href && !item.inPlace && <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-60" />}
         </>
     );
 
@@ -62,7 +64,7 @@ export default function SettingsNav({ groups, active, onSelect }: Props) {
         return (
             <li key={item.id}>
                 {item.href
-                    ? <Link href={item.href} className={className}>{content(item, false)}</Link>
+                    ? <Link href={item.href} aria-current={selected ? 'page' : undefined} className={className}>{content(item, selected)}</Link>
                     : <button type="button" onClick={() => onSelect(item.id)} aria-current={selected ? 'page' : undefined} className={className}>{content(item, selected)}</button>}
             </li>
         );

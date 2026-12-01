@@ -12,6 +12,8 @@ use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
+use App\Models\WorkWeekSchedule;
+use App\Services\Calendar\WorkWeekResolver;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -983,4 +985,75 @@ test('the administrator adds a leave type and changes every switch of one; the k
     // A type nobody has used yet may still change its kind.
     $this->actingAs($admin)->put(route('leave.settings.types.update', lvType('unpaid')), $edit(lvType('unpaid'), ['category' => 'special']))->assertSessionHasNoErrors();
     expect(lvType('unpaid')->category->value)->toBe('special');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Leave by the hour (ADR 0048)
+|--------------------------------------------------------------------------
+|
+| The default work week is given hours: 08:30 to 12:30 and 13:30 to 17:30,
+| eight hours a day. Monday 9 November 2026 is a working day.
+*/
+
+function lvGiveDefaultWeekHours(): void
+{
+    $day = [['08:30', '12:30'], ['13:30', '17:30']];
+    WorkWeekSchedule::query()->where('is_default', true)->firstOrFail()
+        ->update(['hours' => ['1' => $day, '2' => $day, '3' => $day, '4' => $day, '5' => $day]]);
+    app(WorkWeekResolver::class)->forget();
+}
+
+it('counts leave by the hour as the share of the working day it takes', function (): void {
+    lvGiveDefaultWeekHours();
+    lvType('annual')->update(['allows_hours' => true]);
+    $before = lvFigures($this->employeeA, 'annual')['free'];
+
+    // Two of the eight hours of the day: a quarter of a day.
+    $request = lvAsk($this->userA, 'annual', ['ends_on' => null, 'is_hourly' => true, 'from_time' => '08:30', 'to_time' => '10:30']);
+
+    expect($request->days_counted)->toBe(0.25)
+        ->and($request->minutes_counted)->toBe(120)
+        ->and($request->from_time)->toBe('08:30')
+        ->and($request->to_time)->toBe('10:30')
+        ->and($request->ends_on->toDateString())->toBe('2026-11-09')
+        ->and($request->is_half_day)->toBeFalse();
+
+    $day = LeaveRequestDay::query()->where('leave_request_id', $request->id)->sole();
+    expect((float) $day->portion)->toBe(0.25)->and($day->is_full_day)->toBeFalse()->and($day->is_counted)->toBeTrue();
+
+    // The balance holds, then loses, exactly that quarter.
+    expect(lvFigures($this->employeeA, 'annual')['free'])->toBe(round($before - 0.25, 2));
+    lvApprove($request);
+    expect(lvFigures($this->employeeA, 'annual')['taken'])->toBe(0.25);
+
+    // The midday break is not leave: 11:30 to 14:30 is one hour before it and one after.
+    $acrossBreak = lvAsk($this->userB, 'annual', ['ends_on' => null, 'is_hourly' => true, 'from_time' => '11:30', 'to_time' => '14:30']);
+    expect($acrossBreak->minutes_counted)->toBe(120)->and($acrossBreak->days_counted)->toBe(0.25);
+});
+
+it('refuses leave by the hour that the type, the work week or the hours do not allow', function (): void {
+    $ask = fn (array $overrides) => $this->actingAs($this->userA)->post(route('employee.leave.store'), lvPayload('annual', ['ends_on' => null, 'is_hourly' => true, 'from_time' => '08:30', 'to_time' => '10:30', ...$overrides]));
+
+    // The type is not opened for hours.
+    lvGiveDefaultWeekHours();
+    $ask([])->assertSessionHasErrors('is_hourly');
+
+    lvType('annual')->update(['allows_hours' => true]);
+    // Outside the working hours of the day.
+    $ask(['from_time' => '18:00', 'to_time' => '19:00'])->assertSessionHasErrors('from_time');
+    // The whole working day: ask for the day instead.
+    $ask(['from_time' => '08:30', 'to_time' => '17:30'])->assertSessionHasErrors('to_time');
+    // The end must come after the start.
+    $ask(['from_time' => '10:30', 'to_time' => '08:30'])->assertSessionHasErrors('to_time');
+    // Hours or a half day, not both.
+    lvType('annual')->update(['allows_half_day' => true]);
+    $ask(['is_half_day' => true])->assertSessionHasErrors('is_hourly');
+
+    // No working hours entered for the work week: nothing to count in.
+    WorkWeekSchedule::query()->where('is_default', true)->update(['hours' => null]);
+    app(WorkWeekResolver::class)->forget();
+    $ask([])->assertSessionHasErrors('is_hourly');
+
+    expect(LeaveRequest::query()->count())->toBe(0);
 });

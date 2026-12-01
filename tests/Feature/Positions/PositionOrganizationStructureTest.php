@@ -212,7 +212,7 @@ it('ignores a unit that belongs to another organization', function (): void {
         });
 });
 
-it('flags an old code that several positions in one organization share', function (): void {
+it('flags an old code that several positions share, across institutions', function (): void {
     $superAdmin = posStructureUser('Super Admin');
     $unitId = OrganizationUnit::query()->where('code', 'POS-IN-U1')->value('id');
 
@@ -227,7 +227,8 @@ it('flags an old code that several positions in one organization share', functio
             'is_active' => true,
         ]);
     }
-    // The same old code in another organization is not a repeat.
+    // A repeat is system-wide (owner, 2026-12-01): the same old code in
+    // another institution counts too.
     Position::query()->where('job_position_code', 'POS-OUT-P1')->update(['old_code' => 'OLD/02']);
 
     $this->actingAs($superAdmin)
@@ -235,7 +236,7 @@ it('flags an old code that several positions in one organization share', functio
         ->assertInertia(function (Assert $page): void {
             $counts = collect($page->toArray()['props']['positions'])->pluck('old_code_count', 'job_position_code');
 
-            expect($counts->all())->toBe(['POS-IN-P1' => 2, 'POS-IN-P2' => 2, 'POS-IN-P3' => 1]);
+            expect($counts->all())->toBe(['POS-IN-P1' => 2, 'POS-IN-P2' => 2, 'POS-IN-P3' => 2]);
         });
 
     $this->actingAs($superAdmin)
@@ -246,6 +247,84 @@ it('flags an old code that several positions in one organization share', functio
             expect(collect($props['positions'])->pluck('job_position_code')->sort()->values()->all())->toBe(['POS-IN-P1', 'POS-IN-P2'])
                 ->and($props['filters']['old_code'])->toBe('OLD/01');
         });
+});
+
+it('lists which old codes repeat and filters to the positions that carry one', function (): void {
+    $superAdmin = posStructureUser('Super Admin');
+    $unitId = OrganizationUnit::query()->where('code', 'POS-IN-U1')->value('id');
+
+    Position::query()->where('job_position_code', 'POS-IN-P1')->update(['old_code' => 'OLD/01']);
+    foreach (['POS-IN-P2' => 'OLD/01', 'POS-IN-P3' => 'OLD/02', 'POS-IN-P4' => 'OLD/03', 'POS-IN-P5' => 'OLD/03', 'POS-IN-P6' => 'OLD/03'] as $code => $oldCode) {
+        Position::query()->create([
+            'organization_id' => $this->orgInScope->id,
+            'organization_unit_id' => $unitId,
+            'job_position_code' => $code,
+            'old_code' => $oldCode,
+            'title_en' => $code.' Position',
+            'is_active' => true,
+        ]);
+    }
+    // A deleted position no longer makes its code a repeat.
+    Position::query()->create([
+        'organization_id' => $this->orgInScope->id,
+        'organization_unit_id' => $unitId,
+        'job_position_code' => 'POS-IN-P7',
+        'old_code' => 'OLD/02',
+        'title_en' => 'Deleted Position',
+        'is_active' => false,
+    ])->delete();
+    // A repeat is system-wide: OLD/02 is on one position here and one in the other institution.
+    Position::query()->where('job_position_code', 'POS-OUT-P1')->update(['old_code' => 'OLD/02']);
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index'))
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
+            $items = collect($props['repeatedOldCodes']['items'])->keyBy('old_code');
+
+            expect($props['summary']['repeated_old_code'])->toBe(7)
+                ->and($props['repeatedOldCodes']['total'])->toBe(3)
+                ->and(collect($props['repeatedOldCodes']['items'])->map(fn (array $item) => [$item['old_code'], $item['total'], $item['hidden']])->all())
+                ->toBe([['OLD/03', 3, 0], ['OLD/01', 2, 0], ['OLD/02', 2, 0]])
+                // Each code carries the positions that share it, with their institution; the deleted one is gone.
+                ->and(collect($items['OLD/03']['positions'])->pluck('job_position_code')->all())->toBe(['POS-IN-P4', 'POS-IN-P5', 'POS-IN-P6'])
+                ->and(collect($items['OLD/02']['positions'])->pluck('job_position_code')->sort()->values()->all())->toBe(['POS-IN-P3', 'POS-OUT-P1'])
+                ->and(collect($items['OLD/02']['positions'])->pluck('organization_name_en')->sort()->values()->all())
+                ->toBe(['In Scope Organization', 'Out Of Scope Organization']);
+        });
+
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index', ['repeated_old_code' => '1']))
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
+
+            // Ordered by old code first, so the positions sharing one sit together across institutions.
+            expect(collect($props['positions'])->pluck('old_code')->all())->toBe(['OLD/01', 'OLD/01', 'OLD/02', 'OLD/02', 'OLD/03', 'OLD/03', 'OLD/03'])
+                ->and($props['summary']['total'])->toBe(7)
+                ->and($props['filters']['repeated_old_code'])->toBe('1');
+        });
+
+    // A user who sees one institution still learns the code repeats elsewhere,
+    // without seeing the other institution's position.
+    $this->actingAs(posStructureUser('Organizational Admin', $this->orgInScope))
+        ->get(route('positions.index'))
+        ->assertInertia(function (Assert $page): void {
+            $old02 = collect($page->toArray()['props']['repeatedOldCodes']['items'])->firstWhere('old_code', 'OLD/02');
+
+            expect($old02['total'])->toBe(2)
+                ->and($old02['hidden'])->toBe(1)
+                ->and(collect($old02['positions'])->pluck('job_position_code')->all())->toBe(['POS-IN-P3']);
+        });
+
+    // A filter that leaves out one code's positions leaves it out of the list too.
+    $this->actingAs($superAdmin)
+        ->get(route('positions.index', ['search' => 'POS-IN-P4']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.repeated_old_code', 1)
+            ->where('repeatedOldCodes.total', 1)
+            ->where('repeatedOldCodes.items.0.old_code', 'OLD/03')
+            ->where('repeatedOldCodes.items.0.total', 3)
+        );
 });
 
 it('sums the positions the filters select into the summary cards', function (): void {

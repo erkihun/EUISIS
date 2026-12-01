@@ -1,11 +1,12 @@
 import PageHeader from '@/Components/PageHeader';
-import { BellIcon, CheckCircle, CreditCard, GlobeIcon, KeyIcon, MailIcon, NetworkIcon, MessageSquareIcon, PaletteIcon, RefreshIcon, SendIcon, SettingsIcon, ShieldCheck } from '@/Components/Icons';
+import { CheckCircle, RefreshIcon, SettingsIcon } from '@/Components/Icons';
 import SettingField from '@/Components/settings/SettingField';
 import { REMOVE_ASSET } from '@/Components/settings/ImageSettingField';
 import EmailInEffect, { type EmailInEffectData } from '@/Components/settings/EmailInEffect';
 import AiInEffect, { type AiInEffectData } from '@/Components/settings/AiInEffect';
 import SettingsCard from '@/Components/settings/SettingsCard';
 import SettingsNav, { type SettingsNavGroup } from '@/Components/settings/SettingsNav';
+import { SETTINGS_SECTIONS, buildSettingsNav, type SettingsSection } from '@/Components/settings/settingsTabs';
 import { AppearancePreview, BrandingPreview, IdCardTemplatesPanel } from '@/Components/settings/SettingsPreviews';
 import TestChannelButton from '@/Components/settings/TestChannelButton';
 import { cardsFor, type FieldCard } from '@/Components/settings/sections';
@@ -15,7 +16,7 @@ import { useLocale } from '@/hooks/useLocale';
 import type { SettingsField, SettingsGroupPayload } from '@/lib/settings';
 import { Alert, Button, EmptyState, FieldError, SearchInput, StatusBadge, cx } from '@euisis/ui';
 import { Head, router, useForm } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState, type ComponentType, type JSX, type FormEvent, type SVGProps } from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX, type FormEvent } from 'react';
 
 type SettingsCan = {
     view: boolean;
@@ -38,6 +39,9 @@ type SettingsCan = {
     /** Whether the API Management module is reachable for this user. */
     apiManagement?: boolean;
     integrations?: boolean;
+    /** Working Days (ADR 0048): the work weeks and hours, and the public holidays. */
+    workWeeks?: boolean;
+    publicHolidays?: boolean;
 };
 
 type RoleOption = {
@@ -59,33 +63,9 @@ type Props = {
 
 type FormValue = string | number | boolean | string[] | File | null;
 type FormShape = Record<string, FormValue>;
-type NavGroupKey = 'organization' | 'communication' | 'security';
+type Section = Omit<SettingsSection, 'canKey'> & { canKey: keyof SettingsCan };
 
-type Section = {
-    id: string;
-    routeName: string;
-    canKey: keyof SettingsCan;
-    icon: ComponentType<SVGProps<SVGSVGElement>>;
-    group: NavGroupKey;
-};
-
-const SECTIONS: Section[] = [
-    { id: 'general', routeName: 'system-settings.general.update', canKey: 'manageGeneral', icon: SettingsIcon, group: 'organization' },
-    { id: 'localization', routeName: 'system-settings.localization.update', canKey: 'manageLocalization', icon: GlobeIcon, group: 'organization' },
-    { id: 'appearance', routeName: 'system-settings.appearance.update', canKey: 'manageAppearance', icon: PaletteIcon, group: 'organization' },
-    { id: 'id_cards', routeName: 'system-settings.id-cards.update', canKey: 'manageIdCards', icon: CreditCard, group: 'organization' },
-    { id: 'notifications', routeName: 'system-settings.notifications.update', canKey: 'manageNotifications', icon: BellIcon, group: 'communication' },
-    { id: 'email', routeName: 'system-settings.email.update', canKey: 'manageEmail', icon: MailIcon, group: 'communication' },
-    { id: 'sms', routeName: 'system-settings.sms.update', canKey: 'manageSms', icon: MessageSquareIcon, group: 'communication' },
-    { id: 'telegram', routeName: 'system-settings.telegram.update', canKey: 'manageTelegram', icon: SendIcon, group: 'communication' },
-    { id: 'security', routeName: 'system-settings.security.update', canKey: 'manageSecurity', icon: ShieldCheck, group: 'security' },
-    { id: 'field_work_gps', routeName: 'system-settings.field-work-gps.update', canKey: 'manageFieldWorkGps', icon: ShieldCheck, group: 'security' },
-    { id: 'situation_room', routeName: 'system-settings.situation-room.update', canKey: 'manageSituationRoom', icon: SettingsIcon, group: 'organization' },
-    { id: 'intelligence', routeName: 'system-settings.intelligence.update', canKey: 'manageIntelligence', icon: SettingsIcon, group: 'organization' },
-    { id: 'assistant', routeName: 'system-settings.assistant.update', canKey: 'manageIntelligence', icon: SettingsIcon, group: 'organization' },
-];
-
-const NAV_GROUPS: NavGroupKey[] = ['organization', 'communication', 'security'];
+const SECTIONS = SETTINGS_SECTIONS as Section[];
 
 const CHANNEL_TESTS: Record<string, string> = {
     email: 'system-settings.test-email',
@@ -205,24 +185,8 @@ export default function SystemSettingsIndex({ settingGroups, roles, can, emailIn
     };
     const channelStatus = (id: string): string | undefined => (channelOff(id) ? t('settings.channelOff') : undefined);
 
-    const navGroups: SettingsNavGroup[] = NAV_GROUPS.map((group) => ({
-        label: t(`settings.navGroups.${group}`),
-        items: [
-            ...sections.filter((section) => section.group === group).map((section) => ({
-                id: section.id,
-                label: t(`settings.tabs.${section.id}`),
-                icon: section.icon,
-                status: channelStatus(section.id),
-            })),
-            // A separate module rather than a group of setting fields, so it links out.
-            ...(group === 'security' && can.apiManagement
-                ? [{ id: 'api_management', label: t('settings.tabs.api_management'), icon: KeyIcon, href: route('api-management.index') }]
-                : []),
-            ...(group === 'security' && can.integrations
-                ? [{ id: 'integrations', label: t('settings.tabs.integrations'), icon: NetworkIcon, href: route('integrations.index') }]
-                : []),
-        ],
-    })).filter((group) => group.items.length > 0);
+    // Working Days (ADR 0048) and the linked modules are listed with the sections; see settingsTabs.
+    const navGroups: SettingsNavGroup[] = buildSettingsNav({ sectionIds: sections.map((section) => section.id), can, t, status: channelStatus });
 
     const select = async (id: string) => {
         if (id === active) return;
@@ -251,7 +215,7 @@ export default function SystemSettingsIndex({ settingGroups, roles, can, emailIn
     useEffect(() => {
         const keepSectionInAddress = () => {
             const url = new URL(window.location.href);
-            if (url.searchParams.get('tab') === active) return;
+            if (!active || url.searchParams.get('tab') === active) return;
             url.searchParams.set('tab', active);
             window.history.replaceState(window.history.state, '', url);
         };
@@ -312,7 +276,8 @@ export default function SystemSettingsIndex({ settingGroups, roles, can, emailIn
             ) : (
                 <div className="grid items-start gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[14.5rem_minmax(0,1fr)]">
                     <SettingsNav groups={navGroups} active={active} onSelect={(id) => void select(id)} />
-                    <div ref={contentRef} className="min-w-0 max-w-5xl scroll-mt-20">
+                    {/* Full width, like the Working Days tabs that open in the same frame. */}
+                    <div ref={contentRef} className="min-w-0 scroll-mt-20">
                         <GroupFormPanel
                             key={current.id}
                             section={current.id}

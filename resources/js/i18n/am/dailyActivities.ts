@@ -457,4 +457,9 @@ export default {
     yes: 'አዎ',
     no: 'አይ',
     none: '—',
+    workTime: {
+        recorded: 'የተመዘገበ ጊዜ፦ {recorded}፤ የቀኑ የሥራ ሰዓት {day} ነው።',
+        none: 'ገና የለም',
+        over: 'ይህ ከቀኑ የሥራ ሰዓት በላይ ነው።',
+    },
 };

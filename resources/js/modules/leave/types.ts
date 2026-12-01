@@ -42,6 +42,9 @@ export interface LeaveRow {
     ends_on: string;
     is_half_day: boolean;
     half_day_part: 'morning' | 'afternoon' | null;
+    from_time?: string | null;
+    to_time?: string | null;
+    minutes_counted?: number | null;
     days_counted: number;
     status: LeaveStatus;
     registered_by_hr: boolean;
@@ -94,6 +97,7 @@ export interface TypeSummary extends Bilingual {
     pay_class: 'full' | 'none' | 'by_period';
     uses_balance: boolean;
     allows_half_day: boolean;
+    allows_hours?: boolean;
     requires_document: boolean;
     employee_can_request: boolean;
     has_rule: boolean;
@@ -121,6 +125,8 @@ export interface LeaveSummary {
     has_rules: boolean;
     rules_confirmed: boolean;
     types: TypeSummary[];
+    /** The employee's usual working periods ("HH:MM" pairs) and day weight by ISO weekday; empty when no hours are entered. */
+    work_hours?: Record<string, { periods: [string, string][]; weight: number }>;
 }
 
 export interface LedgerLine {

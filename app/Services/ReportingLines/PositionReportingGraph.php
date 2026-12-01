@@ -13,10 +13,13 @@ use Closure;
  * each position under another (ADR 0025).
  *
  * Precedence, per position:
- *   1. the published profile in force says "reports to" (explicit);
- *   2. a member of a unit reports to that unit's head position;
- *   3. a unit head reports to the parent unit's head, or — for a top-level
- *      unit — to the organization's head position;
+ *   1. a member of a unit reports to that unit's head position, always: the
+ *      immediate supervisor is the employee placed on the position marked as
+ *      the unit's head;
+ *   2. for a unit head, or a position outside every unit, the published
+ *      profile in force says "reports to" (explicit);
+ *   3. otherwise a unit head reports to the parent unit's head, or — for a
+ *      top-level unit — to the organization's head position;
  *   4. organization-level staff report to the organization's head;
  *   5. the organization's head reports to the parent organization's head in
  *      the published hierarchy, and is the top when there is no parent.
@@ -129,6 +132,13 @@ final class PositionReportingGraph
         $node = $this->positions[$positionId] ?? null;
         if ($node === null) {
             return PositionLink::problem(ReportingOutcome::NoPosition, 'reporting-lines.explanations.position_missing');
+        }
+
+        // The immediate supervisor of everyone placed in a unit is whoever holds
+        // the position marked as that unit's head (owner's definition,
+        // 2026-12-01). A profile cannot point a member anywhere else.
+        if ($node->unitId !== null && ! $node->isUnitHead) {
+            return $this->unitLink($node);
         }
 
         if ($node->explicitReportsTo !== null) {

@@ -6,6 +6,7 @@ use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Models\AuditLog;
 use App\Models\User;
+use Database\Seeders\EthiopianPublicHolidaySeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Cafeteria\Application\Actions\UpdateCafeteriaSettingsAction;
 use Modules\Cafeteria\Application\Services\CafeteriaSettingsService;
@@ -132,4 +133,18 @@ test('new subsidy rules receive configured defaults without changing existing ru
     $this->actingAs($user)->get(route('cafeteria.subsidy-rules.create'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('defaults.subsidy_amount', 55)->where('defaults.currency', 'ETB'));
     expect(CafeteriaSubsidyRule::query()->count())->toBe(0);
+});
+
+test('the holidays tab lists the shared calendar for any year, computed holidays included', function (): void {
+    (new EthiopianPublicHolidaySeeder)->run();
+
+    $this->actingAs(cafeteriaSettingsUser(false))
+        ->get(route('cafeteria.settings.index', ['tab' => 'holidays', 'year' => 2035]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('holidaysYear', 2035)
+            ->has('holidays', 13)
+            ->where('holidays.0.holiday_date', '2035-01-07')
+            ->where('holidays', fn ($holidays): bool => collect($holidays)->firstWhere('recurrence_rule', 'fasika')['holiday_date'] === '2035-04-29'
+                && collect($holidays)->firstWhere('recurrence_rule', 'eid_al_fitr')['is_estimated'] === true));
 });

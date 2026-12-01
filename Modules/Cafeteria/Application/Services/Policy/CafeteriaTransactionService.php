@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Cafeteria\Application\Services\CafeteriaLedgerService;
+use Modules\Cafeteria\Application\Services\CafeteriaProviderLedgerService;
 use Modules\Cafeteria\Domain\Enums\CafeteriaTransactionStatus;
 use Modules\Cafeteria\Domain\Enums\CafeteriaUsageMode;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
@@ -34,6 +35,7 @@ class CafeteriaTransactionService
     public function __construct(
         private readonly CafeteriaLedgerService $ledger,
         private readonly ServiceDeliveryRegistry $serviceDelivery,
+        private readonly CafeteriaProviderLedgerService $providerLedger,
     ) {}
 
     /**
@@ -161,6 +163,13 @@ class CafeteriaTransactionService
                         $actor,
                     );
                 }
+
+                // The cafeteria's ledger is credited with the scan itself,
+                // whoever recorded it: the provider's own operator in the
+                // portal, a staff operator at the back-office scanner or an NFC
+                // terminal. Posted here, in the scan's transaction, the ledger
+                // cannot miss a meal (risk register CON-9).
+                $this->providerLedger->credit($transaction, $actor?->id);
 
                 return $transaction;
             });

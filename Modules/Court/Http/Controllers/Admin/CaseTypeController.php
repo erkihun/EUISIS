@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Modules\Court\Application\Support\CourtPermissions;
+use Modules\Court\Domain\Support\StandardCaseTypes;
 use Modules\Court\Http\Controllers\Controller;
 
 class CaseTypeController extends Controller
@@ -45,7 +46,19 @@ class CaseTypeController extends Controller
                 'cases_count' => (int) $row->cases_count,
             ]),
             'filters' => ['q' => $q],
+            // The court's three services from its approved structure study, still to be added as case types.
+            'standard_missing' => array_column(StandardCaseTypes::missing(), 'name'),
         ]);
+    }
+
+    /** Adds the court's three services (approved structure study) as case types, where missing. */
+    public function loadStandard()
+    {
+        $this->authorizeTypes();
+        $added = StandardCaseTypes::load();
+
+        return redirect()->route('court.case-types.index')
+            ->with('success', $added > 0 ? __('court::case_types.standard.loaded', ['count' => $added]) : __('court::case_types.standard.none_missing'));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Court\Providers;
 
+use App\Models\User as PlatformUser;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -30,7 +31,9 @@ use Modules\Court\Application\Notifications\ApplicantAccountMessages;
 use Modules\Court\Application\Policies\CourtCasePolicy;
 use Modules\Court\Application\Policies\UserPolicy;
 use Modules\Court\Application\Queries\CourtIntegrationGateway;
+use Modules\Court\Application\Queries\CourtWorkUnitSeatsQuery;
 use Modules\Court\Contracts\CourtIntegration;
+use Modules\Court\Contracts\CourtWorkUnitSeats;
 use Modules\Court\Domain\Models;
 use Modules\Court\Http\Middleware\ActAsRespondent;
 use Modules\Court\Http\Middleware\AdminOnly;
@@ -81,6 +84,7 @@ final class CourtServiceProvider extends ServiceProvider
         'court_member' => Models\CourtMember::class,
         'court_staff_member' => Models\CourtStaffMember::class,
         'court_decision' => Models\Decision::class,
+        'court_decision_copy' => Models\DecisionCopy::class,
         'court_decision_review' => Models\DecisionReview::class,
         'court_decision_template' => Models\DecisionTemplate::class,
         'court_euisis_case_update' => Models\EuisisCaseUpdate::class,
@@ -111,6 +115,8 @@ final class CourtServiceProvider extends ServiceProvider
         'court_system_setting' => Models\SystemSetting::class,
         'court_team' => Models\Team::class,
         'court_terms_and_condition' => Models\TermsAndCondition::class,
+        'court_work_unit' => Models\CourtWorkUnit::class,
+        'court_work_unit_member' => Models\CourtWorkUnitMember::class,
     ];
 
     /** The guards court people sign in on; the audit trail records only these. */
@@ -121,6 +127,8 @@ final class CourtServiceProvider extends ServiceProvider
         // The court's public contract: what EUISIS asks of it, answered in this process.
         $this->app->bind(CourtIntegration::class, CourtIntegrationGateway::class);
         $this->app->bind(Models\Concerns\ApplicantMessages::class, ApplicantAccountMessages::class);
+        // ADR 0049: what an employee's assignment in the court's work unit gives their account.
+        $this->app->singleton(CourtWorkUnitSeats::class, CourtWorkUnitSeatsQuery::class);
 
         $this->app['config']->set([
             'auth.guards.court' => ['driver' => 'court-staff'],
@@ -169,6 +177,17 @@ final class CourtServiceProvider extends ServiceProvider
 
         Gate::policy(Models\CourtStaffMember::class, UserPolicy::class);
         Gate::policy(Models\CourtCase::class, CourtCasePolicy::class);
+
+        // ADR 0049: an employee assigned in the court's work unit holds the permissions of
+        // the matching default court role, whatever roles the account has. Null leaves
+        // every other answer to the role permissions.
+        Gate::before(function (mixed $user, string $ability): ?bool {
+            if (! $user instanceof PlatformUser || $user->employee_id === null) {
+                return null;
+            }
+
+            return in_array($ability, $this->app->make(CourtWorkUnitSeats::class)->permissionsFor($user), true) ? true : null;
+        });
 
         RateLimiter::for('court-api-ip-hourly', static fn (Request $request) => Limit::perHour(100)->by($request->ip() ?: 'unknown-ip'));
 

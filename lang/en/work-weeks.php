@@ -13,4 +13,8 @@ return [
     'default_required' => 'There must always be a default work week. Make another one the default instead.',
     'default_must_be_active' => 'The default work week cannot be taken out of use.',
     'needs_working_day' => 'A work week needs at least one working day.',
+    'hours_missing_day' => 'Enter the working hours of this day, or clear the hours of every day.',
+    'hours_half_day_one_period' => 'A half day has one working period.',
+    'hours_end_after_start' => 'Each period needs a start and an end, and the end must be later than the start.',
+    'hours_overlap' => 'The afternoon cannot start before the morning ends.',
 ];

@@ -4,7 +4,6 @@ import type { LaravelPageMeta } from '@/Components/ui';
 export interface TeamRow {
     id: number;
     name: string;
-    parent_name: string | null;
     description: string | null;
     members_count: number;
     leader_name: string | null;
@@ -13,12 +12,8 @@ export interface TeamRow {
 
 export interface TeamsIndexProps {
     teams: TeamRow[];
-}
-
-/** A team to pick as parent (Admin\TeamController::create, edit). */
-export interface TeamOption {
-    id: number;
-    name: string;
+    /** Employees assigned in the court's work unit: the only people teams are formed from. */
+    staff_count: number;
 }
 
 /** A person to lead or join a team, and a member row on the team page. */
@@ -26,10 +21,11 @@ export interface TeamUserOption {
     id: number;
     name: string;
     email: string;
+    /** The person's position in the court's work unit (cm.work_unit.responsibilities.*); null when no longer its staff. */
+    position: string | null;
 }
 
 export interface TeamsCreateProps {
-    teams: TeamOption[];
     users: TeamUserOption[];
 }
 
@@ -37,7 +33,6 @@ export interface TeamsCreateProps {
 export interface TeamFormTeam {
     id: number;
     name: string;
-    parent_id: number | null;
     description: string | null;
     team_leader_id: number | null;
     user_ids: number[];
@@ -45,8 +40,6 @@ export interface TeamFormTeam {
 
 export interface TeamsEditProps {
     team: TeamFormTeam;
-    /** Every other team. */
-    teams: TeamOption[];
     /** People in no other team: the current members and those still free. */
     users: TeamUserOption[];
 }
@@ -55,7 +48,6 @@ export interface TeamsEditProps {
 export interface TeamDetail {
     id: number;
     name: string;
-    parent_name: string | null;
     description: string | null;
     leader_name: string | null;
     members: TeamUserOption[];

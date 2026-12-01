@@ -9,10 +9,12 @@ use App\Models\Organization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Cafeteria\Application\Services\Policy\CafeteriaPricing;
 use Modules\Cafeteria\Application\Services\Settlement\CafeteriaSettlementService;
+use Modules\Cafeteria\Domain\Enums\CafeteriaSettlementStatus;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaSettlement;
 use Modules\Cafeteria\Domain\Models\CafeteriaSettlementLine;
@@ -28,8 +30,13 @@ class CafeteriaSettlementController extends Controller
 
     public function index(Request $request): Response
     {
+        $request->validate(['provider_id' => ['nullable', 'uuid'], 'status' => ['nullable', Rule::enum(CafeteriaSettlementStatus::class)]]);
+        $allowed = $this->scopedOrganizationIds($request->user());
+
         $rows = CafeteriaSettlement::query()
             ->with('provider:id,provider_code,name_en,name_am')
+            // A scoped manager sees the settlements made wholly of their own organizations.
+            ->when($allowed !== null, fn ($q) => $this->settlements->billingOnly($q, $allowed))
             ->when($request->filled('provider_id'), fn ($q) => $q->where('provider_id', $request->string('provider_id')->toString()))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
             ->orderByDesc('period_end')
@@ -52,7 +59,12 @@ class CafeteriaSettlementController extends Controller
         if ($request->filled(['provider_id', 'period_start', 'period_end'])) {
             $data = $this->period($request);
             $providerId = $this->existingProvider($data['provider_id']);
-            $preview = $this->present($this->settlements->preview($providerId, Carbon::parse($data['period_start']), Carbon::parse($data['period_end'])));
+            $preview = $this->present($this->settlements->preview(
+                $providerId,
+                Carbon::parse($data['period_start']),
+                Carbon::parse($data['period_end']),
+                $this->scopedOrganizationIds($request->user()),
+            ));
         }
 
         return Inertia::render('Cafeteria/Settlements/Create', [
@@ -72,6 +84,8 @@ class CafeteriaSettlementController extends Controller
             $request->user(),
             $data['notes'] ?? null,
             $request,
+            // A scoped manager settles the meals billed to their own organizations only.
+            $this->scopedOrganizationIds($request->user()),
         );
 
         return to_route('cafeteria.settlements.show', $settlement)
@@ -80,6 +94,7 @@ class CafeteriaSettlementController extends Controller
 
     public function show(Request $request, CafeteriaSettlement $settlement): Response
     {
+        $this->assertSettlementInScope($request, $settlement);
         $settlement->load(['provider:id,provider_code,name_en,name_am', 'lines.employeeOrganization:id,code,name_en,name_am', 'lines.cafeteria:id,code,name_en,name_am,location_type']);
 
         return Inertia::render('Cafeteria/Settlements/Show', [
@@ -109,6 +124,7 @@ class CafeteriaSettlementController extends Controller
 
     public function finalize(Request $request, CafeteriaSettlement $settlement): RedirectResponse
     {
+        $this->assertSettlementInScope($request, $settlement);
         $this->settlements->finalize($settlement, $request->user(), $request);
 
         return back()->with('flash', ['message' => __('cafeteria-policy.settlement_finalized'), 'type' => 'success']);
@@ -116,9 +132,22 @@ class CafeteriaSettlementController extends Controller
 
     public function cancel(Request $request, CafeteriaSettlement $settlement): RedirectResponse
     {
+        $this->assertSettlementInScope($request, $settlement);
         $this->settlements->cancel($settlement, $request->user(), $request);
 
         return back()->with('flash', ['message' => __('cafeteria-policy.settlement_cancelled'), 'type' => 'success']);
+    }
+
+    /**
+     * A settlement lists what each organization owes a provider. A manager
+     * whose organization scope is restricted opens, finalizes or cancels only
+     * a settlement made wholly of their own organizations.
+     */
+    private function assertSettlementInScope(Request $request, CafeteriaSettlement $settlement): void
+    {
+        $allowed = $this->scopedOrganizationIds($request->user());
+
+        abort_if($allowed !== null && ! $this->settlements->billsOnly($settlement, $allowed), 403);
     }
 
     /** @return array<string, string> */

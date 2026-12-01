@@ -135,6 +135,49 @@ it('lets only routing administrators of the institution manage handling units', 
     expect(PublicCaseHandlingUnit::query()->count())->toBe(0);
 });
 
+it('hands a Tip-off no rule claimed to the staff of the Tip-off unit, corruption included, and the waiting ones once a unit exists', function (): void {
+    $org = $this->s->organization;
+    $post = fn (string $tipType, string $message) => $this->post(pfOrgTipUrl($org), pfComplete('suggestion', ['message' => $message, 'tip_type' => $tipType]))->assertSessionHasNoErrors();
+
+    // No unit yet: nobody is named, so the Tip-off waits unrouted.
+    $post('IMPROPER_PRACTICE', 'Received before the unit existed.');
+    $waiting = EmployeeServiceFeedback::query()->where('type', 'suggestion')->sole();
+    expect($waiting->status->value)->toBe('unrouted')->and($waiting->currentAssignment()->exists())->toBeFalse();
+
+    // Designating the unit hands the waiting Tip-off to it (ADR 0052).
+    $this->actingAs($this->admin)->post(route('tip-offs.units.store'), ['organization_id' => $org->id, 'organization_unit_id' => $this->office->id, 'case_type' => 'suggestion'])->assertSessionHasNoErrors();
+    $unit = PublicCaseHandlingUnit::query()->sole();
+    expect($waiting->refresh()->status->value)->toBe('assigned')
+        ->and($waiting->currentAssignment()->sole()->handler_id)->toBe($this->office->id);
+    $this->actingAs($this->admin)->post(route('tip-offs.units.members.store', $unit), ['employee_id' => $this->officer->id, 'responsibility' => 'head', 'effective_from' => now()->toDateString(), 'signature' => UploadedFile::fake()->image('sig.png')])->assertSessionHasNoErrors();
+    auth()->logout();
+
+    // New Tip-offs of either type reach the unit on arrival, with no routing rule at all.
+    expect(PublicFeedbackRoutingRule::query()->count())->toBe(0);
+    $post('CORRUPTION', 'A corruption Tip-off.');
+    $post('IMPROPER_PRACTICE', 'An improper practice Tip-off.');
+    $tips = EmployeeServiceFeedback::query()->where('type', 'suggestion')->get();
+    expect($tips)->toHaveCount(3);
+    foreach ($tips as $tip) {
+        expect($tip->status->value)->toBe('assigned')
+            ->and($tip->currentAssignment()->sole()->handler_id)->toBe($this->office->id);
+    }
+
+    // The case list names the staff who serve in the unit as the handler.
+    $this->actingAs($this->admin)->get(route('tip-offs.cases.index'))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('entries.total', 3)
+        ->where('entries.data.0.handler', 'Complaints Office')
+        ->where('entries.data.0.handler_staff', ['Abebe Kebede']));
+    // The serving member sees them as theirs.
+    $this->actingAs($this->officerUser)->get(route('tip-offs.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('figures.mine', 3));
+
+    // Nothing is left for the catch-up command, and it is safe to run again.
+    $this->artisan('tip-offs:route-waiting')->assertSuccessful();
+    expect(EmployeeServiceFeedback::query()->where('type', 'suggestion')->where('status', 'unrouted')->count())->toBe(0);
+});
+
 it('keeps Tip-off and complaint handling units apart', function (): void {
     // The office receives Tip-offs; complaints have their own unit.
     $tipDesk = OrganizationUnit::query()->create(['organization_id' => $this->s->organization->id, 'code' => 'HDU-TD', 'name_en' => 'Tip-off Desk', 'unit_type' => 'department', 'status' => 'active']);

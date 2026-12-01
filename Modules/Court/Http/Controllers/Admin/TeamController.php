@@ -3,53 +3,69 @@
 namespace Modules\Court\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Modules\Court\Application\Services\WorkUnit\CourtWorkUnitService;
 use Modules\Court\Domain\Models\CourtStaffMember as User;
 use Modules\Court\Domain\Models\Team;
 use Modules\Court\Http\Controllers\Controller;
 
+/**
+ * The court's teams. A team is formed from the staff of the court's work unit
+ * (ADR 0049) and from nobody else: the people offered, and accepted, as leader
+ * or member are the employees assigned a position in that unit. A team is a
+ * group of those people, not a work unit of its own: teams have no hierarchy.
+ */
 class TeamController extends Controller
 {
+    /** @var array<int, string>|null court_staff.id => position, resolved once a request */
+    private ?array $staff = null;
+
+    public function __construct(private readonly CourtWorkUnitService $workUnit) {}
+
+    /** @return array<int, string> */
+    private function staff(): array
+    {
+        return $this->staff ??= $this->workUnit->staffPositions();
+    }
+
     public function index()
     {
-        $teams = Team::with(['parent', 'children', 'users', 'leader'])->orderBy('name')->get();
+        $teams = Team::with(['users', 'leader'])->orderBy('name')->get();
 
         // The register (React, Court/Teams/Index).
         return Inertia::render('Court/Teams/Index', [
             'teams' => $teams->map(fn (Team $team): array => [
                 'id' => (int) $team->id,
                 'name' => (string) $team->name,
-                'parent_name' => $team->parent?->name,
                 'description' => $team->description,
                 'members_count' => $team->users->count(),
                 'leader_name' => $team->leader?->name,
                 'leader_email' => $team->leader?->email,
             ])->values()->all(),
+            // How many of the court work unit's staff there are to form teams from.
+            'staff_count' => count($this->staff()),
         ]);
     }
 
     public function create()
     {
-        // The create form (React, Court/Teams/Create): possible parents and the people free to lead.
+        // The create form (React, Court/Teams/Create): the people free to lead.
         return Inertia::render('Court/Teams/Create', [
-            'teams' => $this->teamOptions(Team::orderBy('name')->get()),
             'users' => $this->userOptions($this->availableUsers()),
         ]);
     }
 
     public function show(Team $team)
     {
-        $team->load(['parent', 'children', 'users', 'leader']);
+        $team->load(['users', 'leader']);
 
         // The team page (React, Court/Teams/Show) with its members.
         return Inertia::render('Court/Teams/Show', [
             'team' => [
                 'id' => (int) $team->id,
                 'name' => (string) $team->name,
-                'parent_name' => $team->parent?->name,
                 'description' => $team->description,
                 'leader_name' => $team->leader?->name,
                 'members' => $this->userOptions($team->users),
@@ -67,43 +83,45 @@ class TeamController extends Controller
             'team' => [
                 'id' => (int) $team->id,
                 'name' => (string) $team->name,
-                'parent_id' => $team->parent_id !== null ? (int) $team->parent_id : null,
                 'description' => $team->description,
                 'team_leader_id' => $team->team_leader_id !== null ? (int) $team->team_leader_id : null,
                 'user_ids' => $team->users->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
             ],
-            // A team cannot report to itself or to one of its own sub-teams.
-            'teams' => $this->teamOptions(Team::whereNotIn('id', $this->descendantIds($team)->push((int) $team->id)->all())->orderBy('name')->get()),
             'users' => $this->userOptions($this->availableUsers($team)),
         ]);
-    }
-
-    /** Teams as select options. */
-    private function teamOptions($teams): array
-    {
-        return collect($teams)
-            ->map(fn (Team $team): array => ['id' => (int) $team->id, 'name' => (string) $team->name])
-            ->values()
-            ->all();
     }
 
     /** People as select options and member rows. */
     private function userOptions($users): array
     {
         return collect($users)
-            ->map(fn (User $user): array => ['id' => (int) $user->id, 'name' => (string) $user->name, 'email' => (string) $user->email])
+            ->map(fn (User $user): array => [
+                'id' => (int) $user->id, 'name' => (string) $user->name, 'email' => (string) $user->email,
+                // The person's position in the court's work unit; null for a member who is no longer its staff.
+                'position' => $this->staff()[(int) $user->id] ?? null,
+            ])
             ->values()
             ->all();
+    }
+
+    /** A leader is one of the court work unit's staff; a team keeps the leader it already has. */
+    private function assertStaffLeader(mixed $leaderId, ?Team $team = null): void
+    {
+        if (empty($leaderId) || isset($this->staff()[(int) $leaderId]) || ($team !== null && (int) $team->team_leader_id === (int) $leaderId)) {
+            return;
+        }
+
+        throw ValidationException::withMessages(['team_leader_id' => __('court::teams.errors.not_work_unit_staff')]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'parent_id' => ['nullable', 'exists:court_teams,id'],
             'description' => ['nullable', 'string'],
             'team_leader_id' => ['nullable', 'exists:court_staff,id'],
         ]);
+        $this->assertStaffLeader($data['team_leader_id'] ?? null);
 
         $team = Team::create($data);
 
@@ -122,16 +140,10 @@ class TeamController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'parent_id' => ['nullable', 'exists:court_teams,id'],
             'description' => ['nullable', 'string'],
             'team_leader_id' => ['nullable', 'exists:court_staff,id'],
         ]);
-
-        // A team cannot report to itself or to one of its sub-teams: the
-        // hierarchy would loop and the team would drop out of the tree.
-        if (! empty($data['parent_id']) && $this->descendantIds($team)->push((int) $team->id)->contains((int) $data['parent_id'])) {
-            throw ValidationException::withMessages(['parent_id' => __('court::teams.errors.parent_cycle')]);
-        }
+        $this->assertStaffLeader($data['team_leader_id'] ?? null, $team);
 
         $team->update($data);
 
@@ -169,6 +181,13 @@ class TeamController extends Controller
             ->values()
             ->all();
 
+        // New members come from the court work unit's staff only; those already in the team stay.
+        $current = $team->users()->pluck('court_staff.id')->map(fn ($id): int => (int) $id)->all();
+        $outsiders = array_diff($userIds, $current, array_keys($this->staff()));
+        if ($outsiders !== []) {
+            throw ValidationException::withMessages(['users' => __('court::teams.errors.not_work_unit_staff')]);
+        }
+
         $leaderAdded = false;
         if ($team->team_leader_id && ! in_array($team->team_leader_id, $userIds, true)) {
             $userIds[] = $team->team_leader_id;
@@ -195,34 +214,6 @@ class TeamController extends Controller
         return redirect()->route('court.teams.edit', $team)->with('success', $message);
     }
 
-    /**
-     * Every team below this one, however deep (breadth-first over parent_id;
-     * the visited set stops at a loop already stored).
-     *
-     * @return Collection<int, int>
-     */
-    private function descendantIds(Team $team): Collection
-    {
-        $seen = [(int) $team->id => true];
-        $found = [];
-        $frontier = [(int) $team->id];
-
-        while ($frontier !== []) {
-            $children = Team::whereIn('parent_id', $frontier)->pluck('id')
-                ->map(fn ($id): int => (int) $id)
-                ->reject(fn (int $id): bool => isset($seen[$id]))
-                ->values()
-                ->all();
-            foreach ($children as $id) {
-                $seen[$id] = true;
-                $found[] = $id;
-            }
-            $frontier = $children;
-        }
-
-        return collect($found);
-    }
-
     private function ensureSingleTeamForUser(int $userId, ?int $currentTeamId = null): void
     {
         $query = DB::table('court_team_user')->where('user_id', $userId);
@@ -238,7 +229,14 @@ class TeamController extends Controller
             ->when($team, fn ($q) => $q->where('team_id', '!=', $team->id))
             ->pluck('user_id');
 
-        return User::whereNotIn('id', $assigned)
+        // The court work unit's staff who are in no other team, and the team's own members.
+        $offered = array_keys($this->staff());
+        if ($team !== null) {
+            $offered = [...$offered, ...$team->users()->pluck('court_staff.id')->all()];
+        }
+
+        return User::whereIn('id', $offered)
+            ->whereNotIn('id', $assigned)
             ->orderBy('name')
             ->get();
     }
