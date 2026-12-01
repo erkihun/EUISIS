@@ -45,9 +45,6 @@ use Modules\Performance\Contracts\PositionPerformance;
 
 class PositionController extends Controller
 {
-    /** Largest number of named slices a status breakdown chart shows before the tail rolls into "Other". */
-    private const STATUS_BREAKDOWN_LIMIT = 8;
-
     /** Repeated old codes listed on the registry; the panel says how many more there are. */
     private const REPEATED_OLD_CODE_LIST_LIMIT = 200;
 
@@ -244,7 +241,11 @@ class PositionController extends Controller
 
         $positions = $paginatedPositions->through($mapPosition);
 
-        $jobFamilies = (clone $baseQuery)
+        // Options for the job family filter: every family in the chosen
+        // institution, not only the one already picked.
+        $jobFamilies = Position::query()
+            ->when($isAccessRestricted, fn ($query) => $query->whereIn('organization_id', $accessibleOrganizationIds))
+            ->when($organizationFilterIds !== null, fn ($query) => $query->whereIn('organization_id', $organizationFilterIds))
             ->whereNotNull('job_family')
             ->distinct()
             ->orderBy('job_family')
@@ -290,24 +291,42 @@ class PositionController extends Controller
                 })
                 ->values();
 
-            if ($groups->count() <= self::STATUS_BREAKDOWN_LIMIT) {
-                return $groups->all();
-            }
-
-            $top = $groups->take(self::STATUS_BREAKDOWN_LIMIT);
-            $rest = $groups->slice(self::STATUS_BREAKDOWN_LIMIT);
-
-            return $top->push([
-                'key' => '__other__',
-                'label_en' => null,
-                'label_am' => null,
-                'total' => (int) $rest->sum('total'),
-                'filled' => (int) $rest->sum('filled'),
-                'vacant' => (int) $rest->sum('vacant'),
-            ])->all();
+            // Every group is listed (owner, 2026-12-02): no "other" bucket.
+            return $groups->all();
         };
 
         $groupingKey = $isOrganizationScoped ? 'unit' : 'organization';
+
+        // "All institutions" means the ones with no position yet as well. They
+        // are added as empty rows unless a filter narrows the positions, where
+        // a wall of zeros would only hide the matches.
+        $narrowed = $request->string('search')->toString() !== ''
+            || $organizationUnitFilter !== null
+            || $request->string('job_family')->toString() !== ''
+            || $request->string('grade_level')->toString() !== ''
+            || $request->filled('is_active');
+        $withEmptyOrganizations = function (array $groups) use ($organizations, $organizationFilterIds, $narrowed): array {
+            if ($narrowed) {
+                return $groups;
+            }
+
+            $listed = array_column($groups, 'key');
+            $empty = $organizations
+                ->when($organizationFilterIds !== null, fn ($all) => $all->whereIn('id', $organizationFilterIds))
+                ->reject(fn (Organization $organization) => in_array((string) $organization->id, $listed, true))
+                ->map(fn (Organization $organization): array => [
+                    'key' => (string) $organization->id,
+                    'label_en' => $organization->name_en,
+                    'label_am' => $organization->name_am,
+                    'total' => 0,
+                    'filled' => 0,
+                    'vacant' => 0,
+                ])
+                ->values()
+                ->all();
+
+            return [...$groups, ...$empty];
+        };
 
         $namesFor = fn (string $modelClass) => fn (array $ids): array => $modelClass::query()
             ->withTrashed()
@@ -320,7 +339,7 @@ class PositionController extends Controller
             'grouping' => $groupingKey,
             'by_group' => $groupingKey === 'unit'
                 ? $buildBreakdown('organization_unit_id', $namesFor(OrganizationUnit::class))
-                : $buildBreakdown('organization_id', $namesFor(Organization::class)),
+                : $withEmptyOrganizations($buildBreakdown('organization_id', $namesFor(Organization::class))),
             'by_grade_level' => $buildBreakdown('grade_level', fn (array $keys): array => []),
             'by_job_family' => $buildBreakdown('job_family', fn (array $keys): array => []),
         ];

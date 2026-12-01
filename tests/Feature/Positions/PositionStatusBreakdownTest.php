@@ -111,3 +111,51 @@ it('groups the status breakdown by unit for an organization-scoped user', functi
                 ->and(collect($breakdowns['by_group'])->pluck('label_en'))->toContain('Breakdown Unit');
         });
 });
+
+it('lists every group and every institution instead of rolling the tail into "other"', function (): void {
+    $type = OrganizationType::query()->where('code', 'POS-STATUS-BREAKDOWN')->firstOrFail();
+    $empty = Organization::query()->create([
+        'organization_type_id' => $type->id,
+        'code' => 'BRK-EMPTY',
+        'name_en' => 'Institution Without Positions',
+        'status' => 'active',
+    ]);
+
+    // Twelve more grades and job families: more than the eight the chart used to keep.
+    foreach (range(1, 12) as $number) {
+        Position::query()->create([
+            'organization_id' => $this->breakdownOrganization->id,
+            'job_position_code' => 'BRK-G'.$number,
+            'title_en' => 'Grade '.$number,
+            'grade_level' => 'G'.$number,
+            'job_family' => 'Family '.$number,
+            'is_active' => true,
+        ]);
+    }
+
+    $user = positionStatusBreakdownUser();
+
+    $this->actingAs($user)
+        ->get(route('positions.status'))
+        ->assertInertia(function (Assert $page) use ($empty): void {
+            $props = $page->toArray()['props'];
+            $breakdowns = $props['breakdowns'];
+            $institutions = collect($breakdowns['by_group'])->keyBy('key');
+
+            expect(collect($breakdowns['by_grade_level'])->pluck('key')->all())->toHaveCount(14)->not->toContain('__other__')
+                ->and(collect($breakdowns['by_job_family'])->pluck('key')->all())->toHaveCount(14)->not->toContain('__other__')
+                // The institution with no position is listed too, as an empty row.
+                ->and($institutions)->toHaveCount(2)
+                ->and($institutions[(string) $empty->id])->toMatchArray(['label_en' => 'Institution Without Positions', 'total' => 0, 'filled' => 0, 'vacant' => 0])
+                ->and($institutions[(string) $this->breakdownOrganization->id]['total'])->toBe(15)
+                ->and(collect($breakdowns['by_group'])->sum('total'))->toBe($props['summary']['total_positions']);
+        });
+
+    // A filter that narrows the positions lists only the institutions that match.
+    $this->actingAs($user)
+        ->get(route('positions.status', ['grade_level' => 'G3']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('breakdowns.by_group', 1)
+            ->where('breakdowns.by_group.0.total', 1)
+        );
+});
