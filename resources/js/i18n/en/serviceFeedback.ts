@@ -393,6 +393,7 @@ export default {
     unroutedDetail: 'No routing rule matched this submission. Hand it to a handler, or add a routing rule so the next one is routed automatically.',
     currentHandler: 'Handler',
     noHandler: 'No handler yet',
+    listSeparator: ', ',
     assignHandler: 'Assign handler',
     reassign: 'Reassign',
     assignHint: 'The handler must belong to the submission\'s institution. The previous assignment stays in the history.',
