@@ -7,7 +7,7 @@ import { formatDateDisplay } from '@/lib/calendar/dateFormat';
 import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
 import { Block, Skeleton, type Issue } from './Briefing';
 import CategoryIcon from './CategoryIcon';
-import { PanelCard, formatKpi, type PanelOptions } from './Panels';
+import { FLOW_ITEM, PanelCard, formatKpi, type PanelOptions } from './Panels';
 import { SECTION_ACCENT, tinted } from './sectionAccent';
 import { useSituationLabels } from './useSituationLabels';
 import type { SrBriefing, SrCategory, SrChartPick, SrFilters, SrKpiItem, SrPanel, SrScope, SrScorecard } from '@/types/situationRoom';
@@ -150,7 +150,7 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
 
 function Meter({ share, color }: { share: number; color: string }) {
     return (
-        <div className="flex h-8 items-end" aria-hidden="true">
+        <div className="flex h-2 items-end" aria-hidden="true">
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-(--app-surface-muted)">
                 <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, share * 100))}%`, background: color }} />
             </div>
@@ -159,9 +159,8 @@ function Meter({ share, color }: { share: number; color: string }) {
 }
 
 /**
- * The headline figures as one row of tiles, in the shape the main dashboard uses:
- * what it is, the figure, how it moved, and a small picture where one helps
- * (the period's line for what was received, a bar for a rate).
+ * Headline figures grouped by responsibility, with aligned labels and values.
+ * Each group keeps its own comparison badges and small trend/rate indicators.
  */
 export function HeadlineTiles({ items, briefing, briefingLoading, trend }: { items: SrKpiItem[]; briefing?: SrBriefing; briefingLoading: boolean; trend?: SrPanel }) {
     const { sr } = useSituationLabels();
@@ -175,61 +174,75 @@ export function HeadlineTiles({ items, briefing, briefingLoading, trend }: { ite
     };
 
     return (
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-            {briefingLoading && <li><Skeleton className="h-36" /></li>}
-            {all.map((item) => {
-                const meta = HEADLINE_TILES[item.key];
-                const accent = SECTION_ACCENT[meta.section];
-                const change = delta(item, briefing?.comparison);
-                const line = series(meta.trend);
-                const attention = item.state === 'attention';
-                // A rate is coloured by where it stands; the vacancy rate by the limit set for it, where one is.
-                const share = item.value === null ? null : item.unit === '%' ? Number(item.value) : item.unit === '/5' ? Number(item.value) * 20 : null;
-                const band = item.key === 'vacancy_rate'
-                    ? (vacancyLimit === null || share === null ? null : share >= vacancyLimit ? 'poor' : 'good')
-                    : bandOf(share, briefing?.scorecard.bands);
-                const meter = band ? BAND_COLOR[band] : accent;
-                const body = (
-                    <>
-                        <div className="flex items-start justify-between gap-2">
-                            <p className="text-xs font-medium leading-snug text-(--app-muted-foreground)">{sr(item.label)}</p>
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control" style={tinted(accent)}><CategoryIcon name={meta.icon} className="h-4 w-4" /></span>
-                        </div>
-                        <p className={cx('mt-1 text-3xl font-bold leading-tight tabular-nums', attention ? 'text-amber-600 dark:text-amber-400' : 'text-(--app-foreground)')}>
-                            {item.state === 'not_configured' ? <span className="text-sm font-medium text-(--app-muted-foreground)">{sr('ui.not_configured')}</span> : formatKpi(item, sr)}
-                        </p>
-                        <div className="mt-1 flex min-h-5 flex-wrap items-center gap-1.5">
-                            {attention && <StatusBadge tone="warning">{sr('ui.attention')}</StatusBadge>}
-                            {item.state === 'clear' && <StatusBadge tone="success">{sr('ui.clear')}</StatusBadge>}
-                            {item.key === 'vacancy_rate' && vacancyLimit !== null && <span className="rounded-full bg-(--app-surface-muted) px-1.5 py-px text-[11px] font-medium text-(--app-muted-foreground)">{sr('briefing.limit_percent', { value: vacancyLimit })}</span>}
-                            {change && (
-                                <span className="rounded-full bg-(--app-surface-muted) px-1.5 py-px text-[11px] font-medium text-(--app-muted-foreground)" title={sr('ui.previous', { value: change.previous.toLocaleString() })}>
-                                    {change.change === 0 ? sr('briefing.no_change') : sr('briefing.change_vs_previous', { change: `${change.change > 0 ? '▲ +' : '▼ '}${change.change.toLocaleString()}` })}
-                                </span>
-                            )}
-                        </div>
-                        <div className="mt-auto pt-1">
-                            {line
-                                ? <Sparkline values={line} color={accent} />
-                                : item.value !== null && item.unit === '%'
-                                    ? <Meter share={Number(item.value) / 100} color={meter} />
-                                    : item.value !== null && item.unit === '/5'
-                                        ? <Meter share={Number(item.value) / 5} color={meter} />
-                                        : <div className="h-8" aria-hidden="true" />}
-                        </div>
-                    </>
-                );
-                const tile = 'flex h-full flex-col rounded-card border border-(--app-border) bg-(--app-surface) p-4';
-
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-4">
+            {(['people', 'public_voice', 'operations', 'command'] as const).map((section) => {
+                const grouped = all.filter((item) => HEADLINE_TILES[item.key].section === section);
+                if (grouped.length === 0) return null;
+                const groupAccent = SECTION_ACCENT[section];
                 return (
-                    <li key={item.key} title={item.definition ? sr(item.definition) : undefined}>
-                        {item.href
-                            ? <Link href={item.href} className={cx(tile, 'transition-colors hover:border-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary')}>{body}</Link>
-                            : <div className={tile}>{body}</div>}
-                    </li>
+                    <section key={section} aria-labelledby={`sr-headline-${section}`} className="sr-headline-group min-w-0 overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)">
+                        <header className="flex items-center gap-2.5 border-b border-(--app-border) px-4 py-3">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control" style={tinted(groupAccent)}><CategoryIcon name={HEADLINE_TILES[grouped[0].key].icon} className="h-4 w-4" /></span>
+                            <h3 id={`sr-headline-${section}`} className="text-sm font-semibold text-(--app-foreground)">{sr(`sections.${section}`)}</h3>
+                        </header>
+                        <ul className="divide-y divide-(--app-border)">
+                            {section === 'people' && briefingLoading && <li className="p-4"><Skeleton className="h-10" /></li>}
+                            {grouped.map((item) => {
+                                const meta = HEADLINE_TILES[item.key];
+                                const accent = SECTION_ACCENT[meta.section];
+                                const change = delta(item, briefing?.comparison);
+                                const line = series(meta.trend);
+                                const attention = item.state === 'attention';
+                                // A rate is coloured by where it stands; the vacancy rate by the limit set for it, where one is.
+                                const share = item.value === null ? null : item.unit === '%' ? Number(item.value) : item.unit === '/5' ? Number(item.value) * 20 : null;
+                                const band = item.key === 'vacancy_rate'
+                                    ? (vacancyLimit === null || share === null ? null : share >= vacancyLimit ? 'poor' : 'good')
+                                    : bandOf(share, briefing?.scorecard.bands);
+                                const meter = band ? BAND_COLOR[band] : accent;
+                                const body = (
+                                    <>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <p className="min-w-0 text-sm font-medium leading-relaxed text-(--app-muted-foreground)">{sr(item.label)}</p>
+                                            <p className={cx('shrink-0 text-[28px] font-bold leading-tight tabular-nums', attention ? 'text-amber-700 dark:text-amber-300' : 'text-(--app-foreground)')}>
+                                                {item.state === 'not_configured' ? <span className="text-xs font-medium text-(--app-muted-foreground)">{sr('ui.not_configured')}</span> : formatKpi(item, sr)}
+                                            </p>
+                                        </div>
+                                        {(attention || item.state === 'clear' || change || (item.key === 'vacancy_rate' && vacancyLimit !== null)) && <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                            {attention && <StatusBadge tone="warning">{sr('ui.attention')}</StatusBadge>}
+                                            {item.state === 'clear' && <StatusBadge tone="success">{sr('ui.clear')}</StatusBadge>}
+                                            {item.key === 'vacancy_rate' && vacancyLimit !== null && <span className="rounded-full bg-(--app-surface-muted) px-1.5 py-px text-[11px] font-medium text-(--app-muted-foreground)">{sr('briefing.limit_percent', { value: vacancyLimit })}</span>}
+                                            {change && (
+                                                <span className="rounded-full bg-(--app-surface-muted) px-1.5 py-px text-[11px] font-medium text-(--app-muted-foreground)" title={sr('ui.previous', { value: change.previous.toLocaleString() })}>
+                                                    {change.change === 0 ? sr('briefing.no_change') : sr('briefing.change_vs_previous', { change: `${change.change > 0 ? '▲ +' : '▼ '}${change.change.toLocaleString()}` })}
+                                                </span>
+                                            )}
+                                        </div>}
+                                        {(line || share !== null) && <div className="mt-2">
+                                            {line
+                                                ? <Sparkline values={line} color={accent} />
+                                                : item.value !== null && item.unit === '%'
+                                                    ? <Meter share={Number(item.value) / 100} color={meter} />
+                                                    : item.value !== null && item.unit === '/5'
+                                                        ? <Meter share={Number(item.value) / 5} color={meter} />
+                                                        : null}
+                                        </div>}
+                                    </>
+                                );
+                                const tile = 'block min-w-0 px-4 py-3';
+
+                                return (
+                                    <li key={item.key} title={item.definition ? sr(item.definition) : undefined}>
+                                        {item.href
+                                            ? <Link href={item.href} className={cx(tile, 'transition-colors hover:bg-(--app-surface-muted) focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary')}>{body}</Link>
+                                            : <div className={tile}>{body}</div>}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
                 );
             })}
-        </ul>
+        </div>
     );
 }
 
@@ -238,7 +251,7 @@ export function AreaCharts({ charts, href, options }: { charts: SrChartPick[]; h
     return (
         <>
             {charts.map(({ category, panel }) => (
-                <div key={panel.key} className="min-w-0">
+                <div key={panel.key} className={FLOW_ITEM}>
                     <PanelCard panel={{ ...panel, href: href(category) }} options={options} />
                 </div>
             ))}

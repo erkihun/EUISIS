@@ -532,3 +532,28 @@ it('briefs the landing page only on the areas the viewer may open, without namin
         ->and($limited['scorecard']['response'])->toBe([])
         ->and($limited['scorecard']['reporting'])->toBeNull();
 });
+
+it('opens an area page only for a viewer with a page in it, and draws that area from its own pages', function (): void {
+    srEmployee($this->woreda, 'Kebede');
+
+    $this->actingAs(srUser(['situation_room.view'], $this->bureau))->get(route('situation-room.area', 'public_voice'))->assertForbidden();
+    $this->actingAs($this->bureauHead)->get('/situation-room/area/command')->assertNotFound();
+
+    $props = [];
+    $this->actingAs($this->bureauHead)->get(route('situation-room.area', 'people'))->assertOk()
+        ->assertInertia(function (Assert $page) use (&$props): void {
+            $page->component('SituationRoom/Area')->where('section', 'people')->loadDeferredProps(function (Assert $reload) use (&$props): void {
+                $props = $reload->toArray()['props'];
+            });
+        });
+
+    expect($props['briefing']['area_charts'])->toHaveKey('people');
+
+    foreach ($props['briefing']['area_charts'] as $section => $charts) {
+        expect(count($charts))->toBeLessThanOrEqual(6);
+
+        foreach ($charts as $chart) {
+            expect(\App\Services\SituationRoom\SituationCategory::from($chart['category'])->section())->toBe($section);
+        }
+    }
+});

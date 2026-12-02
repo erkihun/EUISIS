@@ -24,6 +24,10 @@ final class SituationSettings
         'daily_review_backlog_days',
         'field_work_overdue_hours',
         'vacancy_rate_percent',
+        'grievance_overdue_days',
+        'leave_pending_days',
+        'letter_overdue_days',
+        'report_missing_days',
     ];
 
     public function __construct(private readonly SystemSettingsService $settings) {}

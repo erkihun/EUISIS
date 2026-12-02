@@ -11,6 +11,7 @@ use App\Services\SituationRoom\SituationPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\FieldWork\Contracts\Data\FieldWorkStatus;
+use Modules\Leave\Contracts\Data\LeaveStatus;
 
 /**
  * Critical Attention: items that have waited longer than the city decided
@@ -33,6 +34,10 @@ final class CriticalAttentionAnalytics extends SituationAnalytics
             'daily_review_backlog_days' => ['permission' => SituationPermissions::OPERATIONS, 'source' => DailyOperationsAnalytics::SOURCE],
             'field_work_overdue_hours' => ['permission' => SituationPermissions::OPERATIONS, 'source' => FieldWorkAnalytics::SOURCE],
             'vacancy_rate_percent' => ['permission' => SituationPermissions::WORKFORCE, 'source' => 'situationRoom.sources.establishment'],
+            'grievance_overdue_days' => ['permission' => SituationPermissions::CASES, 'source' => CaseSummaryAnalytics::SOURCE_GRIEVANCE],
+            'leave_pending_days' => ['permission' => SituationPermissions::WORKFORCE, 'source' => LeaveAnalytics::SOURCE],
+            'letter_overdue_days' => ['permission' => SituationPermissions::OPERATIONS, 'source' => LettersAnalytics::SOURCE],
+            'report_missing_days' => ['permission' => SituationPermissions::OPERATIONS, 'source' => InstitutionalReportingAnalytics::SOURCE],
         ];
     }
 
@@ -93,6 +98,34 @@ final class CriticalAttentionAnalytics extends SituationAnalytics
                 'r.organization_id',
             ),
             'vacancy_rate_percent' => $this->vacancyBreaches($context, $threshold),
+            // A grievance whose current stage is still open this long after its own time limit.
+            'grievance_overdue_days' => $grouped(
+                $context->scope->apply(DB::table('grievance_case_stages as cs')->join('grievances as g', 'g.id', '=', 'cs.grievance_id'), 'g.organization_id')
+                    ->where('cs.is_current', true)->whereNull('cs.completed_at')->whereNotNull('cs.due_at')
+                    ->where('cs.due_at', '<', $now->subDays($threshold)->toDateTimeString()),
+                'g.organization_id',
+            ),
+            // A leave request still with the supervisor or HR this long after it was made.
+            'leave_pending_days' => $grouped(
+                $context->scope->apply(DB::table('leave_requests as lr'), 'lr.organization_id')
+                    ->whereIn('lr.status', LeaveStatus::values(LeaveStatus::PENDING))
+                    ->where('lr.created_at', '<', $now->subDays($threshold)->toDateTimeString()),
+                'lr.organization_id',
+            ),
+            // An incoming letter still open in the registry this long after its reply date.
+            'letter_overdue_days' => $grouped(
+                $context->scope->apply(DB::table('letter_registrations as rg'), 'rg.organization_id')
+                    ->where('rg.direction', 'incoming')->where('rg.status', '!=', 'closed')
+                    ->whereNotNull('rg.due_on')->where('rg.due_on', '<', $now->subDays($threshold)->toDateString()),
+                'rg.organization_id',
+            ),
+            // A required report with nothing submitted this long after its due time.
+            'report_missing_days' => $grouped(
+                $context->scope->apply(DB::table('reporting_obligations as ob'), 'ob.organization_id')
+                    ->where('ob.applicability', 'required')->whereNull('ob.first_submitted_at')
+                    ->where('ob.effective_due_at', '<', $now->subDays($threshold)->toDateTimeString()),
+                'ob.organization_id',
+            ),
             default => null,
         };
     }

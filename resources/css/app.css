@@ -1361,6 +1361,16 @@ html[data-animations="false"] .lg-card-slot { animation: none; }
     .comm-typing-dot { animation: none; }
 }
 
+/* The overview is drawn with the app's own cards, colours and type, like every
+   other page; only the rules between its sections are its own. */
+.sr-overview-section {
+    border-top: 1px solid var(--app-border);
+    padding-top: 24px;
+}
+.sr-overview #sr-status {
+    scroll-margin-top: 9rem;
+}
+
 /* Situation Room wall: one board, drawn as a 1920 x 1080 frame that the page
    enlarges or reduces as a whole to fill the display (Wall.tsx sets the zoom).
    It is a room display and keeps its own dark surface whatever theme the app is
@@ -1371,19 +1381,24 @@ html[data-animations="false"] .lg-card-slot { animation: none; }
     --app-surface-muted: rgb(255 255 255 / 0.08);
     --app-border: rgb(255 255 255 / 0.1);
     --app-foreground: #f1f4ff;
-    --app-muted-foreground: #9dabd3;
+    --app-muted-foreground: #b7c4d8;
+    font-family: var(--font-ui);
     color: var(--app-foreground);
-    background:
-        radial-gradient(1100px 560px at 12% -8%, rgb(59 130 246 / 0.22), transparent 62%),
-        radial-gradient(900px 520px at 96% 108%, rgb(139 92 246 / 0.18), transparent 60%),
-        radial-gradient(700px 420px at 58% 46%, rgb(20 184 166 / 0.07), transparent 65%),
-        #060a1c;
+    background: #080e1b;
 }
 .sr-wall-card {
-    border: 1px solid rgb(255 255 255 / 0.1);
+    border: 1px solid rgb(183 196 216 / 0.16);
+    border-radius: 12px;
+    background: #111a29;
+}
+.sr-wall-lane {
+    border-top: 2px solid var(--lane-accent);
     border-radius: 14px;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.028));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -24px rgb(0 0 0 / 0.9);
+    background: color-mix(in srgb, var(--lane-accent) 3%, transparent);
+}
+.sr-wall-area > ul > li:nth-child(even) {
+    border-left: 1px solid rgb(183 196 216 / 0.15);
+    padding-left: 12px;
 }
 @keyframes sr-wall-rise { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes sr-wall-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }

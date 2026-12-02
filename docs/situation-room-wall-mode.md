@@ -18,16 +18,20 @@ grant `situation_room.wall_mode` + `situation_room.view`).
     colour band), this period against the last, and the city-wide trend charts;
   * one **lane per area of the room** (people and structure, community voice,
     operations, governance), each in its own colour. A lane holds its own
-    charts and, below them, a tile per area with that area's two leading
-    figures (four on a tile that spans the lane). A tile with something
+    full-width tiles first, aligned across lanes, followed by its charts.
+    Each tile shows that area's two leading figures (four in the expanded
+    final tile of an odd-sized lane). A tile with something
     recorded is lit in the lane's colour.
   Only the chart slots turn, each through the charts of its own lane, and each
   chart names the area it belongs to. A chart with nothing but zeros is left
   out; a zero figure is drawn quietly so what has happened stands out; a figure
   that only says "not configured" is not drawn.
 * **Look.** The wall keeps its own dark surface whatever theme the app is in
-  (`.sr-wall` in `app.css`): glass cards, rings for shares, filled trend
-  charts. There is no theme switch on the wall.
+  (`.sr-wall` in `app.css`): quiet navy cards, clear section borders, rings for
+  shares and filled trend charts. Inter and Noto Sans Ethiopic keep figures
+  and Amharic labels legible. Horizontal charts put labels above their bars
+  and values beside them; the number of visible rows follows the available
+  height, with a count of the rows shown. There is no theme switch on the wall.
 * **Period.** Today, week, month, quarter or year, switched from the header.
 * **Scale.** The board is designed at 1920 x 1080 and zoomed as a whole to the
   display (`useFrame` in `Wall.tsx`): one to one on full HD, twice the size on

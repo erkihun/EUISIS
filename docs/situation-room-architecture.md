@@ -16,6 +16,19 @@ Action Register's (`situation_room_actions`, `situation_room_action_events`).
 One permission set (situation-room-access-control.md), one sidebar group, one
 wall.
 
+## Overview reading order
+
+The `/situation-room` overview starts with scope and period controls, followed
+by a status summary and grouped headline figures (people, public voice,
+operations and command). The response scorecard, charts, structure summary
+and category links follow in separated sections. Jump links remain below the
+application header, and their targets leave room for both navigation bars.
+
+Overview typography and card colours are scoped to `.sr-overview` in
+`resources/css/app.css`, including its dark-theme colours. Charts use fewer
+columns on laptop screens; period controls wrap on phones. Metric definitions,
+permissions, filtering and category destinations are unchanged.
+
 ## Request flow
 
 ```
@@ -56,8 +69,20 @@ Executive Overview · Workforce Composition & Staffing · Organization Structure
 Service Delivery · Public Complaints · Public Feedback · Tip-offs · Daily
 Operations · Performance (EPMS) · Employee Movement · Field Work · Cafeteria ·
 Grievance, Discipline & Appeal · Critical Attention · Trends & Comparison ·
-Data Quality. Executive Reports, Wall Mode and the Action Register are pages of
-their own. See `situation-room-metrics-catalog.md` for every figure.
+Data Quality, and the pages added later (`SituationCategory` is the full list;
+Leave, Work Experience Certificates, Letters and Institutional Reports joined on
+2026-12-02). Executive Reports, Wall Mode and the Action Register are pages of
+their own.
+
+The room reads in three levels. The landing page (`/situation-room`) carries the
+status, one card per area and the command section. Each area
+(`/situation-room/area/{people|public_voice|operations|governance}`) shows its
+figures, its charts (`briefing.area_charts`) and a table of its pages. A category
+page shows numbered groups: figures, charts, tables. `AreaTabs` and `PagePills`
+(`Components/SituationRoom/Areas.tsx`) are the same on every page. A page of a
+module that is switched off is not listed. Attention rules (thresholds in
+settings, blank until set) also cover leave requests undecided, letters past
+their reply date and reports not submitted. See `situation-room-metrics-catalog.md` for every figure.
 
 ## Frontend (`resources/js`)
 

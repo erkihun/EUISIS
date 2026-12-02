@@ -1,10 +1,11 @@
-import { Deferred, Head, Link } from '@inertiajs/react';
-import { Alert, cx } from '@euisis/ui';
+import { Deferred, Head } from '@inertiajs/react';
+import { Alert } from '@euisis/ui';
 import PanelSkeleton from '@/Components/SituationRoom/PanelSkeleton';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
+import { AreaTabs, PagePills } from '@/Components/SituationRoom/Areas';
 import HeaderActions from '@/Components/SituationRoom/HeaderActions';
-import { PanelGrid } from '@/Components/SituationRoom/Panels';
+import { PanelGroups } from '@/Components/SituationRoom/Panels';
 import { SECTION_ACCENT } from '@/Components/SituationRoom/sectionAccent';
 import { Freshness, ScopeTrail, SituationFilterBar, type FilterOptions } from '@/Components/SituationRoom/SituationFilters';
 import { useSituationLabels } from '@/Components/SituationRoom/useSituationLabels';
@@ -29,40 +30,19 @@ export default function SituationRoomCategory({ categories, category, filters, q
         : undefined;
 
     return (
-        <AuthenticatedLayout header={<PageHeader title={sr(`categories.${category.key}.title`)} description={sr(`categories.${category.key}.description`)} backHref={route('situation-room.index', query)} actions={<HeaderActions can={can} query={query} />} />}>
+        <AuthenticatedLayout header={<PageHeader title={sr(`categories.${category.key}.title`)} description={sr(`categories.${category.key}.description`)} backHref={category.section === 'command' ? route('situation-room.index', query) : route('situation-room.area', { section: category.section, ...query })} actions={<HeaderActions can={can} query={query} />} />}>
             <Head title={`${sr(`categories.${category.key}.title`)} · ${sr('title')}`} />
 
             <div className="space-y-5">
-                <nav aria-label={sr('ui.categories')} className="-mx-1 overflow-x-auto pb-1">
-                    <ul className="flex min-w-max gap-1.5 px-1">
-                        {categories.map((c) => {
-                            const current = c.key === category.key;
-                            return (
-                                <li key={c.key}>
-                                    <Link
-                                        href={c.href}
-                                        data={query}
-                                        aria-current={current ? 'page' : undefined}
-                                        className={cx(
-                                            'flex items-center gap-1.5 rounded-control border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary',
-                                            current ? 'border-primary bg-primary text-white' : 'border-(--app-border) bg-(--app-surface) text-(--app-foreground) hover:border-primary',
-                                        )}
-                                    >
-                                        <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: current ? 'currentColor' : SECTION_ACCENT[c.section] }} />
-                                        {sr(`categories.${c.key}.title`)}
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </nav>
+                <AreaTabs current={category.section} categories={categories} query={query} />
+                <PagePills section={category.section} current={category.key} categories={categories} query={query} />
 
                 {scope.empty && <Alert tone="warning">{sr('ui.empty_scope')}</Alert>}
                 <ScopeTrail url={url} query={query} scope={scope} actions={result ? <Freshness generatedAt={result.generated_at} cachedFor={result.cached_for} /> : undefined} />
                 <SituationFilterBar url={url} filters={filters} query={query} scope={scope} options={{ ...options, tip_types: category.key === 'tip_offs' }} />
 
                 <Deferred data="result" fallback={<PanelSkeleton label={sr('ui.loading')} />}>
-                    <PanelGrid panels={result?.payload.panels ?? []} options={{ smallCell: privacy.small_cell, actionHref, accent }} />
+                    <PanelGroups panels={result?.payload.panels ?? []} options={{ smallCell: privacy.small_cell, actionHref, accent }} />
                 </Deferred>
             </div>
         </AuthenticatedLayout>

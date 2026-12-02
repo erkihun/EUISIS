@@ -61,6 +61,25 @@ final class SituationRoomController extends Controller
         ]);
     }
 
+    /** One area of the room: its headline figures, its charts and the pages that belong to it. */
+    public function area(Request $request, string $section): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless(
+            array_filter(SituationCategory::visibleFor($user), fn (SituationCategory $c): bool => $c->section() === $section) !== [],
+            403,
+        );
+        $context = $this->room->context($user, $request);
+
+        return Inertia::render('SituationRoom/Area', [
+            ...$this->frame($context),
+            'section' => $section,
+            'result' => Inertia::defer(fn (): array => $this->room->category(SituationCategory::Overview, $context)),
+            'briefing' => Inertia::defer(fn (): array => $this->briefing->build($context), 'briefing'),
+        ]);
+    }
+
     public function category(Request $request, string $category): Response
     {
         $category = SituationCategory::from($category);

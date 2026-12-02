@@ -32,6 +32,8 @@ enum SituationCategory: string
     case Movement = 'movement';
     case Recruitment = 'recruitment';
     case Credentials = 'credentials';
+    case Leave = 'leave';
+    case WorkExperience = 'work_experience';
     case Reception = 'reception';
     case FieldWork = 'field_work';
     case ServiceMonitoring = 'service_monitoring';
@@ -39,6 +41,8 @@ enum SituationCategory: string
     case Transport = 'transport';
     case Entitlements = 'entitlements';
     case Communication = 'communication';
+    case Letters = 'letters';
+    case InstitutionalReporting = 'institutional_reporting';
     case Cases = 'cases';
     case Court = 'court';
     case Assessment = 'assessment';
@@ -52,9 +56,9 @@ enum SituationCategory: string
     {
         return match ($this) {
             self::Overview, self::Structure, self::CriticalAttention, self::Trends, self::DataQuality, self::Requests => SituationPermissions::VIEW,
-            self::Workforce, self::Movement, self::Recruitment, self::Credentials => SituationPermissions::WORKFORCE,
+            self::Workforce, self::Movement, self::Recruitment, self::Credentials, self::Leave, self::WorkExperience => SituationPermissions::WORKFORCE,
             self::ServiceDelivery, self::Complaints, self::Feedback, self::TipOffs, self::Reception => SituationPermissions::PUBLIC_VOICE,
-            self::DailyOperations, self::FieldWork, self::ServiceMonitoring, self::Entitlements, self::Communication => SituationPermissions::OPERATIONS,
+            self::DailyOperations, self::FieldWork, self::ServiceMonitoring, self::Entitlements, self::Communication, self::Letters, self::InstitutionalReporting => SituationPermissions::OPERATIONS,
             self::Performance, self::Assessment => SituationPermissions::PERFORMANCE,
             self::Cafeteria => SituationPermissions::CAFETERIA,
             self::Transport => SituationPermissions::TRANSPORT,
@@ -62,14 +66,17 @@ enum SituationCategory: string
         };
     }
 
-    /** The launcher's group heading. */
+    /** The areas with a page of their own; `command` is the landing page itself. */
+    public const AREAS = ['people', 'public_voice', 'operations', 'governance'];
+
+    /** The area the category's page sits under. */
     public function section(): string
     {
         return match ($this) {
             self::Overview, self::CriticalAttention, self::Trends => 'command',
-            self::Workforce, self::Structure, self::Movement, self::Recruitment, self::Credentials => 'people',
+            self::Workforce, self::Structure, self::Movement, self::Recruitment, self::Credentials, self::Leave, self::WorkExperience => 'people',
             self::ServiceDelivery, self::Complaints, self::Feedback, self::TipOffs, self::Reception => 'public_voice',
-            self::DailyOperations, self::Performance, self::FieldWork, self::ServiceMonitoring, self::Cafeteria, self::Transport, self::Entitlements, self::Communication => 'operations',
+            self::DailyOperations, self::Performance, self::FieldWork, self::ServiceMonitoring, self::Cafeteria, self::Transport, self::Entitlements, self::Communication, self::Letters, self::InstitutionalReporting => 'operations',
             self::Cases, self::Court, self::Assessment, self::Requests, self::DataQuality => 'governance',
         };
     }
@@ -96,6 +103,10 @@ enum SituationCategory: string
             self::Court => 'GavelIcon',
             self::Recruitment => 'UserPlusIcon',
             self::Credentials => 'IdCardIcon',
+            self::Leave => 'CalendarMarkIcon',
+            self::WorkExperience => 'FileCheckIcon',
+            self::Letters => 'MailIcon',
+            self::InstitutionalReporting => 'FileTextIcon',
             self::Reception => 'InboxInIcon',
             self::Entitlements => 'WalletIcon',
             self::Communication => 'ChatIcon',
@@ -122,6 +133,17 @@ enum SituationCategory: string
             return false;
         }
         if ($this === self::ServiceMonitoring && ! Features::enabled('service_monitoring')) {
+            return false;
+        }
+        // A page of a module that is switched off has nothing to show.
+        $module = match ($this) {
+            self::Leave => 'leave',
+            self::WorkExperience => 'work_experience',
+            self::Letters => 'letters',
+            self::InstitutionalReporting => 'reporting',
+            default => null,
+        };
+        if ($module !== null && ! Features::enabled($module)) {
             return false;
         }
 

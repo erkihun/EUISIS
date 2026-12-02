@@ -3,7 +3,7 @@ import PageHeader from '@/Components/PageHeader';
 import RichTextEditor from '@/Components/forms/RichTextEditor';
 import RichTextViewer from '@/Components/forms/RichTextViewer';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
-import { fmt, useDateLabel, useNamer, type Name } from '@/Components/SituationRoom/communityVoice/shared';
+import { ScopeCard, fmt, useDateLabel, useNamer, type Name } from '@/Components/SituationRoom/communityVoice/shared';
 import { useLocale } from '@/hooks/useLocale';
 import { Alert, Button, Card, EmptyState, FieldError, FilterField, FilterPanel, FormLabel, Input, SearchableSelect, Select, StatusBadge, Textarea, buttonClassName, type SearchableOption } from '@euisis/ui';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -86,7 +86,10 @@ export default function SituationRoomActions({ scope, filters, actions, options,
             <Head title={t('situationRoom.actionsTitle')} />
 
             <div className="space-y-5">
-                <h2 className="text-xl font-semibold">{scope.node ? name(scope.node) : t('situationRoom.cityWide')}</h2>
+                <ScopeCard
+                    title={scope.node ? name(scope.node) : t('situationRoom.cityWide')}
+                    actions={<span className="rounded-full bg-(--app-surface-muted) px-2.5 py-1 text-xs font-medium tabular-nums text-(--app-foreground)">{actions.total.toLocaleString()}</span>}
+                />
 
                 <FilterPanel onSubmit={() => applyStatus(statusDraft)} onReset={() => applyStatus('')} hasActiveFilters={Boolean(filters.status)}>
                     <FilterField label={t('situationRoom.actionStatusLabel')}>

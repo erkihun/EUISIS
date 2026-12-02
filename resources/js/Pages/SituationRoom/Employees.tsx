@@ -1,6 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
-import { Breadcrumb, FilterBar, fmt, useDateLabel, useNamer, viewQuery, type Counts, type FilterOptions, type Filters, type Name, type ScopeProps } from '@/Components/SituationRoom/communityVoice/shared';
+import { FilterBar, ScopeCard, fmt, useDateLabel, useNamer, viewQuery, type Counts, type FilterOptions, type Filters, type Name, type ScopeProps } from '@/Components/SituationRoom/communityVoice/shared';
 import { useLocale } from '@/hooks/useLocale';
 import { Alert, Card, EmptyState, Select, TBody, THead, Table, Td, Th, Tr, buttonClassName } from '@euisis/ui';
 import { Head, Link, router } from '@inertiajs/react';
@@ -33,16 +33,16 @@ export default function SituationRoomEmployees({ scope, filters, filterOptions, 
             <Head title={t('situationRoom.employeesTitle')} />
 
             <div className="space-y-5">
-                <div>
-                    <Breadcrumb scope={scope} filters={filters} />
-                    <h2 className="mt-1 text-xl font-semibold">{scope.node ? name(scope.node) : t('situationRoom.cityWide')}</h2>
-                </div>
+                <ScopeCard scope={scope} filters={filters} title={scope.node ? name(scope.node) : t('situationRoom.cityWide')} />
 
                 <FilterBar key={JSON.stringify(query)} scope={scope} filters={filters} options={filterOptions} routeName="situation-room.employees" showTypeFilters={false} />
 
                 <Card className="p-0">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--app-border) p-4">
-                        <p className="text-sm text-(--app-muted-foreground)">{employees.total.toLocaleString()}</p>
+                        <p className="flex items-center gap-2 text-sm font-semibold text-(--app-foreground)">
+                            {t('situationRoom.employeeColumn')}
+                            <span className="rounded-full bg-(--app-surface-muted) px-2 py-0.5 text-xs font-medium tabular-nums text-(--app-muted-foreground)">{employees.total.toLocaleString()}</span>
+                        </p>
                         <label className="flex items-center gap-2 text-sm">
                             <span>{t('situationRoom.sortLabel')}</span>
                             <Select value={employees.sort} onChange={(e) => go({ sort: e.target.value, page: 1 })} className="w-auto">

@@ -48,16 +48,15 @@ export function JumpNav({ targets }: { targets: JumpTarget[] }) {
     }, [ids]);
 
     return (
-        <nav aria-label={sr('ui.jump_to')} className="sticky top-0 z-20 -mx-1 overflow-x-auto bg-(--app-background)/95 px-1 py-2 backdrop-blur-sm">
-            <ul className="flex min-w-max items-center gap-1.5 text-xs">
-                <li className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-(--app-muted-foreground)">{sr('ui.jump_to')}</li>
+        <nav aria-label={sr('ui.jump_to')} className="sr-overview-nav sticky top-16 z-10 overflow-x-auto rounded-panel border border-(--app-border) bg-(--app-surface) p-2">
+            <ul className="flex min-w-max items-center gap-1 text-sm">
                 {targets.map((target) => (
                     <li key={target.id}>
                         <a
                             href={`#${target.id}`}
                             aria-current={active === target.id ? 'location' : undefined}
                             className={cx(
-                                'block rounded-full border px-3 py-1.5 font-semibold transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary',
+                                'flex min-h-10 items-center rounded-control border px-3 py-2 font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary',
                                 active === target.id ? 'border-primary-light bg-primary-light text-primary' : 'border-(--app-border) bg-(--app-surface) text-(--app-muted-foreground) hover:text-(--app-foreground)',
                             )}
                         >
@@ -73,12 +72,11 @@ export function JumpNav({ targets }: { targets: JumpTarget[] }) {
 /** A section's title and the one-line hint on how to read it; the anchor the jump links land on. */
 export function SectionHeading({ id, title, hint, accent, children }: { id: string; title: string; hint?: string; accent?: string; children?: ReactNode }) {
     return (
-        <div id={id} className="flex scroll-mt-16 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-1">
-            <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-(--app-foreground)">
-                {accent && <span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-full" style={{ background: accent }} />}
-                {title}
-            </h2>
-            {hint && <p className="text-xs text-(--app-muted-foreground)">{hint}</p>}
+        <div id={id} className="sr-overview-heading flex scroll-mt-36 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div className="min-w-0 border-l-[3px] pl-3" style={{ borderColor: accent ?? SECTION_ACCENT.command }}>
+                <h2 id={`${id}-title`} className="text-lg font-bold leading-snug text-(--app-foreground)">{title}</h2>
+                {hint && <p className="mt-1 text-sm leading-relaxed text-(--app-muted-foreground)">{hint}</p>}
+            </div>
             {children}
         </div>
     );
@@ -98,7 +96,7 @@ export function PeriodSwitch({ url, query, filters }: { url: string; query: SrQu
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div role="group" aria-label={sr('ui.period')} className="flex max-w-full overflow-x-auto rounded-control border border-(--app-border) bg-(--app-surface-muted) p-0.5">
+            <div role="group" aria-label={sr('ui.period')} className="flex max-w-full flex-wrap rounded-control border border-(--app-border) bg-(--app-surface-muted) p-0.5 sm:flex-nowrap">
                 {PERIOD_PRESETS.map((preset) => {
                     const selected = preset === 'custom' ? custom : !custom && active === preset;
                     return (
@@ -111,7 +109,7 @@ export function PeriodSwitch({ url, query, filters }: { url: string; query: SrQu
                                 if (preset !== 'custom') go({ ...base, period: preset });
                             }}
                             className={cx(
-                                'shrink-0 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary',
+                                'flex min-h-9 shrink-0 items-center rounded-sm px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary',
                                 selected ? 'bg-(--app-surface) text-(--app-foreground) shadow-xs' : 'text-(--app-muted-foreground) hover:text-(--app-foreground)',
                             )}
                         >
@@ -374,7 +372,7 @@ export function ExploreCard({ item, headlines }: { item: ExploreItem; headlines:
 
     return (
         <Link href={item.href} data={item.data} className="group block h-full focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            <Card className="flex h-full flex-col gap-3 p-4 transition-all group-hover:-translate-y-0.5 group-hover:border-(--sr-accent) group-hover:shadow-md motion-reduce:transform-none" style={{ '--sr-accent': accent } as CSSProperties}>
+            <Card className="flex h-full flex-col gap-3 p-4 transition-colors group-hover:border-(--sr-accent)" style={{ '--sr-accent': accent } as CSSProperties}>
                 <div className="flex items-start gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control" style={tinted(accent)}><CategoryIcon name={item.icon} className="h-5 w-5" /></span>
                     <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-(--app-foreground)">{item.title}</span>
@@ -384,10 +382,10 @@ export function ExploreCard({ item, headlines }: { item: ExploreItem; headlines:
                     ? (
                         <p className="mt-auto flex items-baseline gap-2">
                             <span className={cx('text-2xl font-bold tabular-nums', lead.value === 0 ? 'text-(--app-muted-foreground)' : 'text-(--app-foreground)')}>{formatKpi({ value: lead.value, unit: lead.unit ?? undefined }, sr)}</span>
-                            <span className="min-w-0 truncate text-xs text-(--app-muted-foreground)">{sr(lead.label)}</span>
+                            <span className="min-w-0 text-sm leading-relaxed text-(--app-muted-foreground)">{sr(lead.label)}</span>
                         </p>
                     )
-                    : <p className="mt-auto line-clamp-2 text-xs text-(--app-muted-foreground)">{item.description}</p>}
+                    : <p className="mt-auto text-sm leading-relaxed text-(--app-muted-foreground)">{item.description}</p>}
             </Card>
         </Link>
     );

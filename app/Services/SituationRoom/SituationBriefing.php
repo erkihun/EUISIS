@@ -52,6 +52,11 @@ final readonly class SituationBriefing
     /** Charts drawn per area, so each fills whole rows of three beside the wide chart it already has. */
     private const CHARTS_PER_AREA = ['people' => 4, 'public_voice' => 3, 'operations' => 3];
 
+    /** Charts on an area's own page: two rows of three. */
+    private const AREA_CHARTS = 6;
+
+    private const CHART_TYPES = ['bar', 'hbar', 'stacked', 'line', 'donut'];
+
     /**
      * Where a share turns from red to amber to green on the landing page. A reading
      * aid chosen for the display, not a performance standard: it is sent with the
@@ -92,8 +97,48 @@ final readonly class SituationBriefing
             'institutions' => $this->institutions($panels['trends']['trends_organizations'] ?? null),
             'placement' => $this->placement($context),
             'charts' => $this->charts($panels),
+            'area_charts' => $this->areaCharts($panels),
             'scorecard' => $this->scorecard($panels),
         ];
+    }
+
+    /**
+     * The charts an area's own page opens on, read from the pages of that area:
+     * one from each page before a second from any, so every page of the area is
+     * seen and a page added to the area later brings its chart with it.
+     *
+     * @param  array<string, array<string, array<string, mixed>>>  $panels
+     * @return array<string, list<array{category: string, panel: array<string, mixed>}>>
+     */
+    private function areaCharts(array $panels): array
+    {
+        $queues = [];
+
+        foreach ($panels as $category => $byKey) {
+            $section = SituationCategory::from($category)->section();
+
+            foreach ($byKey as $panel) {
+                if (in_array($panel['type'], self::CHART_TYPES, true) && $this->hasFigures($panel)) {
+                    $queues[$section][$category][] = ['category' => $category, 'panel' => ['span' => 1] + $panel];
+                }
+            }
+        }
+
+        $charts = [];
+
+        foreach ($queues as $section => $byCategory) {
+            $charts[$section] = [];
+
+            for ($round = 0; $round < self::AREA_CHARTS; $round++) {
+                foreach ($byCategory as $picks) {
+                    if (isset($picks[$round]) && count($charts[$section]) < self::AREA_CHARTS) {
+                        $charts[$section][] = $picks[$round];
+                    }
+                }
+            }
+        }
+
+        return $charts;
     }
 
     /**
