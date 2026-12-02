@@ -6,6 +6,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useLocale } from '@/hooks/useLocale';
 import { useCan } from '@/hooks/useCan';
 import { useConfirm } from '@/hooks/useConfirm';
+import { toast } from '@/lib/toast';
 import EmployeeQrCards, { type QrCodesProp } from '@/Components/employees/EmployeeQrCards';
 import EmployeeFeedbackRatingCard, { type EmployeeFeedbackRating } from '@/Components/employees/EmployeeFeedbackRatingCard';
 import EmployeeWorkflowCard, { type EmployeeWorkflow } from '@/Components/employees/EmployeeWorkflowCard';
@@ -139,7 +140,13 @@ export default function EmployeesShow({
             requireReason: true,
             reasonLabel: t('employees.deleteReasonLabel'),
         });
-        if (confirmed) router.delete(route('employees.destroy', employee.id), { data: { reason: reason ?? '' } });
+        if (confirmed) {
+            router.delete(route('employees.destroy', employee.id), {
+                data: { reason: reason ?? '' },
+                // The refusal names what makes the record a history; without this the page said nothing.
+                onError: (errors) => toast.error(errors.employee ?? errors.reason ?? t('common.error')),
+            });
+        }
     }
 
     const statusLabel = (status: string): string => {
