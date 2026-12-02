@@ -20,6 +20,7 @@ use App\Models\UserOrganizationScope;
 use App\Services\Positions\PositionImportFileException;
 use App\Services\Positions\PositionImportService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Permission;
@@ -326,6 +327,42 @@ it('imports a large file over several passes and can be continued', function ():
     // A finished batch is never imported a second time.
     expect(fn () => $this->service->import($batch, $this->admin))->toThrow(RuntimeException::class);
     expect(Position::query()->where('organization_id', $this->alpha['org']->id)->count())->toBe(3);
+});
+
+it('writes the checked rows of a large file in a few statements', function (): void {
+    $rows = [];
+
+    foreach (range(1, 600) as $number) {
+        // One row in three is wrong, so the stored problems are covered as well.
+        $rows[] = positionImportRow($this->alpha, [
+            'title_en' => 'Officer '.$number,
+            'title_am' => 'ባለሙያ '.$number,
+            'occupation_code' => $number % 3 === 0 ? 'NO-SUCH' : '2411',
+        ]);
+    }
+
+    $inserts = 0;
+    DB::listen(function ($query) use (&$inserts): void {
+        if (str_contains($query->sql, 'position_import_batch_rows') && str_starts_with(ltrim($query->sql), 'insert')) {
+            $inserts++;
+        }
+    });
+
+    $batch = $this->service->validate(positionImportCsv($rows), $this->admin);
+
+    // One statement a row is what made the check of a full file time out behind a web server.
+    expect($inserts)->toBeLessThanOrEqual(5)
+        ->and($batch->rows()->count())->toBe(600)
+        ->and($batch->valid_rows)->toBe(400)
+        ->and($batch->failed_rows)->toBe(200);
+
+    $stored = $batch->rows()->orderBy('row_number')->get();
+
+    expect($stored[0]->row_number)->toBe(2)
+        ->and($stored[0]->row_data['title_am'])->toBe('ባለሙያ 1')
+        ->and($stored[0]->errors)->toBeNull()
+        ->and($stored[2]->status)->toBe(PositionImportBatchRow::STATUS_INVALID)
+        ->and($stored[2]->errors)->toBeArray()->not->toBeEmpty();
 });
 
 it('shows a finished batch again instead of importing it twice', function (): void {

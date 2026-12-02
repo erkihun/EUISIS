@@ -94,6 +94,9 @@ class PositionImportService
     /** Guards against a spreadsheet export with a runaway row count. */
     private const MAX_ROWS = 2000;
 
+    /** Checked rows written per statement. */
+    private const ROWS_PER_INSERT = 250;
+
     /** Rows present in the last file read beyond MAX_ROWS. */
     private int $skippedRowCount = 0;
 
@@ -173,6 +176,8 @@ class PositionImportService
         $failedCount = 0;
         $unfilledCount = 0;
         $organizationIds = [];
+        $records = [];
+        $now = now();
 
         foreach ($rows as $index => $row) {
             $rowNumber = $index + 2; // Header occupies line 1.
@@ -199,15 +204,24 @@ class PositionImportService
                 $failedCount++;
             }
 
-            PositionImportBatchRow::query()->create([
+            $records[] = [
+                'id' => (string) Str::uuid7(),
                 'batch_id' => $batch->id,
                 'row_number' => $rowNumber,
-                'row_data' => $row,
+                'row_data' => json_encode($row, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'status' => $errors === []
                     ? PositionImportBatchRow::STATUS_VALID
                     : PositionImportBatchRow::STATUS_INVALID,
-                'errors' => $errors === [] ? null : $errors,
-            ]);
+                'errors' => $errors === [] ? null : json_encode($errors, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        // A few statements for the whole file: one statement a row made the check
+        // of a 2,000-row file outlast the web server's timeout on a slow database.
+        foreach (array_chunk($records, self::ROWS_PER_INSERT) as $chunk) {
+            PositionImportBatchRow::query()->insert($chunk);
         }
 
         $uniqueOrganizations = array_values(array_unique($organizationIds));
