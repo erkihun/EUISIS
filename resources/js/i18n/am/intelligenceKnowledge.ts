@@ -1,5 +1,6 @@
 const intelligenceKnowledge = {
     ask: {
+        title: 'ጥያቄ ይጠይቁ',
         label: 'ጥያቄዎ',
         placeholder: 'ስለሚያነቡት ፖሊሲ፣ አሠራር፣ መመሪያ ወይም የአሠራር መመሪያ ይጠይቁ…',
         submit: 'ይጠይቁ',
@@ -43,6 +44,7 @@ const intelligenceKnowledge = {
         classification: 'ምደባ',
         language: 'ቋንቋ',
         titleColumn: 'ርዕስ',
+        passages: 'ምንባቦች',
         version: 'እትም',
         chunks: 'ምንባቦች',
         source: 'ምንጭ',

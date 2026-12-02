@@ -9,9 +9,9 @@ use App\Enums\AuditEventType;
 use App\Http\Controllers\Controller;
 use App\Models\IntelligenceAlert;
 use App\Models\User;
+use App\Services\Intelligence\Alerts\AlertVisibility;
 use App\Services\Intelligence\IntelligenceLabels;
 use App\Services\Intelligence\IntelligencePermissions;
-use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,7 +27,7 @@ use Inertia\Response;
 final class AlertController extends Controller
 {
     public function __construct(
-        private readonly OrganizationScopeService $scope,
+        private readonly AlertVisibility $visibility,
         private readonly WriteAuditLogAction $audit,
     ) {}
 
@@ -88,16 +88,7 @@ final class AlertController extends Controller
     /** @return list<string> */
     private function visibleDomains(User $user): array
     {
-        $domains = [];
-        if ($user->can(IntelligencePermissions::INCIDENTS) || $user->can(IntelligencePermissions::SYSTEM_HEALTH)) {
-            $domains[] = 'technical';
-        }
-        $business = array_filter(IntelligencePermissions::business(), fn (string $p): bool => $p !== IntelligencePermissions::KNOWLEDGE && $user->can($p));
-        if ($business !== [] && $this->scope->isUnrestricted($user)) {
-            $domains[] = 'business';
-        }
-
-        return $domains;
+        return $this->visibility->domains($user);
     }
 
     private function canManage(User $user, string $domain): bool

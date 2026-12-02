@@ -1,5 +1,6 @@
 const intelligenceKnowledge = {
     ask: {
+        title: 'Ask a question',
         label: 'Your question',
         placeholder: 'Ask about a policy, a procedure, a manual or a runbook you may read…',
         submit: 'Ask',
@@ -46,6 +47,7 @@ const intelligenceKnowledge = {
         version: 'Version',
         chunks: 'Passages',
         source: 'Source',
+        passages: 'Passages',
         scope: 'Scope',
         cityWide: 'City-wide',
         requiredPermission: 'Required permission',

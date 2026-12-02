@@ -1,7 +1,7 @@
 // Shared props of the Addis One Intelligence pages (IntelligenceController, IntelligenceService, Insight).
 import type { SrFilters, SrLabel, SrLabels, SrPanel, SrQuery, SrScope } from '@/types/situationRoom';
 
-export type IntelligenceSection = 'business' | 'knowledge' | 'system' | 'diagnostics' | 'governance';
+export type IntelligenceSection = 'business' | 'alerts' | 'knowledge' | 'system' | 'diagnostics' | 'governance';
 
 export type IntelligenceAreaInfo = {
     key: string;
@@ -16,6 +16,14 @@ export type IntelligenceFrame = {
     sections: IntelligenceSection[];
     ai: { enabled: boolean; provider: string };
     can: { governance: boolean; manage_settings: boolean };
+};
+
+/** Shared with every Intelligence page as `intelligenceNav` (IntelligenceNavigation): the frame around the content. */
+export type IntelligenceNav = {
+    sections: Array<{ key: IntelligenceSection; areas: IntelligenceAreaInfo[] }>;
+    ai: { enabled: boolean; provider: string };
+    /** Records waiting in each work queue; null when the person may not open it. */
+    queues: { alerts: number | null; incidents: number | null; recommendations: number | null };
 };
 
 export type InsightSeverity = 'info' | 'low' | 'medium' | 'high' | 'critical';
