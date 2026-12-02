@@ -2,11 +2,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import StatusBadge from '@/Components/StatusBadge';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useLocale } from '@/hooks/useLocale';
 import { useCan } from '@/hooks/useCan';
-import { useConfirm } from '@/hooks/useConfirm';
-import { toast } from '@/lib/toast';
+import { useDeleteEmployee } from '@/hooks/useDeleteEmployee';
 import EmployeeQrCards, { type QrCodesProp } from '@/Components/employees/EmployeeQrCards';
 import EmployeeFeedbackRatingCard, { type EmployeeFeedbackRating } from '@/Components/employees/EmployeeFeedbackRatingCard';
 import EmployeeWorkflowCard, { type EmployeeWorkflow } from '@/Components/employees/EmployeeWorkflowCard';
@@ -126,28 +125,11 @@ export default function EmployeesShow({
 }) {
     const { t, locale } = useLocale();
     const { can } = useCan();
-    const { confirm } = useConfirm();
     const { organizationName: orgDisplayName, employeeName } = useDisplayFormat();
 
     // A registration made by mistake: the server refuses any record that has become a history.
-    async function handleDelete() {
-        const { confirmed, reason } = await confirm({
-            title: t('employees.deleteMistakenTitle'),
-            description: t('employees.deleteMistakenDescription'),
-            confirmLabel: t('employees.deleteMistaken'),
-            cancelLabel: t('confirmations.cancel'),
-            variant: 'danger',
-            requireReason: true,
-            reasonLabel: t('employees.deleteReasonLabel'),
-        });
-        if (confirmed) {
-            router.delete(route('employees.destroy', employee.id), {
-                data: { reason: reason ?? '' },
-                // The refusal names what makes the record a history; without this the page said nothing.
-                onError: (errors) => toast.error(errors.employee ?? errors.reason ?? t('common.error')),
-            });
-        }
-    }
+    const deleteEmployee = useDeleteEmployee();
+    const handleDelete = () => deleteEmployee(employee.id);
 
     const statusLabel = (status: string): string => {
         const employeeKey = `employees.${status}`;

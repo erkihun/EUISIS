@@ -106,6 +106,49 @@ it('refuses a record whose card has been printed', function (): void {
         ->and(DB::table('id_cards')->where('employee_id', $this->mistake->id)->exists())->toBeTrue();
 });
 
+it('lets only a Super Admin delete a record together with its history (ADR 0050)', function (): void {
+    $cardId = (string) Str::uuid();
+    DB::table('id_cards')->insert([
+        'id' => $cardId, 'employee_id' => $this->mistake->id, 'card_number' => 'RL-CARD-H', 'status' => 'printed', 'is_current' => true,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $root = $this->f->user($this->f->person('Root', $this->f->advisor), [], 'Super Admin', scopeRow: true);
+    app(OrganizationScopeService::class)->clearCache();
+
+    // Holding employees.delete is not enough to ask for the history to go.
+    $this->actingAs($this->hr)->delete(route('employees.destroy', $this->mistake), ['reason' => 'Registered twice', 'with_history' => true])->assertForbidden();
+
+    // The plain delete is still refused; the Super Admin is told the other way exists.
+    $this->actingAs($root)->from(route('employees.show', $this->mistake))
+        ->delete(route('employees.destroy', $this->mistake), ['reason' => 'Registered twice'])
+        ->assertSessionHasErrors(['employee', 'with_history']);
+    expect(Employee::query()->whereKey($this->mistake->id)->exists())->toBeTrue();
+
+    $this->actingAs($this->hr)->from(route('employees.show', $this->mistake))
+        ->delete(route('employees.destroy', $this->mistake), ['reason' => 'Registered twice'])
+        ->assertSessionHasErrors('employee')
+        ->assertSessionDoesntHaveErrors('with_history');
+
+    $employeesBefore = Employee::query()->count();
+    $usersBefore = User::query()->count();
+
+    $this->actingAs($root)->delete(route('employees.destroy', $this->mistake), ['reason' => 'Test person entered during training', 'with_history' => true])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('employees.index'));
+
+    expect(Employee::query()->whereKey($this->mistake->id)->exists())->toBeFalse()
+        ->and(DB::table('id_cards')->where('id', $cardId)->exists())->toBeFalse()
+        ->and(EmployeeAssignment::query()->where('employee_id', $this->mistake->id)->exists())->toBeFalse()
+        ->and(Employee::query()->count())->toBe($employeesBefore - 1)
+        ->and(DB::table('positions')->where('id', $this->f->member->id)->exists())->toBeTrue()
+        ->and(User::query()->count())->toBe($usersBefore);
+
+    $audit = DB::table('audit_logs')->where('event_type', 'employee_deleted')->first();
+    expect((string) $audit->old_values)->toContain('deleted_with_history')
+        ->and((string) $audit->old_values)->toContain('id_cards')
+        ->and((string) $audit->reason)->toContain('training');
+});
+
 it('refuses a record that has become a history, such as one with an ID card', function (): void {
     DB::table('id_cards')->insert([
         'id' => (string) Str::uuid(), 'employee_id' => $this->mistake->id, 'card_number' => 'RL-CARD-1', 'status' => 'active', 'is_current' => true,

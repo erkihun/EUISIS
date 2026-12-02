@@ -72,18 +72,27 @@ readonly class DeleteMistakenEmployeeAction
         'employee_duplicate_flags', 'employment_status_histories', 'daily_activity_reminders',
     ];
 
+    /** Mandatory columns that make a row the employee's own (deletion with history, ADR 0050). */
+    private const OWNER_COLUMNS = [
+        'employee_id', 'requester_employee_id', 'accused_employee_id', 'delegate_employee_id', 'delegator_employee_id',
+    ];
+
     public function __construct(
         private WriteAuditLogAction $audit,
         private ReportingGraphRepository $graphs,
     ) {}
 
-    public function execute(Employee $employee, string $reason, User $actor, ?Request $request = null): void
+    /**
+     * @param  bool  $withHistory  Super Admin only (the controller decides): the history that
+     *                             normally refuses the deletion is removed with the record.
+     */
+    public function execute(Employee $employee, string $reason, User $actor, ?Request $request = null, bool $withHistory = false): void
     {
-        DB::transaction(function () use ($employee, $reason, $actor, $request): void {
+        DB::transaction(function () use ($employee, $reason, $actor, $request, $withHistory): void {
             $locked = Employee::query()->whereKey($employee->getKey())->lockForUpdate()->firstOrFail();
             $id = (string) $locked->getKey();
 
-            foreach (self::BLOCKERS as $reference => $message) {
+            foreach ($withHistory ? [] : self::BLOCKERS as $reference => $message) {
                 // "table" or "table:column"; the column is employee_id unless named (field work keeps requester_employee_id).
                 [$table, $column] = array_pad(explode(':', $reference, 2), 2, 'employee_id');
                 if (Schema::hasTable($table) && Schema::hasColumn($table, $column) && DB::table($table)->where($column, $id)->exists()) {
@@ -98,7 +107,7 @@ readonly class DeleteMistakenEmployeeAction
                 [$table, $column] = explode(':', $reference);
                 $cardIsHistory = $cardIsHistory || ($cardIds->isNotEmpty() && Schema::hasTable($table) && DB::table($table)->whereIn($column, $cardIds)->exists());
             }
-            if ($cardIsHistory) {
+            if ($cardIsHistory && ! $withHistory) {
                 throw ValidationException::withMessages(['employee' => __('employees.delete_blocked_cards')]);
             }
             // Flagged as a duplicate OF this record: the other record keeps its flag only while this one exists.
@@ -110,10 +119,16 @@ readonly class DeleteMistakenEmployeeAction
             $organizationId = EmployeeAssignment::query()->where('employee_id', $id)->where('is_current', true)->value('organization_id');
             $documents = EmployeeDocument::query()->where('employee_id', $id)->get();
 
+            $historyRemoved = [];
+
             try {
                 // The current pointer references an assignment row that is about to go.
                 $locked->forceFill(['current_assignment_id' => null])->save();
                 User::query()->where('employee_id', $id)->update(['employee_id' => null]);
+                if ($withHistory) {
+                    DB::table('id_cards')->where('employee_id', $id)->update(['card_request_id' => null, 'previous_card_id' => null]);
+                    $this->removeReferences('employees', 'id', [$id], 0, $historyRemoved);
+                }
                 PositionOccupancy::query()->where('employee_id', $id)->delete();
                 EmployeeAssignment::query()->where('employee_id', $id)->delete();
                 foreach (self::OWN_ROWS as $table) {
@@ -129,7 +144,8 @@ readonly class DeleteMistakenEmployeeAction
                 $locked->delete();
             } catch (QueryException $e) {
                 // A table this action does not know about still refers to the record: it is a history, keep it.
-                throw ValidationException::withMessages(['employee' => __('employees.delete_blocked_referenced')]);
+                // With history, the database itself protects a row (a sealed or immutable record).
+                throw ValidationException::withMessages(['employee' => __($withHistory ? 'employees.delete_with_history_refused' : 'employees.delete_blocked_referenced')]);
             }
 
             foreach ($documents as $document) {
@@ -147,10 +163,120 @@ readonly class DeleteMistakenEmployeeAction
                 $actor,
                 null,
                 $organizationId === null ? null : (string) $organizationId,
-                oldValues: $snapshot + ['documents' => $documents->count(), 'card_requests' => $cardRequests, 'unprinted_cards' => $cards],
+                oldValues: $snapshot + ['documents' => $documents->count(), 'card_requests' => $cardRequests, 'unprinted_cards' => $cards]
+                    + ($withHistory ? ['deleted_with_history' => true, 'history_removed' => $historyRemoved] : []),
                 reason: $reason,
                 request: $request,
             );
         });
+    }
+
+    /**
+     * Remove what refers to the given rows, going only downward: a row that
+     * cannot exist without them is deleted with everything that in turn cannot
+     * exist without it; a row with an optional link keeps existing with the
+     * link emptied. A mandatory column outside OWNER_COLUMNS that names the
+     * employee belongs to someone else's record, so the deletion is refused.
+     *
+     * @param  list<string|int>  $ids
+     * @param  array<string, int>  $removed  rows deleted per table, for the audit log
+     */
+    private function removeReferences(string $table, string $key, array $ids, int $depth, array &$removed): void
+    {
+        if ($ids === [] || $depth > 8) {
+            if ($ids !== []) {
+                throw ValidationException::withMessages(['employee' => __('employees.delete_with_history_refused')]);
+            }
+
+            return;
+        }
+
+        foreach ($this->references()[$table] ?? [] as [$child, $column, $foreignColumn, $onDelete]) {
+            // The sign-in account stays (it was unlinked above); the database empties "set null" columns itself.
+            if ($foreignColumn !== $key || $child === 'users' || $onDelete === 'set null') {
+                continue;
+            }
+
+            foreach (array_chunk($ids, 500) as $chunk) {
+                $rows = DB::table($child)->whereIn($column, $chunk);
+                if (! $rows->exists()) {
+                    continue;
+                }
+
+                $nullable = $this->isNullable($child, $column);
+                // An optional link is emptied and the row stays (a citizen's complaint, a transaction in a
+                // ledger, a case the employee acted in). A table pointing at itself is never followed: no loops.
+                if ($nullable && ($onDelete !== 'cascade' || $child === $table)) {
+                    $rows->update([$column => null]);
+
+                    continue;
+                }
+                // A row that cannot exist without the employee goes with them, when the column says the
+                // row is theirs. Any other mandatory column is someone else's record: refuse.
+                if ($child === $table || ($depth === 0 && ! in_array($column, self::OWNER_COLUMNS, true))) {
+                    throw ValidationException::withMessages(['employee' => __('employees.delete_blocked_referenced')]);
+                }
+
+                if (Schema::hasColumn($child, 'id')) {
+                    $this->removeReferences($child, 'id', (clone $rows)->pluck('id')->all(), $depth + 1, $removed);
+                }
+                $removed[$child] = ($removed[$child] ?? 0) + $rows->delete();
+            }
+        }
+    }
+
+    /**
+     * Every single-column foreign key in the database, by the table it points to.
+     *
+     * @return array<string, list<array{string, string, string, string}>>
+     */
+    private function references(): array
+    {
+        static $map = null;
+        if ($map !== null) {
+            return $map;
+        }
+
+        $map = [];
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            // Two plain catalog reads joined here: asking table by table takes half a minute on a
+            // schema this size, and MariaDB takes longer still to join its own catalog tables.
+            $rules = [];
+            foreach (DB::select('select TABLE_NAME as child, CONSTRAINT_NAME as name, DELETE_RULE as rule from information_schema.REFERENTIAL_CONSTRAINTS where CONSTRAINT_SCHEMA = database()') as $row) {
+                $rules[$row->child.'.'.$row->name] = strtolower((string) $row->rule);
+            }
+            $rows = DB::select('select TABLE_NAME as child, CONSTRAINT_NAME as name, COLUMN_NAME as col, REFERENCED_TABLE_NAME as parent, REFERENCED_COLUMN_NAME as parent_col from information_schema.KEY_COLUMN_USAGE where TABLE_SCHEMA = database() and REFERENCED_TABLE_NAME is not null');
+            $columnsPerKey = array_count_values(array_map(static fn (object $row): string => $row->child.'.'.$row->name, $rows));
+            foreach ($rows as $row) {
+                if ($columnsPerKey[$row->child.'.'.$row->name] === 1) {
+                    $map[$row->parent][] = [$row->child, $row->col, $row->parent_col, $rules[$row->child.'.'.$row->name] ?? 'restrict'];
+                }
+            }
+
+            return $map;
+        }
+        foreach (Schema::getTables(Schema::getCurrentSchemaName()) as $table) {
+            foreach (Schema::getForeignKeys($table['name']) as $foreignKey) {
+                if (count($foreignKey['columns']) !== 1) {
+                    continue;
+                }
+                $map[$foreignKey['foreign_table']][] = [
+                    $table['name'], $foreignKey['columns'][0], $foreignKey['foreign_columns'][0], strtolower((string) $foreignKey['on_delete']),
+                ];
+            }
+        }
+
+        return $map;
+    }
+
+    private function isNullable(string $table, string $column): bool
+    {
+        foreach (Schema::getColumns($table) as $definition) {
+            if ($definition['name'] === $column) {
+                return (bool) $definition['nullable'];
+            }
+        }
+
+        return false;
     }
 }
