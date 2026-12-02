@@ -1202,6 +1202,7 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     // Administration: Recycle Bin
     Route::get('/recycle-bin', [RecycleBinController::class, 'index'])->name('recycle-bin.index');
     Route::post('/recycle-bin/{type}/{id}/restore', [RecycleBinController::class, 'restore'])->name('recycle-bin.restore');
+    Route::delete('/recycle-bin', [RecycleBinController::class, 'forceDeleteAll'])->name('recycle-bin.force-delete-all');
     Route::delete('/recycle-bin/{type}/{id}', [RecycleBinController::class, 'forceDelete'])->name('recycle-bin.force-delete');
 
     // Administration: Code Rules

@@ -37,7 +37,7 @@ type Props = {
     can: { restore: boolean; forceDelete: boolean };
 };
 
-export default function RecycleBinIndex({ records, filters, types }: Props) {
+export default function RecycleBinIndex({ records, filters, types, can }: Props) {
     const { t } = useLocale();
     const { confirm } = useConfirm();
     const form = useForm({
@@ -83,12 +83,36 @@ export default function RecycleBinIndex({ records, filters, types }: Props) {
         });
     }
 
+    async function permanentlyDeleteAll() {
+        const { confirmed } = await confirm({
+            title: t('recycleBin.confirmDeleteAllTitle'),
+            description: t(hasActiveFilters ? 'recycleBin.confirmDeleteAllFilteredMessage' : 'recycleBin.confirmDeleteAllMessage'),
+            confirmLabel: t('recycleBin.deleteAll'),
+            cancelLabel: t('confirmations.cancel'),
+            variant: 'danger',
+        });
+        if (!confirmed) return;
+        // The filters applied to the list travel with the request, so only what
+        // the list shows is deleted.
+        const applied = Object.fromEntries(Object.entries(filters).filter(([, value]) => Boolean(value)));
+        router.delete(route('recycle-bin.force-delete-all', applied), {
+            preserveScroll: true,
+            onError: () => toast.error(t('recycleBin.failedToDeleteAll')),
+        });
+    }
+
     return (
         <AuthenticatedLayout
             header={(
                 <PageHeader
                     title={t('recycleBin.title')}
                     description={t('recycleBin.description')}
+                    actions={can.forceDelete && records.data.length > 0 ? (
+                        <button type="button" onClick={permanentlyDeleteAll} className={buttonClassName({ variant: 'destructive' })}>
+                            <TrashIcon className="h-4 w-4" />
+                            {t('recycleBin.deleteAll')}
+                        </button>
+                    ) : undefined}
                 />
             )}
         >

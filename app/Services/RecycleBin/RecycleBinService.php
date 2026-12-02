@@ -106,19 +106,77 @@ class RecycleBinService
 
         abort_unless($actor->can($definition['restore_permission']), 403);
 
-        $oldValues = $record->toArray();
-        $organizationId = $this->organizationId($record);
-
         try {
-            $record->forceDelete();
+            $this->destroyRecord($record, $actor, $request);
         } catch (QueryException $e) {
-            if ($e->getCode() === '23000') {
+            if ($this->isIntegrityViolation($e)) {
                 throw ValidationException::withMessages([
                     'record' => __('recycle-bin.force_delete_conflict'),
                 ]);
             }
             throw $e;
         }
+    }
+
+    /**
+     * Permanently delete every deleted record the list shows for the current
+     * filters. A record other records still point to is left in the bin and
+     * counted, so one blocked record does not stop the rest.
+     *
+     * @return array{deleted: int, skipped: int}
+     */
+    public function forceDeleteAll(User $actor, Request $request): array
+    {
+        $deleted = 0;
+        $skipped = 0;
+        $types = $request->string('type')->toString() !== ''
+            ? [$request->string('type')->toString()]
+            : array_keys($this->registry->supportedTypes());
+
+        foreach ($types as $type) {
+            $definition = $this->registry->definition($type);
+
+            if (! $actor->can($definition['view_deleted_permission']) || ! $actor->can($definition['restore_permission'])) {
+                continue;
+            }
+
+            /** @var class-string<Model> $modelClass */
+            $modelClass = $definition['model'];
+
+            /** @var Builder $query */
+            $query = $modelClass::query()->onlyTrashed();
+            $this->applyFilters($query, $request);
+
+            // Children were usually deleted after their parent, so the newest
+            // first order frees the parents further down the same pass.
+            foreach ($query->latest('deleted_at')->get() as $record) {
+                try {
+                    $this->destroyRecord($record, $actor, $request);
+                    $deleted++;
+                } catch (QueryException $e) {
+                    if (! $this->isIntegrityViolation($e)) {
+                        throw $e;
+                    }
+                    $skipped++;
+                }
+            }
+        }
+
+        return ['deleted' => $deleted, 'skipped' => $skipped];
+    }
+
+    private function isIntegrityViolation(QueryException $e): bool
+    {
+        // SQLSTATE class 23: MySQL reports 23000, PostgreSQL 23503.
+        return str_starts_with((string) $e->getCode(), '23');
+    }
+
+    private function destroyRecord(Model $record, User $actor, Request $request): void
+    {
+        $oldValues = $record->toArray();
+        $organizationId = $this->organizationId($record);
+
+        $record->forceDelete();
 
         $this->writeAuditLogAction->execute(
             AuditEventType::RecordDeleted,
