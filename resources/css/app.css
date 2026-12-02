@@ -1361,12 +1361,39 @@ html[data-animations="false"] .lg-card-slot { animation: none; }
     .comm-typing-dot { animation: none; }
 }
 
-/* Situation Room wall: a screen rises in, its tab fills for the time it stays up. */
-@keyframes sr-wall-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* Situation Room wall: one board, drawn as a 1920 x 1080 frame that the page
+   enlarges or reduces as a whole to fill the display (Wall.tsx sets the zoom).
+   It is a room display and keeps its own dark surface whatever theme the app is
+   in: deep navy, glass cards, one bright colour per area of the room. */
+.sr-wall {
+    --app-background: #060a1c;
+    --app-surface: #101a3f;
+    --app-surface-muted: rgb(255 255 255 / 0.08);
+    --app-border: rgb(255 255 255 / 0.1);
+    --app-foreground: #f1f4ff;
+    --app-muted-foreground: #9dabd3;
+    color: var(--app-foreground);
+    background:
+        radial-gradient(1100px 560px at 12% -8%, rgb(59 130 246 / 0.22), transparent 62%),
+        radial-gradient(900px 520px at 96% 108%, rgb(139 92 246 / 0.18), transparent 60%),
+        radial-gradient(700px 420px at 58% 46%, rgb(20 184 166 / 0.07), transparent 65%),
+        #060a1c;
+}
+.sr-wall-card {
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.028));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -24px rgb(0 0 0 / 0.9);
+}
+@keyframes sr-wall-rise { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes sr-wall-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.sr-wall-rise { animation: sr-wall-rise 0.45s ease-out; }
+@keyframes sr-wall-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+@keyframes sr-wall-ring { from { stroke-dashoffset: var(--ring-length); } }
+.sr-wall-rise { animation: sr-wall-rise 0.5s ease-out; }
 .sr-wall-progress { animation: sr-wall-progress linear both; }
+.sr-wall-pulse { animation: sr-wall-pulse 2s ease-out infinite; }
+.sr-wall-ring { animation: sr-wall-ring 1.1s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-    .sr-wall-rise { animation: none; }
+    .sr-wall-rise, .sr-wall-pulse, .sr-wall-ring { animation: none; }
     .sr-wall-progress { animation: none; transform: scaleX(1); }
 }

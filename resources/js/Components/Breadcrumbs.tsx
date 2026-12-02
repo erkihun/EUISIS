@@ -13,6 +13,12 @@ const ROUTE_LABEL_KEYS: Record<string, string> = {
     'working-days.calendar': 'nav.workingDaysCalendar',
     'work-weeks.index': 'nav.workWeeks',
     'cafeteria.holidays.index': 'nav.publicHolidays',
+    // Intelligence areas are reached from the module's own tabs, not from the menu.
+    'intelligence.alerts.index': 'intelligence.areas.alerts.title',
+    'intelligence.recommendations.index': 'intelligence.areas.recommendations.title',
+    'intelligence.runbooks.index': 'intelligence.areas.runbooks.title',
+    'intelligence.runbooks.show': 'intelligence.areas.runbooks.title',
+    'intelligence.knowledge.documents.index': 'intelligenceKnowledge.documents.title',
 };
 
 /** Fallback labels for pages outside the navigation tree, keyed by URL segment. */
@@ -102,7 +108,8 @@ export default function Breadcrumbs({ className = '' }: { className?: string }) 
         if (!isCurrent) {
             // A sub-page of the module: name it by its action (create/edit/show) or by its own route segment.
             const segment = current.split('.').filter((part) => part !== 'index').pop() ?? '';
-            const key = ROUTE_LABEL_KEYS[current] ?? ACTION_LABEL_KEYS[segment] ?? SEGMENT_LABEL_KEYS[segment] ?? 'common.' + segment.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+            const areaKey = current === 'intelligence.area' ? `intelligence.areas.${String(route().params.area ?? '')}.title` : undefined;
+            const key = areaKey ?? ROUTE_LABEL_KEYS[current] ?? ACTION_LABEL_KEYS[segment] ?? SEGMENT_LABEL_KEYS[segment] ?? 'common.' + segment.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
             crumbs.push({ label: lookup(key, humanize(segment)) });
         }
     } else {

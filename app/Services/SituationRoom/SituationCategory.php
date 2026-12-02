@@ -110,7 +110,10 @@ enum SituationCategory: string
     /** Whether the category may be shown on a wall display (aggregates only, never identities). */
     public function wallEligible(): bool
     {
-        return in_array($this, [self::Overview, self::Workforce, self::Complaints, self::Feedback, self::TipOffs, self::DailyOperations, self::FieldWork, self::Reception, self::Recruitment, self::Court], true);
+        // Every area that reports counts and shares. Left out: the data quality checks and the
+        // messaging figures (how the system is kept and used, not what the work shows) and the
+        // alert rules, which the wall carries on its side rail.
+        return ! in_array($this, [self::DataQuality, self::Communication, self::CriticalAttention], true);
     }
 
     public function visibleTo(User $user): bool

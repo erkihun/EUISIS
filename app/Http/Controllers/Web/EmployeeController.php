@@ -10,6 +10,7 @@ use App\Actions\Employees\RegisterEmployeeAction;
 use App\Actions\Employees\UpdateEmployeeAction;
 use App\Actions\Positions\CreatePositionAction;
 use App\Actions\Transfers\RequestEmployeeTransferAction;
+use App\Enums\EmployeeStatus;
 use App\Enums\EmploymentType;
 use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationUnitStatus;
@@ -36,6 +37,8 @@ use App\Services\Positions\PositionCapacityService;
 use App\Services\ReportingLines\ReportingLinePresenter;
 use App\Services\ReportingLines\ReportingLineResolver;
 use App\Support\EmployeePhotoStorage;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -170,11 +173,13 @@ class EmployeeController extends Controller
         $sort = in_array($sort, $sortableColumns, true) ? $sort : 'full_name';
         $direction = $request->string('direction')->toString() === 'desc' ? 'desc' : 'asc';
 
-        $employeesPaginated = Employee::query()
-            ->with(['currentAssignment.organization', 'currentAssignment.organizationUnit', 'currentAssignment.position'])
-            ->withCount(['employeeDuplicateFlags' => fn ($query) => $query->where('status', RefreshDuplicateFlagsAction::OPEN)])
-            // Card status per row in the same query (Core Stage 2 employee workspace).
-            ->withExists('activeIdCard as has_active_card')
+        /*
+         * The people of the place being looked at: the user's own institutions,
+         * narrowed by the chosen institution, unit and position. The list and
+         * the summary cards both start here, so they always describe the same
+         * place; search, type and status narrow the list only.
+         */
+        $placeQuery = fn () => Employee::query()
             ->when(
                 $isOrganizationScoped,
                 fn ($query) => $query->whereHas('currentAssignment', fn ($assignmentQuery) => $assignmentQuery->whereIn('organization_id', $allowedOrganizationIds))
@@ -191,7 +196,13 @@ class EmployeeController extends Controller
             ->when(
                 $selectedPosition !== null,
                 fn ($query) => $query->whereHas('currentAssignment', fn ($assignmentQuery) => $assignmentQuery->where('position_id', $selectedPosition->id))
-            )
+            );
+
+        $employeesPaginated = $placeQuery()
+            ->with(['currentAssignment.organization', 'currentAssignment.organizationUnit', 'currentAssignment.position'])
+            ->withCount(['employeeDuplicateFlags' => fn ($query) => $query->where('status', RefreshDuplicateFlagsAction::OPEN)])
+            // Card status per row in the same query (Core Stage 2 employee workspace).
+            ->withExists('activeIdCard as has_active_card')
             ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $this->applyRegistrySearch($nested, $search)))
             ->when(in_array($employmentType, EmploymentType::values(), true), fn ($query) => $query->where('employment_type', $employmentType))
             ->when($status !== '', fn ($query) => $query->where('status', $status))
@@ -243,6 +254,7 @@ class EmployeeController extends Controller
                     'title_am' => $position->title_am,
                 ]),
             'showOrganizationColumn' => $organizations->count() > 1,
+            'employeeSummary' => $this->employeeSummary($placeQuery),
             'employees' => EmployeeResource::collection($employeesPaginated->getCollection())->resolve(),
             'employees_pagination' => [
                 'current_page' => $employeesPaginated->currentPage(),
@@ -438,6 +450,39 @@ class EmployeeController extends Controller
      * establishment). The same rule as the create-page query and
      * EmployeeStoreRequest (PositionCapacityService, CON-5).
      */
+    /**
+     * The figures on the cards above the employee list, for the place the
+     * list is showing. One pass over the people for the head counts; the two
+     * follow-up figures (no ID card, possible duplicate) each need their own
+     * look at another table.
+     *
+     * @param  Closure(): Builder<Employee>  $placeQuery
+     * @return array{total: int, active: int, female: int, male: int, without_card: int, duplicates: int}
+     */
+    private function employeeSummary(Closure $placeQuery): array
+    {
+        $active = EmployeeStatus::Active->value;
+
+        $counts = $placeQuery()->toBase()
+            ->selectRaw('count(*) as total')
+            ->selectRaw('sum(case when status = ? then 1 else 0 end) as active', [$active])
+            ->selectRaw('sum(case when gender = ? then 1 else 0 end) as female', ['female'])
+            ->selectRaw('sum(case when gender = ? then 1 else 0 end) as male', ['male'])
+            ->first();
+
+        return [
+            'total' => (int) ($counts->total ?? 0),
+            'active' => (int) ($counts->active ?? 0),
+            'female' => (int) ($counts->female ?? 0),
+            'male' => (int) ($counts->male ?? 0),
+            // Only people at work are expected to carry a card.
+            'without_card' => $placeQuery()->where('status', $active)->whereDoesntHave('activeIdCard')->count(),
+            'duplicates' => $placeQuery()
+                ->whereHas('employeeDuplicateFlags', fn ($query) => $query->where('status', RefreshDuplicateFlagsAction::OPEN))
+                ->count(),
+        ];
+    }
+
     private function positionIsOccupied(string $positionId): bool
     {
         return ! app(PositionCapacityService::class)->hasFreeSlot($positionId);

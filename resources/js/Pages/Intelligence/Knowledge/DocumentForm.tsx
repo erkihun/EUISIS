@@ -1,10 +1,10 @@
 import { useMemo, type FormEvent } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import PageHeader from '@/Components/PageHeader';
+import { Link, useForm } from '@inertiajs/react';
+import IntelligenceLayout from '@/Components/intelligence/IntelligenceLayout';
+import { Section } from '@/Components/intelligence/Section';
 import SearchableSelect, { type SearchableSelectOption } from '@/Components/ui/SearchableSelect';
 import { useSituationLabels } from '@/Components/SituationRoom/useSituationLabels';
-import { Alert, Button, Card, CardTitle, FieldError, FormField, Input, Textarea, buttonClassName, cx } from '@/Components/ui';
+import { Alert, Button, FieldError, FormField, Input, Textarea, buttonClassName, cx } from '@/Components/ui';
 import { useLocale } from '@/hooks/useLocale';
 import type { PageProps } from '@/types';
 import type { SrLabels } from '@/types/situationRoom';
@@ -83,9 +83,7 @@ export default function KnowledgeDocumentForm({ options, scoped, document }: Pag
     };
 
     return (
-        <AuthenticatedLayout header={<PageHeader title={title} description={t('intelligenceKnowledge.documents.form.description')} backHref={route('intelligence.knowledge.documents.index')} />}>
-            <Head title={`${title} · ${t('intelligence.title')}`} />
-
+        <IntelligenceLayout current="knowledge" title={title} description={t('intelligenceKnowledge.documents.form.description')} backHref={route('intelligence.knowledge.documents.index')}>
             <form onSubmit={submit} className="space-y-5" noValidate>
                 {editing && document.source_type === 'repo_doc' && document.source_path && (
                     <Alert tone="info">{t('intelligenceKnowledge.documents.form.repoNote').replace('{path}', document.source_path)}</Alert>
@@ -95,9 +93,8 @@ export default function KnowledgeDocumentForm({ options, scoped, document }: Pag
                 )}
 
                 <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                    <Card className="p-0">
-                        <div className="border-b border-(--app-border) px-(--card-padding) py-3"><CardTitle>{t('intelligenceKnowledge.documents.form.content')}</CardTitle></div>
-                        <div className="space-y-4 p-(--card-padding)">
+                    <Section title={t('intelligenceKnowledge.documents.form.content')}>
+                        <div className="space-y-4">
                             <FormField id="kd-title" label={t('intelligenceKnowledge.documents.create.titleField')} required error={form.errors.title}>
                                 {({ id }) => <Input id={id} value={form.data.title} maxLength={190} autoFocus={!editing} onChange={(e) => form.setData('title', e.target.value)} />}
                             </FormField>
@@ -119,12 +116,11 @@ export default function KnowledgeDocumentForm({ options, scoped, document }: Pag
                                     .replace('{sections}', String(Math.max(sections.length, form.data.body.trim() ? 1 : 0)))}
                             </p>
                         </div>
-                    </Card>
+                    </Section>
 
                     <div className="space-y-5 lg:sticky lg:top-4">
-                        <Card className="p-0">
-                            <div className="border-b border-(--app-border) px-(--card-padding) py-3"><CardTitle>{t('intelligenceKnowledge.documents.form.readers')}</CardTitle></div>
-                            <div className="space-y-4 p-(--card-padding)">
+                        <Section title={t('intelligenceKnowledge.documents.form.readers')}>
+                            <div className="space-y-4">
                                 <fieldset>
                                     <legend className="mb-2 text-sm font-medium text-(--app-foreground)">{t('intelligenceKnowledge.documents.classification')}</legend>
                                     <div className="space-y-2">
@@ -198,11 +194,10 @@ export default function KnowledgeDocumentForm({ options, scoped, document }: Pag
                                     <FieldError>{form.errors.language}</FieldError>
                                 </fieldset>
                             </div>
-                        </Card>
+                        </Section>
 
-                        <Card className="p-0">
-                            <div className="border-b border-(--app-border) px-(--card-padding) py-3"><CardTitle>{t('intelligenceKnowledge.documents.form.outline')}</CardTitle></div>
-                            <div className="p-(--card-padding)">
+                        <Section title={t('intelligenceKnowledge.documents.form.outline')}>
+                            <div>
                                 {sections.length === 0 ? (
                                     <p className="text-xs text-(--app-muted-foreground)">{t('intelligenceKnowledge.documents.form.noHeadings')}</p>
                                 ) : (
@@ -213,7 +208,7 @@ export default function KnowledgeDocumentForm({ options, scoped, document }: Pag
                                     </ol>
                                 )}
                             </div>
-                        </Card>
+                        </Section>
                     </div>
                 </div>
 
@@ -227,6 +222,6 @@ export default function KnowledgeDocumentForm({ options, scoped, document }: Pag
                     </div>
                 </div>
             </form>
-        </AuthenticatedLayout>
+        </IntelligenceLayout>
     );
 }

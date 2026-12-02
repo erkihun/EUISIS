@@ -1,8 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { Button, Card, StatusBadge, cx } from '@euisis/ui';
+import { Button, Card, cx } from '@euisis/ui';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
-import { AlertTriangle, Building2, CalendarIcon, CheckCircle } from '@/Components/Icons';
 import { ChevronRight } from '@/Components/NavIcons';
 import { formatDateDisplay } from '@/lib/calendar/dateFormat';
 import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
@@ -11,9 +10,9 @@ import { formatKpi } from './Panels';
 import { SECTION_ACCENT, tinted } from './sectionAccent';
 import { PERIOD_PRESETS } from './SituationFilters';
 import { useSituationLabels } from './useSituationLabels';
-import type { SrBriefing, SrCategory, SrColumn, SrKpiItem, SrLabel, SrPanel, SrQuery, SrScope, SrFilters } from '@/types/situationRoom';
+import type { SrBriefing, SrCategory, SrColumn, SrKpiItem, SrLabel, SrPanel, SrQuery, SrFilters } from '@/types/situationRoom';
 
-type Issue = { key: string; text: string; href: string; tone: 'warning' | 'info' };
+export type Issue = { key: string; text: string; href: string; tone: 'warning' | 'info' };
 
 export function Skeleton({ className }: { className: string }) {
     return <div aria-hidden="true" className={cx('animate-pulse rounded-card bg-(--app-surface-muted)', className)} />;
@@ -72,10 +71,13 @@ export function JumpNav({ targets }: { targets: JumpTarget[] }) {
 }
 
 /** A section's title and the one-line hint on how to read it; the anchor the jump links land on. */
-export function SectionHeading({ id, title, hint, children }: { id: string; title: string; hint?: string; children?: ReactNode }) {
+export function SectionHeading({ id, title, hint, accent, children }: { id: string; title: string; hint?: string; accent?: string; children?: ReactNode }) {
     return (
         <div id={id} className="flex scroll-mt-16 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-1">
-            <h2 className="text-base font-bold tracking-tight text-(--app-foreground)">{title}</h2>
+            <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-(--app-foreground)">
+                {accent && <span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-full" style={{ background: accent }} />}
+                {title}
+            </h2>
             {hint && <p className="text-xs text-(--app-muted-foreground)">{hint}</p>}
             {children}
         </div>
@@ -129,14 +131,15 @@ export function PeriodSwitch({ url, query, filters }: { url: string; query: SrQu
     );
 }
 
-/** The issues the figures point at, each linked to where it can be dealt with. Nothing here is a judgement of a person. */
-export function useIssues({ items, briefing, query, settingsHref, categories }: { items: SrKpiItem[]; briefing?: SrBriefing; query: SrQuery; settingsHref: string | null; categories: SrCategory[] }): Issue[] {
+/**
+ * What a leader should look at, read from the work recorded in the system: what the
+ * public is waiting on, what staff have raised, what was due and did not come, and
+ * the actions still open. Nothing here is about how the system is set up (see
+ * useAdminNotes) and nothing is a judgement of a person.
+ */
+export function useIssues({ items, briefing, query, categories }: { items: SrKpiItem[]; briefing?: SrBriefing; query: SrQuery; categories: SrCategory[] }): Issue[] {
     const { sr } = useSituationLabels();
-    const href = (key: string) => categories.find((c) => c.key === key)?.href ?? null;
-    const link = (key: string) => {
-        const target = href(key);
-        return target ? `${target}${Object.keys(query).length > 0 ? `?${new URLSearchParams(query).toString()}` : ''}` : route('situation-room.index');
-    };
+    const link = useCategoryLink(categories, query);
     const issues: Issue[] = [];
     const figure = (key: string) => items.find((item) => item.key === key)?.value ?? null;
 
@@ -144,174 +147,65 @@ export function useIssues({ items, briefing, query, settingsHref, categories }: 
     if (alerts !== null && alerts > 0) issues.push({ key: 'alerts', tone: 'warning', text: sr('briefing.issue_alerts', { count: alerts }), href: link('critical_attention') });
 
     if (briefing) {
-        const { placement, attention, quality } = briefing;
-        if (placement && placement.total > placement.placed) {
-            issues.push({ key: 'unplaced', tone: 'warning', text: sr('briefing.issue_unplaced', { count: placement.total - placement.placed, of: placement.total }), href: link('workforce') });
-        }
-        const review = quality.filter((check) => check.count > 0).length;
-        if (review > 0) issues.push({ key: 'quality', tone: 'warning', text: sr('briefing.issue_quality', { count: review, of: quality.length }), href: link('data_quality') });
-        const unset = attention.filter((rule) => rule.state === 'not_configured').length;
-        if (unset > 0) issues.push({ key: 'thresholds', tone: 'warning', text: sr('briefing.issue_thresholds', { count: unset }), href: settingsHref ?? link('critical_attention') });
+        const open = (category: string) => briefing.scorecard.response.find((row) => row.category === category)?.open ?? 0;
+        if (open('complaints') > 0) issues.push({ key: 'complaints', tone: 'warning', text: sr('briefing.issue_open_complaints', { count: open('complaints') }), href: link('complaints') });
+        if (open('tip_offs') > 0) issues.push({ key: 'tip_offs', tone: 'warning', text: sr('briefing.issue_open_tips', { count: open('tip_offs') }), href: link('tip_offs') });
+
+        const grievances = briefing.headlines.cases?.find((item) => item.key === 'grievances_open')?.value ?? 0;
+        if (grievances > 0) issues.push({ key: 'grievances', tone: 'warning', text: sr('briefing.issue_open_grievances', { count: grievances }), href: link('cases') });
+
+        const missing = briefing.scorecard.reporting?.rows.find((row) => row.key === 'sm_missing')?.value ?? 0;
+        if (missing > 0) issues.push({ key: 'reports', tone: 'warning', text: sr('briefing.issue_reports_missing', { count: missing }), href: link('service_monitoring') });
+
+        const limit = briefing.attention.find((rule) => rule.key === 'attention_vacancy_rate_percent')?.threshold ?? null;
+        const vacancy = figure('vacancy_rate');
+        if (limit !== null && vacancy !== null && vacancy >= limit) issues.push({ key: 'vacancy', tone: 'warning', text: sr('briefing.issue_vacancy', { rate: vacancy, limit }), href: link('workforce') });
     }
 
-    const headcount = figure('headcount');
-    if (figure('reporting_rate') === 0 && headcount !== null && headcount > 0) {
-        issues.push({ key: 'reporting', tone: 'warning', text: sr('briefing.issue_reporting'), href: link('daily_operations') });
-    }
     const actions = figure('actions_open');
     if (actions !== null && actions > 0) issues.push({ key: 'actions', tone: 'info', text: sr('briefing.issue_actions', { count: actions }), href: route('situation-room.actions.index') });
 
     return issues;
 }
 
-/** The first thing on the page: where the view is looking, what the figures say, and what needs someone's eye. */
-export function BriefingHero({ scope, filters, items, briefing, issues, loading, freshness }: { scope: SrScope; filters: SrFilters; items: SrKpiItem[]; briefing?: SrBriefing; issues: Issue[]; loading: boolean; freshness?: ReactNode }) {
-    const { sr, label, locale } = useSituationLabels();
-    const system = useCalendarSystem();
-    const scopeName = scope.breadcrumb.length > 0 ? label(scope.breadcrumb[scope.breadcrumb.length - 1].label) : sr(scope.unrestricted ? 'ui.scope_all' : 'ui.scope_mine');
-    const value = (key: string) => items.find((item) => item.key === key) ?? null;
-    const organizations = briefing?.structure.find((item) => item.key === 'organizations') ?? null;
-    const headcount = value('headcount');
-    const complaints = value('complaints_received');
-    const tips = value('tip_offs_received');
-    const rating = value('average_rating');
-    const warnings = issues.filter((issue) => issue.tone === 'warning').length;
-    const stats = [organizations, headcount, complaints, value('actions_open')].filter((item): item is SrKpiItem => item !== null);
-    const lines = [
-        organizations && headcount && sr('briefing.line_structure', { organizations: Number(organizations.value).toLocaleString(), headcount: Number(headcount.value).toLocaleString() }),
-        complaints && tips && sr('briefing.line_voice', { complaints: Number(complaints.value).toLocaleString(), tips: Number(tips.value).toLocaleString() }),
-        rating && rating.value !== null && sr('briefing.line_rating', { rating: rating.value }),
-    ].filter(Boolean);
-    const tone = loading ? null : warnings > 0 ? 'attention' : 'clear';
-    const chip = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-xs font-medium text-white/90';
-
-    return (
-        <section
-            id="sr-status"
-            aria-labelledby="sr-status-heading"
-            className={cx('grid scroll-mt-16 overflow-hidden rounded-panel border-t-4 text-white lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]', tone === 'attention' ? 'border-amber-400' : tone === 'clear' ? 'border-emerald-400' : 'border-white/20')}
-            style={{ background: 'linear-gradient(135deg, var(--color-primary-900), var(--color-primary-700) 70%, var(--color-primary-600))' }}
-        >
-            <div className="flex flex-col gap-5 p-5 sm:p-7">
-                <div className="flex flex-wrap gap-2">
-                    <span className={chip}><Building2 className="h-3.5 w-3.5 shrink-0 text-white/70" aria-hidden="true" /><span className="truncate">{scopeName}</span></span>
-                    <span className={chip}>
-                        <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-white/70" aria-hidden="true" />
-                        <span className="truncate">{sr(`ui.periods.${filters.period.preset}`)} · {formatDateDisplay(filters.period.from, system, locale)} – {formatDateDisplay(filters.period.to, system, locale)}</span>
-                    </span>
-                </div>
-                <div className="flex items-start gap-4">
-                    <span aria-hidden="true" className={cx('flex h-12 w-12 shrink-0 items-center justify-center rounded-card', tone === 'attention' ? 'bg-amber-400/25 text-amber-200' : tone === 'clear' ? 'bg-emerald-400/25 text-emerald-200' : 'bg-white/10 text-white/60')}>
-                        {tone === 'clear' ? <CheckCircle className="h-7 w-7" /> : <AlertTriangle className="h-7 w-7" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                        {loading
-                            ? <div aria-hidden="true" className="mt-1 h-8 w-2/3 animate-pulse rounded-card bg-white/10" />
-                            : <h2 id="sr-status-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">{warnings > 0 ? sr('briefing.status_attention', { count: warnings }) : sr('briefing.status_clear')}</h2>}
-                        {lines.length > 0 && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">{lines.join(' ')}</p>}
-                    </div>
-                </div>
-                <dl className="mt-auto grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {stats.map((item) => (
-                        <div key={item.key} className="min-w-0 rounded-card border border-white/15 bg-white/10 px-3.5 py-3">
-                            <dd className="text-3xl font-bold leading-none tabular-nums">{formatKpi(item, sr)}</dd>
-                            <dt className="mt-1.5 text-xs leading-snug text-white/70">{sr(item.label)}</dt>
-                        </div>
-                    ))}
-                </dl>
-            </div>
-            <div className="flex flex-col border-t border-white/10 bg-black/15 p-5 sm:p-6 lg:border-l lg:border-t-0">
-                <h3 className="text-sm font-semibold">{sr('briefing.attention_title')}</h3>
-                {loading && <div className="mt-3 space-y-2">{[0, 1, 2].map((i) => <div key={i} aria-hidden="true" className="h-9 animate-pulse rounded-control bg-white/10" />)}</div>}
-                {!loading && issues.length === 0 && <p className="mt-3 text-sm text-white/75">{sr('briefing.nothing_outstanding')}</p>}
-                {!loading && issues.length > 0 && (
-                    <ol className="mt-1 divide-y divide-white/10">
-                        {issues.map((issue, i) => (
-                            <li key={issue.key}>
-                                <Link href={issue.href} className="group flex items-start gap-3 py-2.5 text-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white">
-                                    <span aria-hidden="true" className={cx('mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold', issue.tone === 'warning' ? 'bg-amber-400/30 text-amber-100' : 'bg-sky-300/25 text-sky-100')}>{i + 1}</span>
-                                    <span className="min-w-0 flex-1 leading-snug text-white/90 group-hover:text-white">{issue.text}</span>
-                                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-white/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                                </Link>
-                            </li>
-                        ))}
-                    </ol>
-                )}
-                {freshness && <div className="mt-auto border-t border-white/10 pt-3">{freshness}</div>}
-            </div>
-        </section>
-    );
+function useCategoryLink(categories: SrCategory[], query: SrQuery) {
+    return (key: string) => {
+        const target = categories.find((c) => c.key === key)?.href ?? null;
+        return target ? `${target}${Object.keys(query).length > 0 ? `?${new URLSearchParams(query).toString()}` : ''}` : route('situation-room.index');
+    };
 }
 
-function delta(item: SrKpiItem, comparison: SrBriefing['comparison'] | undefined) {
-    const row = comparison?.find((r) => typeof r.metric === 'object' && r.metric !== null && 'key' in r.metric && r.metric.key === `situationRoom.kpi.${item.key}`);
-
-    return row ? { change: row.current - row.previous, previous: row.previous } : null;
-}
-
-const GROUPS: { section: SrCategory['section']; icon: string; keys: string[] }[] = [
-    { section: 'people', icon: 'Users', keys: ['headcount', 'vacancy_rate'] },
-    { section: 'public_voice', icon: 'MessageSquareIcon', keys: ['complaints_received', 'tip_offs_received', 'average_rating'] },
-    { section: 'operations', icon: 'ClipboardListIcon', keys: ['reporting_rate', 'in_field_now'] },
-    { section: 'command', icon: 'AlertTriangle', keys: ['attention_items', 'actions_open'] },
-];
-
-/** The headline figures, grouped by the area they belong to rather than in one undifferentiated row. */
-export function KpiGroups({ items, comparison }: { items: SrKpiItem[]; comparison?: SrBriefing['comparison'] }) {
+/** How the room is set up, for whoever maintains it: limits not set, records to tidy. Not a leader's reading. */
+export function useAdminNotes({ briefing, query, settingsHref, categories }: { briefing?: SrBriefing; query: SrQuery; settingsHref: string; categories: SrCategory[] }): Issue[] {
     const { sr } = useSituationLabels();
-    const groups = GROUPS.map((group) => ({ ...group, items: group.keys.flatMap((key) => items.filter((item) => item.key === key)) })).filter((group) => group.items.length > 0);
+    const link = useCategoryLink(categories, query);
+    if (!briefing) return [];
+    const notes: Issue[] = [];
+    const { placement, attention, quality } = briefing;
 
-    return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {groups.map((group) => {
-                const accent = SECTION_ACCENT[group.section];
-                return (
-                    <Card key={group.section} className="flex flex-col border-t-[3px] p-4" style={{ borderTopColor: accent }}>
-                        <h3 className="flex items-center gap-2 text-sm font-semibold text-(--app-foreground)">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-control" style={tinted(accent)}><CategoryIcon name={group.icon} className="h-4 w-4" /></span>
-                            {sr(`sections.${group.section}`)}
-                        </h3>
-                        <ul className="mt-3 flex-1 divide-y divide-(--app-border)">
-                            {group.items.map((item) => <MetricRow key={item.key} item={item} change={delta(item, comparison)} />)}
-                        </ul>
-                    </Card>
-                );
-            })}
-        </div>
-    );
+    const unset = attention.filter((rule) => rule.state === 'not_configured').length;
+    if (unset > 0) notes.push({ key: 'thresholds', tone: 'info', text: sr('briefing.issue_thresholds', { count: unset }), href: settingsHref });
+    const review = quality.filter((check) => check.count > 0).length;
+    if (review > 0) notes.push({ key: 'quality', tone: 'info', text: sr('briefing.issue_quality', { count: review, of: quality.length }), href: link('data_quality') });
+    if (placement && placement.total > placement.placed) {
+        notes.push({ key: 'unplaced', tone: 'info', text: sr('briefing.issue_unplaced', { count: placement.total - placement.placed, of: placement.total }), href: link('workforce') });
+    }
+
+    return notes;
 }
 
-function MetricRow({ item, change }: { item: SrKpiItem; change: { change: number; previous: number } | null }) {
+/** The set-up notes as one quiet strip at the foot of the page, shown only to those who can act on them. */
+export function AdminNotes({ notes }: { notes: Issue[] }) {
     const { sr } = useSituationLabels();
-    const attention = item.state === 'attention';
-    const body = (
-        <>
-            <span className="min-w-0">
-                <span className="block text-xs text-(--app-muted-foreground)">{sr(item.label)}</span>
-                {change && (
-                    <span className="mt-1 inline-block rounded-full bg-(--app-surface-muted) px-1.5 py-px text-[11px] font-medium text-(--app-muted-foreground)" title={sr('ui.previous', { value: change.previous.toLocaleString() })}>
-                        {change.change === 0
-                            ? sr('briefing.no_change')
-                            : sr('briefing.change_vs_previous', { change: `${change.change > 0 ? '▲ +' : '▼ '}${change.change.toLocaleString()}` })}
-                    </span>
-                )}
-            </span>
-            {item.state === 'not_configured'
-                ? <span className="shrink-0 text-xs font-medium text-(--app-muted-foreground)">{sr('ui.not_configured')}</span>
-                : (
-                    <span className="flex shrink-0 items-center gap-2">
-                        {attention && <StatusBadge tone="warning">{sr('ui.attention')}</StatusBadge>}
-                        <span className={cx('text-2xl font-bold tabular-nums', attention ? 'text-amber-600 dark:text-amber-400' : 'text-(--app-foreground)')}>{formatKpi(item, sr)}</span>
-                    </span>
-                )}
-        </>
-    );
-    const row = 'flex items-center justify-between gap-3 py-2.5';
+    if (notes.length === 0) return null;
 
     return (
-        <li title={item.definition ? sr(item.definition) : undefined}>
-            {item.href ? <Link href={item.href} className={cx(row, 'rounded-sm transition-colors hover:text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary')}>{body}</Link> : <div className={row}>{body}</div>}
-        </li>
+        <aside className="rounded-card border border-dashed border-(--app-border) px-4 py-3 text-xs text-(--app-muted-foreground)">
+            <p className="font-semibold text-(--app-foreground)">{sr('briefing.admin_note_title')}</p>
+            <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
+                {notes.map((note) => <li key={note.key}><Link href={note.href} className="hover:text-primary hover:underline">{note.text} ›</Link></li>)}
+            </ul>
+        </aside>
     );
 }
 
@@ -341,12 +235,12 @@ export function Block({ title, description, href, linkLabel, accent, className, 
 }
 
 /** This period against the one before: two bars on one scale per row, so the change can be seen, not worked out. */
-export function ComparisonBlock({ rows, href }: { rows: SrBriefing['comparison']; href: string | null }) {
+export function ComparisonBlock({ rows, href, wide = false }: { rows: SrBriefing['comparison']; href: string | null; wide?: boolean }) {
     const { sr, label } = useSituationLabels();
 
     return (
         <Block title={sr('panels.trends_comparison.title')} description={sr('briefing.comparison_hint')} href={href} accent={SECTION_ACCENT.command}>
-            <ul className="space-y-3">
+            <ul className={wide ? 'grid gap-x-8 gap-y-3 sm:grid-cols-2' : 'space-y-3'}>
                 {rows.map((row, i) => {
                     const max = Math.max(row.current, row.previous, 1);
                     return (
@@ -466,34 +360,6 @@ export function StructureBlock({ items, placement, href }: { items: SrKpiItem[];
                     </div>
                 </div>
             )}
-        </Block>
-    );
-}
-
-/** The data quality checks with something to fix, worst first: how far these figures can be trusted. */
-export function QualityBlock({ checks, href }: { checks: SrBriefing['quality']; href: string | null }) {
-    const { sr, label } = useSituationLabels();
-    const failing = checks.filter((check) => check.count > 0).sort((a, b) => (b.share ?? 0) - (a.share ?? 0));
-
-    return (
-        <Block title={sr('briefing.quality_title')} description={sr('briefing.quality_passed', { passed: checks.length - failing.length, total: checks.length })} href={href} accent={SECTION_ACCENT.governance}>
-            {failing.length === 0
-                ? <p className="rounded-card bg-(--app-surface-muted) p-3 text-xs text-(--app-muted-foreground)">{sr('briefing.quality_clean')}</p>
-                : (
-                    <ul className="space-y-2.5">
-                        {failing.slice(0, 5).map((check, i) => (
-                            <li key={i}>
-                                <div className="flex items-baseline justify-between gap-2 text-xs">
-                                    <span className="min-w-0 truncate text-(--app-foreground)" title={label(check.fix_in)}>{label(check.check)}</span>
-                                    <span className="shrink-0 tabular-nums text-(--app-muted-foreground)">{check.count.toLocaleString()} / {check.of.toLocaleString()}</span>
-                                </div>
-                                <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-(--app-surface-muted)">
-                                    <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.min(100, check.share ?? 0)}%` }} />
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                )}
         </Block>
     );
 }

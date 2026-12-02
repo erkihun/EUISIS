@@ -4,7 +4,8 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import EmptyState from '@/Components/EmptyState';
 import PageHeader from '@/Components/PageHeader';
 import StatusBadge from '@/Components/StatusBadge';
-import { AlertTriangle, ChevronDown, ChevronUp, ChevronUpDown, EyeIcon, PencilIcon, Plus, TrashIcon } from '@/Components/Icons';
+import StatCard from '@/Components/StatCard';
+import { AlertTriangle, CheckCircle, CreditCard, UserIcon, Users, ChevronDown, ChevronUp, ChevronUpDown, EyeIcon, PencilIcon, Plus, TrashIcon } from '@/Components/Icons';
 import { useLocale } from '@/hooks/useLocale';
 import { useConfirm } from '@/hooks/useConfirm';
 import { toast } from '@/lib/toast';
@@ -96,7 +97,18 @@ interface Props {
     can: { create: boolean; update: boolean; delete?: boolean };
     /** The statuses to filter by, when the server has its own list (the Core adds its verification stage). */
     statusOptions?: string[];
+    /** Figures for the place the list shows; a server that does not send them shows no cards. */
+    employeeSummary?: EmployeeSummary;
 }
+
+type EmployeeSummary = {
+    total: number;
+    active: number;
+    female: number;
+    male: number;
+    without_card: number;
+    duplicates: number;
+};
 
 export default function EmployeesIndex({
     isOrganizationScoped,
@@ -112,6 +124,7 @@ export default function EmployeesIndex({
     sort,
     can,
     statusOptions,
+    employeeSummary,
 }: Props) {
     const { t, locale } = useLocale();
     const { confirm } = useConfirm();
@@ -254,6 +267,12 @@ export default function EmployeesIndex({
         { label: t('common.actions'), align: 'text-right' },
     ];
 
+    /* "42% of all employees": a share reads faster than a second raw number. */
+    function shareOf(value: number, whole: number, key: string): string {
+        const percent = whole > 0 ? Math.round((value / whole) * 100) : 0;
+        return t(key).replace(':percent', String(percent)).replace(':count', whole.toLocaleString());
+    }
+
     return (
         <AuthenticatedLayout
             header={
@@ -290,6 +309,55 @@ export default function EmployeesIndex({
             <Head title={t('employees.title')} />
 
             <div className="min-w-0 space-y-4">
+                {employeeSummary && (
+                    <section aria-label={t('employees.summaryTitle')} className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+                        <StatCard
+                            label={t('employees.summaryTotal')}
+                            value={employeeSummary.total.toLocaleString()}
+                            tone="primary"
+                            icon={<Users className="h-4 w-4" />}
+                            hint={t('employees.summaryTotalHint')}
+                        />
+                        <StatCard
+                            label={t('employees.summaryActive')}
+                            value={employeeSummary.active.toLocaleString()}
+                            tone="success"
+                            icon={<CheckCircle className="h-4 w-4" />}
+                            hint={shareOf(employeeSummary.active, employeeSummary.total, 'employees.summaryShareOfAll')}
+                        />
+                        <StatCard
+                            label={t('employees.summaryFemale')}
+                            value={employeeSummary.female.toLocaleString()}
+                            icon={<UserIcon className="h-4 w-4" />}
+                            hint={shareOf(employeeSummary.female, employeeSummary.total, 'employees.summaryShareOfAll')}
+                        />
+                        <StatCard
+                            label={t('employees.summaryMale')}
+                            value={employeeSummary.male.toLocaleString()}
+                            icon={<UserIcon className="h-4 w-4" />}
+                            hint={shareOf(employeeSummary.male, employeeSummary.total, 'employees.summaryShareOfAll')}
+                        />
+                        <StatCard
+                            label={t('employees.summaryWithoutCard')}
+                            value={employeeSummary.without_card.toLocaleString()}
+                            tone={employeeSummary.without_card > 0 ? 'warning' : 'neutral'}
+                            icon={<CreditCard className="h-4 w-4" />}
+                            hint={shareOf(employeeSummary.without_card, employeeSummary.active, 'employees.summaryOfActive')}
+                        />
+                        <StatCard
+                            label={t('employees.summaryDuplicates')}
+                            value={employeeSummary.duplicates.toLocaleString()}
+                            tone={employeeSummary.duplicates > 0 ? 'warning' : 'neutral'}
+                            icon={<AlertTriangle className="h-4 w-4" />}
+                            hint={employeeSummary.duplicates > 0 ? (
+                                <Link href={route('employees.duplicates')} className="font-medium text-primary hover:underline">
+                                    {t('employees.summaryDuplicatesReview')}
+                                </Link>
+                            ) : t('employees.summaryDuplicatesNone')}
+                        />
+                    </section>
+                )}
+
                 <FilterPanel
                     label={t('employees.registryFilters')}
                     onSubmit={submitFilters}

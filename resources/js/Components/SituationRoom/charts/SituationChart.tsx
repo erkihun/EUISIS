@@ -7,7 +7,8 @@ import type { SrChartProps } from './types';
 
 const Impl = lazy(() => import('./SituationChartImpl'));
 
-function placeholderHeight({ type, rows, wall }: SrChartProps): number {
+function placeholderHeight({ type, rows, wall, dense }: SrChartProps): number {
+    if (dense) return 150;
     const base = wall ? 360 : 260;
     if (type === 'hbar' || type === 'stacked') return Math.max(base * 0.75, rows.length * (wall ? 44 : 32) + 48);
     return base;
@@ -18,7 +19,7 @@ export default function SituationChart(props: SrChartProps) {
 
     return (
         <Suspense fallback={<ChartPlaceholder height={placeholderHeight(props)} />}>
-            <Impl {...props} colors={colors} />
+            <Impl {...props} colors={{ ...colors, ...props.tone }} />
         </Suspense>
     );
 }

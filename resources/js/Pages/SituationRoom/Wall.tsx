@@ -1,20 +1,28 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { buttonClassName, cx } from '@euisis/ui';
+import { cx } from '@euisis/ui';
 import LocalizedUiProvider from '@/Components/ui/LocalizedUiProvider';
 import LanguageSwitcher from '@/Components/LanguageSwitcher';
-import ThemeToggle from '@/Components/ThemeToggle';
 import { AlertTriangle, Building2, CalendarIcon, CheckCircle } from '@/Components/Icons';
 import CategoryIcon from '@/Components/SituationRoom/CategoryIcon';
+import { useIssues, type Issue } from '@/Components/SituationRoom/Briefing';
+import { HEADLINE_TILES, bandOf } from '@/Components/SituationRoom/Overview';
 import PanelSkeleton from '@/Components/SituationRoom/PanelSkeleton';
-import { WallPanels, formatKpi } from '@/Components/SituationRoom/Panels';
-import { SECTION_ACCENT } from '@/Components/SituationRoom/sectionAccent';
+import { useCategoryText } from '@/Components/SituationRoom/Panels';
+import SituationChart from '@/Components/SituationRoom/charts/SituationChart';
+import type { SrChartRow } from '@/Components/SituationRoom/charts/types';
 import { useSituationLabels } from '@/Components/SituationRoom/useSituationLabels';
 import { formatDateDisplay, formatDateTimeDisplay } from '@/lib/calendar/dateFormat';
 import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
-import type { SrCategory, SrFilters, SrKpiItem, SrLabels, SrPanel, SrResult, SrScope } from '@/types/situationRoom';
+import { useBranding } from '@/hooks/useBranding';
+import { PERIOD_PRESETS } from '@/Components/SituationRoom/SituationFilters';
+import type { SrBriefing, SrCategory, SrFilters, SrKpiItem, SrLabels, SrPanel, SrResult, SrScope } from '@/types/situationRoom';
 
-type Screen = { category: string; section: SrCategory['section']; icon: string; panels: SrPanel[] };
+type Section = SrCategory['section'];
+type Area = { category: string; section: Section; icon: string; panels: SrPanel[] };
+type ChartPanel = Extract<SrPanel, { data: { series: unknown } }>;
+type ChartPick = { area: string; panel: ChartPanel };
+type Frame = { zoom: number; width: number; height: number };
 
 type Props = {
     labels: SrLabels;
@@ -23,19 +31,68 @@ type Props = {
     refresh_seconds: number;
     rotation_seconds: number;
     privacy: { small_cell: number };
-    result?: SrResult<{ screens: Screen[]; has_errors: boolean }>;
+    result?: SrResult<{ screens: Area[]; has_errors: boolean }>;
+    briefing?: SrBriefing;
 };
 
+/** The board is designed at this size and scaled as a whole to the display it is on. */
+const DESIGN = { width: 1920, height: 1080 };
+/** Below this the scaled type is too small to read, so the board becomes an ordinary scrolling page. */
+const FRAME_MIN = { width: 1700, height: 900 };
+/** The lanes of the board, left to right, after the command lane. */
+const LANES: Section[] = ['people', 'public_voice', 'operations', 'governance'];
+/** The city-wide figures across the top, in reading order. */
+const HEADLINES = ['headcount', 'vacancy_rate', 'complaints_received', 'tip_offs_received', 'average_rating', 'reporting_rate', 'in_field_now', 'actions_open'];
+/** One bright colour per area of the room, chosen for the wall's dark surface. */
+const ACCENT: Record<Section, string> = { command: '#60a5fa', people: '#2dd4bf', public_voice: '#fbbf24', operations: '#a78bfa', governance: '#fb7185' };
+/** The colours a chart may use after its lane's own. */
+const SERIES = ['#60a5fa', '#fbbf24', '#f472b6', '#34d399', '#a78bfa', '#fb923c', '#22d3ee', '#fb7185'];
+const CHART_TONE = { axisText: '#aab6dc', grid: 'rgba(255,255,255,0.09)' };
+const BAND: Record<'good' | 'watch' | 'poor', string> = { good: '#34d399', watch: '#fbbf24', poor: '#fb7185' };
+/** An area tile and the room one chart needs, in design pixels. */
+const TILE_HEIGHT = 88;
+const CHART_HEIGHT = 200;
+const GAP = 10;
+/** Everything on the board that is not lane content: header, headline strip, lane title, footer and padding. */
+const BOARD_CHROME = 316;
+/** Rows a horizontal chart can carry in a lane slot. */
+const SLOT_ROWS = 6;
+/** Lines the status card has room for before it says how many more there are. */
+const STATUS_LINES = 3;
 const CONTROLS_IDLE_MS = 4000;
 
-const kpisOf = (screen: Screen): SrKpiItem[] => screen.panels.flatMap((panel) => (panel.type === 'kpis' ? panel.data.items : []));
+/** A control on the header. */
+const wallControl = 'inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white';
+
+// A figure that says "not configured" is about the system, not the city: it has no place on a wall.
+const kpisOf = (area: Area): SrKpiItem[] => area.panels.flatMap((panel) => (panel.type === 'kpis' ? panel.data.items : [])).filter((item) => item.state !== 'not_configured');
+
+const isChart = (panel: SrPanel): panel is ChartPanel => panel.type !== 'kpis' && panel.type !== 'table' && panel.type !== 'notice';
+
+/** A chart worth a slot: it has a value above zero, or one withheld by the small-group rule. */
+const hasData = (panel: ChartPanel): boolean => panel.data.series.some((s) => s.values.some((value) => value === null || value > 0));
+
+const chartsOf = (areas: Area[]): ChartPick[] => areas.flatMap((area) => area.panels.filter(isChart).filter(hasData).map((panel) => ({ area: area.category, panel })));
+
+/** A soft wash of an accent, for chips and icon plates on the dark surface. */
+const wash = (accent: string, strength = 18): CSSProperties => ({ color: accent, background: `color-mix(in srgb, ${accent} ${strength}%, transparent)` });
 
 /**
- * Wall Mode: a full-screen display for an operations room. No sidebar, no
- * names — the server already leaves out every table and every panel that
- * names a person. Screens rotate on their own; the figures reload on the
- * configured interval without a page reload. Space pauses, the arrow keys
- * step, and nothing here stores anything in the browser.
+ * Wall Mode: one board for an operations room, with nothing to scroll and no
+ * screens to wait for. Reading order is fixed and every figure stays where it is:
+ *
+ *   - across the top, the city-wide headline figures;
+ *   - the command lane: what needs attention, how the public was answered and
+ *     this period against the last;
+ *   - one lane per area of the room (people, community voice, operations,
+ *     governance), each in its own colour. A lane holds its own charts and,
+ *     below them, a tile for each of its areas.
+ *
+ * Only the chart slots turn, each through the charts of its own lane, so a figure
+ * of one area never appears under another. The wall keeps its own dark surface
+ * whatever theme the app is in. No names (the server leaves out every table and
+ * every panel that names a person) and nothing about how the system is set up.
+ * Space pauses the charts, the arrow keys step them.
  */
 export default function SituationRoomWall(props: Props) {
     return (
@@ -45,26 +102,40 @@ export default function SituationRoomWall(props: Props) {
     );
 }
 
-function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, result }: Props) {
+function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, result, briefing }: Props) {
     const { sr, label, locale } = useSituationLabels();
     const system = useCalendarSystem();
-    const screens = result?.payload.screens ?? [];
-    const [index, setIndex] = useState(0);
-    const [paused, setPaused] = useState(false);
-    const position = screens.length > 0 ? index % screens.length : 0;
-    const current = screens[position] ?? null;
-    const step = useCallback((by: number) => setIndex((i) => (screens.length === 0 ? 0 : (i + by + screens.length) % screens.length)), [screens.length]);
+    const frame = useFrame();
+    const fixed = frame !== null;
     const { fullscreen, idle } = useFullscreenIdle();
+    const { brandName, logoUrl } = useBranding();
+    const [turn, setTurn] = useState(0);
+    const [paused, setPaused] = useState(false);
 
-    // Restarted by every step, so a screen always gets its full time and the progress bar stays true.
+    const areas = result?.payload.screens ?? [];
+    const overview = areas.find((area) => area.category === 'overview');
+    const overviewItems = overview ? kpisOf(overview) : [];
+    const headlines = HEADLINES.flatMap((key) => overviewItems.filter((item) => item.key === key));
+    const issues = useIssues({ items: overviewItems, briefing, query: {}, categories: [] });
+    const commandCharts = chartsOf(areas.filter((area) => area.section === 'command'));
+    const lanes = LANES
+        .map((section) => {
+            const own = areas.filter((area) => area.section === section);
+            return { section, areas: own.filter((area) => kpisOf(area).length > 0), charts: chartsOf(own) };
+        })
+        .filter((lane) => lane.areas.length > 0 || lane.charts.length > 0);
+    const turning = commandCharts.length > 1 || lanes.some((lane) => lane.charts.length > slotsFor(lane.areas.length, lane.charts.length, frame));
+    const step = useCallback((by: number) => setTurn((t) => Math.max(0, t + by)), []);
+
+    // Restarted by every step, so a chart always gets its full time and the progress line stays true.
     useEffect(() => {
-        if (paused || screens.length < 2) return undefined;
+        if (paused || !turning) return undefined;
         const timer = window.setTimeout(() => step(1), rotation_seconds * 1000);
         return () => window.clearTimeout(timer);
-    }, [paused, position, rotation_seconds, screens.length, step]);
+    }, [paused, turn, turning, rotation_seconds, step]);
 
     useEffect(() => {
-        const timer = window.setInterval(() => router.reload({ only: ['result'] }), refresh_seconds * 1000);
+        const timer = window.setInterval(() => router.reload({ only: ['result', 'briefing'] }), refresh_seconds * 1000);
         return () => window.clearInterval(timer);
     }, [refresh_seconds]);
 
@@ -80,42 +151,46 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
     }, [step]);
 
     const scopeName = scope.breadcrumb.length > 0 ? label(scope.breadcrumb[scope.breadcrumb.length - 1].label) : sr(scope.unrestricted ? 'ui.scope_all' : 'ui.scope_mine');
-    const accent = current ? SECTION_ACCENT[current.section] ?? SECTION_ACCENT.command : SECTION_ACCENT.command;
-    const kpis = current ? kpisOf(current) : [];
-    const charts = current ? current.panels.filter((panel) => panel.type !== 'kpis') : [];
-    const screenLabel = sr('wall.screen', { current: position + 1, total: screens.length });
+    const setPeriod = (preset: string) => {
+        const query = Object.fromEntries(new URLSearchParams(window.location.search));
+        delete query.from;
+        delete query.to;
+        router.get(route('situation-room.wall'), { ...query, period: preset });
+    };
 
     return (
         <div
-            className={cx('relative isolate flex min-h-dvh flex-col overflow-hidden bg-(--app-background) text-(--app-foreground) lg:h-dvh', idle && 'cursor-none')}
-            style={{ '--wall-accent': accent } as CSSProperties}
+            className={cx('sr-wall dark flex flex-col', fixed ? 'overflow-hidden' : 'min-h-dvh', idle && 'cursor-none')}
+            style={frame ? { zoom: frame.zoom, width: frame.width, height: frame.height } : undefined}
         >
             <Head title={sr('wall.title')} />
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -z-10"
-                style={{ background: 'radial-gradient(70rem 32rem at 12% -12%, color-mix(in srgb, var(--wall-accent) 22%, transparent), transparent 70%), radial-gradient(50rem 26rem at 100% 110%, color-mix(in srgb, var(--wall-accent) 10%, transparent), transparent 70%)' }}
-            />
 
-            <header className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 pt-4 sm:px-6">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card text-(--wall-accent)" style={{ background: 'color-mix(in srgb, var(--wall-accent) 16%, transparent)' }}>
-                    <CategoryIcon name={current?.icon ?? 'LayoutDashboard'} className="h-7 w-7" />
-                </span>
-                <div className="min-w-0 flex-1 basis-56">
-                    <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{current ? sr(`categories.${current.category}.title`) : sr('title')}</h1>
-                    <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-(--app-muted-foreground)">
-                        <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-(--app-surface-muted) px-2.5 py-1"><Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{scopeName}</span></span>
-                        <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-(--app-surface-muted) px-2.5 py-1">
-                            <CalendarIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span className="truncate">{sr(`ui.periods.${filters.period.preset}`)} · {formatDateDisplay(filters.period.from, system, locale)} – {formatDateDisplay(filters.period.to, system, locale)}</span>
-                        </span>
-                    </div>
+            <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-white/10 bg-white/[0.04] px-5 py-2.5">
+                {logoUrl && <img src={logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-1" />}
+                <div className="min-w-0">
+                    <p className="truncate text-[11px] font-semibold uppercase leading-tight tracking-[0.18em] text-(--app-muted-foreground)">{brandName}</p>
+                    <h1 className="truncate bg-linear-to-r from-white via-sky-200 to-teal-200 bg-clip-text text-2xl font-extrabold leading-tight tracking-tight text-transparent">{sr('title')}</h1>
                 </div>
-                {result && <WallStatus screens={screens} />}
+                <p className="ml-2 flex min-w-0 items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm font-semibold"><Building2 className="h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" /><span className="truncate">{scopeName}</span></p>
+                <p className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm font-semibold tabular-nums"><CalendarIcon className="h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />{formatDateDisplay(filters.period.from, system, locale)} – {formatDateDisplay(filters.period.to, system, locale)}</p>
+                <span role="group" aria-label={sr('ui.period')} className="inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 p-1 text-xs font-semibold">
+                    {PERIOD_PRESETS.filter((preset) => preset !== 'custom').map((preset) => (
+                        <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setPeriod(preset)}
+                            aria-pressed={filters.period.preset === preset}
+                            className={cx('rounded-full px-3 py-1 transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white', filters.period.preset === preset ? 'bg-sky-400 text-slate-950 shadow-[0_0_18px_rgba(56,189,248,0.55)]' : 'text-white/75 hover:bg-white/10')}
+                        >
+                            {sr(`ui.periods.${preset}`)}
+                        </button>
+                    ))}
+                </span>
+                <span className="flex-1" />
                 <Clock />
-                <div className={cx('flex flex-wrap items-center gap-1.5 transition-opacity duration-300 focus-within:opacity-100', idle && 'opacity-0')}>
-                    {screens.length > 1 && (
-                        <div className="flex items-center gap-1.5" role="group" aria-label={screenLabel}>
+                <div className={cx('flex shrink-0 flex-wrap items-center gap-1.5 transition-opacity duration-300 focus-within:opacity-100', idle && 'opacity-0')}>
+                    {turning && (
+                        <div className="flex items-center gap-1.5" role="group" aria-label={sr('wall.rotation_active')}>
                             <WallButton label={sr('wall.previous')} onClick={() => step(-1)}><Glyph d="M15 6l-6 6 6 6" /></WallButton>
                             <WallButton label={sr(paused ? 'wall.resume' : 'wall.pause')} onClick={() => setPaused((p) => !p)} pressed={paused}>
                                 {paused ? <Glyph d="M8 5v14l11-7z" /> : <Glyph d="M9 5v14M15 5v14" />}
@@ -126,72 +201,438 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
                     <WallButton label={sr(fullscreen ? 'wall.exit_fullscreen' : 'wall.fullscreen')} onClick={toggleFullscreen} pressed={fullscreen}>
                         <Glyph d={fullscreen ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
                     </WallButton>
-                    <LanguageSwitcher variant="toolbar" />
-                    <ThemeToggle variant="toolbar" />
-                    <Link href={route('situation-room.index')} className={buttonClassName({ variant: 'outline', size: 'sm' })}>{sr('wall.exit')}</Link>
+                    <span className="flex items-center rounded-full border border-white/15 bg-white/5 px-1"><LanguageSwitcher variant="toolbar" /></span>
+                    <Link href={route('situation-room.index')} className={wallControl}>{sr('wall.exit')}</Link>
                 </div>
             </header>
 
-            <main id="main-content" className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6 lg:overflow-y-auto">
+            <main id="main-content" className="flex min-h-0 flex-1 flex-col gap-3 p-3">
                 <Deferred data="result" fallback={<PanelSkeleton label={sr('ui.loading')} />}>
-                    {current
-                        ? (
-                            <div key={current.category} className="sr-wall-rise flex min-h-0 flex-1 flex-col gap-4">
-                                {kpis.length > 0 && (
-                                    <div className="flex shrink-0 flex-wrap gap-3">
-                                        {kpis.map((item, i) => <WallKpi key={item.key} item={item} hero={i === 0} />)}
-                                    </div>
+                    {areas.length === 0
+                        ? <p className="p-6 text-lg text-(--app-muted-foreground)">{sr('wall.nothing')}</p>
+                        : (
+                            <>
+                                {headlines.length > 0 && (
+                                    <ul
+                                        aria-label={sr('sections.command')}
+                                        className={cx('grid shrink-0 gap-3', !fixed && 'grid-cols-2 md:grid-cols-4')}
+                                        style={fixed ? { gridTemplateColumns: `repeat(${headlines.length}, minmax(0, 1fr))` } : undefined}
+                                    >
+                                        {headlines.map((item) => <HeadlineTile key={item.key} item={item} />)}
+                                    </ul>
                                 )}
-                                {charts.length > 0 && (
-                                    <div className="lg:min-h-80 lg:flex-1">
-                                        <WallPanels panels={charts} options={{ smallCell: privacy.small_cell, wall: true, accent }} />
-                                    </div>
-                                )}
-                            </div>
-                        )
-                        : <p className="text-lg text-(--app-muted-foreground)">{sr('wall.nothing')}</p>}
+
+                                <div
+                                    className={cx('grid min-h-0 flex-1 gap-3', !fixed && 'md:grid-cols-2 xl:grid-cols-3')}
+                                    style={fixed ? { gridTemplateColumns: `minmax(0, 1.1fr) repeat(${lanes.length}, minmax(0, 1fr))` } : undefined}
+                                >
+                                    <Lane title={sr('sections.command')} accent={ACCENT.command} icon="RadarIcon">
+                                        <StatusCard issues={issues} loading={!briefing} fixed={fixed} />
+                                        {briefing && briefing.scorecard.response.length > 0 && <ResponseCard briefing={briefing} />}
+                                        {briefing && briefing.comparison.length > 0 && <ComparisonCard rows={briefing.comparison} />}
+                                        {commandCharts.length > 0 && <ChartSlot picks={commandCharts} turn={turn} accent={ACCENT.command} smallCell={privacy.small_cell} fixed={fixed} />}
+                                    </Lane>
+
+                                    {lanes.map((lane) => {
+                                        const accent = ACCENT[lane.section];
+                                        const slots = slotsFor(lane.areas.length, lane.charts.length, frame);
+
+                                        return (
+                                            <Lane key={lane.section} title={sr(`sections.${lane.section}`)} accent={accent} icon={lane.areas[0]?.icon} note={sr('wall.coverage', { count: lane.areas.length })}>
+                                                {Array.from({ length: slots }, (_, slot) => (
+                                                    <ChartSlot
+                                                        key={slot}
+                                                        picks={lane.charts.filter((_pick, i) => i % slots === slot)}
+                                                        turn={turn}
+                                                        accent={accent}
+                                                        smallCell={privacy.small_cell}
+                                                        fixed={fixed}
+                                                    />
+                                                ))}
+                                                <ul className="grid shrink-0 grid-cols-2 gap-2.5">
+                                                    {lane.areas.map((area, i) => <AreaTile key={area.category} area={area} accent={accent} wide={lane.areas.length % 2 === 1 && i === lane.areas.length - 1} fixed={fixed} />)}
+                                                </ul>
+                                            </Lane>
+                                        );
+                                    })}
+                                </div>
+                            </>
+                        )}
                 </Deferred>
             </main>
 
-            {screens.length > 0 && (
-                <nav aria-label={screenLabel} className="flex shrink-0 gap-1.5 overflow-x-auto px-4 sm:px-6">
-                    {screens.map((screen, i) => (
-                        <button
-                            key={screen.category}
-                            type="button"
-                            onClick={() => setIndex(i)}
-                            aria-current={i === position ? 'true' : undefined}
-                            className={cx(
-                                'relative flex min-w-36 flex-1 items-center gap-2 overflow-hidden rounded-control border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary',
-                                i === position ? 'border-(--wall-accent) bg-(--app-surface) font-semibold text-(--app-foreground)' : 'border-(--app-border) text-(--app-muted-foreground) hover:text-(--app-foreground)',
-                            )}
-                        >
-                            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: SECTION_ACCENT[screen.section] ?? SECTION_ACCENT.command }} />
-                            <CategoryIcon name={screen.icon ?? 'LayoutDashboard'} className="h-4 w-4 shrink-0" />
-                            <span className="truncate">{sr(`categories.${screen.category}.title`)}</span>
-                            {i === position && screens.length > 1 && (
-                                <span
-                                    key={`${position}:${paused}`}
-                                    aria-hidden="true"
-                                    className={cx('absolute inset-x-0 bottom-0 h-0.5 origin-left bg-(--wall-accent)', !paused && 'sr-wall-progress')}
-                                    style={{ animationDuration: `${rotation_seconds}s` }}
-                                />
-                            )}
-                        </button>
-                    ))}
-                </nav>
-            )}
-
             {result && (
-                <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 text-xs text-(--app-muted-foreground) sm:px-6">
-                    <AttentionRail screens={screens} />
-                    <span>
-                        {sr('ui.computed_at', { time: formatDateTimeDisplay(result.generated_at, system, locale) })} · {sr('wall.refreshes', { minutes: Math.max(1, Math.round(refresh_seconds / 60)) })} · {sr('wall.aggregates_only')}
-                    </span>
+                <footer className="relative flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-t border-white/10 bg-white/[0.04] px-5 py-2 text-xs text-(--app-muted-foreground)">
+                    {turning && (
+                        <span
+                            key={`${turn}:${paused}`}
+                            aria-hidden="true"
+                            className={cx('absolute inset-x-0 top-0 h-0.5 origin-left bg-linear-to-r from-sky-400 via-teal-300 to-violet-400', !paused && 'sr-wall-progress')}
+                            style={{ animationDuration: `${rotation_seconds}s` }}
+                        />
+                    )}
+                    <p className="flex items-center gap-2 font-bold uppercase tracking-[0.16em] text-emerald-300">
+                        <span aria-hidden="true" className={cx('h-2 w-2 rounded-full bg-current', !paused && 'sr-wall-pulse')} />
+                        {sr('wall.live')}
+                    </p>
+                    {turning && <p className="font-medium text-(--app-foreground)">{paused ? sr('wall.rotation_paused') : sr('wall.rotation_interval', { seconds: rotation_seconds })}</p>}
+                    {result.payload.has_errors && <p role="status" className="flex items-center gap-1.5 font-medium text-amber-300"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{sr('wall.partial_data')}</p>}
+                    <p className="ml-auto">{sr('ui.computed_at', { time: formatDateTimeDisplay(result.generated_at, system, locale) })} · {sr('wall.refreshes', { minutes: Math.max(1, Math.round(refresh_seconds / 60)) })} · {sr('wall.aggregates_only')}</p>
                 </footer>
             )}
         </div>
     );
+}
+
+/**
+ * How many chart slots a lane has room for above its area tiles. On the fixed
+ * board that is what the height left over allows; on a scrolling page two.
+ */
+function slotsFor(areaCount: number, chartCount: number, frame: Frame | null): number {
+    if (chartCount === 0) return 0;
+    if (!frame) return Math.min(2, chartCount);
+    const left = frame.height - BOARD_CHROME - Math.ceil(areaCount / 2) * (TILE_HEIGHT + GAP);
+
+    return Math.max(1, Math.min(3, chartCount, Math.floor((left + GAP) / (CHART_HEIGHT + GAP))));
+}
+
+/** One area of the room: a titled column in its own colour that holds only what belongs to it. */
+function Lane({ title, accent, icon, note, children }: { title: string; accent: string; icon?: string; note?: string; children: ReactNode }) {
+    return (
+        <section className="flex min-h-0 min-w-0 flex-col gap-2.5">
+            <header
+                className="flex h-11 shrink-0 items-center gap-2.5 rounded-[14px] border px-3"
+                style={{ borderColor: `color-mix(in srgb, ${accent} 45%, transparent)`, background: `linear-gradient(90deg, color-mix(in srgb, ${accent} 34%, transparent), color-mix(in srgb, ${accent} 6%, transparent))` }}
+            >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-950" style={{ background: accent, boxShadow: `0 0 18px color-mix(in srgb, ${accent} 60%, transparent)` }}><CategoryIcon name={icon ?? 'LayoutDashboard'} className="h-4 w-4" /></span>
+                <h2 className="min-w-0 flex-1 truncate text-[17px] font-extrabold tracking-tight text-white">{title}</h2>
+                {note && <p className="shrink-0 rounded-full bg-black/25 px-2.5 py-0.5 text-xs font-semibold" style={{ color: accent }}>{note}</p>}
+            </header>
+            {children}
+        </section>
+    );
+}
+
+/** A ring that fills to a share of 100, with whatever it is given at its centre. */
+function Ring({ share, color, size, stroke = 7, children }: { share: number | null; color: string; size: number; stroke?: number; children?: ReactNode }) {
+    const radius = (size - stroke) / 2;
+    const length = 2 * Math.PI * radius;
+    const filled = Math.min(100, Math.max(0, share ?? 0)) / 100;
+
+    return (
+        <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={stroke} />
+                <circle
+                    cx={size / 2}
+                    cy={size / 2}
+                    r={radius}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={stroke}
+                    strokeLinecap="round"
+                    strokeDasharray={length}
+                    strokeDashoffset={length * (1 - filled)}
+                    className="sr-wall-ring"
+                    style={{ '--ring-length': length, filter: `drop-shadow(0 0 5px ${color})` } as CSSProperties}
+                />
+            </svg>
+            <span className="absolute inset-0 flex items-center justify-center">{children}</span>
+        </span>
+    );
+}
+
+/** Counts a figure up to its value when it first appears or changes. */
+function useCountUp(target: number | null): number | null {
+    const [shown, setShown] = useState(target);
+
+    useEffect(() => {
+        if (target === null || target === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setShown(target);
+            return undefined;
+        }
+        const started = performance.now();
+        const whole = Number.isInteger(target);
+        let frame = 0;
+        const tick = (now: number) => {
+            const progress = Math.min(1, (now - started) / 900);
+            const value = target * (1 - (1 - progress) ** 3);
+            setShown(progress === 1 ? target : whole ? Math.round(value) : Math.round(value * 10) / 10);
+            if (progress < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
+    }, [target]);
+
+    return shown;
+}
+
+/** A figure for a narrow cell: the number, and its unit as a small suffix beside it. */
+function figureParts(item: Pick<SrKpiItem, 'value' | 'unit'>, sr: (key: string) => string): { value: string; suffix: string } {
+    if (item.value === null) return { value: '—', suffix: '' };
+    const number = Number(item.value);
+    const value = Math.abs(number) >= 100000
+        ? number.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 })
+        : number.toLocaleString(undefined, { maximumFractionDigits: 1 });
+    const suffix: Record<string, string> = { '%': '%', '/5': '/5', days: sr('ui.unit_days'), h: sr('ui.unit_hours'), ETB: sr('ui.unit_birr') };
+
+    return { value, suffix: suffix[item.unit ?? ''] ?? '' };
+}
+
+/** A city-wide figure on the strip across the top, in the colour of the area it comes from. */
+function HeadlineTile({ item }: { item: SrKpiItem }) {
+    const { sr } = useSituationLabels();
+    const meta = HEADLINE_TILES[item.key];
+    const accent = item.state === 'attention' ? BAND.poor : ACCENT[meta?.section ?? 'command'];
+    const counted = useCountUp(item.value);
+    const { value, suffix } = figureParts({ value: counted, unit: item.unit }, sr);
+    const change = item.previous !== undefined && item.value !== null ? item.value - item.previous : null;
+    const share = item.value === null ? null : item.unit === '%' ? item.value : item.unit === '/5' ? item.value * 20 : null;
+
+    return (
+        <li className="sr-wall-card relative flex h-[124px] min-w-0 flex-col justify-between overflow-hidden p-3.5" title={item.definition ? sr(item.definition) : undefined}>
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }} />
+            <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full blur-2xl" style={{ background: `color-mix(in srgb, ${accent} 26%, transparent)` }} />
+            <div className="relative flex items-center gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={wash(accent, 22)}><CategoryIcon name={meta?.icon ?? 'LayoutDashboard'} className="h-[18px] w-[18px]" /></span>
+                <p className="line-clamp-2 min-w-0 flex-1 text-[13px] font-semibold leading-tight text-(--app-muted-foreground)">{sr(item.label)}</p>
+            </div>
+            <div className="relative flex items-end justify-between gap-2">
+                <div className="min-w-0">
+                    <p className="truncate text-[44px] font-extrabold leading-none tracking-tight tabular-nums text-white" style={{ textShadow: `0 0 26px color-mix(in srgb, ${accent} 55%, transparent)` }}>
+                        {value}{suffix && <span className="ml-1 text-xl font-bold" style={{ color: accent }}>{suffix}</span>}
+                    </p>
+                    {change !== null && (
+                        <p className="mt-1.5 truncate text-xs font-semibold" style={{ color: change === 0 ? 'var(--app-muted-foreground)' : accent }}>
+                            {change === 0 ? sr('briefing.no_change') : sr('briefing.change_vs_previous', { change: `${change > 0 ? '▲ +' : '▼ '}${change.toLocaleString()}` })}
+                        </p>
+                    )}
+                </div>
+                {share !== null
+                    ? <Ring share={share} color={accent} size={58} />
+                    : <span aria-hidden="true" className="shrink-0 opacity-25" style={{ color: accent }}><CategoryIcon name={meta?.icon ?? 'LayoutDashboard'} className="h-14 w-14" /></span>}
+            </div>
+        </li>
+    );
+}
+
+/**
+ * One area and its leading figures. An area with something recorded is lit in its
+ * lane's colour; a zero is drawn quietly, so what has happened stands out.
+ */
+function AreaTile({ area, accent, wide, fixed }: { area: Area; accent: string; wide: boolean; fixed: boolean }) {
+    const { sr } = useSituationLabels();
+    const items = kpisOf(area).slice(0, wide ? 4 : 2);
+    const attention = items.some((item) => item.state === 'attention');
+    const active = items.some((item) => item.value !== null && item.value !== 0);
+    const edge = attention ? BAND.poor : accent;
+
+    return (
+        <li
+            className={cx('sr-wall-card relative min-w-0 overflow-hidden px-3 py-1.5', wide && 'col-span-2', fixed && 'h-[88px]')}
+            style={active ? { borderColor: `color-mix(in srgb, ${edge} 50%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${edge} 16%, transparent), rgb(255 255 255 / 0.03))` } : undefined}
+        >
+            <h3 className="flex items-center gap-1.5 text-[13px] font-bold leading-[18px]" style={{ color: active ? edge : 'var(--app-muted-foreground)' }}>
+                <CategoryIcon name={area.icon ?? 'LayoutDashboard'} className="h-4 w-4 shrink-0" />
+                <span className="truncate">{sr(`categories.${area.category}.title`)}</span>
+                {active && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
+            </h3>
+            <ul className={cx('grid gap-x-3', wide ? 'grid-cols-4' : 'grid-cols-2')}>
+                {items.map((item) => {
+                    const { value, suffix } = figureParts(item, sr);
+                    const quiet = item.value === null || item.value === 0;
+
+                    return (
+                        <li key={item.key} className="min-w-0" title={sr(item.label)}>
+                            <p className={cx('truncate text-[26px] leading-[28px] tabular-nums', quiet ? 'font-semibold text-white/30' : 'font-extrabold text-white', item.state === 'attention' && 'text-rose-300')}>
+                                {value}{suffix && <span className="ml-0.5 text-xs font-bold opacity-70">{suffix}</span>}
+                            </p>
+                            <p className="line-clamp-2 text-[11px] leading-[12px] text-(--app-muted-foreground)">{sr(item.label)}</p>
+                        </li>
+                    );
+                })}
+            </ul>
+        </li>
+    );
+}
+
+/** A chart slot of one lane. It turns through that lane's charts only, and names the area each belongs to. */
+function ChartSlot({ picks, turn, accent, smallCell, fixed }: { picks: ChartPick[]; turn: number; accent: string; smallCell: number; fixed: boolean }) {
+    const { sr, label } = useSituationLabels();
+    const text = useCategoryText();
+    if (picks.length === 0) return null;
+
+    const position = turn % picks.length;
+    const { area, panel } = picks[position];
+    const series = panel.data.series.map((s) => ({ key: s.key, label: label(s.label) }));
+    const rows: SrChartRow[] = panel.data.categories.map((category, i) => {
+        const row: SrChartRow = { label: text(category) };
+        panel.data.series.forEach((s) => { row[s.key] = s.values[i] ?? null; });
+        return row;
+    });
+    const total = (row: SrChartRow) => series.reduce((sum, s) => sum + Number(row[s.key] ?? 0), 0);
+    const long = (panel.type === 'hbar' || panel.type === 'stacked') && rows.length > SLOT_ROWS;
+    const shown = long ? [...rows].sort((a, b) => total(b) - total(a)).slice(0, SLOT_ROWS) : rows;
+    const fewer = sr('ui.fewer_than', { k: smallCell });
+    const summary = `${sr(panel.title)}: ${shown.slice(0, 6).map((r) => `${r.label} ${series.map((s) => r[s.key] ?? fewer).join('/')}`).join(', ')}`;
+    const tone = { ...CHART_TONE, series: [accent, ...SERIES.filter((color) => color !== accent)] };
+
+    return (
+        <div className={cx('sr-wall-card flex min-w-0 flex-col p-3', fixed ? 'min-h-0 flex-1' : 'h-80')}>
+            <header className="flex shrink-0 items-center gap-2">
+                <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-[15px] font-bold leading-snug text-white" title={panel.description ? sr(panel.description) : undefined}>{sr(panel.title)}</h3>
+                    <p className="truncate text-xs font-semibold leading-tight" style={{ color: accent }}>{sr(`categories.${area}.title`)}</p>
+                </div>
+                {picks.length > 1 && (
+                    <p aria-label={`${position + 1} / ${picks.length}`} className="flex shrink-0 items-center gap-1">
+                        {picks.map((pick, i) => <span key={pick.panel.key} aria-hidden="true" className={cx('h-1.5 rounded-full transition-all', i === position ? 'w-4' : 'w-1.5 bg-white/20')} style={i === position ? { background: accent } : undefined} />)}
+                    </p>
+                )}
+            </header>
+            <div key={panel.key} role="img" aria-label={summary} className="sr-wall-rise mt-2 min-h-0 flex-1">
+                <SituationChart type={panel.type} rows={shown} series={series} unit={panel.data.unit} suppressedLabel={fewer} dense tone={tone} palette={panel.data.palette} />
+            </div>
+            {long && <p className="shrink-0 text-[11px] leading-tight text-(--app-muted-foreground)">{sr('ui.top_rows', { shown: shown.length, total: rows.length })}</p>}
+        </div>
+    );
+}
+
+/** What needs a leader's attention: how many things, and each in words. */
+function StatusCard({ issues, loading, fixed }: { issues: Issue[]; loading: boolean; fixed: boolean }) {
+    const { sr } = useSituationLabels();
+    const warnings = issues.filter((issue) => issue.tone === 'warning').length;
+    const shown = fixed ? issues.slice(0, STATUS_LINES) : issues;
+    const color = warnings > 0 ? BAND.watch : BAND.good;
+
+    return (
+        <div className="sr-wall-card shrink-0 p-3" style={{ borderColor: `color-mix(in srgb, ${color} 45%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 14%, transparent), rgb(255 255 255 / 0.03))` }}>
+            <div className="flex items-center gap-3">
+                <span className={cx('flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-2xl font-extrabold tabular-nums text-slate-950', warnings > 0 && 'sr-wall-pulse')} style={{ background: color, color: '#0b1020', boxShadow: `0 0 22px color-mix(in srgb, ${color} 60%, transparent)` }}>
+                    {warnings > 0 ? warnings : <CheckCircle className="h-6 w-6" aria-hidden="true" />}
+                </span>
+                <h3 className="min-w-0 text-[17px] font-extrabold leading-tight text-white">{warnings > 0 ? sr('briefing.attention_title') : sr('briefing.status_clear')}</h3>
+            </div>
+            {loading && issues.length === 0 && <div className="mt-2 h-10 animate-pulse rounded-lg bg-white/10" />}
+            {shown.length > 0 && (
+                <ul className="mt-2.5 space-y-1.5">
+                    {shown.map((issue) => (
+                        <li key={issue.key} className="flex items-start gap-2 text-sm font-medium leading-snug text-white/90">
+                            <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: issue.tone === 'warning' ? BAND.watch : ACCENT.command }} />
+                            {issue.text}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {issues.length > shown.length && <p className="mt-1.5 text-xs font-semibold text-(--app-muted-foreground)">{sr('wall.more', { count: issues.length - shown.length })}</p>}
+        </div>
+    );
+}
+
+function CardTitle({ children }: { children: ReactNode }) {
+    return <h3 className="text-[15px] font-bold leading-snug text-white">{children}</h3>;
+}
+
+/** How what the public sent was answered: a ring per kind for the share closed, with received and still open beneath. */
+function ResponseCard({ briefing }: { briefing: SrBriefing }) {
+    const { sr } = useSituationLabels();
+    const { response, bands } = briefing.scorecard;
+    const legend: Array<['good' | 'watch' | 'poor', string]> = [
+        ['good', sr('briefing.legend_good', { value: bands.good })],
+        ['watch', sr('briefing.legend_watch', { from: bands.watch, to: bands.good - 1 })],
+        ['poor', sr('briefing.legend_poor', { value: bands.watch })],
+    ];
+
+    return (
+        <div className="sr-wall-card shrink-0 p-3">
+            <div className="flex items-baseline justify-between gap-2">
+                <CardTitle>{sr('briefing.response_title')}</CardTitle>
+                <p className="shrink-0 text-[11px] font-medium text-(--app-muted-foreground)">{sr('briefing.col_share')}</p>
+            </div>
+            <ul className="mt-2 grid grid-flow-col auto-cols-fr gap-2">
+                {response.map((row) => {
+                    const band = bandOf(row.share, bands);
+                    const color = band ? BAND[band] : 'rgba(255,255,255,0.35)';
+
+                    return (
+                        <li key={row.category} className="flex min-w-0 flex-col items-center text-center">
+                            <Ring share={row.share} color={color} size={66} stroke={7}>
+                                <span className="text-lg font-extrabold tabular-nums text-white">{row.share === null ? '—' : `${row.share}%`}</span>
+                            </Ring>
+                            <p className="mt-1.5 w-full truncate text-[13px] font-bold text-white">{sr(`categories.${row.category}.title`)}</p>
+                            <p className="w-full truncate text-[11px] leading-tight text-(--app-muted-foreground)">{sr('briefing.col_received')} <span className="font-bold text-white">{row.received?.toLocaleString() ?? '—'}</span></p>
+                            <p className="w-full truncate text-[11px] leading-tight text-(--app-muted-foreground)">{sr('briefing.col_open')} <span className="font-bold" style={{ color: (row.open ?? 0) > 0 ? BAND.watch : '#fff' }}>{row.open?.toLocaleString() ?? '—'}</span></p>
+                        </li>
+                    );
+                })}
+            </ul>
+            <ul className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-t border-white/10 pt-1.5 text-[11px] text-(--app-muted-foreground)">
+                {legend.map(([band, text]) => <li key={band} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: BAND[band] }} />{text}</li>)}
+            </ul>
+        </div>
+    );
+}
+
+/** This period against the one before it: a pair of bars per figure, the bright one for now. */
+function ComparisonCard({ rows }: { rows: SrBriefing['comparison'] }) {
+    const { sr, label } = useSituationLabels();
+
+    return (
+        <div className="sr-wall-card shrink-0 p-3">
+            <div className="flex items-baseline justify-between gap-2">
+                <CardTitle>{sr('panels.trends_comparison.title')}</CardTitle>
+                <p className="flex shrink-0 items-center gap-2.5 text-[11px] font-medium text-(--app-muted-foreground)">
+                    <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: ACCENT.command }} />{sr('briefing.this_period')}</span>
+                    <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-white/30" />{sr('briefing.previous_period')}</span>
+                </p>
+            </div>
+            <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
+                {rows.map((row, i) => {
+                    const max = Math.max(row.current, row.previous, 1);
+
+                    return (
+                        <li key={i} className="min-w-0">
+                            <div className="flex items-baseline justify-between gap-2">
+                                <p className="truncate text-xs font-medium text-white/85">{label(row.metric)}</p>
+                                <p className="shrink-0 text-sm leading-none tabular-nums"><span className="font-extrabold text-white">{row.current.toLocaleString()}</span><span className="text-xs text-(--app-muted-foreground)"> / {row.previous.toLocaleString()}</span></p>
+                            </div>
+                            <span aria-hidden="true" className="mt-1 flex flex-col gap-0.5">
+                                <span className="h-1.5 rounded-full bg-white/[0.07]"><span className="block h-full rounded-full" style={{ width: `${(row.current / max) * 100}%`, background: ACCENT.command, boxShadow: `0 0 8px ${ACCENT.command}` }} /></span>
+                                <span className="h-1 rounded-full bg-white/[0.07]"><span className="block h-full rounded-full bg-white/30" style={{ width: `${(row.previous / max) * 100}%` }} /></span>
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
+/**
+ * The board's scale on this display. It is laid out at 1920 x 1080 and zoomed as
+ * a whole, so a full-HD screen shows it one to one and a 4K wall shows the same
+ * board at twice the size. A wider or taller display gives the board the extra
+ * room; a small window gets an ordinary scrolling page instead.
+ */
+function useFrame(): Frame | null {
+    const [frame, setFrame] = useState<Frame | null>(null);
+
+    useEffect(() => {
+        const measure = () => {
+            const { innerWidth: width, innerHeight: height } = window;
+            if (width < FRAME_MIN.width || height < FRAME_MIN.height) {
+                setFrame(null);
+                return;
+            }
+            const zoom = Math.min(width / DESIGN.width, height / DESIGN.height);
+            setFrame({ zoom, width: width / zoom, height: height / zoom });
+        };
+        measure();
+        window.addEventListener('resize', measure);
+        return () => window.removeEventListener('resize', measure);
+    }, []);
+
+    return frame;
 }
 
 function toggleFullscreen() {
@@ -242,7 +683,7 @@ function Clock() {
         return () => window.clearInterval(timer);
     }, []);
 
-    return <p className="shrink-0 text-base font-semibold tabular-nums sm:text-lg">{formatDateTimeDisplay(now.toISOString(), system, locale)}</p>;
+    return <p className="shrink-0 text-xl font-extrabold tabular-nums text-white">{formatDateTimeDisplay(now.toISOString(), system, locale)}</p>;
 }
 
 function Glyph({ d }: { d: string }) {
@@ -261,123 +702,9 @@ function WallButton({ label, onClick, pressed, children }: { label: string; onCl
             aria-label={label}
             aria-pressed={pressed}
             title={label}
-            className={cx(buttonClassName({ variant: 'outline', size: 'sm' }), 'px-2.5', pressed && 'border-(--wall-accent) text-(--wall-accent)')}
+            className={cx(wallControl, pressed && 'bg-white/20')}
         >
             {children}
         </button>
-    );
-}
-
-/** The figure rises to its value when a screen opens, and moves on its own when a refresh changes it. */
-function useCountUp(value: number | null): number | null {
-    const [shown, setShown] = useState<number | null>(value === null ? null : 0);
-    const last = useRef(0);
-
-    useEffect(() => {
-        if (value === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            setShown(value);
-            return undefined;
-        }
-        const from = last.current;
-        const started = performance.now();
-        let frame = 0;
-        const tick = (time: number) => {
-            const progress = Math.min(1, (time - started) / 700);
-            const eased = 1 - (1 - progress) ** 3;
-            setShown(progress === 1 ? value : from + (value - from) * eased);
-            if (progress < 1) frame = requestAnimationFrame(tick);
-        };
-        frame = requestAnimationFrame(tick);
-        last.current = value;
-        return () => cancelAnimationFrame(frame);
-    }, [value]);
-
-    return shown;
-}
-
-function WallKpi({ item, hero }: { item: SrKpiItem; hero: boolean }) {
-    const { sr } = useSituationLabels();
-    const shown = useCountUp(item.value);
-    const attention = item.state === 'attention';
-    const change = item.previous !== undefined && item.value !== null ? item.value - item.previous : 0;
-
-    return (
-        <div
-            className={cx(
-                'relative min-w-0 overflow-hidden rounded-card border border-t-[3px] bg-(--app-surface) p-4',
-                hero ? 'flex-[2_1_16rem]' : 'flex-[1_1_9rem] lg:flex-[1_1_11rem]',
-                attention ? 'border-amber-500' : 'border-(--app-border)',
-            )}
-            style={{
-                ...(hero ? { background: 'linear-gradient(135deg, color-mix(in srgb, var(--wall-accent) 22%, var(--app-surface)), var(--app-surface))' } : {}),
-                borderTopColor: attention ? undefined : 'var(--wall-accent)',
-            }}
-        >
-            <p className="flex items-center justify-between gap-2 text-sm font-medium text-(--app-muted-foreground)">
-                <span className="truncate">{sr(item.label)}</span>
-                {attention && <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-px text-[11px] font-semibold text-amber-600 dark:text-amber-400">{sr('ui.attention')}</span>}
-                {item.state === 'clear' && <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-px text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">{sr('ui.clear')}</span>}
-            </p>
-            {item.state === 'not_configured'
-                ? <p className="mt-2 text-base font-medium text-(--app-muted-foreground)">{sr('ui.not_configured')}</p>
-                : (
-                    <p className={cx('mt-1 font-bold leading-tight tabular-nums', hero ? 'text-[clamp(2.5rem,4.5vw,5rem)]' : 'text-[clamp(1.75rem,2.8vw,3.5rem)]', attention && 'text-amber-500')}>
-                        {formatKpi({ value: shown, unit: item.unit }, sr)}
-                    </p>
-                )}
-            {item.previous !== undefined && (
-                <p className="mt-1.5">
-                    <span className="inline-block rounded-full bg-(--app-surface-muted) px-2 py-0.5 text-xs font-medium text-(--app-muted-foreground)" title={sr('ui.previous', { value: Number(item.previous).toLocaleString() })}>
-                        {change === 0 ? sr('briefing.no_change') : sr('briefing.change_vs_previous', { change: `${change > 0 ? '▲ +' : '▼ '}${change.toLocaleString()}` })}
-                    </span>
-                </p>
-            )}
-        </div>
-    );
-}
-
-/** The room's state in one pill, whichever screen is up: how many figures are past a threshold, or that none is. */
-function WallStatus({ screens }: { screens: Screen[] }) {
-    const { sr } = useSituationLabels();
-    const stated = new Map(screens.flatMap(kpisOf).filter((item) => item.state === 'attention' || item.state === 'clear').map((item) => [item.key, item]));
-    const attention = [...stated.values()].filter((item) => item.state === 'attention').length;
-
-    if (stated.size === 0) return null;
-
-    return (
-        <p
-            role="status"
-            className={cx(
-                'inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold',
-                attention > 0 ? 'border-amber-500/40 bg-amber-500/12 text-amber-600 dark:text-amber-400' : 'border-emerald-500/40 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
-            )}
-        >
-            {attention > 0 ? <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" /> : <CheckCircle className="h-4 w-4 shrink-0" aria-hidden="true" />}
-            {attention > 0 ? sr('briefing.status_attention', { count: attention }) : sr('briefing.status_clear')}
-        </p>
-    );
-}
-
-/** What needs someone's eye anywhere in the room, whichever screen happens to be up. */
-function AttentionRail({ screens }: { screens: Screen[] }) {
-    const { sr } = useSituationLabels();
-    const stated = new Map(screens.flatMap(kpisOf).filter((item) => item.state === 'attention' || item.state === 'clear').map((item) => [item.key, item]));
-    const attention = [...stated.values()].filter((item) => item.state === 'attention');
-
-    if (stated.size === 0) return null;
-    if (attention.length === 0) {
-        return (
-            <p className="flex items-center gap-2 font-medium text-emerald-600 dark:text-emerald-400">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
-                {sr('ui.clear')}
-            </p>
-        );
-    }
-
-    return (
-        <p className="flex min-w-0 items-center gap-2 font-medium text-amber-600 dark:text-amber-400">
-            <span aria-hidden="true" className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
-            <span className="truncate">{sr('ui.attention')}: {attention.map((item) => `${sr(item.label)} ${formatKpi(item, sr)}`).join(' · ')}</span>
-        </p>
     );
 }

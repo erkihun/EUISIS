@@ -105,6 +105,8 @@ final class SituationRoomController extends Controller
             'refresh_seconds' => $this->settings->wallRefreshSeconds(),
             'rotation_seconds' => $this->settings->wallRotationSeconds(),
             'result' => Inertia::defer(fn (): array => $this->room->wall($context)),
+            // The leadership summary screen: aggregates read from the categories, like the landing page.
+            'briefing' => Inertia::defer(fn (): array => $this->briefing->build($context), 'briefing'),
         ]);
     }
 

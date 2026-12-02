@@ -24,24 +24,3 @@ export function ReviewBadge({ status }: { status: ReviewStatus }) {
 
     return <span className={badgeClassName(REVIEW_TONE[status])}>{sr(`intelligence.review.${status}`)}</span>;
 }
-
-/** Filter chips as links: the server re-reads the query, nothing reloads from a select. */
-export function FilterChips({ label, options, value, build }: { label: string; options: Array<{ key: string; label: string }>; value: string; build: (key: string) => string }) {
-    return (
-        <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs font-medium text-(--app-muted-foreground)">{label}</span>
-            {options.map((option) => (
-                <a
-                    key={option.key}
-                    href={build(option.key)}
-                    aria-current={option.key === value ? 'true' : undefined}
-                    className={option.key === value
-                        ? 'rounded-control bg-primary px-2.5 py-1 text-xs font-medium text-white'
-                        : 'rounded-control border border-(--app-border) px-2.5 py-1 text-xs text-(--app-foreground) hover:border-primary'}
-                >
-                    {option.label}
-                </a>
-            ))}
-        </div>
-    );
-}

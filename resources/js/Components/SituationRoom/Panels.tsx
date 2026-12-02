@@ -42,21 +42,6 @@ export function PanelGrid({ panels, options }: { panels: SrPanel[]; options: Pan
     );
 }
 
-/** The charts of one wall screen, filling the height left to them with no hole beside them. */
-export function WallPanels({ panels, options }: { panels: SrPanel[]; options: PanelOptions }) {
-    const uneven = panels.length === 2 && panels[0].span !== panels[1].span;
-
-    return (
-        <div className={cx('grid grid-cols-1 gap-4 lg:h-full', uneven ? 'lg:grid-cols-3' : panels.length > 1 && 'lg:grid-cols-2')}>
-            {panels.map((panel) => (
-                <div key={panel.key} className={cx('min-h-80 lg:min-h-0', uneven && panel.span >= 2 && 'lg:col-span-2')}>
-                    <PanelCard panel={panel} options={options} />
-                </div>
-            ))}
-        </div>
-    );
-}
-
 export function PanelCard({ panel, options }: { panel: SrPanel; options: PanelOptions }) {
     const { sr } = useSituationLabels();
     const titleId = useId();
@@ -73,7 +58,7 @@ export function PanelCard({ panel, options }: { panel: SrPanel; options: PanelOp
 
     return (
         <Card
-            className={cx('flex h-full flex-col p-4', options.wall && 'min-h-0 p-5', options.accent && 'border-t-[3px]')}
+            className={cx('flex h-full flex-col p-4', options.wall && 'min-h-0 overflow-hidden p-5', options.accent && 'border-t-[3px]')}
             style={options.accent ? { borderTopColor: options.accent } : undefined}
             aria-labelledby={titleId}
             role="region"
@@ -81,7 +66,7 @@ export function PanelCard({ panel, options }: { panel: SrPanel; options: PanelOp
             <header className="mb-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 id={titleId} className={cx('font-semibold text-(--app-foreground)', options.wall ? 'text-lg' : 'text-sm')}>{sr(panel.title)}</h2>
-                    {panel.description && !options.wall && <p className="mt-0.5 text-xs text-(--app-muted-foreground)">{sr(panel.description)}</p>}
+                    {panel.description && <p className="mt-1 text-xs leading-relaxed text-(--app-muted-foreground)">{sr(panel.description)}</p>}
                 </div>
                 {panel.href && !options.wall && (
                     <Link href={panel.href} className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-primary-600">
@@ -96,6 +81,7 @@ export function PanelCard({ panel, options }: { panel: SrPanel; options: PanelOp
                 {panel.type !== 'notice' && panel.type !== 'table' && <ChartBody panel={panel} options={options} />}
             </div>
 
+            {options.wall && <p className="mt-3 border-t border-(--app-border) pt-2 text-xs text-(--app-muted-foreground)">{sr('ui.source', { source: sr(panel.source) })}</p>}
             {!options.wall && (
                 <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-(--app-border) pt-2 text-xs text-(--app-muted-foreground)">
                     <span>{sr('ui.source', { source: sr(panel.source) })}</span>
@@ -106,7 +92,8 @@ export function PanelCard({ panel, options }: { panel: SrPanel; options: PanelOp
     );
 }
 
-function useCategoryText() {
+/** Chart category text in the reader's language: dates in their calendar, names in their language. */
+export function useCategoryText() {
     const { label, locale } = useSituationLabels();
     const system = useCalendarSystem();
 
@@ -142,7 +129,7 @@ function ChartBody({ panel, options }: { panel: Extract<SrPanel, { data: { serie
 
     return (
         <div className={options.wall ? 'flex h-full min-h-0 flex-col' : undefined}>
-            <div className={cx(isLong && showAll && 'max-h-[28rem] overflow-y-auto', options.wall && 'min-h-56 flex-1')} tabIndex={isLong && showAll ? 0 : undefined}>
+            <div className={cx(isLong && showAll && 'max-h-[28rem] overflow-y-auto', options.wall && 'min-h-0 flex-1')} tabIndex={isLong && showAll ? 0 : undefined}>
                 <div role="img" aria-label={summary} className={options.wall ? 'h-full' : undefined}>
                     <SituationChart type={panel.type} rows={chartRows} series={series} unit={panel.data.unit} suppressedLabel={fewer} wall={options.wall} palette={panel.data.palette} />
                 </div>

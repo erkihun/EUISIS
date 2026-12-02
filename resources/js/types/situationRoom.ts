@@ -124,6 +124,14 @@ export interface SrBriefing {
     quality: Array<{ check: SrLabel; count: number; of: number; share: number | null; state: SrLabel; fix_in: SrLabel }>;
     institutions: { columns: SrColumn[]; rows: Array<Record<string, unknown>>; active: number; total: number } | null;
     placement: { placed: number; total: number } | null;
+    charts: Record<'people' | 'public_voice' | 'operations', SrChartPick[]>;
+    scorecard: SrScorecard;
+}
+
+/** A chart the landing page borrows from a category, and the category it opens. */
+export interface SrChartPick {
+    category: string;
+    panel: SrPanel;
 }
 
 export interface SrFrameProps {
@@ -133,4 +141,12 @@ export interface SrFrameProps {
     query: SrQuery;
     scope: SrScope;
     can: SrCan;
+}
+
+/** What the landing page holds the room to (SituationBriefing::scorecard). */
+export interface SrScorecard {
+    /** Where a share turns green and amber; below `watch` it is red. */
+    bands: { good: number; watch: number };
+    response: Array<{ category: string; received: number | null; resolved: number | null; open: number | null; share: number | null; days: number | null }>;
+    reporting: { rows: Array<{ key: string; label: string; value: number }>; due: number; share: number | null } | null;
 }

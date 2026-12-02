@@ -3,7 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
-import { FilterChips } from '@/Components/intelligence/StatusBadges';
+import { FilterChips } from '@/Components/intelligence/Filters';
 import { Button, Card, CardTitle, FormField, Input, ListPagination, Select, TBody, THead, Table, Td, Textarea, Th, Tr, badgeClassName, TableTools } from '@/Components/ui';
 import { useLocale } from '@/hooks/useLocale';
 import type { PageProps } from '@/types';

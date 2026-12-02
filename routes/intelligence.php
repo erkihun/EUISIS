@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\Intelligence\IntelligenceController;
 use App\Http\Controllers\Web\Intelligence\KnowledgeController;
 use App\Http\Controllers\Web\Intelligence\RecommendationController;
 use App\Http\Controllers\Web\Intelligence\RunbookController;
+use App\Http\Middleware\ShareIntelligenceNavigation;
 use App\Services\Intelligence\IntelligenceArea;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access', 'can:intelligence.view'])
+Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access', 'can:intelligence.view', ShareIntelligenceNavigation::class])
     ->prefix('intelligence')->name('intelligence.')
     ->group(function (): void {
         Route::get('/', [IntelligenceController::class, 'index'])->name('index');

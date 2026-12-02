@@ -1,11 +1,11 @@
 import { type FormEvent } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import PageHeader from '@/Components/PageHeader';
+import { Link, useForm } from '@inertiajs/react';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { ConfidenceBadge } from '@/Components/intelligence/Badges';
+import IntelligenceLayout from '@/Components/intelligence/IntelligenceLayout';
+import { EmptyNote, Section, SubHeading } from '@/Components/intelligence/Section';
 import { useSituationLabels } from '@/Components/SituationRoom/useSituationLabels';
-import { Alert, Button, Card, CardTitle, FormField, Textarea, badgeClassName, buttonClassName } from '@/Components/ui';
+import { Alert, Button, FormField, Textarea, badgeClassName, buttonClassName } from '@/Components/ui';
 import { useLocale } from '@/hooks/useLocale';
 import type { PageProps } from '@/types';
 import type { SrLabels } from '@/types/situationRoom';
@@ -30,7 +30,6 @@ type Props = {
 export default function KnowledgeIndex({ answer, questions, documents_count, ai, knowledge_enabled, knowledge_outbound, can }: PageProps<Props>) {
     const { t, locale } = useLocale();
     const { sr } = useSituationLabels();
-    const title = t('intelligence.areas.knowledge.title');
     const synthesis = knowledge_enabled && ai.enabled && ai.configured && !ai.breaker_open && knowledge_outbound;
 
     const form = useForm({ question: answer?.question ?? '', locale });
@@ -40,29 +39,21 @@ export default function KnowledgeIndex({ answer, questions, documents_count, ai,
     };
 
     return (
-        <AuthenticatedLayout
-            header={
-                <PageHeader
-                    title={title}
-                    description={t('intelligence.areas.knowledge.description')}
-                    backHref={route('intelligence.index')}
-                    actions={can.manage ? <Link href={route('intelligence.knowledge.documents.index')} className={buttonClassName({ variant: 'outline', size: 'sm' })}>{t('intelligenceKnowledge.documents.manage')}</Link> : undefined}
-                />
-            }
+        <IntelligenceLayout
+            current="knowledge"
+            title={t('intelligence.areas.knowledge.title')}
+            description={t('intelligence.areas.knowledge.description')}
+            actions={can.manage ? <Link href={route('intelligence.knowledge.documents.index')} className={buttonClassName({ variant: 'outline', size: 'sm' })}>{t('intelligenceKnowledge.documents.manage')}</Link> : undefined}
         >
-            <Head title={`${title} · ${t('intelligence.title')}`} />
+            {!knowledge_enabled ? (
+                <Alert tone="warning">{t('intelligenceKnowledge.status.disabled')}</Alert>
+            ) : (
+                <Alert tone="info">{synthesis ? t('intelligenceKnowledge.status.aiOn') : t('intelligenceKnowledge.status.aiOff')}</Alert>
+            )}
 
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <div className="space-y-5">
-                    {!knowledge_enabled ? (
-                        <Alert tone="warning">{t('intelligenceKnowledge.status.disabled')}</Alert>
-                    ) : synthesis ? (
-                        <Alert tone="info">{t('intelligenceKnowledge.status.aiOn')}</Alert>
-                    ) : (
-                        <Alert tone="info">{t('intelligenceKnowledge.status.aiOff')}</Alert>
-                    )}
-
-                    <Card>
+                    <Section title={t('intelligenceKnowledge.ask.title')}>
                         <form onSubmit={submit} className="space-y-4">
                             <FormField id="knowledge-question" label={t('intelligenceKnowledge.ask.label')} description={t('intelligenceKnowledge.ask.help')} error={form.errors.question}>
                                 {({ id }) => (
@@ -84,15 +75,14 @@ export default function KnowledgeIndex({ answer, questions, documents_count, ai,
                                 <Button type="submit" loading={form.processing} disabled={!knowledge_enabled || form.data.question.trim().length < 5}>{t('intelligenceKnowledge.ask.submit')}</Button>
                             </div>
                         </form>
-                    </Card>
+                    </Section>
 
                     {answer && <AnswerCard answer={answer} />}
                 </div>
 
-                <Card className="p-0">
-                    <div className="border-b border-(--app-border) px-(--card-padding) py-3"><CardTitle>{t('intelligenceKnowledge.recent.title')}</CardTitle></div>
+                <Section title={t('intelligenceKnowledge.recent.title')} flush>
                     {questions.length === 0 ? (
-                        <p className="px-(--card-padding) py-4 text-sm text-(--app-muted-foreground)">{t('intelligenceKnowledge.recent.none')}</p>
+                        <EmptyNote className="py-6">{t('intelligenceKnowledge.recent.none')}</EmptyNote>
                     ) : (
                         <ul className="divide-y divide-(--app-border)">
                             {questions.map((q) => (
@@ -108,9 +98,9 @@ export default function KnowledgeIndex({ answer, questions, documents_count, ai,
                             ))}
                         </ul>
                     )}
-                </Card>
+                </Section>
             </div>
-        </AuthenticatedLayout>
+        </IntelligenceLayout>
     );
 }
 
@@ -120,16 +110,17 @@ function AnswerCard({ answer }: { answer: KnowledgeAnswer }) {
     const section = (heading: string | null) => (heading ? `${t('intelligenceKnowledge.answer.section')}: ${heading}` : t('intelligenceKnowledge.answer.noSection'));
 
     return (
-        <Card className="p-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-(--app-border) px-(--card-padding) py-3">
-                <CardTitle>{t('intelligenceKnowledge.answer.title')}</CardTitle>
-                <div className="flex flex-wrap gap-1.5">
+        <Section
+            title={t('intelligenceKnowledge.answer.title')}
+            aside={
+                <>
                     <span className={badgeClassName(answer.mode === 'ai' ? 'info' : 'neutral')}>{sr(`intelligence.modes.${answer.mode}`)}</span>
                     <span className={badgeClassName(answer.grounded ? 'success' : 'warning')}>{answer.grounded ? t('intelligenceKnowledge.answer.grounded') : t('intelligenceKnowledge.answer.notGrounded')}</span>
                     {answer.confidence && <ConfidenceBadge confidence={answer.confidence} />}
-                </div>
-            </div>
-            <div className="space-y-4 p-(--card-padding) text-sm">
+                </>
+            }
+        >
+            <div className="space-y-4 text-sm">
                 <p className="text-(--app-muted-foreground)"><span className="font-medium text-(--app-foreground)">{t('intelligenceKnowledge.answer.question')}: </span>{answer.question}</p>
 
                 {answer.notice && <Alert tone={answer.mode === 'none' ? 'warning' : 'info'}>{sr(`intelligence.notices.${answer.notice}`)}</Alert>}
@@ -146,7 +137,7 @@ function AnswerCard({ answer }: { answer: KnowledgeAnswer }) {
 
                 {answer.mode === 'extractive' && answer.passages.length > 0 && (
                     <div>
-                        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-(--app-muted-foreground)">{t('intelligenceKnowledge.answer.passages')}</h3>
+                        <SubHeading className="mb-1">{t('intelligenceKnowledge.answer.passages')}</SubHeading>
                         <p className="mb-2 text-xs text-(--app-muted-foreground)">{t('intelligenceKnowledge.answer.passageHint')}</p>
                         <ol className="space-y-2">
                             {answer.passages.map((p) => (
@@ -157,7 +148,7 @@ function AnswerCard({ answer }: { answer: KnowledgeAnswer }) {
                                         <span>· {section(p.heading)}</span>
                                         <span className={badgeClassName('neutral')}>{sr(`intelligence.classifications.${p.classification}`)}</span>
                                     </div>
-                                    <blockquote className="whitespace-pre-line border-l-2 border-(--app-border) pl-3 text-(--app-foreground)">{p.content}</blockquote>
+                                    <blockquote className="whitespace-pre-line border-s-2 border-(--app-border) ps-3 text-(--app-foreground)">{p.content}</blockquote>
                                 </li>
                             ))}
                         </ol>
@@ -166,7 +157,7 @@ function AnswerCard({ answer }: { answer: KnowledgeAnswer }) {
 
                 {answer.citations.length > 0 && (
                     <div>
-                        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-(--app-muted-foreground)">{t('intelligenceKnowledge.answer.sources')}</h3>
+                        <SubHeading className="mb-1">{t('intelligenceKnowledge.answer.sources')}</SubHeading>
                         <ul className="space-y-1">
                             {answer.citations.map((c) => (
                                 <li key={`${c.n}-${c.chunk_id}`} className="flex flex-wrap items-baseline gap-1.5">
@@ -181,6 +172,6 @@ function AnswerCard({ answer }: { answer: KnowledgeAnswer }) {
 
                 {answer.run_id && <p className="text-xs text-(--app-muted-foreground)">{t('intelligenceKnowledge.answer.runId')}: <span className="font-mono">{answer.run_id}</span></p>}
             </div>
-        </Card>
+        </Section>
     );
 }
