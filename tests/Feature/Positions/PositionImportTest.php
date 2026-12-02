@@ -365,6 +365,50 @@ it('writes the checked rows of a large file in a few statements', function (): v
         ->and($stored[2]->errors)->toBeArray()->not->toBeEmpty();
 });
 
+it('lists the checked rows with the same few queries however many units the file names', function (): void {
+    $rows = [];
+
+    foreach (range(1, 40) as $number) {
+        $unit = OrganizationUnit::query()->create([
+            'organization_id' => $this->alpha['org']->id,
+            'code' => 'PV-U'.$number,
+            'name_en' => 'Preview Unit '.$number,
+            'unit_type' => 'department',
+            'status' => 'active',
+        ]);
+
+        $rows[] = positionImportRow(['org' => $this->alpha['org'], 'unit' => $unit], ['title_en' => 'Officer '.$number]);
+    }
+
+    // A unit and an occupation that match nothing, on many rows.
+    foreach (range(1, 20) as $number) {
+        $rows[] = positionImportRow($this->alpha, [
+            'organization_unit_code' => 'NO-SUCH-UNIT',
+            'organization_unit_name' => '',
+            'occupation_code' => 'NO-SUCH',
+            'title_en' => 'Lost '.$number,
+        ]);
+    }
+
+    $batch = $this->service->validate(positionImportCsv($rows), $this->admin);
+
+    $queries = 0;
+    DB::listen(function () use (&$queries): void {
+        $queries++;
+    });
+
+    $preview = $this->service->preview($batch);
+
+    expect($queries)->toBeLessThanOrEqual(8)
+        ->and($preview)->toHaveCount(60)
+        ->and($preview[0]['organization_unit'])->toBe('Preview Unit 1')
+        ->and($preview[0]['status'])->toBe(PositionImportBatchRow::STATUS_VALID)
+        ->and($preview[0]['already_exists'])->toBeFalse()
+        ->and($preview[59]['organization_unit'])->toBe('NO-SUCH-UNIT')
+        ->and($preview[59]['occupation'])->toBe('NO-SUCH')
+        ->and($preview[59]['status'])->toBe(PositionImportBatchRow::STATUS_INVALID);
+});
+
 it('shows a finished batch again instead of importing it twice', function (): void {
     $batch = $this->service->validate(positionImportCsv([positionImportRow($this->alpha)]), $this->admin);
 
