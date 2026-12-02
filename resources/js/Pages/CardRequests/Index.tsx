@@ -7,6 +7,8 @@ import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { Head, Link, router } from '@inertiajs/react';
 import { useLocale } from '@/hooks/useLocale';
 import { useState } from 'react';
+import { useConfirm } from '@/hooks/useConfirm';
+import { toast } from '@/lib/toast';
 
 import { FilterField, FilterPanel, Input, ListPagination, Select, buttonClassName, cx, tableBodyClassName, tableCellClassName, tableClassName, tableContainerClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName, type LaravelPageMeta, TableTools } from '@/Components/ui';
 import AppActionMenu from '@/Components/ui/AppActionMenu';
@@ -34,7 +36,8 @@ type CardRequestRow = {
 
 type PageProps = {
     cardRequests: LaravelPageMeta & { data: CardRequestRow[] };
-    can?: { create?: boolean };
+    can?: { create?: boolean; verifyAll?: boolean; approveAll?: boolean; rejectAll?: boolean };
+    bulk?: { verify: number; approve: number; reject: number };
     filters?: {
         search?: string;
         status?: string;
@@ -45,8 +48,11 @@ type PageProps = {
 const REQUEST_STATUSES = ['draft', 'submitted', 'verified', 'approved', 'rejected', 'cancelled'];
 const REQUEST_TYPES    = ['new', 'renewal', 'replacement', 'lost', 'damaged', 'correction'];
 
-export default function CardRequestsIndex({ cardRequests, can, filters = {} }: PageProps) {
+type BulkStep = 'verify' | 'approve' | 'reject';
+
+export default function CardRequestsIndex({ cardRequests, can, filters = {}, bulk }: PageProps) {
     const { t, locale } = useLocale();
+    const { confirm } = useConfirm();
 
     const [search, setSearch]   = useState(filters.search ?? '');
     const [status, setStatus]   = useState(filters.status ?? '');
@@ -66,6 +72,36 @@ export default function CardRequestsIndex({ cardRequests, can, filters = {} }: P
 
     const hasActiveFilters = Object.values(filters).some(Boolean);
 
+    // Each "all" option is offered only to a user who holds the matching
+    // permission, and only while the list holds a request at that step.
+    const bulkOptions = ([
+        { step: 'verify', label: t('idCards.verifyAllRequests'), allowed: can?.verifyAll, variant: 'secondary' },
+        { step: 'approve', label: t('idCards.approveAllRequests'), allowed: can?.approveAll, variant: 'secondary' },
+        { step: 'reject', label: t('idCards.rejectAllRequests'), allowed: can?.rejectAll, variant: 'destructiveOutline' },
+    ] as const).filter((option) => option.allowed && (bulk?.[option.step] ?? 0) > 0);
+
+    async function runBulk(step: BulkStep, label: string) {
+        const count = bulk?.[step] ?? 0;
+        const message = t(`idCards.${step}AllConfirm${hasActiveFilters ? 'Filtered' : ''}`).replace('{count}', String(count));
+        const { confirmed, reason } = await confirm({
+            title: label,
+            description: `${message} ${t('idCards.bulkSkipNote')}`,
+            confirmLabel: label,
+            cancelLabel: t('confirmations.cancel'),
+            variant: step === 'reject' ? 'danger' : 'default',
+            requireReason: step === 'reject',
+            reasonLabel: step === 'reject' ? t('idCards.rejectionReason') : undefined,
+        });
+        if (!confirmed) return;
+        // The filters applied to the list travel with the request, so only what
+        // the list shows is acted on.
+        const applied = Object.fromEntries(Object.entries(filters).filter(([, value]) => Boolean(value)));
+        router.post(route(`card-requests.${step}-all`, applied), step === 'reject' ? { rejection_reason: reason ?? '' } : {}, {
+            preserveScroll: true,
+            onError: (errors) => toast.error(errors.rejection_reason ?? t('idCards.bulkFailed')),
+        });
+    }
+
     return (
         <AuthenticatedLayout
             header={
@@ -73,13 +109,27 @@ export default function CardRequestsIndex({ cardRequests, can, filters = {} }: P
                     title={t('idCards.cardRequests')}
                     description=""
                     actions={
-                        can?.create && (
-                            <Link
-                                href={route('card-requests.create')}
-                                className={buttonClassName({ variant: 'primary' })}
-                            >
-                                {t('idCards.newRequest')}
-                            </Link>
+                        (can?.create || bulkOptions.length > 0) && (
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                                {bulkOptions.map((option) => (
+                                    <button
+                                        key={option.step}
+                                        type="button"
+                                        onClick={() => runBulk(option.step, option.label)}
+                                        className={buttonClassName({ variant: option.variant })}
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                                {can?.create && (
+                                    <Link
+                                        href={route('card-requests.create')}
+                                        className={buttonClassName({ variant: 'primary' })}
+                                    >
+                                        {t('idCards.newRequest')}
+                                    </Link>
+                                )}
+                            </div>
                         )
                     }
                 />

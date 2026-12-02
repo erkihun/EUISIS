@@ -41,6 +41,12 @@ return [
     'request_verified' => 'Card request data verified.',
     'request_approved' => 'Card request approved. Card is now pending print.',
     'request_rejected' => 'Card request rejected.',
+    'requests_verified_all' => ':count card requests verified.',
+    'requests_verified_all_with_skipped' => ':count card requests verified. :skipped could not be verified and were left as they are.',
+    'requests_approved_all' => ':count card requests approved. Their cards are now pending print.',
+    'requests_approved_all_with_skipped' => ':count card requests approved. :skipped could not be approved and were left as they are.',
+    'requests_rejected_all' => ':count card requests rejected.',
+    'requests_rejected_all_with_skipped' => ':count card requests rejected. :skipped could not be rejected and were left as they are.',
     'request_cancelled' => 'Card request cancelled.',
     // Print batch flash messages
     'print_batch_created' => 'Print batch created.',

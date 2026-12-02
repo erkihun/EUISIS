@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Actions\IdCards\ApproveCardRequestAction;
+use App\Actions\IdCards\BulkProcessCardRequestsAction;
 use App\Actions\IdCards\CancelCardRequestAction;
 use App\Actions\IdCards\RejectCardRequestAction;
 use App\Actions\IdCards\SubmitCardRequestAction;
 use App\Actions\IdCards\VerifyCardRequestDataAction;
+use App\Enums\CardRequestStatus;
 use App\Enums\CardRequestType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IdCards\ApproveCardRequestRequest;
@@ -22,7 +24,9 @@ use App\Models\IdCard;
 use App\Services\Employees\CardRequestEligibility;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use DomainException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -32,12 +36,13 @@ class CardRequestController extends Controller
 {
     public function __construct(private readonly OrganizationScopeService $organizationScopeService) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $this->authorize('viewAny', CardRequest::class);
 
-        $cardRequests = CardRequest::query()
-            ->whereHas('employee.currentAssignment', fn ($query) => $this->organizationScopeService->applyOrganizationScope($query, request()->user()))
+        $user = $request->user();
+
+        $cardRequests = $this->listQuery($request)
             // Identity and placement for each row; actors by name only.
             ->with([
                 'employee:id,employee_number,first_name,middle_name,last_name,full_name,name_en,status,photo_path,current_assignment_id',
@@ -45,14 +50,116 @@ class CardRequestController extends Controller
                 'requester:id,name', 'reviewer:id,name', 'approver:id,name', 'rejecter:id,name',
             ])
             ->orderByDesc('created_at')
-            ->paginate(25);
+            ->paginate(25)
+            ->withQueryString();
+
+        $can = [
+            'verify' => (bool) ($user?->can('id-cards.verifyRequest') || $user?->can('cards.manage')),
+            'approve' => (bool) $user?->can('id-cards.approveRequest'),
+            'reject' => (bool) $user?->can('id-cards.rejectRequest'),
+        ];
+
+        // How many requests each "all" option would reach within the filters.
+        $byStatus = in_array(true, $can, true)
+            ? $this->listQuery($request)->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')
+            : collect();
+        $bulk = [];
+        foreach (BulkProcessCardRequestsAction::STEPS as $step) {
+            $bulk[$step] = $can[$step]
+                ? (int) $byStatus->only(BulkProcessCardRequestsAction::statusesFor($step))->sum()
+                : 0;
+        }
 
         return Inertia::render('CardRequests/Index', [
             'cardRequests' => $cardRequests,
+            'filters' => $this->listFilters($request),
+            'bulk' => $bulk,
             'can' => [
-                'create' => request()->user()?->can('create', CardRequest::class),
+                'create' => $user?->can('create', CardRequest::class),
+                'verifyAll' => $can['verify'],
+                'approveAll' => $can['approve'],
+                'rejectAll' => $can['reject'],
             ],
         ]);
+    }
+
+    /**
+     * The filters the list accepts; unknown statuses and types are dropped.
+     *
+     * @return array{search: string, status: string, request_type: string}
+     */
+    private function listFilters(Request $request): array
+    {
+        $status = (string) $request->query('status', '');
+        $type = (string) $request->query('request_type', '');
+
+        return [
+            'search' => mb_substr(trim((string) $request->query('search', '')), 0, 60),
+            'status' => CardRequestStatus::tryFrom($status) !== null ? $status : '',
+            'request_type' => CardRequestType::tryFrom($type) !== null ? $type : '',
+        ];
+    }
+
+    /**
+     * Card requests in the user's organization scope that match the list's
+     * filters. The list and the "all" actions share it, so an action reaches
+     * exactly what the list shows.
+     *
+     * @return Builder<CardRequest>
+     */
+    private function listQuery(Request $request): Builder
+    {
+        $filters = $this->listFilters($request);
+        $like = ci_like_operator();
+        $term = addcslashes($filters['search'], '%_\\');
+
+        return CardRequest::query()
+            ->whereHas('employee.currentAssignment', fn ($query) => $this->organizationScopeService->applyOrganizationScope($query, $request->user()))
+            ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))
+            ->when($filters['request_type'] !== '', fn ($query) => $query->where('request_type', $filters['request_type']))
+            ->when($filters['search'] !== '', fn ($query) => $query->whereHas('employee', fn ($employee) => $employee
+                ->where(fn ($q) => $q
+                    ->where('employee_number', $like, $term.'%')
+                    ->orWhere('full_name', $like, '%'.$term.'%')
+                    ->orWhere('name_en', $like, '%'.$term.'%'))));
+    }
+
+    public function verifyAll(VerifyCardRequestRequest $request, BulkProcessCardRequestsAction $action): RedirectResponse
+    {
+        return $this->bulkResult('verify', $action->execute($this->listQuery($request), $request->user(), 'verify'));
+    }
+
+    public function approveAll(ApproveCardRequestRequest $request, BulkProcessCardRequestsAction $action): RedirectResponse
+    {
+        return $this->bulkResult('approve', $action->execute($this->listQuery($request), $request->user(), 'approve'));
+    }
+
+    public function rejectAll(RejectCardRequestRequest $request, BulkProcessCardRequestsAction $action): RedirectResponse
+    {
+        return $this->bulkResult('reject', $action->execute(
+            $this->listQuery($request),
+            $request->user(),
+            'reject',
+            $request->string('rejection_reason')->toString(),
+        ));
+    }
+
+    /**
+     * @param  array{done: int, skipped: int}  $result
+     */
+    private function bulkResult(string $step, array $result): RedirectResponse
+    {
+        $key = match ($step) {
+            'verify' => 'verified',
+            'approve' => 'approved',
+            default => 'rejected',
+        };
+
+        if ($result['skipped'] > 0) {
+            return back()->with('warning', __("id-cards.requests_{$key}_all_with_skipped", ['count' => $result['done'], 'skipped' => $result['skipped']]));
+        }
+
+        return back()->with('success', __("id-cards.requests_{$key}_all", ['count' => $result['done']]));
     }
 
     public function create(CardRequestEligibility $eligibility): Response
