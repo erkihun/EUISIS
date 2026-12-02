@@ -31,7 +31,7 @@ const confirmations = {
     confirmRejectTitle: 'ጥያቄው ውድቅ ይደረግ?',
     confirmRevokeTitle: 'ይሻር?',
     confirmArchiveTitle: 'መዝገቡ ወደ ማህደር ይግባ?',
-    publishedVersionsCannotBeEdited: 'ይፋ የሆኑ ስሪቶች ለሪፖርት ይውላሉ፤ በቀጥታ ማስተካከል አይቻልም።',
+    publishedVersionsStayEditable: 'ይፋ የሆነ ስሪት ለሪፖርት ይውላል፤ ይፋ ከሆነ በኋላም ማስተካከል ይቻላል፣ እያንዳንዱ ለውጥም ወዲያውኑ ሥራ ላይ ይውላል።',
     revokedCardsCannotBeVerified: 'የተሻሩ ካርዶች ለማረጋገጫ መዋል አይችሉም።',
     approvedRequestsCannotBeApprovedAgain: 'ይህ ጥያቄ እንደ ጸደቀ ይቆጠራል።',
 } as const;

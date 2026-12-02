@@ -36,7 +36,7 @@ class HierarchyVersionPolicy
     public function update(User $user, HierarchyVersion $hierarchyVersion): bool
     {
         return $user->can('hierarchy-versions.update')
-            && $hierarchyVersion->status === HierarchyVersionStatus::Draft;
+            && $hierarchyVersion->status->isEditable();
     }
 
     public function archive(User $user, HierarchyVersion $hierarchyVersion): bool
@@ -54,6 +54,6 @@ class HierarchyVersionPolicy
     public function manageTree(User $user, HierarchyVersion $hierarchyVersion): bool
     {
         return $user->can('hierarchy-versions.manageTree')
-            && $hierarchyVersion->status === HierarchyVersionStatus::Draft;
+            && $hierarchyVersion->status->isEditable();
     }
 }

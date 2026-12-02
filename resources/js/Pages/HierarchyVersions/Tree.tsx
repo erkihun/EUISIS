@@ -136,7 +136,7 @@ export default function HierarchyVersionTree({ version, tree, edges, summary, ca
                             </h3>
                             <p className="mt-1 text-sm text-(--app-muted-foreground)">
                                 {can.manageTree
-                                    ? t('hierarchyVersions.editableDraftVersion')
+                                    ? (version.status === 'published' ? t('hierarchyVersions.editablePublishedVersion') : t('hierarchyVersions.editableDraftVersion'))
                                     : t('hierarchyVersions.readOnlyVersion')}
                             </p>
                         </div>

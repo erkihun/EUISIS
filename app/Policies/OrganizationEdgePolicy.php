@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
-use App\Enums\HierarchyVersionStatus;
 use App\Models\HierarchyVersion;
 use App\Models\OrganizationEdge;
 use App\Models\User;
@@ -24,20 +23,20 @@ class OrganizationEdgePolicy
     {
         return $user->can('organization-edges.create')
             && $user->can('hierarchy-versions.manageTree')
-            && $hierarchyVersion->status === HierarchyVersionStatus::Draft;
+            && $hierarchyVersion->status->isEditable();
     }
 
     public function update(User $user, OrganizationEdge $organizationEdge): bool
     {
         return $user->can('organization-edges.update')
             && $user->can('hierarchy-versions.manageTree')
-            && $organizationEdge->hierarchyVersion?->status === HierarchyVersionStatus::Draft;
+            && ($organizationEdge->hierarchyVersion?->status?->isEditable() ?? false);
     }
 
     public function delete(User $user, OrganizationEdge $organizationEdge): bool
     {
         return $user->can('organization-edges.remove')
             && $user->can('hierarchy-versions.manageTree')
-            && $organizationEdge->hierarchyVersion?->status === HierarchyVersionStatus::Draft;
+            && ($organizationEdge->hierarchyVersion?->status?->isEditable() ?? false);
     }
 }

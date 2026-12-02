@@ -293,7 +293,7 @@ class HierarchyVersionController extends Controller
     private function canUpdate(Request $request, HierarchyVersion $hierarchyVersion): bool
     {
         return ($request->user()?->can('hierarchy-versions.update') ?? false)
-            && $hierarchyVersion->status->value === 'draft';
+            && $hierarchyVersion->status->isEditable();
     }
 
     private function canArchive(Request $request, HierarchyVersion $hierarchyVersion): bool
@@ -311,12 +311,12 @@ class HierarchyVersionController extends Controller
     private function canManageTree(Request $request, HierarchyVersion $hierarchyVersion): bool
     {
         return ($request->user()?->can('hierarchy-versions.manageTree') ?? false)
-            && $hierarchyVersion->status->value === 'draft';
+            && $hierarchyVersion->status->isEditable();
     }
 
     private function canCreateEdge(Request $request, HierarchyVersion $hierarchyVersion): bool
     {
         return ($request->user()?->can('create', [OrganizationEdge::class, $hierarchyVersion]) ?? false)
-            && $hierarchyVersion->status->value === 'draft';
+            && $hierarchyVersion->status->isEditable();
     }
 }

@@ -11,13 +11,17 @@ use App\Models\HierarchyVersion;
 use App\Models\Organization;
 use App\Models\OrganizationEdge;
 use App\Models\User;
+use App\Services\Hierarchy\HierarchyClosureBuilder;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 readonly class OrganizationTreeService
 {
-    public function __construct(private OrganizationScopeService $organizationScopeService) {}
+    public function __construct(
+        private OrganizationScopeService $organizationScopeService,
+        private HierarchyClosureBuilder $closurePaths,
+    ) {}
 
     public function editableOrganizationOptions(
         User $user,
@@ -104,13 +108,80 @@ readonly class OrganizationTreeService
         );
     }
 
-    public function assertDraftVersion(HierarchyVersion $hierarchyVersion): void
+    /** A draft and the published version take changes; an archived one never does (ADR 0053). */
+    public function assertEditableVersion(HierarchyVersion $hierarchyVersion): void
     {
-        if ($hierarchyVersion->status !== HierarchyVersionStatus::Draft) {
+        if (! $hierarchyVersion->status->isEditable()) {
             throw ValidationException::withMessages([
-                'hierarchy_version_id' => __('hierarchy-versions.only_draft_can_be_published'),
+                'hierarchy_version_id' => __('hierarchy-versions.archived_cannot_be_edited'),
             ]);
         }
+    }
+
+    /**
+     * The published tree is what scope and reports read. An active
+     * organization that no longer appears in any of its links would fall out
+     * of the structure and out of every administrator's scope, so a change
+     * that does this is refused, as publishing refuses it. A draft is checked
+     * when it is published.
+     *
+     * @param  array{0: string, 1: string}|null  $replacement  the edge's new parent and child, null when it is removed
+     */
+    public function assertNoActiveOrganizationLeavesPublishedTree(
+        HierarchyVersion $hierarchyVersion,
+        OrganizationEdge $edge,
+        ?array $replacement = null,
+    ): void {
+        if ($hierarchyVersion->status !== HierarchyVersionStatus::Published) {
+            return;
+        }
+
+        $remaining = OrganizationEdge::query()
+            ->where('hierarchy_version_id', $hierarchyVersion->id)
+            ->whereKeyNot($edge->id)
+            ->get(['parent_organization_id', 'child_organization_id'])
+            ->flatMap(fn (OrganizationEdge $other): array => [$other->parent_organization_id, $other->child_organization_id])
+            ->merge($replacement ?? [])
+            ->flip();
+
+        $leaving = collect([$edge->parent_organization_id, $edge->child_organization_id])
+            ->reject(fn (string $id): bool => $remaining->has($id))
+            ->values();
+
+        if ($leaving->isEmpty()) {
+            return;
+        }
+
+        $active = Organization::query()
+            ->whereKey($leaving->all())
+            ->where('status', OrganizationStatus::Active->value)
+            ->get(['id', 'name_en', 'name_am']);
+
+        if ($active->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'hierarchy_version_id' => __('hierarchy-versions.edit_drops_active_organizations', [
+                    'names' => $active
+                        ->map(fn (Organization $organization): string => (string) (app()->getLocale() === 'am'
+                            ? ($organization->name_am ?: $organization->name_en)
+                            : ($organization->name_en ?: $organization->name_am)))
+                        ->implode(', '),
+                ]),
+            ]);
+        }
+    }
+
+    /**
+     * After a change to the published tree: its closure paths are rebuilt and
+     * the scope cache cleared, so scope and reports read the tree as it now is.
+     */
+    public function refreshPublishedTree(HierarchyVersion $hierarchyVersion): void
+    {
+        if ($hierarchyVersion->status !== HierarchyVersionStatus::Published) {
+            return;
+        }
+
+        $this->closurePaths->rebuild($hierarchyVersion);
+        $this->organizationScopeService->clearCache();
     }
 
     public function validateEdgeMutation(
@@ -120,7 +191,7 @@ readonly class OrganizationTreeService
         string $childOrganizationId,
         ?string $ignoreEdgeId = null,
     ): void {
-        $this->assertDraftVersion($hierarchyVersion);
+        $this->assertEditableVersion($hierarchyVersion);
 
         if ($parentOrganizationId === $childOrganizationId) {
             throw ValidationException::withMessages([

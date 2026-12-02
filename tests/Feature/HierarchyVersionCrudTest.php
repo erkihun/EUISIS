@@ -152,8 +152,36 @@ test('draft version can be edited by authorized user', function (): void {
     ]);
 });
 
-test('published version cannot be edited', function (): void {
+// ADR 0053: a version stays editable after it is published.
+test('published version can be edited and the edit is audited', function (): void {
     $user = hierarchyAdmin();
+    $version = makeVersion(['version_name' => 'Live One', 'status' => HierarchyVersionStatus::Published]);
+
+    $this->actingAs($user)
+        ->get(route('hierarchy-versions.edit', $version))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('can.update', true));
+
+    $this->actingAs($user)
+        ->patch(route('hierarchy-versions.update', $version), [
+            'version_name' => 'Live One Corrected',
+            'effective_from' => now()->toDateString(),
+            'notes' => 'Corrected after publication',
+        ])
+        ->assertRedirect(route('hierarchy-versions.show', $version));
+
+    expect($version->fresh())
+        ->version_name->toBe('Live One Corrected')
+        ->status->toBe(HierarchyVersionStatus::Published);
+    $this->assertDatabaseHas('audit_logs', [
+        'event_type' => AuditEventType::HierarchyVersionUpdated->value,
+        'auditable_id' => $version->id,
+    ]);
+});
+
+test('user without the update permission cannot edit a published version', function (): void {
+    $user = User::factory()->create();
+    $user->givePermissionTo('hierarchy-versions.view');
     $version = makeVersion(['status' => HierarchyVersionStatus::Published]);
 
     $this->actingAs($user)
@@ -162,6 +190,52 @@ test('published version cannot be edited', function (): void {
             'effective_from' => now()->toDateString(),
         ])
         ->assertForbidden();
+});
+
+test('archived version cannot be edited', function (): void {
+    $user = hierarchyAdmin();
+    $version = makeVersion(['status' => HierarchyVersionStatus::Archived]);
+
+    $this->actingAs($user)
+        ->patch(route('hierarchy-versions.update', $version), [
+            'version_name' => 'Nope',
+            'effective_from' => now()->toDateString(),
+        ])
+        ->assertForbidden();
+});
+
+test('moving the start date of the published version moves the closing date of the version it replaced', function (): void {
+    $user = hierarchyAdmin();
+    $replaced = makeVersion([
+        'status' => HierarchyVersionStatus::Archived,
+        'approval_date' => now()->subYear(),
+        'effective_from' => '2026-01-01',
+        'effective_to' => '2026-06-30',
+    ]);
+    $version = makeVersion(['status' => HierarchyVersionStatus::Published, 'effective_from' => '2026-07-01']);
+
+    $this->actingAs($user)
+        ->patch(route('hierarchy-versions.update', $version), [
+            'version_name' => $version->version_name,
+            'effective_from' => '2026-08-01',
+        ])
+        ->assertRedirect(route('hierarchy-versions.show', $version));
+
+    expect($replaced->fresh()->effective_to->toDateString())->toBe('2026-07-31');
+    $this->assertDatabaseHas('audit_logs', [
+        'event_type' => AuditEventType::HierarchyVersionUpdated->value,
+        'auditable_id' => $replaced->id,
+    ]);
+
+    // Not to before the replaced version itself began.
+    $this->actingAs($user)
+        ->patch(route('hierarchy-versions.update', $version), [
+            'version_name' => $version->version_name,
+            'effective_from' => '2025-12-01',
+        ])
+        ->assertSessionHasErrors('effective_from');
+
+    expect($version->fresh()->effective_from->toDateString())->toBe('2026-08-01');
 });
 
 test('draft version can be published by authorized user', function (): void {
@@ -551,10 +625,10 @@ test('circular hierarchy is rejected for draft hierarchy version editor', functi
         ->assertSessionHasErrors('child_organization_id');
 });
 
-test('published hierarchy version editor rejects edge mutations', function (): void {
+test('published hierarchy version takes edge changes, audits them and keeps its closure paths current', function (): void {
     $user = hierarchyAdmin();
     $version = makeVersion([
-        'version_name' => 'Published Readonly Tree',
+        'version_name' => 'Published Editable Tree',
         'status' => HierarchyVersionStatus::Published,
     ]);
 
@@ -581,14 +655,125 @@ test('published hierarchy version editor rejects edge mutations', function (): v
             'relationship_type' => OrganizationRelationshipType::ReportsTo->value,
             'effective_from' => now()->toDateString(),
         ])
-        ->assertForbidden();
+        ->assertRedirect();
+
+    $edge = $version->edges()->sole();
+
+    // Scope and reports read the closure paths of the published version.
+    $this->assertDatabaseHas('organization_closure_paths', [
+        'hierarchy_version_id' => $version->id,
+        'ancestor_organization_id' => $parent->id,
+        'descendant_organization_id' => $child->id,
+        'depth' => 1,
+    ]);
+    $this->assertDatabaseHas('audit_logs', [
+        'event_type' => AuditEventType::HierarchyRelationCreated->value,
+        'auditable_id' => $edge->id,
+    ]);
+
+    $grandchild = Organization::query()->create([
+        'organization_type_id' => $this->type->id,
+        'code' => 'ORG-GRAND-F',
+        'name_en' => 'Grandchild F',
+        'status' => OrganizationStatus::Active,
+        'effective_from' => now()->toDateString(),
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('hierarchy-versions.edges.store', $version), [
+            'parent_organization_id' => $child->id,
+            'child_organization_id' => $grandchild->id,
+            'relationship_type' => OrganizationRelationshipType::ReportsTo->value,
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('organization_closure_paths', [
+        'hierarchy_version_id' => $version->id,
+        'ancestor_organization_id' => $parent->id,
+        'descendant_organization_id' => $grandchild->id,
+        'depth' => 2,
+    ]);
+
+    // Moving the grandchild straight under the root is a change of parent.
+    $moved = $version->edges()->where('child_organization_id', $grandchild->id)->sole();
+
+    $this->actingAs($user)
+        ->patch(route('hierarchy-versions.edges.update', [$version, $moved]), [
+            'parent_organization_id' => $parent->id,
+            'child_organization_id' => $grandchild->id,
+            'relationship_type' => OrganizationRelationshipType::ReportsTo->value,
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('organization_closure_paths', [
+        'hierarchy_version_id' => $version->id,
+        'ancestor_organization_id' => $parent->id,
+        'descendant_organization_id' => $grandchild->id,
+        'depth' => 1,
+    ]);
+    $this->assertDatabaseMissing('organization_closure_paths', [
+        'hierarchy_version_id' => $version->id,
+        'ancestor_organization_id' => $child->id,
+        'descendant_organization_id' => $grandchild->id,
+    ]);
+    $this->assertDatabaseHas('audit_logs', [
+        'event_type' => AuditEventType::HierarchyRelationUpdated->value,
+        'auditable_id' => $moved->id,
+    ]);
 });
 
-test('published hierarchy version view tree exposes read only capabilities', function (): void {
+test('a link of the published version cannot be removed while it would drop an active organization', function (): void {
+    $user = hierarchyAdmin();
+    $version = makeVersion(['status' => HierarchyVersionStatus::Published]);
+    attachDraftEdge($version, $this->type);
+    $edge = $version->edges()->sole();
+
+    $this->actingAs($user)
+        ->delete(route('hierarchy-versions.edges.destroy', [$version, $edge]))
+        ->assertSessionHasErrors('hierarchy_version_id');
+
+    $this->assertDatabaseHas('organization_edges', ['id' => $edge->id]);
+
+    // Once the organization is no longer active its link can go.
+    Organization::query()->whereKey([$edge->parent_organization_id, $edge->child_organization_id])
+        ->update(['status' => OrganizationStatus::Archived]);
+
+    $this->actingAs($user)
+        ->delete(route('hierarchy-versions.edges.destroy', [$version, $edge]))
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseMissing('organization_edges', ['id' => $edge->id]);
+    $this->assertDatabaseMissing('organization_closure_paths', ['hierarchy_version_id' => $version->id]);
+    $this->assertDatabaseHas('audit_logs', [
+        'event_type' => AuditEventType::HierarchyRelationRemoved->value,
+        'auditable_id' => $edge->id,
+    ]);
+});
+
+test('published hierarchy version view tree exposes edit capabilities', function (): void {
     $user = hierarchyAdmin();
     $version = makeVersion([
         'version_name' => 'Published Tree View',
         'status' => HierarchyVersionStatus::Published,
+    ]);
+    attachDraftEdge($version, $this->type);
+
+    $this->actingAs($user)
+        ->get(route('hierarchy-versions.tree', $version))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can.manageTree', true)
+            ->where('can.createEdge', true)
+            ->where('tree.0.children.0.can.edit', true)
+            ->where('tree.0.children.0.can.remove', true)
+        );
+});
+
+test('archived hierarchy version view tree exposes read only capabilities', function (): void {
+    $user = hierarchyAdmin();
+    $version = makeVersion([
+        'version_name' => 'Archived Tree View',
+        'status' => HierarchyVersionStatus::Archived,
     ]);
     attachDraftEdge($version, $this->type);
 

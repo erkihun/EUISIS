@@ -599,12 +599,12 @@ class OrganizationScopeService
                 'effective_to' => $edge->effective_to?->toDateString(),
                 'can' => [
                     'edit' => ($user?->can('update', $edge) ?? false)
-                        && $version->status === HierarchyVersionStatus::Draft,
+                        && $version->status->isEditable(),
                     'remove' => ($user?->can('delete', $edge) ?? false)
-                        && $version->status === HierarchyVersionStatus::Draft,
+                        && $version->status->isEditable(),
                     'addChild' => ($user?->can('organization-edges.create') ?? false)
                         && ($user?->can('hierarchy-versions.manageTree') ?? false)
-                        && $version->status === HierarchyVersionStatus::Draft,
+                        && $version->status->isEditable(),
                 ],
                 'children' => $children,
             ];
@@ -651,7 +651,7 @@ class OrganizationScopeService
                         'remove' => false,
                         'addChild' => ($user?->can('organization-edges.create') ?? false)
                             && ($user?->can('hierarchy-versions.manageTree') ?? false)
-                            && $version->status === HierarchyVersionStatus::Draft,
+                            && $version->status->isEditable(),
                     ],
                     'children' => $children,
                 ];

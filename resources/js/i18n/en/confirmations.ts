@@ -31,7 +31,7 @@ const confirmations = {
     confirmRejectTitle: 'Reject request?',
     confirmRevokeTitle: 'Revoke?',
     confirmArchiveTitle: 'Archive record?',
-    publishedVersionsCannotBeEdited: 'Published versions become available for reporting and cannot be edited directly.',
+    publishedVersionsStayEditable: 'A published version is used for reporting. It can still be edited after it is published, and each change takes effect at once.',
     revokedCardsCannotBeVerified: 'Revoked cards cannot be used for verification.',
     approvedRequestsCannotBeApprovedAgain: 'This request will be marked as approved.',
 } as const;
