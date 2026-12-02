@@ -6,7 +6,7 @@ namespace App\Actions\Employees;
 
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
-use App\Enums\CardRequestStatus;
+use App\Enums\CardStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeDocument;
@@ -26,9 +26,9 @@ use Illuminate\Validation\ValidationException;
  * Employee records are a retained class (ADR 0004): a person who worked here
  * is never deleted, only separated by employment status. This action is for
  * the other case — a registration that never should have existed — and it
- * refuses as soon as the record has become a real history: a card or an
- * approved card request (one still waiting for approval, rejected or
- * cancelled goes with the record), a transfer, a service or cafeteria transaction, a case, daily
+ * refuses as soon as the record has become a real history: a card that has
+ * been printed, issued or used (a card request, and an approved card still
+ * waiting for its first print, go with the record), a transfer, a service or cafeteria transaction, a case, daily
  * activity, performance, field work or anything else another table keeps a
  * restricting reference to. What it removes is the registration itself:
  * the employee row, its placement rows (assignments, occupancies, status
@@ -41,7 +41,6 @@ readonly class DeleteMistakenEmployeeAction
 {
     /** Tables whose rows mean the record is a history, with the message key naming them. */
     private const BLOCKERS = [
-        'id_cards' => 'employees.delete_blocked_cards',
         'employee_transfers' => 'employees.delete_blocked_transfers',
         'transfer_applications' => 'employees.delete_blocked_transfers',
         'vacancy_applications' => 'employees.delete_blocked_applications',
@@ -59,6 +58,12 @@ readonly class DeleteMistakenEmployeeAction
         'grievance_initial_issues' => 'employees.delete_blocked_cases',
         'disciplinary_suspensions' => 'employees.delete_blocked_cases',
         'public_feedback_subject_employees' => 'employees.delete_blocked_cases',
+    ];
+
+    /** Rows that show a card was printed, handed over or used ("table:column" naming the card). */
+    private const CARD_TRACES = [
+        'card_print_batch_items:id_card_id', 'id_card_print_snapshots:id_card_id', 'card_issuances:id_card_id', 'card_verifications:id_card_id',
+        'nfc_credentials:id_card_id', 'card_replacements:new_card_id', 'card_replacements:old_card_id',
     ];
 
     /** Registration artefacts removed with the record (employee_id column). */
@@ -85,8 +90,15 @@ readonly class DeleteMistakenEmployeeAction
                     throw ValidationException::withMessages(['employee' => __($message)]);
                 }
             }
-            // A card request is a history only once approved: until then it is part of the mistaken registration.
-            if (DB::table('card_requests')->where('employee_id', $id)->where('status', CardRequestStatus::Approved->value)->exists()) {
+            // A card is a history once it has left "waiting for print": printed, issued, used or put in a print batch.
+            // Until then the request and its unprinted card are part of the mistaken registration.
+            $cardIds = DB::table('id_cards')->where('employee_id', $id)->pluck('id');
+            $cardIsHistory = DB::table('id_cards')->where('employee_id', $id)->where('status', '!=', CardStatus::PendingPrint->value)->exists();
+            foreach (self::CARD_TRACES as $reference) {
+                [$table, $column] = explode(':', $reference);
+                $cardIsHistory = $cardIsHistory || ($cardIds->isNotEmpty() && Schema::hasTable($table) && DB::table($table)->whereIn($column, $cardIds)->exists());
+            }
+            if ($cardIsHistory) {
                 throw ValidationException::withMessages(['employee' => __('employees.delete_blocked_cards')]);
             }
             // Flagged as a duplicate OF this record: the other record keeps its flag only while this one exists.
@@ -110,7 +122,10 @@ readonly class DeleteMistakenEmployeeAction
                     }
                 }
                 EmployeeDocument::query()->where('employee_id', $id)->delete();
+                // Cards and requests point at each other (request of a card, card a request replaces): untie, then remove.
+                DB::table('id_cards')->where('employee_id', $id)->update(['card_request_id' => null, 'previous_card_id' => null]);
                 $cardRequests = DB::table('card_requests')->where('employee_id', $id)->delete();
+                $cards = DB::table('id_cards')->where('employee_id', $id)->delete();
                 $locked->delete();
             } catch (QueryException $e) {
                 // A table this action does not know about still refers to the record: it is a history, keep it.
@@ -132,7 +147,7 @@ readonly class DeleteMistakenEmployeeAction
                 $actor,
                 null,
                 $organizationId === null ? null : (string) $organizationId,
-                oldValues: $snapshot + ['documents' => $documents->count(), 'card_requests' => $cardRequests],
+                oldValues: $snapshot + ['documents' => $documents->count(), 'card_requests' => $cardRequests, 'unprinted_cards' => $cards],
                 reason: $reason,
                 request: $request,
             );

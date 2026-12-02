@@ -71,11 +71,31 @@ it('deletes a record whose ID card request is not approved yet, and the request 
 
     expect(Employee::query()->whereKey($this->mistake->id)->exists())->toBeFalse()
         ->and(DB::table('card_requests')->where('employee_id', $this->mistake->id)->exists())->toBeFalse();
-})->with(['draft', 'submitted', 'verified', 'rejected', 'cancelled']);
+})->with(['draft', 'submitted', 'verified', 'approved', 'rejected', 'cancelled']);
 
-it('refuses a record whose ID card request is approved', function (): void {
+it('deletes a record whose approved card is still waiting for its first print, with the card and the request', function (): void {
+    $requestId = (string) Str::uuid();
     DB::table('card_requests')->insert([
-        'id' => (string) Str::uuid(), 'employee_id' => $this->mistake->id, 'requested_by' => $this->hr->id, 'status' => 'approved',
+        'id' => $requestId, 'employee_id' => $this->mistake->id, 'requested_by' => $this->hr->id, 'status' => 'approved',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('id_cards')->insert([
+        'id' => (string) Str::uuid(), 'employee_id' => $this->mistake->id, 'card_request_id' => $requestId, 'card_number' => 'RL-CARD-P',
+        'status' => 'pending_print', 'is_current' => true, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->actingAs($this->hr)->delete(route('employees.destroy', $this->mistake), ['reason' => 'Registered twice'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('employees.index'));
+
+    expect(Employee::query()->whereKey($this->mistake->id)->exists())->toBeFalse()
+        ->and(DB::table('card_requests')->where('employee_id', $this->mistake->id)->exists())->toBeFalse()
+        ->and(DB::table('id_cards')->where('employee_id', $this->mistake->id)->exists())->toBeFalse();
+});
+
+it('refuses a record whose card has been printed', function (): void {
+    DB::table('id_cards')->insert([
+        'id' => (string) Str::uuid(), 'employee_id' => $this->mistake->id, 'card_number' => 'RL-CARD-2', 'status' => 'printed', 'is_current' => true,
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -83,7 +103,7 @@ it('refuses a record whose ID card request is approved', function (): void {
         ->delete(route('employees.destroy', $this->mistake), ['reason' => 'Registered twice'])
         ->assertSessionHasErrors('employee');
     expect(Employee::query()->whereKey($this->mistake->id)->exists())->toBeTrue()
-        ->and(DB::table('card_requests')->where('employee_id', $this->mistake->id)->exists())->toBeTrue();
+        ->and(DB::table('id_cards')->where('employee_id', $this->mistake->id)->exists())->toBeTrue();
 });
 
 it('refuses a record that has become a history, such as one with an ID card', function (): void {
