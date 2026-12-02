@@ -59,6 +59,33 @@ it('requires the permission, the scope and a reason', function (): void {
     expect(Employee::query()->whereKey($this->mistake->id)->exists())->toBeTrue();
 });
 
+it('deletes a record whose ID card request is not approved yet, and the request with it', function (string $status): void {
+    DB::table('card_requests')->insert([
+        'id' => (string) Str::uuid(), 'employee_id' => $this->mistake->id, 'requested_by' => $this->hr->id, 'status' => $status,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->actingAs($this->hr)->delete(route('employees.destroy', $this->mistake), ['reason' => 'Registered twice'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('employees.index'));
+
+    expect(Employee::query()->whereKey($this->mistake->id)->exists())->toBeFalse()
+        ->and(DB::table('card_requests')->where('employee_id', $this->mistake->id)->exists())->toBeFalse();
+})->with(['draft', 'submitted', 'verified', 'rejected', 'cancelled']);
+
+it('refuses a record whose ID card request is approved', function (): void {
+    DB::table('card_requests')->insert([
+        'id' => (string) Str::uuid(), 'employee_id' => $this->mistake->id, 'requested_by' => $this->hr->id, 'status' => 'approved',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->actingAs($this->hr)->from(route('employees.show', $this->mistake))
+        ->delete(route('employees.destroy', $this->mistake), ['reason' => 'Registered twice'])
+        ->assertSessionHasErrors('employee');
+    expect(Employee::query()->whereKey($this->mistake->id)->exists())->toBeTrue()
+        ->and(DB::table('card_requests')->where('employee_id', $this->mistake->id)->exists())->toBeTrue();
+});
+
 it('refuses a record that has become a history, such as one with an ID card', function (): void {
     DB::table('id_cards')->insert([
         'id' => (string) Str::uuid(), 'employee_id' => $this->mistake->id, 'card_number' => 'RL-CARD-1', 'status' => 'active', 'is_current' => true,

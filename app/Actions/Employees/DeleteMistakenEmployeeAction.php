@@ -6,6 +6,7 @@ namespace App\Actions\Employees;
 
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
+use App\Enums\CardRequestStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeDocument;
@@ -25,8 +26,9 @@ use Illuminate\Validation\ValidationException;
  * Employee records are a retained class (ADR 0004): a person who worked here
  * is never deleted, only separated by employment status. This action is for
  * the other case — a registration that never should have existed — and it
- * refuses as soon as the record has become a real history: a card or card
- * request, a transfer, a service or cafeteria transaction, a case, daily
+ * refuses as soon as the record has become a real history: a card or an
+ * approved card request (one still waiting for approval, rejected or
+ * cancelled goes with the record), a transfer, a service or cafeteria transaction, a case, daily
  * activity, performance, field work or anything else another table keeps a
  * restricting reference to. What it removes is the registration itself:
  * the employee row, its placement rows (assignments, occupancies, status
@@ -40,7 +42,6 @@ readonly class DeleteMistakenEmployeeAction
     /** Tables whose rows mean the record is a history, with the message key naming them. */
     private const BLOCKERS = [
         'id_cards' => 'employees.delete_blocked_cards',
-        'card_requests' => 'employees.delete_blocked_cards',
         'employee_transfers' => 'employees.delete_blocked_transfers',
         'transfer_applications' => 'employees.delete_blocked_transfers',
         'vacancy_applications' => 'employees.delete_blocked_applications',
@@ -84,6 +85,10 @@ readonly class DeleteMistakenEmployeeAction
                     throw ValidationException::withMessages(['employee' => __($message)]);
                 }
             }
+            // A card request is a history only once approved: until then it is part of the mistaken registration.
+            if (DB::table('card_requests')->where('employee_id', $id)->where('status', CardRequestStatus::Approved->value)->exists()) {
+                throw ValidationException::withMessages(['employee' => __('employees.delete_blocked_cards')]);
+            }
             // Flagged as a duplicate OF this record: the other record keeps its flag only while this one exists.
             if (Schema::hasColumn('employee_duplicate_flags', 'matched_employee_id')) {
                 DB::table('employee_duplicate_flags')->where('matched_employee_id', $id)->delete();
@@ -105,6 +110,7 @@ readonly class DeleteMistakenEmployeeAction
                     }
                 }
                 EmployeeDocument::query()->where('employee_id', $id)->delete();
+                $cardRequests = DB::table('card_requests')->where('employee_id', $id)->delete();
                 $locked->delete();
             } catch (QueryException $e) {
                 // A table this action does not know about still refers to the record: it is a history, keep it.
@@ -126,7 +132,7 @@ readonly class DeleteMistakenEmployeeAction
                 $actor,
                 null,
                 $organizationId === null ? null : (string) $organizationId,
-                oldValues: $snapshot + ['documents' => $documents->count()],
+                oldValues: $snapshot + ['documents' => $documents->count(), 'card_requests' => $cardRequests],
                 reason: $reason,
                 request: $request,
             );
