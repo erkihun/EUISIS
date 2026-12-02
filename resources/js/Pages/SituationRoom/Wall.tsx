@@ -52,6 +52,9 @@ const CHART_TONE = { axisText: '#aab6dc', grid: 'rgba(255,255,255,0.09)' };
 const BAND: Record<'good' | 'watch' | 'poor', string> = { good: '#34d399', watch: '#fbbf24', poor: '#fb7185' };
 /** An area tile and the room one chart needs, in design pixels. */
 const TILE_HEIGHT = 88;
+/** A lane with more areas than this draws them as shorter tiles, so its chart still fits the board. */
+const COMPACT_OVER = 6;
+const COMPACT_TILE_HEIGHT = 66;
 const CHART_HEIGHT = 170;
 const GAP = 10;
 /** Everything on the board that is not lane content: header, headline strip, lane title, footer and padding. */
@@ -236,12 +239,13 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
 
                                     {lanes.map((lane) => {
                                         const accent = ACCENT[lane.section];
-                                        const slots = slotsFor(lane.areas.length, lane.charts.length, frame);
+                                        const compact = fixed && lane.areas.length > COMPACT_OVER;
+                                        const slots = slotsFor(lane.areas.length, lane.charts.length, frame, compact);
 
                                         return (
                                             <Lane key={lane.section} title={sr(`sections.${lane.section}`)} accent={accent} icon={lane.areas[0]?.icon} note={sr('wall.coverage', { count: lane.areas.length })}>
                                                 <ul className="grid shrink-0 grid-cols-1 gap-2.5">
-                                                    {lane.areas.map((area, i) => <AreaTile key={area.category} area={area} accent={accent} expanded={lane.areas.length % 2 === 1 && i === lane.areas.length - 1} fixed={fixed} />)}
+                                                    {lane.areas.map((area, i) => <AreaTile key={area.category} area={area} accent={accent} expanded={!compact && lane.areas.length % 2 === 1 && i === lane.areas.length - 1} fixed={fixed} compact={compact} />)}
                                                 </ul>
                                                 {Array.from({ length: slots }, (_, slot) => (
                                                     <ChartSlot
@@ -289,10 +293,12 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
  * How many chart slots a lane has room for below its area tiles. On the fixed
  * board that is what the height left over allows; on a scrolling page two.
  */
-function slotsFor(areaCount: number, chartCount: number, frame: Frame | null): number {
+function slotsFor(areaCount: number, chartCount: number, frame: Frame | null, compact = false): number {
     if (chartCount === 0) return 0;
     if (!frame) return Math.min(2, chartCount);
-    const left = frame.height - BOARD_CHROME - areaCount * (TILE_HEIGHT + GAP) - (areaCount % 2 === 1 ? 44 : 0);
+    const left = compact
+        ? frame.height - BOARD_CHROME - areaCount * (COMPACT_TILE_HEIGHT + GAP)
+        : frame.height - BOARD_CHROME - areaCount * (TILE_HEIGHT + GAP) - (areaCount % 2 === 1 ? 44 : 0);
 
     return Math.max(1, Math.min(2, chartCount, Math.floor((left + GAP) / (CHART_HEIGHT + GAP))));
 }
@@ -420,7 +426,7 @@ function HeadlineTile({ item }: { item: SrKpiItem }) {
  * One area and its leading figures. An area with something recorded is lit in its
  * lane's colour; a zero is drawn quietly, so what has happened stands out.
  */
-function AreaTile({ area, accent, expanded, fixed }: { area: Area; accent: string; expanded: boolean; fixed: boolean }) {
+function AreaTile({ area, accent, expanded, fixed, compact = false }: { area: Area; accent: string; expanded: boolean; fixed: boolean; compact?: boolean }) {
     const { sr } = useSituationLabels();
     const items = kpisOf(area).slice(0, expanded ? 4 : 2);
     const attention = items.some((item) => item.state === 'attention');
@@ -429,7 +435,7 @@ function AreaTile({ area, accent, expanded, fixed }: { area: Area; accent: strin
 
     return (
         <li
-            className={cx('sr-wall-card sr-wall-area relative min-w-0 px-3 py-2', fixed && (items.length > 2 ? 'h-[132px]' : 'h-[88px]'))}
+            className={cx('sr-wall-card sr-wall-area relative min-w-0 px-3', compact ? 'h-[66px] overflow-hidden py-1.5' : 'py-2', fixed && !compact && (items.length > 2 ? 'h-[132px]' : 'h-[88px]'))}
             style={active ? { borderColor: `color-mix(in srgb, ${edge} 45%, transparent)`, background: `color-mix(in srgb, ${edge} 7%, #101827)` } : undefined}
         >
             <h3 className="flex items-center gap-2 text-[13px] font-semibold leading-[20px]" style={{ color: active ? edge : 'var(--app-muted-foreground)' }}>
@@ -437,17 +443,17 @@ function AreaTile({ area, accent, expanded, fixed }: { area: Area; accent: strin
                 <span>{sr(`categories.${area.category}.title`)}</span>
                 {active && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
             </h3>
-            <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
+            <ul className={cx('grid grid-cols-2 gap-x-4 gap-y-2', compact ? 'mt-1' : 'mt-2')}>
                 {items.map((item) => {
                     const { value, suffix } = figureParts(item, sr);
                     const quiet = item.value === null || item.value === 0;
 
                     return (
                         <li key={item.key} className="flex min-w-0 items-center gap-2" title={sr(item.label)}>
-                            <p className={cx('shrink-0 whitespace-nowrap text-[26px] leading-[28px] tabular-nums', quiet ? 'font-medium text-slate-400' : 'font-bold text-white', item.state === 'attention' && 'text-rose-300')}>
+                            <p className={cx('shrink-0 whitespace-nowrap tabular-nums', compact ? 'text-[21px] leading-[26px]' : 'text-[26px] leading-[28px]', quiet ? 'font-medium text-slate-400' : 'font-bold text-white', item.state === 'attention' && 'text-rose-300')}>
                                 {value}{suffix && <span className="ml-0.5 text-xs font-bold opacity-70">{suffix}</span>}
                             </p>
-                            <p className="text-[12px] leading-[16px] text-(--app-muted-foreground)">{sr(item.label)}</p>
+                            <p className={cx('text-(--app-muted-foreground)', compact ? 'line-clamp-2 text-[11px] leading-[13px]' : 'text-[12px] leading-[16px]')}>{sr(item.label)}</p>
                         </li>
                     );
                 })}
@@ -480,7 +486,8 @@ function ChartSlot({ picks, turn, accent, smallCell, fixed }: { picks: ChartPick
         panel.data.series.forEach((s) => { row[s.key] = s.values[i] ?? null; });
         return row;
     });
-    const total = (row: SrChartRow) => series.reduce((sum, s) => sum + Number(row[s.key] ?? 0), 0);
+    // A figure withheld as "fewer than k" is still something recorded: it ranks above a true zero.
+    const total = (row: SrChartRow) => series.reduce((sum, s) => sum + (row[s.key] === null ? 0.5 : Number(row[s.key] ?? 0)), 0);
     const horizontal = panel.type === 'hbar' || panel.type === 'stacked';
     const rowLimit = Math.max(1, Math.min(SLOT_ROWS, Math.floor((chartHeight - (series.length > 1 ? 36 : 0)) / 42)));
     const long = horizontal && rows.length > rowLimit;
