@@ -26,7 +26,6 @@ final class SituationSettings
         'vacancy_rate_percent',
         'grievance_overdue_days',
         'leave_pending_days',
-        'letter_overdue_days',
         'report_missing_days',
     ];
 

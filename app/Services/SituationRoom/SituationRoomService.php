@@ -20,7 +20,6 @@ use App\Services\SituationRoom\Analytics\FeedbackAnalytics;
 use App\Services\SituationRoom\Analytics\FieldWorkAnalytics;
 use App\Services\SituationRoom\Analytics\InstitutionalReportingAnalytics;
 use App\Services\SituationRoom\Analytics\LeaveAnalytics;
-use App\Services\SituationRoom\Analytics\LettersAnalytics;
 use App\Services\SituationRoom\Analytics\MovementAnalytics;
 use App\Services\SituationRoom\Analytics\OverviewAnalytics;
 use App\Services\SituationRoom\Analytics\PerformanceAnalytics;
@@ -76,7 +75,6 @@ final class SituationRoomService
         'credentials' => CredentialsAnalytics::class,
         'leave' => LeaveAnalytics::class,
         'work_experience' => WorkExperienceAnalytics::class,
-        'letters' => LettersAnalytics::class,
         'institutional_reporting' => InstitutionalReportingAnalytics::class,
         'reception' => ReceptionAnalytics::class,
         'entitlements' => EntitlementsAnalytics::class,

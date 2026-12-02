@@ -1373,31 +1373,130 @@ html[data-animations="false"] .lg-card-slot { animation: none; }
 
 /* Situation Room wall: one board, drawn as a 1920 x 1080 frame that the page
    enlarges or reduces as a whole to fill the display (Wall.tsx sets the zoom).
-   It is a room display and keeps its own dark surface whatever theme the app is
-   in: deep navy, glass cards, one bright colour per area of the room. */
+   It is a room display with its own surface in each theme: in dark, deep navy
+   and glass cards; in light, a cool blue-white board with white cards. Either
+   way one strong colour per area of the room (Wall.tsx holds the two palettes). */
 .sr-wall {
+    --app-background: #e8eefb;
+    --app-surface: #ffffff;
+    --app-surface-muted: rgb(15 27 61 / 0.06);
+    --app-border: rgb(15 27 61 / 0.12);
+    --app-foreground: #0f1b3d;
+    --app-muted-foreground: #44516f;
+    --wall-ink: #0b1736;
+    --wall-card: #ffffff;
+    --wall-card-deep: #f3f7ff;
+    --wall-card-line: rgb(15 27 61 / 0.1);
+    --wall-card-shadow: 0 1px 2px rgb(15 27 61 / 0.06), 0 10px 24px -14px rgb(37 99 235 / 0.35);
+    --wall-chip: rgb(255 255 255 / 0.8);
+    --wall-icon: #2563eb;
+    --wall-on-band: #ffffff;
+    --wall-lane-tint: 7%;
+    --wall-title: linear-gradient(90deg, #0b1736, #1d4ed8 55%, #0d9488);
+    font-family: var(--font-ui);
+    color: var(--app-foreground);
+    background: linear-gradient(160deg, #e3ebfb 0%, #eef3fc 45%, #e6f4f3 100%);
+}
+.dark .sr-wall {
     --app-background: #060a1c;
     --app-surface: #101a3f;
     --app-surface-muted: rgb(255 255 255 / 0.08);
     --app-border: rgb(255 255 255 / 0.1);
     --app-foreground: #f1f4ff;
     --app-muted-foreground: #b7c4d8;
-    font-family: var(--font-ui);
-    color: var(--app-foreground);
+    --wall-ink: #ffffff;
+    --wall-card: #101827;
+    --wall-card-deep: #0d1424;
+    --wall-card-line: rgb(183 196 216 / 0.16);
+    --wall-card-shadow: none;
+    --wall-chip: rgb(0 0 0 / 0.25);
+    --wall-icon: #7dd3fc;
+    --wall-on-band: #0b1020;
+    --wall-lane-tint: 3%;
+    --wall-title: linear-gradient(90deg, #ffffff, #bae6fd 55%, #99f6e4);
     background: #080e1b;
 }
+.sr-wall-title {
+    background-image: var(--wall-title);
+}
+/* The interface styles reach the wall too. Swiss is the board above; each of
+   the others restates the surface, card, line, shadow and corner it changes,
+   light then dark, the same way the app's own presets do. */
+html[data-ui-style="classic"] .sr-wall {
+    --app-muted-foreground: #5b6472;
+    --wall-card: #edf1fb;
+    --wall-card-deep: #e3e9f8;
+    --wall-card-line: #d5ddf1;
+    --wall-card-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --wall-radius: 8px;
+    background: #f4f6fb;
+}
+html[data-ui-style="classic"].dark .sr-wall {
+    --app-muted-foreground: #94a3b8;
+    --wall-card: #111827;
+    --wall-card-deep: #0e1525;
+    --wall-card-line: #1f2937;
+    --wall-card-shadow: none;
+    background: #0b1020;
+}
+html[data-ui-style="soft"] .sr-wall {
+    --app-foreground: #1c1f26;
+    --app-muted-foreground: #555b66;
+    --wall-ink: #1c1f26;
+    --wall-card: #e8ebf0;
+    --wall-card-deep: #dfe3ea;
+    --wall-card-line: transparent;
+    --wall-card-shadow: 4px 4px 10px rgb(163 170 182 / 0.55), -4px -4px 10px rgb(255 255 255 / 0.9);
+    --wall-radius: 16px;
+    background: #e8ebf0;
+}
+html[data-ui-style="soft"].dark .sr-wall {
+    --app-foreground: #f1f3f6;
+    --app-muted-foreground: #b4b9c2;
+    --wall-ink: #ffffff;
+    --wall-card: #2b2e35;
+    --wall-card-deep: #272a31;
+    --wall-card-shadow: 4px 4px 10px rgb(0 0 0 / 0.45), -4px -4px 10px rgb(255 255 255 / 0.05);
+    background: #2b2e35;
+}
+html[data-ui-style="contrast"] .sr-wall {
+    --app-foreground: #000000;
+    --app-muted-foreground: #262626;
+    --app-border: #000000;
+    --wall-ink: #000000;
+    --wall-card: #ffffff;
+    --wall-card-deep: #ffffff;
+    --wall-card-line: #000000;
+    --wall-card-shadow: none;
+    --wall-card-line-width: 2px;
+    --wall-radius: 2px;
+    --wall-title: linear-gradient(90deg, #000000, #000000);
+    background: #ffffff;
+}
+html[data-ui-style="contrast"].dark .sr-wall {
+    --app-foreground: #ffffff;
+    --app-muted-foreground: #e0e0e0;
+    --app-border: #ffffff;
+    --wall-ink: #ffffff;
+    --wall-card: #000000;
+    --wall-card-deep: #000000;
+    --wall-card-line: #ffffff;
+    --wall-title: linear-gradient(90deg, #ffffff, #ffffff);
+    background: #000000;
+}
 .sr-wall-card {
-    border: 1px solid rgb(183 196 216 / 0.16);
-    border-radius: 12px;
-    background: #111a29;
+    border: var(--wall-card-line-width, 1px) solid var(--wall-card-line);
+    border-radius: var(--wall-radius, 12px);
+    background: var(--wall-card);
+    box-shadow: var(--wall-card-shadow);
 }
 .sr-wall-lane {
     border-top: 2px solid var(--lane-accent);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--lane-accent) 3%, transparent);
+    background: color-mix(in srgb, var(--lane-accent) var(--wall-lane-tint), transparent);
 }
 .sr-wall-area > ul > li:nth-child(even) {
-    border-left: 1px solid rgb(183 196 216 / 0.15);
+    border-left: 1px solid var(--wall-card-line);
     padding-left: 12px;
 }
 @keyframes sr-wall-rise { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }

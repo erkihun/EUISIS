@@ -36,7 +36,6 @@ final class CriticalAttentionAnalytics extends SituationAnalytics
             'vacancy_rate_percent' => ['permission' => SituationPermissions::WORKFORCE, 'source' => 'situationRoom.sources.establishment'],
             'grievance_overdue_days' => ['permission' => SituationPermissions::CASES, 'source' => CaseSummaryAnalytics::SOURCE_GRIEVANCE],
             'leave_pending_days' => ['permission' => SituationPermissions::WORKFORCE, 'source' => LeaveAnalytics::SOURCE],
-            'letter_overdue_days' => ['permission' => SituationPermissions::OPERATIONS, 'source' => LettersAnalytics::SOURCE],
             'report_missing_days' => ['permission' => SituationPermissions::OPERATIONS, 'source' => InstitutionalReportingAnalytics::SOURCE],
         ];
     }
@@ -111,13 +110,6 @@ final class CriticalAttentionAnalytics extends SituationAnalytics
                     ->whereIn('lr.status', LeaveStatus::values(LeaveStatus::PENDING))
                     ->where('lr.created_at', '<', $now->subDays($threshold)->toDateTimeString()),
                 'lr.organization_id',
-            ),
-            // An incoming letter still open in the registry this long after its reply date.
-            'letter_overdue_days' => $grouped(
-                $context->scope->apply(DB::table('letter_registrations as rg'), 'rg.organization_id')
-                    ->where('rg.direction', 'incoming')->where('rg.status', '!=', 'closed')
-                    ->whereNotNull('rg.due_on')->where('rg.due_on', '<', $now->subDays($threshold)->toDateString()),
-                'rg.organization_id',
             ),
             // A required report with nothing submitted this long after its due time.
             'report_missing_days' => $grouped(
