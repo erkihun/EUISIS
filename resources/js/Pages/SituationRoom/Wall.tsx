@@ -155,8 +155,8 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
         })
         .filter((lane) => lane.areas.length > 0 || lane.charts.length > 0);
     // On the board each area of the room has one large chart in the middle, turning through its own charts.
-    const stage = lanes.filter((lane) => lane.charts.length > 0);
-    const turning = commandCharts.length > 1 || lanes.some((lane) => lane.charts.length > (fixed ? 1 : slotsFor(lane.areas.length, lane.charts.length, frame)));
+    const stage = stageSlots(lanes);
+    const turning = commandCharts.length > 1 || (fixed ? stage.some((slot) => slot.picks.length > 1) : lanes.some((lane) => lane.charts.length > slotsFor(lane.areas.length, lane.charts.length, frame)));
     const step = useCallback((by: number) => setTurn((t) => Math.max(0, t + by)), []);
 
     // Restarted by every step, so a chart always gets its full time and the progress line stays true.
@@ -268,9 +268,9 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
                                             className="grid min-h-0 min-w-0 gap-3"
                                             style={{ gridTemplateColumns: stage.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gridTemplateRows: `repeat(${Math.max(1, Math.ceil(stage.length / 2))}, minmax(0, 1fr))` }}
                                         >
-                                            {stage.map((lane, i) => (
-                                                <div key={lane.section} className={cx('flex min-h-0 min-w-0', stage.length % 2 === 1 && i === stage.length - 1 && stage.length > 1 && 'col-span-2')}>
-                                                    <ChartSlot picks={lane.charts} turn={turn} accent={ACCENT[lane.section]} smallCell={privacy.small_cell} fixed big section={sr(`sections.${lane.section}`)} />
+                                            {stage.map((slot, i) => (
+                                                <div key={slot.key} className={cx('flex min-h-0 min-w-0', stage.length % 2 === 1 && i === stage.length - 1 && stage.length > 1 && 'col-span-2')}>
+                                                    <ChartSlot picks={slot.picks} turn={turn} accent={ACCENT[slot.section]} smallCell={privacy.small_cell} fixed big section={sr(`sections.${slot.section}`)} />
                                                 </div>
                                             ))}
                                         </div>
@@ -358,6 +358,34 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
  * How many chart slots a lane has room for below its area tiles. On the fixed
  * board that is what the height left over allows; on a scrolling page two.
  */
+/** Places on the large stage in the middle of the board. */
+const STAGE_SLOTS = 4;
+
+/**
+ * The charts of the stage, one place per area of the room that has any. When
+ * fewer areas have charts than the stage has places, an area with several
+ * charts takes a second place and shares its charts between the two, so the
+ * stage is full whenever there are charts enough to fill it.
+ */
+function stageSlots(lanes: { section: Section; charts: ChartPick[] }[]): { key: string; section: Section; picks: ChartPick[] }[] {
+    const slots = lanes.filter((lane) => lane.charts.length > 0).map((lane) => ({ key: lane.section as string, section: lane.section, picks: lane.charts }));
+
+    while (slots.length > 0 && slots.length < STAGE_SLOTS) {
+        // The area holding the fewest places goes first, so two areas end with two places each; among equals, the one with more charts.
+        const held = (section: Section) => slots.filter((slot) => slot.section === section).length;
+        const widest = slots.filter((slot) => slot.picks.length > 1)
+            .sort((a, b) => held(a.section) - held(b.section) || b.picks.length - a.picks.length)[0];
+        if (!widest) break;
+        const at = slots.indexOf(widest);
+        slots.splice(at, 1,
+            { ...widest, picks: widest.picks.filter((_pick, i) => i % 2 === 0) },
+            { ...widest, picks: widest.picks.filter((_pick, i) => i % 2 === 1) },
+        );
+    }
+
+    return slots.map((slot, i) => ({ ...slot, key: `${slot.section}-${i}` }));
+}
+
 function slotsFor(areaCount: number, chartCount: number, frame: Frame | null): number {
     if (chartCount === 0) return 0;
     if (!frame) return Math.min(2, chartCount);
