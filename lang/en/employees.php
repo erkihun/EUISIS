@@ -2,7 +2,7 @@
 
 return [
     'deleted' => 'The mistaken registration was deleted.',
-    'delete_blocked_cards' => 'This record has an ID card or an approved card request, so it is a history and cannot be deleted. Separate the employee by employment status instead.',
+    'delete_blocked_cards' => 'This record has an ID card that was printed, issued or used, so it is a history and cannot be deleted. Separate the employee by employment status instead.',
     'delete_blocked_transfers' => 'This record has a transfer, so it is a history and cannot be deleted. Separate the employee by employment status instead.',
     'delete_blocked_applications' => 'This record has a vacancy application, so it is a history and cannot be deleted.',
     'delete_blocked_transactions' => 'This record has service, cafeteria or entitlement records, so it is a history and cannot be deleted.',
