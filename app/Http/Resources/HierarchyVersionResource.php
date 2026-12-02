@@ -16,6 +16,8 @@ class HierarchyVersionResource extends JsonResource
     public function toArray(Request $request): array
     {
         $isDraft = $this->status === HierarchyVersionStatus::Draft;
+        // A published version stays editable (ADR 0053); an archived one does not.
+        $isEditable = $this->status instanceof HierarchyVersionStatus && $this->status->isEditable();
         $calendar = app(LocalizedDateService::class);
 
         return [
@@ -46,10 +48,10 @@ class HierarchyVersionResource extends JsonResource
             ] : null),
             'can' => [
                 'view' => $request->user()?->can('hierarchy-versions.view') ?? false,
-                'update' => ($request->user()?->can('hierarchy-versions.update') ?? false) && $isDraft,
+                'update' => ($request->user()?->can('hierarchy-versions.update') ?? false) && $isEditable,
                 'archive' => ($request->user()?->can('hierarchy-versions.archive') ?? false) && $isDraft,
                 'publish' => ($request->user()?->can('hierarchy-versions.publish') ?? false) && $isDraft,
-                'manageTree' => ($request->user()?->can('hierarchy-versions.manageTree') ?? false) && $isDraft,
+                'manageTree' => ($request->user()?->can('hierarchy-versions.manageTree') ?? false) && $isEditable,
             ],
         ];
     }

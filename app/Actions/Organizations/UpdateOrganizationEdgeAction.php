@@ -11,6 +11,7 @@ use App\Models\OrganizationEdge;
 use App\Models\User;
 use App\Services\Organizations\OrganizationTreeService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 readonly class UpdateOrganizationEdgeAction
 {
@@ -34,15 +35,25 @@ readonly class UpdateOrganizationEdgeAction
             $edge->id,
         );
 
+        $this->organizationTreeService->assertNoActiveOrganizationLeavesPublishedTree(
+            $hierarchyVersion,
+            $edge,
+            [$attributes['parent_organization_id'], $attributes['child_organization_id']],
+        );
+
         $oldValues = $edge->toArray();
 
-        $edge->update([
-            'parent_organization_id' => $attributes['parent_organization_id'],
-            'child_organization_id' => $attributes['child_organization_id'],
-            'relationship_type' => $attributes['relationship_type'],
-            'effective_from' => $attributes['effective_from'] ?? null,
-            'effective_to' => $attributes['effective_to'] ?? null,
-        ]);
+        DB::transaction(function () use ($edge, $attributes, $hierarchyVersion): void {
+            $edge->update([
+                'parent_organization_id' => $attributes['parent_organization_id'],
+                'child_organization_id' => $attributes['child_organization_id'],
+                'relationship_type' => $attributes['relationship_type'],
+                'effective_from' => $attributes['effective_from'] ?? null,
+                'effective_to' => $attributes['effective_to'] ?? null,
+            ]);
+
+            $this->organizationTreeService->refreshPublishedTree($hierarchyVersion);
+        });
 
         $freshEdge = $edge->fresh();
 

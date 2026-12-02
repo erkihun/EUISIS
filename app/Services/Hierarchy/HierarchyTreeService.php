@@ -343,14 +343,14 @@ class HierarchyTreeService
                 'effective_to' => $edgeTo,
                 'can' => [
                     'edit' => ($user?->can('organization-edges.update') ?? false)
-                        && $version->status === HierarchyVersionStatus::Draft
+                        && $version->status->isEditable()
                         && $edgeId !== null,
                     'remove' => ($user?->can('organization-edges.remove') ?? false)
-                        && $version->status === HierarchyVersionStatus::Draft
+                        && $version->status->isEditable()
                         && $edgeId !== null,
                     'addChild' => ($user?->can('organization-edges.create') ?? false)
                         && ($user?->can('hierarchy-versions.manageTree') ?? false)
-                        && $version->status === HierarchyVersionStatus::Draft,
+                        && $version->status->isEditable(),
                 ],
             ];
         };

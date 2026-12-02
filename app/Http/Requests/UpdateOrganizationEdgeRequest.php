@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
-use App\Enums\HierarchyVersionStatus;
 use App\Enums\OrganizationRelationshipType;
 use App\Models\HierarchyVersion;
 use App\Models\OrganizationEdge;
@@ -21,7 +20,7 @@ class UpdateOrganizationEdgeRequest extends FormRequest
         return $hierarchyVersion instanceof HierarchyVersion
             && $organizationEdge instanceof OrganizationEdge
             && ($this->user()?->can('update', $organizationEdge) ?? false)
-            && $hierarchyVersion->status === HierarchyVersionStatus::Draft;
+            && $hierarchyVersion->status->isEditable();
     }
 
     public function rules(): array

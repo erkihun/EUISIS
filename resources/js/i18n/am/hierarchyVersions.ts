@@ -100,6 +100,7 @@ export default {
     level: 'ደረጃ',
     readOnlyVersion: 'ለንባብ ብቻ የሆነ ስሪት',
     editableDraftVersion: 'ሊታረም የሚችል ረቂቅ ስሪት',
+    editablePublishedVersion: 'ይፋ የሆነ ስሪት፦ እያንዳንዱ ለውጥ ወዲያውኑ ሥራ ላይ ይውላል',
     relationshipTypes: {
         reportsTo: 'ለዚህ ሪፖርት ያደርጋል',
         geographicallyUnder: 'በአካባቢ ሥር',

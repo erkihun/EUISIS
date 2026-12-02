@@ -61,7 +61,7 @@ export default function HierarchyVersionSummary({
                     : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200'
             }`}>
                 {editable
-                    ? t('hierarchyVersions.editableDraftVersion')
+                    ? (version.status === 'published' ? t('hierarchyVersions.editablePublishedVersion') : t('hierarchyVersions.editableDraftVersion'))
                     : t('hierarchyVersions.readOnlyVersion')}
             </div>
         </div>

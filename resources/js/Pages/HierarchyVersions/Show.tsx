@@ -100,7 +100,7 @@ export default function HierarchyVersionShow({
                                     onClick={async () => {
                                         const { confirmed } = await confirm({
                                             title: t('confirmations.confirmPublishTitle'),
-                                            description: t('confirmations.publishedVersionsCannotBeEdited'),
+                                            description: t('confirmations.publishedVersionsStayEditable'),
                                             confirmLabel: t('confirmations.publish'),
                                             cancelLabel: t('confirmations.cancel'),
                                             variant: 'warning',

@@ -109,7 +109,7 @@ export default function EditHierarchyVersionTree({
                                     {t('hierarchyVersions.treeEditor')}
                                 </h3>
                                 <p className="mt-1 text-sm text-(--app-muted-foreground)">
-                                    {t('hierarchyVersions.editableDraftVersion')}
+                                    {version.status === 'published' ? t('hierarchyVersions.editablePublishedVersion') : t('hierarchyVersions.editableDraftVersion')}
                                 </p>
                             </div>
                         </div>

@@ -100,6 +100,7 @@ export default {
     level: 'Level',
     readOnlyVersion: 'Read-only version',
     editableDraftVersion: 'Editable draft version',
+    editablePublishedVersion: 'Published version: each change takes effect at once',
     relationshipTypes: {
         reportsTo: 'Reports to',
         geographicallyUnder: 'Geographically under',

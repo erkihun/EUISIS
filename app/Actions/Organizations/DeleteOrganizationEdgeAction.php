@@ -11,6 +11,7 @@ use App\Models\OrganizationEdge;
 use App\Models\User;
 use App\Services\Organizations\OrganizationTreeService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 readonly class DeleteOrganizationEdgeAction
 {
@@ -25,11 +26,15 @@ readonly class DeleteOrganizationEdgeAction
         User $actor,
         ?Request $request = null,
     ): void {
-        $this->organizationTreeService->assertDraftVersion($hierarchyVersion);
+        $this->organizationTreeService->assertEditableVersion($hierarchyVersion);
+        $this->organizationTreeService->assertNoActiveOrganizationLeavesPublishedTree($hierarchyVersion, $edge);
 
         $oldValues = $edge->toArray();
 
-        $edge->delete();
+        DB::transaction(function () use ($edge, $hierarchyVersion): void {
+            $edge->delete();
+            $this->organizationTreeService->refreshPublishedTree($hierarchyVersion);
+        });
 
         $this->writeAuditLogAction->execute(
             AuditEventType::HierarchyRelationRemoved,

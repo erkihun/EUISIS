@@ -10,9 +10,9 @@ use App\Enums\HierarchyVersionStatus;
 use App\Enums\OrganizationStatus;
 use App\Models\HierarchyVersion;
 use App\Models\Organization;
-use App\Models\OrganizationClosurePath;
 use App\Models\OrganizationEdge;
 use App\Models\User;
+use App\Services\Hierarchy\HierarchyClosureBuilder;
 use App\Services\Hierarchy\HierarchyVersionSnapshotService;
 use App\Services\Integration\Events\IntegrationEventRecorder;
 use Illuminate\Support\Collection;
@@ -25,6 +25,7 @@ readonly class PublishHierarchyVersionAction
         private WriteAuditLogAction $writeAuditLogAction,
         private IntegrationEventRecorder $integrationEvents,
         private HierarchyVersionSnapshotService $snapshots,
+        private HierarchyClosureBuilder $closurePaths,
     ) {}
 
     public function execute(HierarchyVersion $version, User $actor): HierarchyVersion
@@ -66,65 +67,7 @@ readonly class PublishHierarchyVersionAction
                 'published_at' => now()->toIso8601String(),
             ], null, global: true, effectiveAt: $version->effective_from?->toDateString());
 
-            OrganizationClosurePath::query()->where('hierarchy_version_id', $version->id)->delete();
-
-            $edges = OrganizationEdge::query()
-                ->where('hierarchy_version_id', $version->id)
-                ->get(['parent_organization_id', 'child_organization_id']);
-
-            $childrenByParent = $edges
-                ->groupBy('parent_organization_id')
-                ->map(static fn ($group) => $group->pluck('child_organization_id')->values());
-
-            $organizationIds = $edges
-                ->flatMap(fn (OrganizationEdge $edge) => [$edge->parent_organization_id, $edge->child_organization_id])
-                ->unique()
-                ->values();
-
-            foreach ($organizationIds as $organizationId) {
-                OrganizationClosurePath::query()->firstOrCreate([
-                    'hierarchy_version_id' => $version->id,
-                    'ancestor_organization_id' => $organizationId,
-                    'descendant_organization_id' => $organizationId,
-                ], [
-                    'depth' => 0,
-                ]);
-            }
-
-            foreach ($organizationIds as $organizationId) {
-                $queue = $childrenByParent->get($organizationId, collect())
-                    ->map(static fn (string $childId) => ['id' => $childId, 'depth' => 1])
-                    ->values()
-                    ->all();
-                $visited = [];
-
-                while ($queue !== []) {
-                    $current = array_shift($queue);
-                    $currentId = $current['id'];
-                    $depth = $current['depth'];
-
-                    if (isset($visited[$currentId])) {
-                        continue;
-                    }
-
-                    $visited[$currentId] = true;
-
-                    OrganizationClosurePath::query()->updateOrCreate([
-                        'hierarchy_version_id' => $version->id,
-                        'ancestor_organization_id' => $organizationId,
-                        'descendant_organization_id' => $currentId,
-                    ], [
-                        'depth' => $depth,
-                    ]);
-
-                    foreach ($childrenByParent->get($currentId, collect()) as $nextChildId) {
-                        $queue[] = [
-                            'id' => $nextChildId,
-                            'depth' => $depth + 1,
-                        ];
-                    }
-                }
-            }
+            $this->closurePaths->rebuild($version);
 
             $this->writeAuditLogAction->execute(
                 AuditEventType::HierarchyPublished,
