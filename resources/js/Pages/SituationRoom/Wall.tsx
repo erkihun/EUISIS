@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import ThemeToggle from '@/Components/ThemeToggle';
 import { useDocumentTheme } from '@/hooks/useDocumentTheme';
+import { useSystemSettings } from '@/hooks/useSystemSettings';
 import type { Theme } from '@/lib/theme';
 import { cx } from '@euisis/ui';
 import LocalizedUiProvider from '@/Components/ui/LocalizedUiProvider';
@@ -233,7 +234,7 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
                         <Glyph d={fullscreen ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
                     </WallButton>
                     <span className="flex items-center rounded-full border border-(--wall-ink)/15 bg-(--wall-ink)/5 px-1"><LanguageSwitcher variant="toolbar" /></span>
-                    <span className="sr-wall-theme flex items-center rounded-full border border-(--wall-ink)/15 bg-(--wall-ink)/5 px-1"><ThemeToggle variant="toolbar" /></span>
+                    <WallTheme />
                     <Link href={route('situation-room.index')} className={wallControl}>{sr('wall.exit')}</Link>
                 </div>
             </header>
@@ -861,6 +862,15 @@ function Glyph({ d }: { d: string }) {
             <path d={d} />
         </svg>
     );
+}
+
+/** The app's own appearance menu. Where the administrator has turned theme switching off, the menu draws nothing, so its frame is left out too. */
+function WallTheme() {
+    const { getBoolean } = useSystemSettings();
+
+    if (!getBoolean('appearance.allow_user_theme_switching', true)) return null;
+
+    return <span className="sr-wall-theme flex items-center rounded-full border border-(--wall-ink)/15 bg-(--wall-ink)/5 px-1"><ThemeToggle variant="toolbar" /></span>;
 }
 
 function WallButton({ label, onClick, pressed, children }: { label: string; onClick: () => void; pressed?: boolean; children: ReactNode }) {
