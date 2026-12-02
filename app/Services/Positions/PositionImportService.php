@@ -375,10 +375,18 @@ class PositionImportService
         $this->forgetLookups();
         $name = static fn (?string $en, ?string $am): ?string => ($locale === 'am' ? ($am ?: $en) : ($en ?: $am)) ?: null;
 
-        return $batch->rows()
+        $batchRows = $batch->rows()
             ->with('position:id,job_position_code')
             ->orderBy('row_number')
-            ->get()
+            ->get();
+
+        $this->primeLookups(
+            $batch,
+            $batchRows->pluck('row_data')->all(),
+            $batchRows->where('status', PositionImportBatchRow::STATUS_VALID)->pluck('row_data')->all(),
+        );
+
+        return $batchRows
             ->map(function (PositionImportBatchRow $batchRow) use ($name, $batch): array {
                 $row = $batchRow->row_data;
                 $organization = $this->findOrganization($row);
@@ -799,7 +807,145 @@ class PositionImportService
             return null;
         }
 
-        return $this->organizationsByCode[$code] ??= Organization::query()->where('code', $code)->first();
+        // A code that matches nothing is remembered too: a file of 2,000 rows with one wrong code asks once, not 2,000 times.
+        if (! array_key_exists($code, $this->organizationsByCode)) {
+            $this->organizationsByCode[$code] = Organization::query()->where('code', $code)->first();
+        }
+
+        return $this->organizationsByCode[$code];
+    }
+
+    /**
+     * Load everything the rows of a batch point at in a handful of queries,
+     * however many rows, units and occupations the file names. Without it the
+     * import screen asks the database once or twice per unit, which a server
+     * with a distant database does not finish before the web server gives up.
+     *
+     * @param  array<int, array<string, string>>  $rows  every row of the batch
+     * @param  array<int, array<string, string>>  $validRows  the rows still waiting to be imported
+     */
+    private function primeLookups(PositionImportBatch $batch, array $rows, array $validRows): void
+    {
+        $same = static fn (mixed $stored, string $typed): bool => mb_strtolower(trim((string) $stored)) === mb_strtolower($typed);
+        // The exact spelling first; the database may also have matched another letter case.
+        $pick = static function (iterable $records, string $attribute, string $typed) use ($same): ?object {
+            $loose = null;
+
+            foreach ($records as $record) {
+                if ((string) $record->{$attribute} === $typed) {
+                    return $record;
+                }
+
+                if ($loose === null && $same($record->{$attribute}, $typed)) {
+                    $loose = $record;
+                }
+            }
+
+            return $loose;
+        };
+
+        $organizationCodes = [];
+        $occupationCodes = [];
+
+        foreach ($rows as $row) {
+            $organizationCodes[$this->code($row['organization_code'] ?? '')] = true;
+            $occupationCodes[$this->code($row['occupation_code'] ?? '')] = true;
+        }
+
+        unset($organizationCodes[''], $occupationCodes['']);
+        $organizationCodes = array_map('strval', array_keys($organizationCodes));
+        $occupationCodes = array_map('strval', array_keys($occupationCodes));
+
+        $organizations = $organizationCodes === []
+            ? collect()
+            : Organization::query()->whereIn('code', $organizationCodes)->get();
+
+        foreach ($organizationCodes as $code) {
+            $this->organizationsByCode[$code] = $pick($organizations, 'code', $code);
+        }
+
+        $found = collect($this->organizationsByCode)->filter()->keyBy('id');
+
+        $units = $found->isEmpty()
+            ? collect()
+            : OrganizationUnit::query()->whereIn('organization_id', $found->keys()->all())->active()->get()->groupBy('organization_id');
+
+        foreach ($rows as $row) {
+            $organization = $this->organizationsByCode[$this->code($row['organization_code'] ?? '')] ?? null;
+            $code = $this->code($row['organization_unit_code'] ?? '');
+
+            if ($organization === null || $code === '' || array_key_exists($organization->id.'|'.$code, $this->unitsByCode)) {
+                continue;
+            }
+
+            $this->unitsByCode[$organization->id.'|'.$code] = $pick($units->get($organization->id, []), 'code', $code);
+        }
+
+        $padded = static fn (string $code): array => ctype_digit($code) && strlen($code) < 4
+            ? [$code, str_pad($code, 4, '0', STR_PAD_LEFT)]
+            : [$code];
+        $candidates = array_values(array_unique(array_merge([], ...array_map($padded, $occupationCodes))));
+
+        $occupations = $candidates === []
+            ? collect()
+            : Occupation::query()
+                ->where(fn ($query) => $query->whereIn('isco_code', $candidates)->orWhereIn('code', $candidates))
+                ->get();
+
+        foreach ($occupationCodes as $code) {
+            $match = $pick($occupations, 'isco_code', $code);
+
+            foreach ($padded($code) as $candidate) {
+                $match ??= $pick($occupations, 'isco_code', $candidate) ?? $pick($occupations, 'code', $candidate);
+            }
+
+            $this->occupationsByCode[$code] = $match;
+        }
+
+        // The titles each placement already holds, for the "already there" hint on rows still waiting.
+        $placements = [];
+
+        foreach ($validRows as $row) {
+            $organization = $this->organizationsByCode[$this->code($row['organization_code'] ?? '')] ?? null;
+
+            if ($organization !== null) {
+                $unit = $this->findUnit($row, $organization);
+                $placements[$organization->id][$organization->id.'|'.($unit?->id ?? '')] = true;
+            }
+        }
+
+        if ($placements === []) {
+            return;
+        }
+
+        foreach ($placements as $keys) {
+            foreach (array_keys($keys) as $key) {
+                $this->existingTitles[$key] = [];
+            }
+        }
+
+        // Positions this batch created are not counted: see titleExists().
+        $created = $batch->rows()->whereNotNull('position_id')->pluck('position_id')->flip();
+
+        $positions = Position::query()
+            ->whereIn('organization_id', array_map('strval', array_keys($placements)))
+            ->toBase()
+            ->select(['id', 'organization_id', 'organization_unit_id', 'title_en', 'title_am'])
+            ->cursor();
+
+        foreach ($positions as $position) {
+            $key = $position->organization_id.'|'.($position->organization_unit_id ?? '');
+
+            if (! isset($this->existingTitles[$key]) || $created->has($position->id)) {
+                continue;
+            }
+
+            foreach ([$position->title_en, $position->title_am] as $title) {
+                if (trim((string) $title) !== '') {
+                    $this->existingTitles[$key][mb_strtolower(trim((string) $title))] = true;
+                }
+            }
+        }
     }
 
     /** @param array<string, string> $row */
@@ -811,11 +957,17 @@ class PositionImportService
             return null;
         }
 
-        return $this->unitsByCode[$organization->id.'|'.$code] ??= OrganizationUnit::query()
-            ->where('organization_id', $organization->id)
-            ->where('code', $code)
-            ->active()
-            ->first();
+        $key = $organization->id.'|'.$code;
+
+        if (! array_key_exists($key, $this->unitsByCode)) {
+            $this->unitsByCode[$key] = OrganizationUnit::query()
+                ->where('organization_id', $organization->id)
+                ->where('code', $code)
+                ->active()
+                ->first();
+        }
+
+        return $this->unitsByCode[$key];
     }
 
     /**
