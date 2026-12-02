@@ -41,7 +41,6 @@ enum SituationCategory: string
     case Transport = 'transport';
     case Entitlements = 'entitlements';
     case Communication = 'communication';
-    case Letters = 'letters';
     case InstitutionalReporting = 'institutional_reporting';
     case Cases = 'cases';
     case Court = 'court';
@@ -58,7 +57,7 @@ enum SituationCategory: string
             self::Overview, self::Structure, self::CriticalAttention, self::Trends, self::DataQuality, self::Requests => SituationPermissions::VIEW,
             self::Workforce, self::Movement, self::Recruitment, self::Credentials, self::Leave, self::WorkExperience => SituationPermissions::WORKFORCE,
             self::ServiceDelivery, self::Complaints, self::Feedback, self::TipOffs, self::Reception => SituationPermissions::PUBLIC_VOICE,
-            self::DailyOperations, self::FieldWork, self::ServiceMonitoring, self::Entitlements, self::Communication, self::Letters, self::InstitutionalReporting => SituationPermissions::OPERATIONS,
+            self::DailyOperations, self::FieldWork, self::ServiceMonitoring, self::Entitlements, self::Communication, self::InstitutionalReporting => SituationPermissions::OPERATIONS,
             self::Performance, self::Assessment => SituationPermissions::PERFORMANCE,
             self::Cafeteria => SituationPermissions::CAFETERIA,
             self::Transport => SituationPermissions::TRANSPORT,
@@ -76,7 +75,7 @@ enum SituationCategory: string
             self::Overview, self::CriticalAttention, self::Trends => 'command',
             self::Workforce, self::Structure, self::Movement, self::Recruitment, self::Credentials, self::Leave, self::WorkExperience => 'people',
             self::ServiceDelivery, self::Complaints, self::Feedback, self::TipOffs, self::Reception => 'public_voice',
-            self::DailyOperations, self::Performance, self::FieldWork, self::ServiceMonitoring, self::Cafeteria, self::Transport, self::Entitlements, self::Communication, self::Letters, self::InstitutionalReporting => 'operations',
+            self::DailyOperations, self::Performance, self::FieldWork, self::ServiceMonitoring, self::Cafeteria, self::Transport, self::Entitlements, self::Communication, self::InstitutionalReporting => 'operations',
             self::Cases, self::Court, self::Assessment, self::Requests, self::DataQuality => 'governance',
         };
     }
@@ -105,7 +104,6 @@ enum SituationCategory: string
             self::Credentials => 'IdCardIcon',
             self::Leave => 'CalendarMarkIcon',
             self::WorkExperience => 'FileCheckIcon',
-            self::Letters => 'MailIcon',
             self::InstitutionalReporting => 'FileTextIcon',
             self::Reception => 'InboxInIcon',
             self::Entitlements => 'WalletIcon',
@@ -139,7 +137,6 @@ enum SituationCategory: string
         $module = match ($this) {
             self::Leave => 'leave',
             self::WorkExperience => 'work_experience',
-            self::Letters => 'letters',
             self::InstitutionalReporting => 'reporting',
             default => null,
         };

@@ -70,7 +70,7 @@ Service Delivery · Public Complaints · Public Feedback · Tip-offs · Daily
 Operations · Performance (EPMS) · Employee Movement · Field Work · Cafeteria ·
 Grievance, Discipline & Appeal · Critical Attention · Trends & Comparison ·
 Data Quality, and the pages added later (`SituationCategory` is the full list;
-Leave, Work Experience Certificates, Letters and Institutional Reports joined on
+Leave, Work Experience Certificates and Institutional Reports joined on
 2026-12-02). Executive Reports, Wall Mode and the Action Register are pages of
 their own.
 
@@ -81,8 +81,8 @@ figures, its charts (`briefing.area_charts`) and a table of its pages. A categor
 page shows numbered groups: figures, charts, tables. `AreaTabs` and `PagePills`
 (`Components/SituationRoom/Areas.tsx`) are the same on every page. A page of a
 module that is switched off is not listed. Attention rules (thresholds in
-settings, blank until set) also cover leave requests undecided, letters past
-their reply date and reports not submitted. See `situation-room-metrics-catalog.md` for every figure.
+settings, blank until set) also cover leave requests undecided
+and reports not submitted. See `situation-room-metrics-catalog.md` for every figure.
 
 ## Frontend (`resources/js`)
 

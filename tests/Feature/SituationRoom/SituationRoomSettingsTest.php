@@ -28,7 +28,7 @@ function srSettingsPayload(array $overrides = []): array
         'wall_refresh_seconds' => 300, 'wall_rotation_seconds' => 30,
         'complaint_open_days' => null, 'tip_off_unassigned_days' => null, 'daily_review_backlog_days' => null,
         'field_work_overdue_hours' => null, 'vacancy_rate_percent' => null,
-        'grievance_overdue_days' => null, 'leave_pending_days' => null, 'letter_overdue_days' => null, 'report_missing_days' => null,
+        'grievance_overdue_days' => null, 'leave_pending_days' => null, 'report_missing_days' => null,
     ];
 }
 

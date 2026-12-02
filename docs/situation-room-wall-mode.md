@@ -26,12 +26,17 @@ grant `situation_room.wall_mode` + `situation_room.view`).
   chart names the area it belongs to. A chart with nothing but zeros is left
   out; a zero figure is drawn quietly so what has happened stands out; a figure
   that only says "not configured" is not drawn.
-* **Look.** The wall keeps its own dark surface whatever theme the app is in
-  (`.sr-wall` in `app.css`): quiet navy cards, clear section borders, rings for
-  shares and filled trend charts. Inter and Noto Sans Ethiopic keep figures
+* **Look.** The wall follows the app's theme and has its own surface in each
+  (`.sr-wall` and `.dark .sr-wall` in `app.css`): navy cards in dark, white
+  cards on a cool blue-white board in light, with clear section borders, rings
+  for shares and filled trend charts. Colours that cannot come from CSS (chart
+  series, area accents, bands) are two palettes in `Wall.tsx` (`PALETTES`),
+  chosen by `useDocumentTheme`; write new wall colours with the `--wall-*`
+  variables, never `text-white` or a fixed dark hex. Inter and Noto Sans Ethiopic keep figures
   and Amharic labels legible. Horizontal charts put labels above their bars
   and values beside them; the number of visible rows follows the available
-  height, with a count of the rows shown. There is no theme switch on the wall.
+  height, with a count of the rows shown. The header carries the same theme menu as every other page
+  (`ThemeToggle`).
 * **Period.** Today, week, month, quarter or year, switched from the header.
 * **Scale.** The board is designed at 1920 x 1080 and zoomed as a whole to the
   display (`useFrame` in `Wall.tsx`): one to one on full HD, twice the size on
