@@ -80,6 +80,52 @@ it('lists deleted records and restores them', function (): void {
         ->and(AuditLog::query()->where('event_type', 'record_restored')->where('auditable_id', $serviceType->id)->exists())->toBeTrue();
 });
 
+it('deletes every record in the bin forever, within the applied filters', function (): void {
+    Permission::findOrCreate('recycle-bin.forceDelete', 'web');
+    $user = recycleBinAdmin();
+
+    $make = function (string $code) use ($user): ServiceType {
+        $serviceType = ServiceType::query()->create(['code' => $code, 'name_en' => "Type {$code}", 'is_active' => true]);
+        $serviceType->forceFill(['deleted_by' => $user->id])->save();
+        $serviceType->delete();
+
+        return $serviceType;
+    };
+
+    $first = $make('BINA');
+    $second = $make('BINB');
+    $other = $make('KEEP');
+    $live = ServiceType::query()->create(['code' => 'LIVE', 'name_en' => 'Live', 'is_active' => true]);
+
+    // Without the permission nothing is destroyed.
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo(['recycle-bin.view', 'recycle-bin.restore']);
+
+    $this->actingAs($viewer)
+        ->delete(route('recycle-bin.force-delete-all'))
+        ->assertForbidden();
+
+    expect(ServiceType::query()->onlyTrashed()->count())->toBe(3);
+
+    $user->givePermissionTo('recycle-bin.forceDelete');
+
+    $this->actingAs($user)
+        ->delete(route('recycle-bin.force-delete-all', ['search' => 'BIN']))
+        ->assertRedirect()
+        ->assertSessionHas('flash.type', 'success');
+
+    expect(ServiceType::query()->withTrashed()->find($first->id))->toBeNull()
+        ->and(ServiceType::query()->withTrashed()->find($second->id))->toBeNull()
+        ->and(ServiceType::query()->withTrashed()->find($other->id))->not->toBeNull();
+
+    $this->actingAs($user)
+        ->delete(route('recycle-bin.force-delete-all'))
+        ->assertRedirect();
+
+    expect(ServiceType::query()->withTrashed()->find($other->id))->toBeNull()
+        ->and($live->fresh())->not->toBeNull();
+});
+
 it('has recycle bin localization files', function (): void {
     expect(file_exists(resource_path('js/i18n/en/recycleBin.ts')))->toBeTrue()
         ->and(file_exists(resource_path('js/i18n/am/recycleBin.ts')))->toBeTrue()

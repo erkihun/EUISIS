@@ -80,4 +80,26 @@ class RecycleBinController extends Controller
 
         return back()->with('flash', ['message' => __('recycle-bin.deleted_successfully'), 'type' => 'success']);
     }
+
+    /**
+     * Permanently delete everything the list shows for the current filters.
+     */
+    public function forceDeleteAll(Request $request, RecycleBinService $recycleBinService): RedirectResponse
+    {
+        abort_unless($request->user()?->can('recycle-bin.forceDelete'), 403);
+
+        $result = $recycleBinService->forceDeleteAll($request->user(), $request);
+
+        if ($result['skipped'] > 0) {
+            return back()->with('flash', [
+                'message' => __('recycle-bin.deleted_all_with_skipped', ['count' => $result['deleted'], 'skipped' => $result['skipped']]),
+                'type' => 'warning',
+            ]);
+        }
+
+        return back()->with('flash', [
+            'message' => __('recycle-bin.deleted_all', ['count' => $result['deleted']]),
+            'type' => 'success',
+        ]);
+    }
 }
