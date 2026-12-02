@@ -140,7 +140,14 @@ export default function EmployeesIndex({
             requireReason: true,
             reasonLabel: t('employees.deleteReasonLabel'),
         });
-        if (confirmed) router.delete(route('employees.destroy', id), { data: { reason: reason ?? '' }, preserveScroll: true });
+        if (confirmed) {
+            router.delete(route('employees.destroy', id), {
+                data: { reason: reason ?? '' },
+                preserveScroll: true,
+                // The refusal names what makes the record a history; without this the list said nothing.
+                onError: (errors) => toast.error(errors.employee ?? errors.reason ?? t('common.error')),
+            });
+        }
     }
     /* Localization settings govern how organization and employee names read. */
     const { organizationName, employeeName } = useDisplayFormat();
