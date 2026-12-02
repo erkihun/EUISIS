@@ -3,21 +3,46 @@
 A full-screen display for an operations room (`/situation-room/wall`,
 grant `situation_room.wall_mode` + `situation_room.view`).
 
-* **Aggregates only.** The server builds the wall from wall-eligible
-  categories (Overview, Workforce, Complaints, Feedback, Tip-offs, Daily
-  Operations, Field Work — those the account may see) and keeps, per
-  category, its headline figures and up to two charts. Tables and every
-  `*_employees` panel are dropped **on the server**, whatever the account's
-  grants. Tested in `SituationRoomActionsAndExportsTest`.
+* **Aggregates only.** The server builds the wall from every category the
+  account may see except Data Quality, Communication and Critical Attention
+  (the first two are about how the system is kept and used; the alert rules
+  are on the side rail). Per category it keeps the headline figures and up
+  to four charts. Tables and every `*_employees` panel are dropped **on the
+  server**, whatever the account's grants. Tested in
+  `SituationRoomActionsAndExportsTest`.
+* **One board, no screens (2026-12-02 redesign).** Everything is on one page,
+  grouped so that figures of different areas never share a card:
+  * across the top, the city-wide headline figures;
+  * the **command lane**: what needs attention (in words), how the public's
+    voice was answered (received, closed, still open, share closed in its
+    colour band), this period against the last, and the city-wide trend charts;
+  * one **lane per area of the room** (people and structure, community voice,
+    operations, governance), each in its own colour. A lane holds its own
+    charts and, below them, a tile per area with that area's two leading
+    figures (four on a tile that spans the lane). A tile with something
+    recorded is lit in the lane's colour.
+  Only the chart slots turn, each through the charts of its own lane, and each
+  chart names the area it belongs to. A chart with nothing but zeros is left
+  out; a zero figure is drawn quietly so what has happened stands out; a figure
+  that only says "not configured" is not drawn.
+* **Look.** The wall keeps its own dark surface whatever theme the app is in
+  (`.sr-wall` in `app.css`): glass cards, rings for shares, filled trend
+  charts. There is no theme switch on the wall.
+* **Period.** Today, week, month, quarter or year, switched from the header.
+* **Scale.** The board is designed at 1920 x 1080 and zoomed as a whole to the
+  display (`useFrame` in `Wall.tsx`): one to one on full HD, twice the size on
+  4K. A window under 1700 x 900 gets an ordinary scrolling page instead. The
+  number of chart slots in a lane follows the height left under its area cards
+  (`slotsFor`).
 * **Scope.** The wall shows the signed-in account's scope (optionally focused
   with `?organization_id=`), like any other page. Use a dedicated account whose
   scope matches the room the screen is in.
-* **Rotation and refresh.** Screens rotate every `wall_rotation_seconds`
+* **Rotation and refresh.** The chart slots turn every `wall_rotation_seconds`
   (default 30); the figures reload every `wall_refresh_seconds` (default 300)
   as a partial reload — no full page reload, no flicker. The footer shows when
   the figures were computed.
-* **Controls.** Previous / next, pause (also Space, ← →), full screen,
-  language, theme, exit. Large type, no sidebar.
+* **Controls.** Previous / next chart, pause (also Space, ← →), full screen,
+  language, exit. Large type, no sidebar.
 * **Nothing stored in the browser** beyond the existing language preference.
 * Small-group rule applies as everywhere else.
 

@@ -48,6 +48,9 @@ use Throwable;
 final class SituationRoomService
 {
     /** @var array<string, class-string<SituationAnalytics>> */
+    /** Charts a wall screen has room for: a two-by-two grid at most. */
+    private const WALL_CHARTS = 4;
+
     public const ANALYTICS = [
         'overview' => OverviewAnalytics::class,
         'workforce' => WorkforceAnalytics::class,
@@ -133,7 +136,7 @@ final class SituationRoomService
                 $errors = $errors || $result['has_errors'];
                 $kpis = array_values(array_filter($result['panels'], fn (array $p): bool => $p['type'] === 'kpis'));
                 $charts = array_values(array_filter($result['panels'], fn (array $p): bool => in_array($p['type'], SituationPanel::CHARTS, true)));
-                $screens[] = ['category' => $category->value, 'section' => $category->section(), 'icon' => $category->icon(), 'panels' => [...array_slice($kpis, 0, 1), ...array_slice($charts, 0, 2)]];
+                $screens[] = ['category' => $category->value, 'section' => $category->section(), 'icon' => $category->icon(), 'panels' => [...array_slice($kpis, 0, 1), ...array_slice($charts, 0, self::WALL_CHARTS)]];
             }
 
             return ['screens' => $screens, 'has_errors' => $errors];

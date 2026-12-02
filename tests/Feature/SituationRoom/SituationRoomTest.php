@@ -517,9 +517,18 @@ it('briefs the landing page only on the areas the viewer may open, without namin
     $full = $load($this->bureauHead);
     expect($full['headlines'])->toHaveKey('complaints')
         ->and($full['quality'])->not->toBeEmpty()
+        // Nothing was recorded inside the period, so no chart is drawn empty.
+        ->and($full['charts'])->toHaveKeys(['people', 'public_voice', 'operations'])
+        ->and($full['charts']['public_voice'])->toBe([])
+        // One complaint is open and none was closed: nothing of what was on the table has been closed.
+        ->and(collect($full['scorecard']['response'])->firstWhere('category', 'complaints'))->toMatchArray(['received' => 0, 'resolved' => 0, 'open' => 1, 'share' => 0])
+        ->and($full['scorecard']['bands'])->toBe(['good' => 80, 'watch' => 50])
         ->and(json_encode($full, JSON_THROW_ON_ERROR))->not->toContain('Secret briefing text')->not->toContain('Visitor Name')->not->toContain('Kebede');
 
     $limited = $load(srUser(['situation_room.view'], $this->bureau));
     expect($limited['headlines'])->not->toHaveKey('complaints')->not->toHaveKey('workforce')
-        ->and($limited['placement'])->toBeNull();
+        ->and($limited['placement'])->toBeNull()
+        ->and($limited['charts'])->toBe(['people' => [], 'public_voice' => [], 'operations' => []])
+        ->and($limited['scorecard']['response'])->toBe([])
+        ->and($limited['scorecard']['reporting'])->toBeNull();
 });

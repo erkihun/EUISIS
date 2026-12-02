@@ -1,10 +1,11 @@
 import { Head } from '@inertiajs/react';
-import { Alert } from '@euisis/ui';
+import { Alert, cx } from '@euisis/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
-import { ActionsBlock, BriefingHero, ComparisonBlock, ExploreCard, InstitutionsBlock, JumpNav, KpiGroups, PeriodSwitch, QualityBlock, SectionHeading, Skeleton, StructureBlock, useIssues, type ExploreItem, type JumpTarget } from '@/Components/SituationRoom/Briefing';
+import { ActionsBlock, AdminNotes, ComparisonBlock, ExploreCard, InstitutionsBlock, JumpNav, PeriodSwitch, SectionHeading, Skeleton, StructureBlock, useAdminNotes, useIssues, type ExploreItem, type JumpTarget } from '@/Components/SituationRoom/Briefing';
 import HeaderActions from '@/Components/SituationRoom/HeaderActions';
-import { PanelCard } from '@/Components/SituationRoom/Panels';
+import { AreaCharts, BandLegend, HeadlineTiles, LimitsBlock, ReportingBlock, ResponseBlock, StatusPanel } from '@/Components/SituationRoom/Overview';
+import { PanelCard, type PanelOptions } from '@/Components/SituationRoom/Panels';
 import { SECTION_ACCENT } from '@/Components/SituationRoom/sectionAccent';
 import { Freshness, ScopeTrail } from '@/Components/SituationRoom/SituationFilters';
 import { useSituationLabels } from '@/Components/SituationRoom/useSituationLabels';
@@ -34,7 +35,9 @@ export default function SituationRoomIndex({ categories, filters, query, scope, 
         const target = categories.find((c) => c.key === key);
         return target ? route('situation-room.category', { category: key, ...query }) : null;
     };
-    const issues = useIssues({ items, briefing, query, settingsHref: settings_href, categories });
+    const issues = useIssues({ items, briefing, query, categories });
+    const adminNotes = useAdminNotes({ briefing, query, settingsHref: settings_href ?? '', categories });
+    const limits = briefing?.attention.filter((rule) => rule.state !== 'not_configured') ?? [];
     const trend = panel('overview_public_voice_trend');
     const headcount = panel('overview_headcount');
     const explore: ExploreItem[] = categories
@@ -46,12 +49,21 @@ export default function SituationRoomIndex({ categories, filters, query, scope, 
     if (can.intelligence) {
         explore.push({ key: 'intelligence', section: 'command', icon: 'LightbulbIcon', href: route('intelligence.index'), title: t('intelligence.title'), description: t('intelligence.fromSituationRoom') });
     }
-    const hasStructure = Boolean(briefing && (briefing.structure.length > 0 || briefing.quality.length > 0));
+    const hasStructure = Boolean(briefing && briefing.structure.length > 0);
+    // Until the charts arrive a section keeps its place (skeletons), then stays only if it has something to draw.
+    const showPeople = Boolean(headcount) || !briefing || briefing.charts.people.length > 0;
+    const showVoice = Boolean(trend) || !briefing || briefing.comparison.length > 0 || briefing.charts.public_voice.length > 0;
+    const showScorecard = Boolean(briefing && (briefing.scorecard.response.length > 0 || limits.length > 0));
+    const options = (section: SrCategory['section']): PanelOptions => ({ smallCell: privacy.small_cell, accent: SECTION_ACCENT[section] });
+    const chartGrid = 'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3';
     const jump: JumpTarget[] = [
         { id: 'sr-status', label: sr('briefing.nav_status') },
         { id: 'sr-headlines', label: sr('briefing.nav_headlines') },
-        { id: 'sr-trends', label: sr('briefing.nav_trends') },
-        ...(hasStructure ? [{ id: 'sr-structure', label: sr('briefing.nav_structure') }] : []),
+        ...(showScorecard ? [{ id: 'sr-scorecard', label: sr('briefing.scorecard_title') }] : []),
+        ...(showPeople ? [{ id: 'sr-people', label: sr('sections.people') }] : []),
+        ...(showVoice ? [{ id: 'sr-voice', label: sr('sections.public_voice') }] : []),
+        { id: 'sr-operations', label: sr('sections.operations') },
+        ...(hasStructure ? [{ id: 'sr-structure', label: sr('briefing.structure_title') }] : []),
         ...(explore.length > 0 ? [{ id: 'sr-explore', label: sr('briefing.nav_explore') }] : []),
     ];
 
@@ -62,45 +74,78 @@ export default function SituationRoomIndex({ categories, filters, query, scope, 
             <div className="space-y-5">
                 {scope.empty && <Alert tone="warning">{sr('ui.empty_scope')}</Alert>}
                 <ScopeTrail url={url} query={query} scope={scope} actions={<PeriodSwitch key={`${query.period ?? ''}${query.from ?? ''}`} url={url} query={query} filters={filters} />} />
-
                 <JumpNav targets={jump} />
 
-                <BriefingHero
+                <StatusPanel
                     scope={scope}
                     filters={filters}
                     items={items}
                     briefing={briefing}
                     issues={issues}
                     loading={!result || !briefing}
-                    freshness={result ? <Freshness tone="dark" generatedAt={result.generated_at} cachedFor={result.cached_for} only={['result', 'briefing']} /> : undefined}
+                    freshness={result ? <Freshness generatedAt={result.generated_at} cachedFor={result.cached_for} only={['result', 'briefing']} /> : undefined}
                 />
 
                 <SectionHeading id="sr-headlines" title={sr('panels.overview_kpis.title')} hint={sr('panels.overview_kpis.description')} />
                 {!result
-                    ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" role="status" aria-label={sr('ui.loading')}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44" />)}</div>
-                    : <KpiGroups items={items} comparison={briefing?.comparison} />}
+                    ? <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" role="status" aria-label={sr('ui.loading')}>{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-36" />)}</div>
+                    : <HeadlineTiles items={items} briefing={briefing} briefingLoading={!briefing} trend={trend} />}
 
-                <SectionHeading id="sr-trends" title={sr('briefing.nav_trends')} hint={sr('briefing.comparison_hint')} />
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                    {!result && <Skeleton className="h-96 lg:col-span-2" />}
-                    {trend && <div className="min-w-0 lg:col-span-2"><PanelCard panel={trend} options={{ smallCell: privacy.small_cell, accent: SECTION_ACCENT.public_voice }} /></div>}
-                    {!briefing && <Skeleton className="h-96" />}
-                    {briefing && briefing.comparison.length > 0 && <ComparisonBlock rows={briefing.comparison} href={categoryHref('trends')} />}
-                </div>
+                {showScorecard && briefing && (
+                    <>
+                        <SectionHeading id="sr-scorecard" title={sr('briefing.scorecard_title')} accent={SECTION_ACCENT.command}>
+                            <BandLegend bands={briefing.scorecard.bands} />
+                        </SectionHeading>
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                            {briefing.scorecard.response.length > 0 && <div className={cx('min-w-0', limits.length > 0 ? 'lg:col-span-2' : 'lg:col-span-3')}><ResponseBlock scorecard={briefing.scorecard} href={categoryHref} /></div>}
+                            {limits.length > 0 && <LimitsBlock rules={limits} href={categoryHref('critical_attention')} />}
+                        </div>
+                    </>
+                )}
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                    {headcount && <div className="min-w-0"><PanelCard panel={headcount} options={{ smallCell: privacy.small_cell, accent: SECTION_ACCENT.people }} /></div>}
+                {showPeople && (
+                    <>
+                        <SectionHeading id="sr-people" title={sr('sections.people')} hint={sr('briefing.people_hint')} accent={SECTION_ACCENT.people} />
+                        <div className={chartGrid}>
+                            {!result && <Skeleton className="h-80 md:col-span-2" />}
+                            {headcount && <div className="min-w-0 md:col-span-2"><PanelCard panel={{ ...headcount, href: categoryHref('workforce') }} options={options('people')} /></div>}
+                            {!briefing && [0, 1].map((i) => <Skeleton key={i} className="h-80" />)}
+                            {briefing && <AreaCharts charts={briefing.charts.people} href={categoryHref} options={options('people')} />}
+                        </div>
+                    </>
+                )}
+
+                {showVoice && (
+                    <>
+                        <SectionHeading id="sr-voice" title={sr('sections.public_voice')} hint={sr('briefing.voice_hint')} accent={SECTION_ACCENT.public_voice} />
+                        <div className={chartGrid}>
+                            {!result && <Skeleton className="h-80 md:col-span-2" />}
+                            {trend && <div className="min-w-0 md:col-span-2"><PanelCard panel={{ ...trend, href: categoryHref('trends') }} options={options('public_voice')} /></div>}
+                            {!briefing && <Skeleton className="h-80" />}
+                            {briefing && briefing.comparison.length > 0 && <ComparisonBlock rows={briefing.comparison} href={categoryHref('trends')} />}
+                            {briefing && <AreaCharts charts={briefing.charts.public_voice} href={categoryHref} options={options('public_voice')} />}
+                        </div>
+                    </>
+                )}
+
+                <SectionHeading id="sr-operations" title={sr('sections.operations')} hint={sr('briefing.operations_hint')} accent={SECTION_ACCENT.operations} />
+                {briefing && briefing.charts.operations.length > 0 && (
+                    <div className={chartGrid}>
+                        <AreaCharts charts={briefing.charts.operations} href={categoryHref} options={options('operations')} />
+                    </div>
+                )}
+                <div className={cx('grid grid-cols-1 gap-4', briefing?.scorecard.reporting ? 'lg:grid-cols-3' : 'lg:grid-cols-2')}>
+                    {!briefing && <Skeleton className="h-64" />}
+                    {briefing && <ReportingBlock scorecard={briefing.scorecard} href={categoryHref('service_monitoring')} />}
                     {briefing?.institutions && <InstitutionsBlock data={briefing.institutions} href={categoryHref('trends')} />}
+                    {!result && <Skeleton className="h-64" />}
                     {result && <ActionsBlock panel={panel('overview_actions')} href={route('situation-room.actions.index')} />}
                 </div>
 
                 {hasStructure && briefing && (
                     <>
-                        <SectionHeading id="sr-structure" title={sr('briefing.nav_structure')} hint={sr('briefing.structure_hint')} />
-                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                            {briefing.structure.length > 0 && <div className="min-w-0 lg:col-span-2"><StructureBlock items={briefing.structure} placement={briefing.placement} href={categoryHref('structure')} /></div>}
-                            {briefing.quality.length > 0 && <QualityBlock checks={briefing.quality} href={categoryHref('data_quality')} />}
-                        </div>
+                        <SectionHeading id="sr-structure" title={sr('briefing.structure_title')} hint={sr('briefing.structure_hint')} accent={SECTION_ACCENT.governance} />
+                        <StructureBlock items={briefing.structure} placement={briefing.placement} href={categoryHref('structure')} />
                     </>
                 )}
 
@@ -130,6 +175,8 @@ export default function SituationRoomIndex({ categories, filters, query, scope, 
                         })}
                     </section>
                 )}
+
+                {settings_href && <AdminNotes notes={adminNotes} />}
             </div>
         </AuthenticatedLayout>
     );
