@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { cx } from '@euisis/ui';
 import LocalizedUiProvider from '@/Components/ui/LocalizedUiProvider';
@@ -15,6 +15,7 @@ import { useSituationLabels } from '@/Components/SituationRoom/useSituationLabel
 import { formatDateDisplay, formatDateTimeDisplay } from '@/lib/calendar/dateFormat';
 import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
 import { useBranding } from '@/hooks/useBranding';
+import { useChartColors } from '@/hooks/useChartColors';
 import { PERIOD_PRESETS } from '@/Components/SituationRoom/SituationFilters';
 import type { SrBriefing, SrCategory, SrFilters, SrKpiItem, SrLabels, SrPanel, SrResult, SrScope } from '@/types/situationRoom';
 
@@ -51,10 +52,10 @@ const CHART_TONE = { axisText: '#aab6dc', grid: 'rgba(255,255,255,0.09)' };
 const BAND: Record<'good' | 'watch' | 'poor', string> = { good: '#34d399', watch: '#fbbf24', poor: '#fb7185' };
 /** An area tile and the room one chart needs, in design pixels. */
 const TILE_HEIGHT = 88;
-const CHART_HEIGHT = 200;
+const CHART_HEIGHT = 170;
 const GAP = 10;
 /** Everything on the board that is not lane content: header, headline strip, lane title, footer and padding. */
-const BOARD_CHROME = 316;
+const BOARD_CHROME = 300;
 /** Rows a horizontal chart can carry in a lane slot. */
 const SLOT_ROWS = 6;
 /** Lines the status card has room for before it says how many more there are. */
@@ -85,8 +86,8 @@ const wash = (accent: string, strength = 18): CSSProperties => ({ color: accent,
  *   - the command lane: what needs attention, how the public was answered and
  *     this period against the last;
  *   - one lane per area of the room (people, community voice, operations,
- *     governance), each in its own colour. A lane holds its own charts and,
- *     below them, a tile for each of its areas.
+ *     governance), each in its own colour. Full-width area tiles line up at
+ *     the top of each lane, with its charts below them.
  *
  * Only the chart slots turn, each through the charts of its own lane, so a figure
  * of one area never appears under another. The wall keeps its own dark surface
@@ -188,7 +189,7 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
                 </span>
                 <span className="flex-1" />
                 <Clock />
-                <div className={cx('flex shrink-0 flex-wrap items-center gap-1.5 transition-opacity duration-300 focus-within:opacity-100', idle && 'opacity-0')}>
+                <div className={cx('flex max-w-full flex-wrap items-center gap-1.5 transition-opacity duration-300 focus-within:opacity-100', idle && 'opacity-0')}>
                     {turning && (
                         <div className="flex items-center gap-1.5" role="group" aria-label={sr('wall.rotation_active')}>
                             <WallButton label={sr('wall.previous')} onClick={() => step(-1)}><Glyph d="M15 6l-6 6 6 6" /></WallButton>
@@ -239,6 +240,9 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
 
                                         return (
                                             <Lane key={lane.section} title={sr(`sections.${lane.section}`)} accent={accent} icon={lane.areas[0]?.icon} note={sr('wall.coverage', { count: lane.areas.length })}>
+                                                <ul className="grid shrink-0 grid-cols-1 gap-2.5">
+                                                    {lane.areas.map((area, i) => <AreaTile key={area.category} area={area} accent={accent} expanded={lane.areas.length % 2 === 1 && i === lane.areas.length - 1} fixed={fixed} />)}
+                                                </ul>
                                                 {Array.from({ length: slots }, (_, slot) => (
                                                     <ChartSlot
                                                         key={slot}
@@ -249,9 +253,6 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
                                                         fixed={fixed}
                                                     />
                                                 ))}
-                                                <ul className="grid shrink-0 grid-cols-2 gap-2.5">
-                                                    {lane.areas.map((area, i) => <AreaTile key={area.category} area={area} accent={accent} wide={lane.areas.length % 2 === 1 && i === lane.areas.length - 1} fixed={fixed} />)}
-                                                </ul>
                                             </Lane>
                                         );
                                     })}
@@ -285,27 +286,27 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
 }
 
 /**
- * How many chart slots a lane has room for above its area tiles. On the fixed
+ * How many chart slots a lane has room for below its area tiles. On the fixed
  * board that is what the height left over allows; on a scrolling page two.
  */
 function slotsFor(areaCount: number, chartCount: number, frame: Frame | null): number {
     if (chartCount === 0) return 0;
     if (!frame) return Math.min(2, chartCount);
-    const left = frame.height - BOARD_CHROME - Math.ceil(areaCount / 2) * (TILE_HEIGHT + GAP);
+    const left = frame.height - BOARD_CHROME - areaCount * (TILE_HEIGHT + GAP) - (areaCount % 2 === 1 ? 44 : 0);
 
-    return Math.max(1, Math.min(3, chartCount, Math.floor((left + GAP) / (CHART_HEIGHT + GAP))));
+    return Math.max(1, Math.min(2, chartCount, Math.floor((left + GAP) / (CHART_HEIGHT + GAP))));
 }
 
 /** One area of the room: a titled column in its own colour that holds only what belongs to it. */
 function Lane({ title, accent, icon, note, children }: { title: string; accent: string; icon?: string; note?: string; children: ReactNode }) {
     return (
-        <section className="flex min-h-0 min-w-0 flex-col gap-2.5">
+        <section className="sr-wall-lane flex min-h-0 min-w-0 flex-col gap-2.5" style={{ '--lane-accent': accent } as CSSProperties}>
             <header
                 className="flex h-11 shrink-0 items-center gap-2.5 rounded-[14px] border px-3"
-                style={{ borderColor: `color-mix(in srgb, ${accent} 45%, transparent)`, background: `linear-gradient(90deg, color-mix(in srgb, ${accent} 34%, transparent), color-mix(in srgb, ${accent} 6%, transparent))` }}
+                style={{ borderColor: `color-mix(in srgb, ${accent} 35%, transparent)`, background: `color-mix(in srgb, ${accent} 12%, #101827)` }}
             >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-950" style={{ background: accent, boxShadow: `0 0 18px color-mix(in srgb, ${accent} 60%, transparent)` }}><CategoryIcon name={icon ?? 'LayoutDashboard'} className="h-4 w-4" /></span>
-                <h2 className="min-w-0 flex-1 truncate text-[17px] font-extrabold tracking-tight text-white">{title}</h2>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={wash(accent)}><CategoryIcon name={icon ?? 'LayoutDashboard'} className="h-4 w-4" /></span>
+                <h2 className="min-w-0 flex-1 text-[16px] font-bold leading-snug text-white">{title}</h2>
                 {note && <p className="shrink-0 rounded-full bg-black/25 px-2.5 py-0.5 text-xs font-semibold" style={{ color: accent }}>{note}</p>}
             </header>
             {children}
@@ -392,14 +393,13 @@ function HeadlineTile({ item }: { item: SrKpiItem }) {
     return (
         <li className="sr-wall-card relative flex h-[124px] min-w-0 flex-col justify-between overflow-hidden p-3.5" title={item.definition ? sr(item.definition) : undefined}>
             <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }} />
-            <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full blur-2xl" style={{ background: `color-mix(in srgb, ${accent} 26%, transparent)` }} />
             <div className="relative flex items-center gap-2">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={wash(accent, 22)}><CategoryIcon name={meta?.icon ?? 'LayoutDashboard'} className="h-[18px] w-[18px]" /></span>
-                <p className="line-clamp-2 min-w-0 flex-1 text-[13px] font-semibold leading-tight text-(--app-muted-foreground)">{sr(item.label)}</p>
+                <p className="min-w-0 flex-1 text-[14px] font-medium leading-snug text-(--app-muted-foreground)">{sr(item.label)}</p>
             </div>
             <div className="relative flex items-end justify-between gap-2">
                 <div className="min-w-0">
-                    <p className="truncate text-[44px] font-extrabold leading-none tracking-tight tabular-nums text-white" style={{ textShadow: `0 0 26px color-mix(in srgb, ${accent} 55%, transparent)` }}>
+                    <p className="whitespace-nowrap text-[38px] font-bold leading-none tracking-tight tabular-nums text-white">
                         {value}{suffix && <span className="ml-1 text-xl font-bold" style={{ color: accent }}>{suffix}</span>}
                     </p>
                     {change !== null && (
@@ -409,8 +409,8 @@ function HeadlineTile({ item }: { item: SrKpiItem }) {
                     )}
                 </div>
                 {share !== null
-                    ? <Ring share={share} color={accent} size={58} />
-                    : <span aria-hidden="true" className="shrink-0 opacity-25" style={{ color: accent }}><CategoryIcon name={meta?.icon ?? 'LayoutDashboard'} className="h-14 w-14" /></span>}
+                    ? <Ring share={share} color={accent} size={42} stroke={5} />
+                    : null}
             </div>
         </li>
     );
@@ -420,34 +420,34 @@ function HeadlineTile({ item }: { item: SrKpiItem }) {
  * One area and its leading figures. An area with something recorded is lit in its
  * lane's colour; a zero is drawn quietly, so what has happened stands out.
  */
-function AreaTile({ area, accent, wide, fixed }: { area: Area; accent: string; wide: boolean; fixed: boolean }) {
+function AreaTile({ area, accent, expanded, fixed }: { area: Area; accent: string; expanded: boolean; fixed: boolean }) {
     const { sr } = useSituationLabels();
-    const items = kpisOf(area).slice(0, wide ? 4 : 2);
+    const items = kpisOf(area).slice(0, expanded ? 4 : 2);
     const attention = items.some((item) => item.state === 'attention');
     const active = items.some((item) => item.value !== null && item.value !== 0);
     const edge = attention ? BAND.poor : accent;
 
     return (
         <li
-            className={cx('sr-wall-card relative min-w-0 overflow-hidden px-3 py-1.5', wide && 'col-span-2', fixed && 'h-[88px]')}
-            style={active ? { borderColor: `color-mix(in srgb, ${edge} 50%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${edge} 16%, transparent), rgb(255 255 255 / 0.03))` } : undefined}
+            className={cx('sr-wall-card sr-wall-area relative min-w-0 px-3 py-2', fixed && (items.length > 2 ? 'h-[132px]' : 'h-[88px]'))}
+            style={active ? { borderColor: `color-mix(in srgb, ${edge} 45%, transparent)`, background: `color-mix(in srgb, ${edge} 7%, #101827)` } : undefined}
         >
-            <h3 className="flex items-center gap-1.5 text-[13px] font-bold leading-[18px]" style={{ color: active ? edge : 'var(--app-muted-foreground)' }}>
+            <h3 className="flex items-center gap-2 text-[13px] font-semibold leading-[20px]" style={{ color: active ? edge : 'var(--app-muted-foreground)' }}>
                 <CategoryIcon name={area.icon ?? 'LayoutDashboard'} className="h-4 w-4 shrink-0" />
-                <span className="truncate">{sr(`categories.${area.category}.title`)}</span>
+                <span>{sr(`categories.${area.category}.title`)}</span>
                 {active && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
             </h3>
-            <ul className={cx('grid gap-x-3', wide ? 'grid-cols-4' : 'grid-cols-2')}>
+            <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
                 {items.map((item) => {
                     const { value, suffix } = figureParts(item, sr);
                     const quiet = item.value === null || item.value === 0;
 
                     return (
-                        <li key={item.key} className="min-w-0" title={sr(item.label)}>
-                            <p className={cx('truncate text-[26px] leading-[28px] tabular-nums', quiet ? 'font-semibold text-white/30' : 'font-extrabold text-white', item.state === 'attention' && 'text-rose-300')}>
+                        <li key={item.key} className="flex min-w-0 items-center gap-2" title={sr(item.label)}>
+                            <p className={cx('shrink-0 whitespace-nowrap text-[26px] leading-[28px] tabular-nums', quiet ? 'font-medium text-slate-400' : 'font-bold text-white', item.state === 'attention' && 'text-rose-300')}>
                                 {value}{suffix && <span className="ml-0.5 text-xs font-bold opacity-70">{suffix}</span>}
                             </p>
-                            <p className="line-clamp-2 text-[11px] leading-[12px] text-(--app-muted-foreground)">{sr(item.label)}</p>
+                            <p className="text-[12px] leading-[16px] text-(--app-muted-foreground)">{sr(item.label)}</p>
                         </li>
                     );
                 })}
@@ -460,6 +460,16 @@ function AreaTile({ area, accent, wide, fixed }: { area: Area; accent: string; w
 function ChartSlot({ picks, turn, accent, smallCell, fixed }: { picks: ChartPick[]; turn: number; accent: string; smallCell: number; fixed: boolean }) {
     const { sr, label } = useSituationLabels();
     const text = useCategoryText();
+    const chartColors = useChartColors();
+    const chartRef = useRef<HTMLDivElement>(null);
+    const [chartHeight, setChartHeight] = useState(180);
+    useEffect(() => {
+        const element = chartRef.current;
+        if (!element) return;
+        const observer = new ResizeObserver(([entry]) => setChartHeight(entry.contentRect.height));
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
     if (picks.length === 0) return null;
 
     const position = turn % picks.length;
@@ -471,8 +481,10 @@ function ChartSlot({ picks, turn, accent, smallCell, fixed }: { picks: ChartPick
         return row;
     });
     const total = (row: SrChartRow) => series.reduce((sum, s) => sum + Number(row[s.key] ?? 0), 0);
-    const long = (panel.type === 'hbar' || panel.type === 'stacked') && rows.length > SLOT_ROWS;
-    const shown = long ? [...rows].sort((a, b) => total(b) - total(a)).slice(0, SLOT_ROWS) : rows;
+    const horizontal = panel.type === 'hbar' || panel.type === 'stacked';
+    const rowLimit = Math.max(1, Math.min(SLOT_ROWS, Math.floor((chartHeight - (series.length > 1 ? 36 : 0)) / 42)));
+    const long = horizontal && rows.length > rowLimit;
+    const shown = long ? [...rows].sort((a, b) => total(b) - total(a)).slice(0, rowLimit) : rows;
     const fewer = sr('ui.fewer_than', { k: smallCell });
     const summary = `${sr(panel.title)}: ${shown.slice(0, 6).map((r) => `${r.label} ${series.map((s) => r[s.key] ?? fewer).join('/')}`).join(', ')}`;
     const tone = { ...CHART_TONE, series: [accent, ...SERIES.filter((color) => color !== accent)] };
@@ -490,10 +502,55 @@ function ChartSlot({ picks, turn, accent, smallCell, fixed }: { picks: ChartPick
                     </p>
                 )}
             </header>
-            <div key={panel.key} role="img" aria-label={summary} className="sr-wall-rise mt-2 min-h-0 flex-1">
-                <SituationChart type={panel.type} rows={shown} series={series} unit={panel.data.unit} suppressedLabel={fewer} dense tone={tone} palette={panel.data.palette} />
+            <div ref={chartRef} role="img" aria-label={summary} className="mt-2 min-h-0 flex-1 overflow-hidden">
+                {horizontal
+                    ? <WallBars rows={shown} series={series} colors={panel.data.palette === 'diverging' ? chartColors.diverging : tone.series} stacked={panel.type === 'stacked'} suppressedLabel={fewer} unit={panel.data.unit} />
+                    : <SituationChart type={panel.type} rows={shown} series={series} unit={panel.data.unit} suppressedLabel={fewer} dense tone={tone} palette={panel.data.palette} />}
             </div>
             {long && <p className="shrink-0 text-[11px] leading-tight text-(--app-muted-foreground)">{sr('ui.top_rows', { shown: shown.length, total: rows.length })}</p>}
+        </div>
+    );
+}
+
+/** Labels sit above the bars so long organization names do not collide on a narrow axis. */
+function WallBars({ rows, series, colors, stacked, suppressedLabel, unit }: {
+    rows: SrChartRow[];
+    series: Array<{ key: string; label: string }>;
+    colors: string[];
+    stacked: boolean;
+    suppressedLabel: string;
+    unit: string | null;
+}) {
+    const valueOf = (row: SrChartRow, key: string) => Number(row[key] ?? 0);
+    const max = Math.max(1, ...rows.map((row) => stacked
+        ? series.reduce((sum, s) => sum + valueOf(row, s.key), 0)
+        : Math.max(...series.map((s) => valueOf(row, s.key)))));
+    const format = (value: SrChartRow[string]) => value === null || value === undefined
+        ? suppressedLabel
+        : `${Number(value).toLocaleString()}${unit ? ` ${unit}` : ''}`;
+
+    return (
+        <div className="flex h-full flex-col gap-2">
+            <ul className="space-y-2">
+                {rows.map((row, index) => (
+                    <li key={`${row.label}:${index}`} title={`${row.label}: ${series.map((s) => `${s.label} ${format(row[s.key])}`).join(' · ')}`}>
+                        <div className="mb-1 flex items-baseline justify-between gap-2 text-xs leading-4">
+                            <span className="min-w-0 truncate text-(--app-muted-foreground)">{row.label}</span>
+                            <span className="flex shrink-0 gap-2 font-semibold tabular-nums">
+                                {series.map((s, i) => <span key={s.key} style={{ color: colors[i % colors.length] }}>{format(row[s.key])}</span>)}
+                            </span>
+                        </div>
+                        <div className={cx('overflow-hidden rounded-sm bg-white/5', stacked ? 'flex h-2' : 'space-y-0.5')}>
+                            {series.map((s, i) => (
+                                <span key={s.key} className="block h-1.5 rounded-sm" style={{ width: `${valueOf(row, s.key) / max * 100}%`, background: colors[i % colors.length] }} />
+                            ))}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+            {series.length > 1 && <ul className="mt-auto flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-4 text-(--app-muted-foreground)">
+                {series.map((s, i) => <li key={s.key} className="flex items-center gap-1.5"><span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: colors[i % colors.length] }} />{s.label}</li>)}
+            </ul>}
         </div>
     );
 }

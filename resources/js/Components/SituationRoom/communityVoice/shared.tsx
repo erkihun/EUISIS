@@ -5,6 +5,8 @@ import { useLocale } from '@/hooks/useLocale';
 import { Card, FilterField, FilterPanel, SearchableSelect, Select, cx, type SearchableOption } from '@euisis/ui';
 import { Link, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
+import { Building2 } from '@/Components/Icons';
+import { SECTION_ACCENT } from '@/Components/SituationRoom/sectionAccent';
 
 export type Name = { name_en: string | null; name_am: string | null };
 export type Counts = {
@@ -101,7 +103,7 @@ export function Breadcrumb({ scope, filters }: { scope: ScopeProps; filters: Fil
     const { organization: _ignored, ...rest } = viewQuery(scope, filters);
 
     return (
-        <nav aria-label={t('situationRoom.breadcrumbLabel')} className="text-sm">
+        <nav aria-label={t('situationRoom.breadcrumbLabel')} className="text-xs">
             <ol className="flex flex-wrap items-center gap-1 text-(--app-muted-foreground)">
                 <li><Link href={route('situation-room.community-voice', rest)} className="underline-offset-4 hover:underline">{t('situationRoom.backToAll')}</Link></li>
                 {scope.breadcrumb.map((crumb, index) => {
@@ -116,6 +118,28 @@ export function Breadcrumb({ scope, filters }: { scope: ScopeProps; filters: Fil
                 })}
             </ol>
         </nav>
+    );
+}
+
+/**
+ * Where the page is looking, as one card: the trail, the institution's name,
+ * the period under it and whatever the page offers on the right. The same
+ * card heads every page of the room, so the reader always finds the scope in
+ * the same place.
+ */
+export function ScopeCard({ scope, filters, title, meta, actions }: { scope?: ScopeProps; filters?: Filters; title: ReactNode; meta?: ReactNode; actions?: ReactNode }) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-panel border border-(--app-border) bg-(--app-surface) px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-(--app-surface-muted) text-primary"><Building2 className="h-5 w-5" aria-hidden="true" /></span>
+                <div className="min-w-0">
+                    {scope && filters && <Breadcrumb scope={scope} filters={filters} />}
+                    <h2 className="text-lg font-bold leading-snug text-(--app-foreground)">{title}</h2>
+                    {meta && <p className="mt-0.5 text-xs leading-relaxed text-(--app-muted-foreground)">{meta}</p>}
+                </div>
+            </div>
+            {actions && <div className="flex flex-wrap items-center gap-2 text-xs text-(--app-muted-foreground)">{actions}</div>}
+        </div>
     );
 }
 
@@ -214,19 +238,22 @@ export function FilterBar({ scope, filters, options, routeName = 'situation-room
 }
 
 /** A section card with a heading; children render the body. */
-export function Section({ title, intro, actions, children, className, id }: { title: ReactNode; intro?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
+export function Section({ title, intro, actions, children, className, id, accent = SECTION_ACCENT.public_voice }: { title: ReactNode; intro?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string; accent?: string }) {
     const headingId = id ? `${id}-heading` : undefined;
     return (
         <section aria-labelledby={headingId} className={cx('min-w-0', className)}>
-            <Card className="h-full p-5">
+            <Card className="flex h-full flex-col p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                        <h2 id={headingId} className="font-semibold">{title}</h2>
-                        {intro && <p className="mt-1 text-sm text-(--app-muted-foreground)">{intro}</p>}
+                        <h2 id={headingId} className="flex items-center gap-2 text-sm font-semibold text-(--app-foreground)">
+                            <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full" style={{ background: accent }} />
+                            {title}
+                        </h2>
+                        {intro && <p className="mt-1 pl-3 text-xs leading-relaxed text-(--app-muted-foreground)">{intro}</p>}
                     </div>
                     {actions}
                 </div>
-                <div className="mt-4">{children}</div>
+                <div className="mt-4 min-h-0 flex-1">{children}</div>
             </Card>
         </section>
     );

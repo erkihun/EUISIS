@@ -125,6 +125,8 @@ export interface SrBriefing {
     institutions: { columns: SrColumn[]; rows: Array<Record<string, unknown>>; active: number; total: number } | null;
     placement: { placed: number; total: number } | null;
     charts: Record<'people' | 'public_voice' | 'operations', SrChartPick[]>;
+    /** The charts an area's own page opens on, read from the pages that sit under it. */
+    area_charts: Partial<Record<SrCategory['section'], SrChartPick[]>>;
     scorecard: SrScorecard;
 }
 

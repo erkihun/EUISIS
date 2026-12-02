@@ -42,6 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Feedback\Contracts\EmployeeFeedbackQr;
@@ -637,9 +638,23 @@ class EmployeeController extends Controller
         $this->authorize('delete', $employee);
         $validated = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']]);
 
-        $action->execute($employee, $validated['reason'], $request->user(), $request);
+        // Owner decision 2026-12-02 (ADR 0050): a Super Admin may delete a record together with its
+        // history. Nobody else can, whatever permissions their role holds.
+        $superAdmin = $request->user()->hasRole('Super Admin');
+        $withHistory = $request->boolean('with_history');
+        abort_if($withHistory && ! $superAdmin, 403);
 
-        return redirect()->route('employees.index')->with('success', __('employees.deleted'));
+        try {
+            $action->execute($employee, $validated['reason'], $request->user(), $request, $withHistory);
+        } catch (ValidationException $e) {
+            if ($superAdmin && ! $withHistory) {
+                // Tells the page it may offer the deletion with history.
+                throw ValidationException::withMessages($e->errors() + ['with_history' => __('employees.delete_with_history_offer')]);
+            }
+            throw $e;
+        }
+
+        return redirect()->route('employees.index')->with('success', __($withHistory ? 'employees.deleted_with_history' : 'employees.deleted'));
     }
 
     public function show(

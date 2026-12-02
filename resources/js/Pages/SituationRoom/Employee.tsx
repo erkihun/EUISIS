@@ -1,6 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
-import { Breadcrumb, fmt, useDateLabel, useNamer, viewQuery, type Filters, type Name, type ScopeProps } from '@/Components/SituationRoom/communityVoice/shared';
+import { ScopeCard, fmt, useDateLabel, useNamer, viewQuery, type Filters, type Name, type ScopeProps } from '@/Components/SituationRoom/communityVoice/shared';
 import { useLocale } from '@/hooks/useLocale';
 import { Alert, Card, EmptyState, StatusBadge, buttonClassName } from '@euisis/ui';
 import { Head, Link, router } from '@inertiajs/react';
@@ -61,7 +61,12 @@ export default function SituationRoomEmployee({ scope, filters, employee, submis
             <Head title={title} />
 
             <div className="space-y-5">
-                <Breadcrumb scope={scope} filters={filters} />
+                <ScopeCard
+                    scope={scope}
+                    filters={filters}
+                    title={name(employee)}
+                    actions={<span className="rounded-full bg-(--app-surface-muted) px-2.5 py-1 text-xs font-medium tabular-nums text-(--app-foreground)">{submissions.total.toLocaleString()}</span>}
+                />
                 {!can.viewDetail && <Alert tone="info">{t('situationRoom.narrativeHidden')}</Alert>}
 
                 {submissions.rows.length === 0 ? <Card><EmptyState title={t('situationRoom.employeesEmpty')} /></Card> : (

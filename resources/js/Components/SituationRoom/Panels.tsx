@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 import { Button, Card, StatusBadge, TBody, THead, Table, Td, Th, Tr, cx, type Tone } from '@euisis/ui';
 import ListPagination from '@/Components/ui/ListPagination';
@@ -16,28 +16,69 @@ export interface PanelOptions {
     /** Link that records an executive action prompted by this panel; null hides it. */
     actionHref?: (panelKey: string) => string | null;
     wall?: boolean;
-    /** The area's colour, drawn as the card's top edge so a category's panels read as one family. */
+    /** The area's colour, drawn as a small marker beside each title so a category's panels read as one family. */
     accent?: string;
 }
 
 /** A horizontal chart longer than this opens on its largest rows; a city has dozens of institutions. */
 const LONG_CHART_ROWS = 10;
 
-const SPAN: Record<1 | 2 | 3, string> = { 1: 'lg:col-span-1', 2: 'lg:col-span-2', 3: 'lg:col-span-3' };
+/**
+ * A row of cards that never leaves a hole: one card per row on a phone, two on
+ * a tablet, three on a desktop, and whatever is left on the last row grows to
+ * fill it. FLOW_ITEM is a third of the row, FLOW_WIDE two thirds, FLOW_FULL all of it.
+ */
+export const FLOW = 'flex flex-wrap gap-4';
+export const FLOW_ITEM = 'min-w-0 grow basis-full md:basis-[calc(50%_-_0.5rem)] xl:basis-[calc(33.3%_-_0.67rem)]';
+export const FLOW_WIDE = 'min-w-0 grow basis-full xl:basis-[calc(66.6%_-_0.34rem)]';
+export const FLOW_FULL = 'min-w-0 grow basis-full';
+
+const SPAN: Record<1 | 2 | 3, string> = { 1: FLOW_ITEM, 2: FLOW_WIDE, 3: FLOW_FULL };
 
 /**
- * The panels of one category, in a grid that is one column on a phone, two on
- * a tablet and three on a desktop. Each panel is rendered on its own: a failed
+ * The panels of one category. Each panel is rendered on its own: a failed
  * or empty one is a card saying so, never a hole in the page.
  */
 export function PanelGrid({ panels, options }: { panels: SrPanel[]; options: PanelOptions }) {
     return (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className={FLOW}>
             {panels.map((panel) => (
-                <div key={panel.key} className={cx(panel.span >= 2 ? 'md:col-span-2' : '', SPAN[panel.span] ?? '')}>
+                <div key={panel.key} className={panel.type === 'kpis' ? FLOW_FULL : SPAN[panel.span] ?? FLOW_ITEM}>
                     <PanelCard panel={panel} options={options} />
                 </div>
             ))}
+        </div>
+    );
+}
+
+/**
+ * A category's panels in the order every page of the room keeps: the figures,
+ * then the charts, then the tables. A reader who has seen one page knows where
+ * to look on the next; a group with nothing in it is left out.
+ */
+export function PanelGroups({ panels, options }: { panels: SrPanel[]; options: PanelOptions }) {
+    const { sr } = useSituationLabels();
+    const isChart = (panel: SrPanel) => panel.type !== 'kpis' && panel.type !== 'table' && panel.type !== 'notice';
+    const groups = [
+        { key: 'figures', panels: panels.filter((p) => p.type === 'kpis') },
+        { key: 'charts', panels: panels.filter(isChart) },
+        { key: 'tables', panels: panels.filter((p) => p.type === 'table') },
+    ].filter((group) => group.panels.length > 0);
+    // A panel that says why it has nothing to show keeps its card, after the ones that do.
+    const notices = panels.filter((p) => p.type === 'notice');
+
+    return (
+        <div className="space-y-6">
+            {groups.map((group, index) => (
+                <section key={group.key} aria-labelledby={`sr-group-${group.key}`} className="space-y-3">
+                    <h2 id={`sr-group-${group.key}`} className="flex items-center gap-2.5 text-lg font-bold text-(--app-foreground)">
+                        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm tabular-nums text-white" style={{ background: `color-mix(in srgb, ${options.accent ?? 'var(--color-primary)'} 78%, black)` }}>{index + 1}</span>
+                        {sr(`ui.group_${group.key}`)}
+                    </h2>
+                    <PanelGrid panels={group.panels} options={options} />
+                </section>
+            ))}
+            {notices.length > 0 && <PanelGrid panels={notices} options={options} />}
         </div>
     );
 }
@@ -50,7 +91,10 @@ export function PanelCard({ panel, options }: { panel: SrPanel; options: PanelOp
     if (panel.type === 'kpis') {
         return (
             <section aria-labelledby={titleId}>
-                <h2 id={titleId} className={cx('mb-2 font-semibold text-(--app-foreground)', options.wall ? 'text-xl' : 'text-sm')}>{sr(panel.title)}</h2>
+                <h2 id={titleId} className={cx('mb-2.5 flex items-center gap-2 font-semibold text-(--app-foreground)', options.wall ? 'text-xl' : 'text-sm')}>
+                    {options.accent && <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full" style={{ background: options.accent }} />}
+                    {sr(panel.title)}
+                </h2>
                 <KpiTiles items={panel.data.items} />
             </section>
         );
@@ -58,15 +102,17 @@ export function PanelCard({ panel, options }: { panel: SrPanel; options: PanelOp
 
     return (
         <Card
-            className={cx('flex h-full flex-col p-4', options.wall && 'min-h-0 overflow-hidden p-5', options.accent && 'border-t-[3px]')}
-            style={options.accent ? { borderTopColor: options.accent } : undefined}
+            className={cx('flex h-full flex-col p-4', options.wall && 'min-h-0 overflow-hidden p-5')}
             aria-labelledby={titleId}
             role="region"
         >
             <header className="mb-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h2 id={titleId} className={cx('font-semibold text-(--app-foreground)', options.wall ? 'text-lg' : 'text-sm')}>{sr(panel.title)}</h2>
-                    {panel.description && <p className="mt-1 text-xs leading-relaxed text-(--app-muted-foreground)">{sr(panel.description)}</p>}
+                    <h2 id={titleId} className={cx('flex items-center gap-2 font-semibold text-(--app-foreground)', options.wall ? 'text-lg' : 'text-sm')}>
+                        {options.accent && <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full" style={{ background: options.accent }} />}
+                        {sr(panel.title)}
+                    </h2>
+                    {panel.description && <p className={cx('mt-1 text-xs leading-relaxed text-(--app-muted-foreground)', options.accent && 'pl-3')}>{sr(panel.description)}</p>}
                 </div>
                 {panel.href && !options.wall && (
                     <Link href={panel.href} className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary dark:hover:bg-primary-600">
@@ -176,11 +222,16 @@ export function formatKpi(item: Pick<SrKpiItem, 'value' | 'unit'>, sr: (key: str
     }
 }
 
+/** At most this many figure tiles on one row; more are split into rows of equal length. */
+const KPI_ROW = 6;
+
 export function KpiTiles({ items }: { items: SrKpiItem[] }) {
     const { sr } = useSituationLabels();
+    // Seven tiles are four and three, not six and a stray one; a short last row grows to fill.
+    const perRow = Math.max(1, Math.ceil(items.length / Math.ceil(items.length / KPI_ROW)));
 
     return (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <div className="flex flex-wrap gap-3 *:min-w-40 *:grow *:basis-[calc(100%/var(--kpi-row)_-_0.75rem)]" style={{ '--kpi-row': perRow } as CSSProperties}>
             {items.map((item) => {
                 const body: ReactNode = (
                     <>
@@ -195,7 +246,7 @@ export function KpiTiles({ items }: { items: SrKpiItem[] }) {
                         {item.definition && <p className="mt-1 text-[11px] leading-snug text-(--app-muted-foreground)">{sr(item.definition)}</p>}
                     </>
                 );
-                const tile = 'block h-full rounded-card border border-(--app-border) bg-(--app-surface) p-3';
+                const tile = 'block rounded-card border border-(--app-border) bg-(--app-surface) p-4';
 
                 return item.href
                     ? <Link key={item.key} href={item.href} className={cx(tile, 'transition-colors hover:border-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary')}>{body}</Link>

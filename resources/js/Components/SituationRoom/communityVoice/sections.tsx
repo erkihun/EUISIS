@@ -3,6 +3,7 @@ import { useLocale } from '@/hooks/useLocale';
 import { Alert, Button, Card, Select, StatusBadge, TBody, THead, Table, Td, Th, Tr, cx } from '@euisis/ui';
 import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { SECTION_ACCENT } from '@/Components/SituationRoom/sectionAccent';
 import { MeterRow, Section, TYPES, fmt, institutionHref, useDateLabel, useNamer, viewQuery, type Counts, type Filters, type Name, type ScopeProps } from './shared';
 
 export type Kpis = { current: Counts & { avg_rating: number | null }; previous: Counts & { avg_rating: number | null } };
@@ -18,6 +19,9 @@ export type Resolution = { statuses: Record<string, number>; by_type: Record<str
 export type Ratings = { distribution: Record<string, number>; average: number | null; total: number };
 
 /* ---------------------------------------------------------------- KPIs */
+
+/** What arrived is the area's colour; what still waits is amber, what was closed green, what has no owner red. */
+const KPI_ACCENT: Partial<Record<keyof Counts, string>> = { unresolved: '#f59e0b', resolved: '#10b981', unrouted: '#f43f5e', feedback: '#3b82f6', suggestion: '#8b5cf6', complaint: '#f97316' };
 
 export function KpiRow({ kpis }: { kpis: Kpis }) {
     const { t } = useLocale();
@@ -37,9 +41,12 @@ export function KpiRow({ kpis }: { kpis: Kpis }) {
                 const previous = kpis.previous[card.key];
                 return (
                     <Card key={card.key} className="p-4" title={card.hint}>
-                        <p className="text-sm text-(--app-muted-foreground)">{card.label}</p>
-                        <p className="mt-1 text-2xl font-semibold tabular-nums">{current.toLocaleString()}</p>
-                        <p className="mt-1 text-xs text-(--app-muted-foreground)">{changeText(t, current, previous)}</p>
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-(--app-muted-foreground)">
+                            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: KPI_ACCENT[card.key] ?? SECTION_ACCENT.public_voice }} />
+                            {card.label}
+                        </p>
+                        <p className="mt-1 text-2xl font-semibold tabular-nums text-(--app-foreground)">{current.toLocaleString()}</p>
+                        <p className="mt-1 text-[11px] leading-snug text-(--app-muted-foreground)">{changeText(t, current, previous)}</p>
                     </Card>
                 );
             })}

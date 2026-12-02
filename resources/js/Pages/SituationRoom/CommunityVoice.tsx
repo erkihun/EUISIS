@@ -1,7 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import { AttentionSection, ExportsSection, InstitutionSection, KpiRow, RatingsSection, ResolutionSection, ServiceSection, SummarySection, SupportingSection, TrendSection, UnitSection, type AttentionItem, type ExportRow, type Institutions, type Kpis, type Ratings, type Resolution, type ServiceRow, type SummarySentence, type Trend, type UnitRow } from '@/Components/SituationRoom/communityVoice/sections';
-import { Breadcrumb, FilterBar, SectionSkeleton, fmt, useDateLabel, useNamer, viewQuery, type FilterOptions, type Filters, type ScopeProps } from '@/Components/SituationRoom/communityVoice/shared';
+import { FilterBar, ScopeCard, SectionSkeleton, fmt, useDateLabel, useNamer, viewQuery, type FilterOptions, type Filters, type ScopeProps } from '@/Components/SituationRoom/communityVoice/shared';
 import { useLocale } from '@/hooks/useLocale';
 import { Alert, Button, Card, buttonClassName } from '@euisis/ui';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
@@ -55,18 +55,13 @@ export default function SituationRoomIndex({ scope, filters, filterOptions, head
             <Head title={`${t('situationRoom.communityVoiceTitle')} — ${title}`} />
 
             <div className="space-y-5">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="min-w-0">
-                        <Breadcrumb scope={scope} filters={filters} />
-                        <h2 className="mt-1 text-xl font-semibold">{title}</h2>
-                        <p className="text-sm text-(--app-muted-foreground)">
-                            {fmt(t('situationRoom.periodRange'), { from: date(filters.from), to: date(filters.to) })}
-                            {' · '}
-                            {fmt(t('situationRoom.previousRange'), { from: date(filters.previous_from), to: date(filters.previous_to) })}
-                        </p>
-                    </div>
-                    <p className="text-xs text-(--app-muted-foreground)">{t('situationRoom.lastUpdated')}: <time dateTime={headline.generated_at}>{dateTime(headline.generated_at)}</time></p>
-                </div>
+                <ScopeCard
+                    scope={scope}
+                    filters={filters}
+                    title={title}
+                    meta={<>{fmt(t('situationRoom.periodRange'), { from: date(filters.from), to: date(filters.to) })}{' · '}{fmt(t('situationRoom.previousRange'), { from: date(filters.previous_from), to: date(filters.previous_to) })}</>}
+                    actions={<span>{t('situationRoom.lastUpdated')}: <time dateTime={headline.generated_at}>{dateTime(headline.generated_at)}</time></span>}
+                />
 
                 <FilterBar key={JSON.stringify(query)} scope={scope} filters={filters} options={filterOptions} />
 
@@ -98,10 +93,10 @@ export default function SituationRoomIndex({ scope, filters, filterOptions, head
                 </Deferred>
 
                 {can.employeeTargeted && (
-                    <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+                    <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
                         <div className="min-w-0">
-                            <h2 className="font-semibold">{t('situationRoom.employeesTitle')}</h2>
-                            <p className="mt-1 text-sm text-(--app-muted-foreground)">{t('situationRoom.employeesIntro')}</p>
+                            <h2 className="text-sm font-semibold text-(--app-foreground)">{t('situationRoom.employeesTitle')}</h2>
+                            <p className="mt-1 text-xs leading-relaxed text-(--app-muted-foreground)">{t('situationRoom.employeesIntro')}</p>
                         </div>
                         <Link href={route('situation-room.employees', query)} className={buttonClassName({ variant: 'outline' })}>{t('situationRoom.employeesOpen')}</Link>
                     </Card>

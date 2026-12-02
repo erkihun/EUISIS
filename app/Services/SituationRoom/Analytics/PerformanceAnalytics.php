@@ -61,6 +61,10 @@ final class PerformanceAnalytics extends SituationAnalytics
             $this->kpi('agreements_in_place', $agreed),
             $this->kpi('agreement_coverage', $this->percent($agreed, $headcount), ['unit' => '%']),
             $this->kpi('results_released', (clone $results)->where('t.status', ResultStatus::Released->value)->count()),
+            $this->kpi('strategic_goals_active', $this->scoped($context, 'strategic_goals', $cycles)->where('t.is_active', true)->count()),
+            $this->kpi('development_plans_active', DB::table('individual_development_plans as t')->whereIn('t.cycle_id', $cycles)
+                ->whereIn('t.employee_id', WorkforceQueries::assignments($context)->select('ea.employee_id'))->where('t.status', 'ACTIVE')->count()),
+            $this->kpi('improvement_plans_active', $context->scope->apply(DB::table('performance_improvement_plans as t'), 't.organization_id')->where('t.status', 'ACTIVE')->count()),
             $this->kpi('appeals_open', $this->scoped($context, 'performance_appeals', $cycles)->whereIn('t.status', [AppealStatus::Submitted->value, AppealStatus::UnderReview->value])->count()),
         ]);
     }

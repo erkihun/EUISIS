@@ -146,7 +146,7 @@ export default function Breadcrumbs({ className = '' }: { className?: string }) 
                     <span className="truncate">{parent.label}</span>
                 </span>
             )}
-            <ol className="sr-only flex min-w-max items-center gap-1.5 whitespace-nowrap sm:not-sr-only sm:flex">
+            <ol className="sr-only flex items-center gap-1.5 whitespace-nowrap sm:not-sr-only sm:flex sm:min-w-max">
                 {crumbs.map((crumb, index) => {
                     const last = index === crumbs.length - 1;
                     return (

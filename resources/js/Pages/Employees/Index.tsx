@@ -7,7 +7,7 @@ import StatusBadge from '@/Components/StatusBadge';
 import StatCard from '@/Components/StatCard';
 import { AlertTriangle, CheckCircle, CreditCard, UserIcon, Users, ChevronDown, ChevronUp, ChevronUpDown, EyeIcon, PencilIcon, Plus, TrashIcon } from '@/Components/Icons';
 import { useLocale } from '@/hooks/useLocale';
-import { useConfirm } from '@/hooks/useConfirm';
+import { useDeleteEmployee } from '@/hooks/useDeleteEmployee';
 import { toast } from '@/lib/toast';
 import { localizedName } from '@/utils/localizedName';
 import { useDisplayFormat } from '@/hooks/useDisplayFormat';
@@ -127,28 +127,9 @@ export default function EmployeesIndex({
     employeeSummary,
 }: Props) {
     const { t, locale } = useLocale();
-    const { confirm } = useConfirm();
 
     // A registration made by mistake: the server refuses any record that has become a history.
-    async function handleDelete(id: string) {
-        const { confirmed, reason } = await confirm({
-            title: t('employees.deleteMistakenTitle'),
-            description: t('employees.deleteMistakenDescription'),
-            confirmLabel: t('employees.deleteMistaken'),
-            cancelLabel: t('confirmations.cancel'),
-            variant: 'danger',
-            requireReason: true,
-            reasonLabel: t('employees.deleteReasonLabel'),
-        });
-        if (confirmed) {
-            router.delete(route('employees.destroy', id), {
-                data: { reason: reason ?? '' },
-                preserveScroll: true,
-                // The refusal names what makes the record a history; without this the list said nothing.
-                onError: (errors) => toast.error(errors.employee ?? errors.reason ?? t('common.error')),
-            });
-        }
-    }
+    const handleDelete = useDeleteEmployee();
     /* Localization settings govern how organization and employee names read. */
     const { organizationName, employeeName } = useDisplayFormat();
     const [loading, setLoading] = useState(false);

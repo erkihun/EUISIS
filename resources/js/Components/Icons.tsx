@@ -918,3 +918,37 @@ export function ShieldIcon(p: IconProps) {
         </svg>
     );
 }
+
+export function HomeIcon(p: IconProps) {
+    return (
+        <svg {...base} {...p}>
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+        </svg>
+    );
+}
+
+export function LifeBuoyIcon(p: IconProps) {
+    return (
+        <svg {...base} {...p}>
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="m5.6 5.6 3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" />
+        </svg>
+    );
+}
+
+export function ExternalLinkIcon(p: IconProps) {
+    return (
+        <svg {...base} {...p}>
+            <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+        </svg>
+    );
+}
+
+export function PhoneIcon(p: IconProps) {
+    return (
+        <svg {...base} {...p}>
+            <path d="M5 3h3.5l1.5 5-2.2 1.4a12 12 0 0 0 6.8 6.8L16 14l5 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />
+        </svg>
+    );
+}

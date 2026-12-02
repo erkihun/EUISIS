@@ -10,6 +10,7 @@ import UserAvatar from '@/Components/UserAvatar';
 import Dropdown from '@/Components/Dropdown';
 import { LogOut, MenuIcon, SettingsIcon, X } from '@/Components/Icons';
 import { useBilingual } from './bilingual';
+import PublicLinkIcon from './PublicLinkIcon';
 import type { PageProps } from '@/types';
 import { useBranding } from '@/hooks/useBranding';
 
@@ -74,7 +75,7 @@ export default function PublicHeader() {
 
     const navLinkClass = (active: boolean) =>
         [
-            'relative inline-flex h-16 items-center px-3 text-sm font-medium transition-colors',
+            'relative inline-flex h-16 items-center gap-1.5 px-3 text-sm font-medium transition-colors',
             'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
             active
                 ? 'text-primary'
@@ -125,10 +126,12 @@ export default function PublicHeader() {
                                 <li key={link.id}>
                                     {link.external ? (
                                         <a href={link.href} className={navLinkClass(false)} rel="noopener noreferrer">
+                                            <PublicLinkIcon link={link} />
                                             {pick(link, 'label')}
                                         </a>
                                     ) : (
                                         <Link href={link.href} className={navLinkClass(active)} aria-current={active ? 'page' : undefined}>
+                                            <PublicLinkIcon link={link} />
                                             {pick(link, 'label')}
                                             {active && (
                                                 <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 bg-primary" />
@@ -217,7 +220,7 @@ export default function PublicHeader() {
                             {links.map((link) => {
                                 const active = !link.external && isActive(path, link.href);
                                 const cls = [
-                                    'flex min-h-[44px] items-center rounded-control px-3 py-2 text-sm font-medium wrap-anywhere',
+                                    'flex min-h-[44px] items-center gap-3 rounded-control px-3 py-2 text-sm font-medium wrap-anywhere',
                                     active
                                         ? 'bg-primary/10 text-primary'
                                         : 'text-gray-700 hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-800',
@@ -226,9 +229,10 @@ export default function PublicHeader() {
                                 return (
                                     <li key={link.id}>
                                         {link.external ? (
-                                            <a href={link.href} className={cls} rel="noopener noreferrer">{pick(link, 'label')}</a>
+                                            <a href={link.href} className={cls} rel="noopener noreferrer"><PublicLinkIcon link={link} className="h-5 w-5 shrink-0" />{pick(link, 'label')}</a>
                                         ) : (
                                             <Link href={link.href} className={cls} aria-current={active ? 'page' : undefined}>
+                                                <PublicLinkIcon link={link} className="h-5 w-5 shrink-0" />
                                                 {pick(link, 'label')}
                                             </Link>
                                         )}

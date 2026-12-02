@@ -83,12 +83,28 @@ final class CaseSummaryAnalytics extends SituationAnalytics
             $this->kpi('grievance_appeals_filed', $this->inPeriod($grievanceAppeals, 'ga.filed_at', $context->period())->count()),
             $this->kpi('tribunal_referrals', (clone $tribunal)->count()),
             $this->kpi('discipline_open', $this->discipline($context)->whereIn('d.status', self::DISCIPLINE_OPEN)->count()),
+            $this->kpi('grievances_past_due', $this->viaCase('grievance_case_stages', 'grievances', 'grievance_id', $context)
+                ->where('x.is_current', true)->whereNull('x.completed_at')->whereNotNull('x.due_at')->where('x.due_at', '<', now()->toDateTimeString())->count()),
+            $this->kpi('grievance_escalations', $this->inPeriod($this->viaCase('grievance_escalations', 'grievances', 'grievance_id', $context), 'x.escalated_at', $context->period())->count()),
             $this->kpi('discipline_opened', $this->inPeriod($this->discipline($context), 'd.charged_at', $context->period())->count()),
+            $this->kpi('suspensions_active', $this->viaCase('disciplinary_suspensions', 'disciplinary_cases', 'case_id', $context)
+                ->whereNull('x.lifted_on')->where('x.starts_on', '<=', now()->toDateString())
+                ->where(fn (Builder $q) => $q->whereNull('x.ends_on')->orWhere('x.ends_on', '>=', now()->toDateString()))->count()),
+            $this->kpi('discipline_appeals_filed', $this->inPeriod($this->viaCase('disciplinary_appeals', 'disciplinary_cases', 'case_id', $context), 'x.filed_on', $context->period(), true)->count()),
             $this->kpi('performance_appeals_open', (clone $appeals)->whereIn('a.status', [AppealStatus::Submitted->value, AppealStatus::UnderReview->value])->count()),
         ]);
     }
 
     /** Grievances grouped into four handling stages, not their 25 detailed statuses. */
+    /** Rows that hang off a case (an escalation, a suspension, an appeal), confined to the scope through the case's institution. */
+    private function viaCase(string $table, string $caseTable, string $foreignKey, SituationContext $context): Builder
+    {
+        $query = DB::table("{$table} as x")->join("{$caseTable} as c", 'c.id', '=', "x.{$foreignKey}");
+        $context->scope->apply($query, 'c.organization_id');
+
+        return $query;
+    }
+
     private function grievanceStages(SituationContext $context): SituationPanel
     {
         $counts = $this->countBy($this->grievances($context), 'g.status');

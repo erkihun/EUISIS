@@ -1130,6 +1130,10 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::get('/card-requests', [CardRequestController::class, 'index'])->name('card-requests.index');
     Route::get('/card-requests/create', [CardRequestController::class, 'create'])->name('card-requests.create');
     Route::post('/card-requests', [CardRequestController::class, 'store'])->name('card-requests.store');
+    // The "all" actions come before the {cardRequest} routes, which would otherwise read "all" as an id.
+    Route::post('/card-requests/all/verify', [CardRequestController::class, 'verifyAll'])->name('card-requests.verify-all');
+    Route::post('/card-requests/all/approve', [CardRequestController::class, 'approveAll'])->name('card-requests.approve-all');
+    Route::post('/card-requests/all/reject', [CardRequestController::class, 'rejectAll'])->name('card-requests.reject-all');
     Route::get('/card-requests/{cardRequest}', [CardRequestController::class, 'show'])->name('card-requests.show');
     Route::post('/card-requests/{cardRequest}/verify', [CardRequestController::class, 'verify'])->name('card-requests.verify');
     Route::post('/card-requests/{cardRequest}/approve', [CardRequestController::class, 'approve'])->name('card-requests.approve');
@@ -1705,6 +1709,9 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
         Route::get('/actions/owners', [SituationRoomActionController::class, 'owners'])->middleware('throttle:120,1')->name('actions.owners');
         Route::post('/actions', [SituationRoomActionController::class, 'store'])->name('actions.store');
         Route::patch('/actions/{action}', [SituationRoomActionController::class, 'update'])->whereUuid('action')->name('actions.update');
+
+        Route::get('/area/{section}', [SituationRoomController::class, 'area'])->middleware('can:situation_room.view')
+            ->whereIn('section', SituationCategory::AREAS)->name('area');
 
         Route::get('/{category}', [SituationRoomController::class, 'category'])->middleware('can:situation_room.view')
             ->whereIn('category', array_column(SituationCategory::cases(), 'value'))->name('category');

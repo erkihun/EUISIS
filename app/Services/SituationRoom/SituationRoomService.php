@@ -18,6 +18,9 @@ use App\Services\SituationRoom\Analytics\DataQualityAnalytics;
 use App\Services\SituationRoom\Analytics\EntitlementsAnalytics;
 use App\Services\SituationRoom\Analytics\FeedbackAnalytics;
 use App\Services\SituationRoom\Analytics\FieldWorkAnalytics;
+use App\Services\SituationRoom\Analytics\InstitutionalReportingAnalytics;
+use App\Services\SituationRoom\Analytics\LeaveAnalytics;
+use App\Services\SituationRoom\Analytics\LettersAnalytics;
 use App\Services\SituationRoom\Analytics\MovementAnalytics;
 use App\Services\SituationRoom\Analytics\OverviewAnalytics;
 use App\Services\SituationRoom\Analytics\PerformanceAnalytics;
@@ -31,6 +34,7 @@ use App\Services\SituationRoom\Analytics\StructureAnalytics;
 use App\Services\SituationRoom\Analytics\TipOffAnalytics;
 use App\Services\SituationRoom\Analytics\TransportAnalytics;
 use App\Services\SituationRoom\Analytics\TrendsAnalytics;
+use App\Services\SituationRoom\Analytics\WorkExperienceAnalytics;
 use App\Services\SituationRoom\Analytics\WorkforceAnalytics;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Container\Container;
@@ -70,6 +74,10 @@ final class SituationRoomService
         'court' => CourtAnalytics::class,
         'recruitment' => RecruitmentAnalytics::class,
         'credentials' => CredentialsAnalytics::class,
+        'leave' => LeaveAnalytics::class,
+        'work_experience' => WorkExperienceAnalytics::class,
+        'letters' => LettersAnalytics::class,
+        'institutional_reporting' => InstitutionalReportingAnalytics::class,
         'reception' => ReceptionAnalytics::class,
         'entitlements' => EntitlementsAnalytics::class,
         'communication' => CommunicationAnalytics::class,

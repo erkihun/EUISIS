@@ -47,6 +47,13 @@ final class CredentialsAnalytics extends SituationAnalytics
         return DB::table('id_cards as ic')->whereIn('ic.employee_id', $this->employeesInScope($context));
     }
 
+    /** Cards put through a print batch, placed where the card's holder is placed. */
+    private function printItems(SituationContext $context): Builder
+    {
+        return DB::table('card_print_batch_items as bi')->join('id_cards as ic', 'ic.id', '=', 'bi.id_card_id')
+            ->whereIn('ic.employee_id', $this->employeesInScope($context));
+    }
+
     private function currentCards(SituationContext $context): Builder
     {
         return $this->cards($context)->where('ic.is_current', true);
@@ -64,6 +71,8 @@ final class CredentialsAnalytics extends SituationAnalytics
             $this->kpi('cards_active', $this->currentCards($context)->where('ic.status', CardStatus::Active->value)->count()),
             $this->kpi('cards_expiring', $this->currentCards($context)->where('ic.status', CardStatus::Active->value)->whereBetween('ic.expires_at', [now(), now()->addDays(self::EXPIRING_DAYS)])->count()),
             $this->kpi('cards_reprint_required', $this->currentCards($context)->where('ic.reprint_required', true)->count()),
+            $this->kpi('cards_printed', $this->inPeriod($this->printItems($context), 'bi.printed_at', $period)->count()),
+            $this->kpi('cards_spoiled', $this->inPeriod($this->printItems($context)->where('bi.spoiled', true), 'bi.updated_at', $period)->count()),
             $this->kpi('card_verifications', $this->inPeriod($verifications, 'cv.created_at', $period)->count()),
             $this->kpi('card_verifications_refused', $this->inPeriod($verifications, 'cv.created_at', $period)->where('cv.allowed', false)->count()),
         ]);

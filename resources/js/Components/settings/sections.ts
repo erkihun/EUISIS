@@ -59,7 +59,7 @@ const CARDS: Record<string, CardDefinition[]> = {
         { key: 'display', fields: ['default_period', 'top_n', 'cache_seconds'] },
         { key: 'privacy', fields: ['small_cell_threshold'] },
         { key: 'wall', fields: ['wall_refresh_seconds', 'wall_rotation_seconds'] },
-        { key: 'attention', fields: ['complaint_open_days', 'tip_off_unassigned_days', 'daily_review_backlog_days', 'field_work_overdue_hours', 'vacancy_rate_percent'] },
+        { key: 'attention', fields: ['complaint_open_days', 'tip_off_unassigned_days', 'daily_review_backlog_days', 'field_work_overdue_hours', 'vacancy_rate_percent', 'grievance_overdue_days', 'leave_pending_days', 'letter_overdue_days', 'report_missing_days'] },
     ],
     intelligence: [
         { key: 'ai', fields: ['ai_enabled', 'ai_provider', 'ai_api_key', 'ai_base_url', 'ai_model', 'ai_timeout_seconds', 'ai_max_input_chars', 'ai_outbound_data_classes'] },
