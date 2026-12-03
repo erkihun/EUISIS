@@ -22,6 +22,8 @@ class UpdatePublicFeedbackSettingsRequest extends FormRequest
         return [
             'enabled' => ['sometimes', 'boolean'],
             'allow_attachments' => ['sometimes', 'boolean'],
+            'suggestion_allow_attachments' => ['sometimes', 'boolean'],
+            'complaint_allow_attachments' => ['sometimes', 'boolean'],
             'feedback_enabled' => ['sometimes', 'boolean'],
             'suggestion_enabled' => ['sometimes', 'boolean'],
             'complaint_enabled' => ['sometimes', 'boolean'],

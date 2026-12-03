@@ -27,6 +27,7 @@ use App\Models\UserOrganizationScope;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\SituationRoom\CommunityVoiceQuery;
 use App\Services\SituationRoom\CommunityVoiceRoomService;
+use App\Services\SituationRoom\SituationCategory;
 use App\Services\SituationRoom\SituationRoomFilters;
 use App\Services\SituationRoom\SituationRoomScope;
 use App\Services\SystemSettings\SystemSettingsService;
@@ -500,7 +501,12 @@ it('needs the wall permission for wall mode, and defers the slower sections', fu
 
 it('briefs the landing page only on the areas the viewer may open, without naming anyone', function (): void {
     $employee = srEmployee($this->woreda, 'Kebede');
-    srEmployeeRow($employee, $this->woreda, ServiceFeedbackType::Complaint, ServiceFeedbackStatus::Pending, ['comment' => 'Secret briefing text', 'client_name' => 'Visitor Name']);
+    srEmployeeRow($employee, $this->woreda, ServiceFeedbackType::Complaint, ServiceFeedbackStatus::Pending, [
+        'comment' => 'Secret briefing text', 'client_name' => 'Visitor Name',
+        // Received before this month began, whatever the day of the month the test runs on:
+        // still open, but not "received in the period" (the default period is this month).
+        'submitted_at' => now()->startOfMonth()->subDays(2),
+    ]);
 
     $load = function (User $viewer): array {
         $props = [];
@@ -553,7 +559,7 @@ it('opens an area page only for a viewer with a page in it, and draws that area 
         expect(count($charts))->toBeLessThanOrEqual(6);
 
         foreach ($charts as $chart) {
-            expect(\App\Services\SituationRoom\SituationCategory::from($chart['category'])->section())->toBe($section);
+            expect(SituationCategory::from($chart['category'])->section())->toBe($section);
         }
     }
 });

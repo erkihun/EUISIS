@@ -80,8 +80,12 @@ it('gives Tip-offs and complaints each their own dashboard under their own permi
     $this->post($this->base.'/complaint', pfComplete('complaint', ['message' => 'Complaint.']))->assertSessionHasNoErrors();
 
     $this->actingAs($this->admin)->get(route('tip-offs.dashboard'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('ServiceFeedback/SubmissionDashboard')->where('type', 'suggestion')
-            ->where('figures.total', 1)->where('byTipType.CORRUPTION', 1)->where('violations.bribery', 1)->has('recent', 1));
+        ->assertInertia(fn (Assert $page) => $page->component('TipOffs/Dashboard')->where('type', 'suggestion')
+            ->where('figures.total', 1)->where('byTipType.CORRUPTION', 1)->has('recent', 1)
+            // The past year's breakdowns: institution, gender of the employee named, violation, identity, days.
+            ->where('insights.total', 1)->where('insights.violations.bribery', 1)->where('insights.byTipType.CORRUPTION', 1)
+            ->where('insights.byInstitution.0.total', 1)->where('insights.byGender.not_named', 1)->where('insights.byTarget.organization', 1)
+            ->where('insights.identity.anonymous', 1)->where('insights.daily.0.received', 1)->where('insights.handling.still_open', 1));
     $this->actingAs($this->admin)->get(route('public-complaints.dashboard'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('type', 'complaint')->where('figures.total', 1)->where('byTipType', null)
             ->where('months', fn ($months) => collect($months)->sum() === 1));

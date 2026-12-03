@@ -1,14 +1,15 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import { Alert, Button, Card, FormField, Input } from '@euisis/ui';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { useLocale } from '@/hooks/useLocale';
 import type { FormEvent } from 'react';
 import type { SubmissionRequirements } from '@/types/publicSubmissions';
 
 type Settings = {
     enabled: boolean;
-    allow_attachments: boolean;
+    suggestion_allow_attachments: boolean;
+    complaint_allow_attachments: boolean;
     feedback_enabled: boolean;
     suggestion_enabled: boolean;
     complaint_enabled: boolean;
@@ -35,23 +36,27 @@ const RULES = [
 type Module = 'feedback' | 'suggestion' | 'complaint';
 type RuleKey = (typeof RULES)[number]['key'];
 
-type Props = { feedbackSettings: Settings; identityPolicy: SubmissionRequirements[]; module?: Module; routeBase?: string };
+type Props = { feedbackSettings: Settings; identityPolicy: SubmissionRequirements[]; module?: Module; routeBase?: string; canManageRouting?: boolean };
+
+/** The set-up pages a Tip-off's or a complaint's handling depends on; service feedback has none. */
+const CASE_ROUTES = { suggestion: 'tip-offs', complaint: 'public-complaints' } as const;
 
 const TYPE_LABEL = { feedback: 'adminTypeFeedback', suggestion: 'adminTypeSuggestion', complaint: 'adminTypeComplaint' } as const;
 
-const SWITCHES: Array<{ key: keyof Pick<Settings, 'enabled' | 'feedback_enabled' | 'suggestion_enabled' | 'complaint_enabled' | 'allow_attachments'>; label: string; hint: string; module: Module }> = [
+const SWITCHES: Array<{ key: keyof Pick<Settings, 'enabled' | 'feedback_enabled' | 'suggestion_enabled' | 'complaint_enabled' | 'suggestion_allow_attachments' | 'complaint_allow_attachments'>; label: string; hint: string; module: Module }> = [
     { key: 'enabled', label: 'settingEnabled', hint: 'settingEnabledHint', module: 'feedback' },
     { key: 'feedback_enabled', label: 'settingFeedbackEnabled', hint: 'settingTypeHint', module: 'feedback' },
     { key: 'suggestion_enabled', label: 'settingSuggestionEnabled', hint: 'settingTypeHint', module: 'suggestion' },
     { key: 'complaint_enabled', label: 'settingComplaintEnabled', hint: 'settingTypeHint', module: 'complaint' },
-    { key: 'allow_attachments', label: 'settingAllowAttachments', hint: 'settingAllowAttachmentsHint', module: 'feedback' },
+    { key: 'suggestion_allow_attachments', label: 'settingSuggestionEvidence', hint: 'settingSuggestionEvidenceHint', module: 'suggestion' },
+    { key: 'complaint_allow_attachments', label: 'settingComplaintEvidence', hint: 'settingComplaintEvidenceHint', module: 'complaint' },
 ];
 
 /**
  * The city-wide public feedback policy (brief §93). One editor for one
  * value: the group is kept out of the general System Settings page.
  */
-export default function PublicFeedbackSettings({ feedbackSettings, identityPolicy, module = 'feedback', routeBase = 'service-feedback.settings' }: Props) {
+export default function PublicFeedbackSettings({ feedbackSettings, identityPolicy, module = 'feedback', routeBase = 'service-feedback.settings', canManageRouting = false }: Props) {
     const { t } = useLocale();
     const form = useForm<Settings>({ ...feedbackSettings });
     const switches = SWITCHES.filter((item) => item.module === module);
@@ -127,8 +132,8 @@ export default function PublicFeedbackSettings({ feedbackSettings, identityPolic
                 </Card>}
 
                 <Card className="space-y-4 p-5">
-                    <h2 className="font-semibold">{t('situationRoom.rulesTitle')}</h2>
-                    <p className="text-sm text-(--app-muted-foreground)">{t('situationRoom.rulesIntro')}</p>
+                    <h2 className="font-semibold">{t(module === 'feedback' ? 'situationRoom.rulesTitle' : 'serviceFeedback.settingsResponseTime')}</h2>
+                    <p className="text-sm text-(--app-muted-foreground)">{t(module === 'feedback' ? 'situationRoom.rulesIntro' : `serviceFeedback.settingsResponseTimeIntros.${module}`)}</p>
                     <div className="grid gap-4 sm:grid-cols-2">
                         {rules.map((rule) => (
                             <FormField key={rule.key} id={`setting-${rule.key}`} label={t(`situationRoom.rule_${rule.key}`)} description={t('situationRoom.ruleOffHint')} error={errors[rule.key]}>
@@ -137,6 +142,24 @@ export default function PublicFeedbackSettings({ feedbackSettings, identityPolic
                         ))}
                     </div>
                 </Card>
+
+                {module !== 'feedback' && canManageRouting && <Card className="space-y-3 p-5">
+                    <h2 className="font-semibold">{t('serviceFeedback.settingsRelated')}</h2>
+                    <p className="text-sm text-(--app-muted-foreground)">{t(`serviceFeedback.settingsRelatedIntros.${module}`)}</p>
+                    <ul className="divide-y divide-(--app-border) rounded-lg border border-(--app-border) text-sm">
+                        {(['units', 'routing-rules'] as const).map((page) => (
+                            <li key={page}>
+                                <Link href={route(`${CASE_ROUTES[module]}.${page}.index`)} className="flex items-start justify-between gap-4 px-4 py-3 hover:bg-(--app-surface-muted)">
+                                    <span>
+                                        <span className="block font-medium text-primary">{t(`serviceFeedback.settingsRelatedPages.${page}.${module}`)}</span>
+                                        <span className="block text-(--app-muted-foreground)">{t(`serviceFeedback.settingsRelatedPages.${page}.hint`)}</span>
+                                    </span>
+                                    <span aria-hidden="true" className="text-(--app-muted-foreground)">→</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </Card>}
 
                 {module === 'complaint' && <Card className="space-y-4 p-5">
                     <h2 className="font-semibold">{t('serviceFeedback.hearing.settingsTitle')}</h2>

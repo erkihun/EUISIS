@@ -248,7 +248,7 @@ export default {
     rulesIntro: 'Response times and thresholds the Situation Room uses to flag submissions. Until a rule is set, nothing is called overdue, rising or repeated.',
     ruleOffHint: 'Leave empty to keep this rule off.',
     rule_sla_days_feedback: 'Response time for feedback (days)',
-    rule_sla_days_suggestion: 'Response time for suggestions (days)',
+    rule_sla_days_suggestion: 'Response time for Tip-offs (days)',
     rule_sla_days_complaint: 'Response time for complaints (days)',
     rule_spike_threshold_percent: 'Increase to flag (% over the previous period)',
     rule_spike_minimum_count: 'Smallest increase to flag (submissions)',

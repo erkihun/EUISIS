@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Feedback\Application\Services\OrganizationFeedbackQrService;
 use Modules\Feedback\Application\Services\PublicFeedbackSettings;
+use Modules\Feedback\Contracts\Data\ServiceFeedbackType;
 use Modules\Feedback\Domain\Enums\SubmitterIdentityMode;
 use Modules\Feedback\Domain\Models\EmployeeServiceFeedback;
 use Tests\Support\PublicFeedbackScenario;
@@ -185,15 +186,19 @@ it('lets a city-level account with the settings permission update the policy and
 
     $this->actingAs($this->superAdmin)
         ->put(route('service-feedback.settings.update'), [
-            'enabled' => true, 'allow_attachments' => false, 'feedback_enabled' => true,
-            // Another module's setting is not changed from this page.
-            'suggestion_enabled' => false,
+            'enabled' => true, 'feedback_enabled' => true,
+            // Another module's settings are not changed from this page: neither its switch nor its evidence.
+            'suggestion_enabled' => false, 'suggestion_allow_attachments' => false,
         ])->assertRedirect(route('service-feedback.settings.index'));
+    expect(app(PublicFeedbackSettings::class)->toArray())->toMatchArray(['suggestion_enabled' => true, 'suggestion_allow_attachments' => true]);
+    // Each module's page saves its own switch and its own form's evidence; the complaint's stays as it was.
     $this->actingAs($this->superAdmin)
-        ->put(route('tip-offs.settings.update'), ['suggestion_enabled' => false])->assertRedirect(route('tip-offs.settings.index'));
+        ->put(route('tip-offs.settings.update'), ['suggestion_enabled' => false, 'suggestion_allow_attachments' => false, 'complaint_allow_attachments' => false])->assertRedirect(route('tip-offs.settings.index'));
+    expect(app(PublicFeedbackSettings::class)->allowAttachmentsFor(ServiceFeedbackType::Suggestion))->toBeFalse()
+        ->and(app(PublicFeedbackSettings::class)->allowAttachmentsFor(ServiceFeedbackType::Complaint))->toBeTrue();
 
     $settings = app(SystemSettingsService::class);
-    expect($settings->get('service_feedback', 'allow_attachments'))->toBeFalse()
+    expect($settings->get('service_feedback', 'suggestion_allow_attachments'))->toBeFalse()
         ->and($settings->get('service_feedback', 'suggestion_enabled'))->toBeFalse()
         ->and(AuditLog::query()->where('event_type', AuditEventType::ServiceFeedbackSettingsUpdated->value)->exists())->toBeTrue();
 
@@ -206,6 +211,6 @@ it('lets a city-level account with the settings permission update the policy and
 
     // The policy is city-wide: a scoped administrator holding the permission does not edit it.
     $this->actingAs($this->orgAdmin)->get(route('service-feedback.settings.index'))->assertForbidden();
-    $this->actingAs($this->orgAdmin)->put(route('service-feedback.settings.update'), ['allow_attachments' => true])->assertForbidden();
-    expect($settings->get('service_feedback', 'allow_attachments'))->toBeFalse();
+    $this->actingAs($this->orgAdmin)->put(route('tip-offs.settings.update'), ['suggestion_allow_attachments' => true])->assertForbidden();
+    expect($settings->get('service_feedback', 'suggestion_allow_attachments'))->toBeFalse();
 });

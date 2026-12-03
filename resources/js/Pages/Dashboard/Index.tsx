@@ -17,7 +17,8 @@ import { type AlertItem, type QueueItem } from '@/Components/dashboard/Attention
 import DashboardTabs, { useDashboardTab, type DashboardTab } from '@/Components/dashboard/DashboardTabs';
 import ProviderRanking from '@/Components/dashboard/ProviderRanking';
 import CardLifecycleFunnel from '@/Components/dashboard/CardLifecycleFunnel';
-import { SimpleBarChart, SimpleLineChart } from '@/Components/dashboard/charts/SimpleCharts';
+import { MultiSeriesLineChart, SimpleBarChart, SimpleLineChart } from '@/Components/dashboard/charts/SimpleCharts';
+import { statusLabelKey } from '@/Components/ServiceFeedback/feedbackUi';
 import DashboardOverview from '@/Components/dashboard/DashboardOverview';
 import DashboardBriefing from '@/Components/dashboard/DashboardBriefing';
 import type { PageProps } from '@/types';
@@ -233,7 +234,7 @@ export default function Dashboard({
      */
     const canStructure = can.organizations || can.positions;
     const canIdentity = can.cards || can.verification || can.nfc;
-    const canServices = can.entitlements || can.transactions || can.providers || can.serviceFeedback || can.tipOffs;
+    const canServices = can.entitlements || can.transactions || can.providers || can.serviceFeedback || can.tipOffs || can.complaints;
     const canSystem = can.integration;
 
     const tabs: DashboardTab[] = [
@@ -559,7 +560,8 @@ export default function Dashboard({
                         <GroupMetrics group="entitlements" />
                         <GroupMetrics group="transactions" />
 
-                        {can.serviceFeedback && cards.feedback && (
+                        {can.serviceFeedback && cards.feedback && (<>
+                            <ServiceGroupHeading title={t('dashboard.serviceGroups.feedback')} href={route('service-feedback.admin.dashboard')} linkLabel={t('dashboard.serviceGroups.open')} />
                             <StatTileGroup
                                 stats={[
                                     { key: 'feedbackTotal', label: t('dashboard.feedback.total'), value: numberOrNull(cards.feedback.total), tone: 'neutral', href: route('service-feedback.admin.dashboard') },
@@ -568,10 +570,11 @@ export default function Dashboard({
                                     { key: 'feedbackPending', label: t('dashboard.feedback.pendingReview'), value: numberOrNull(cards.feedback.pendingReview), tone: Number(cards.feedback.pendingReview ?? 0) > 0 ? 'warning' : 'neutral', href: route('service-feedback.admin.index') },
                                 ] satisfies Stat[]}
                             />
-                        )}
+                        </>)}
 
                         {/* Tip-offs are reports received, not findings: counts only, safe on a wall display. */}
-                        {can.tipOffs && cards.tipOffs && (
+                        {can.tipOffs && cards.tipOffs && (<>
+                            <ServiceGroupHeading title={t('dashboard.serviceGroups.tipOffs')} href={route('tip-offs.dashboard')} linkLabel={t('dashboard.serviceGroups.open')} />
                             <StatTileGroup
                                 stats={[
                                     { key: 'tipOffTotal', label: t('dashboard.tipOffs.total'), value: numberOrNull(cards.tipOffs.total), tone: 'neutral', href: route('tip-offs.cases.index') },
@@ -580,7 +583,58 @@ export default function Dashboard({
                                     { key: 'tipOffUnrouted', label: t('dashboard.tipOffs.awaitingRouting'), value: numberOrNull(cards.tipOffs.awaitingRouting), tone: Number(cards.tipOffs.awaitingRouting ?? 0) > 0 ? 'warning' : 'neutral', href: route('tip-offs.cases.index', { status: 'unrouted' }) },
                                 ] satisfies Stat[]}
                             />
-                        )}
+                        </>)}
+
+                        {/* Public complaints, likewise counts only. */}
+                        {can.complaints && cards.complaints && (<>
+                            <ServiceGroupHeading title={t('dashboard.serviceGroups.complaints')} href={route('public-complaints.dashboard')} linkLabel={t('dashboard.serviceGroups.open')} />
+                            <StatTileGroup
+                                stats={[
+                                    { key: 'complaintTotal', label: t('dashboard.complaints.total'), value: numberOrNull(cards.complaints.total), tone: 'neutral', href: route('public-complaints.cases.index') },
+                                    { key: 'complaintOpen', label: t('dashboard.complaints.open'), value: numberOrNull(cards.complaints.open), tone: 'neutral', href: route('public-complaints.cases.index') },
+                                    { key: 'complaintUnrouted', label: t('dashboard.complaints.awaitingRouting'), value: numberOrNull(cards.complaints.awaitingRouting), tone: Number(cards.complaints.awaitingRouting ?? 0) > 0 ? 'warning' : 'neutral', href: route('public-complaints.unrouted') },
+                                    { key: 'complaintClosed', label: t('dashboard.complaints.closed'), value: numberOrNull(cards.complaints.closed), tone: 'success', href: route('public-complaints.cases.index', { status: 'closed' }) },
+                                ] satisfies Stat[]}
+                            />
+                        </>)}
+
+                        {(can.serviceFeedback || can.tipOffs || can.complaints) && (<>
+                            <ChartRow full>
+                                <ChartCard title={t('dashboard.sections.publicVoiceTrend')}>
+                                    <MultiSeriesLineChart
+                                        emptyTitle={t('dashboard.noData')}
+                                        data={(charts.publicVoiceTrend as unknown as Array<Record<string, string | number>> | undefined) ?? []}
+                                        xKey="label"
+                                        series={[
+                                            ...(can.serviceFeedback ? [{ key: 'feedback', label: t('dashboard.serviceGroups.feedback') }] : []),
+                                            ...(can.tipOffs ? [{ key: 'suggestion', label: t('dashboard.serviceGroups.tipOffs') }] : []),
+                                            ...(can.complaints ? [{ key: 'complaint', label: t('dashboard.serviceGroups.complaints') }] : []),
+                                        ]}
+                                    />
+                                </ChartCard>
+                            </ChartRow>
+                            <ChartRow>
+                                {can.serviceFeedback && (
+                                    <ChartCard title={t('dashboard.sections.feedbackByRating')}>
+                                        <SimpleBarChart
+                                            emptyTitle={t('dashboard.noData')}
+                                            data={((charts.feedbackByRating as KeyValueDatum[]) ?? []).some((bar) => bar.value > 0) ? (charts.feedbackByRating as KeyValueDatum[]) : []}
+                                            labelFor={(value) => `${value} ★`}
+                                        />
+                                    </ChartCard>
+                                )}
+                                {can.tipOffs && (
+                                    <ChartCard title={t('dashboard.sections.tipOffsByStatus')}>
+                                        <StatusDistribution emptyTitle={t('dashboard.noData')} data={(charts.tipOffsByStatus as KeyValueDatum[]) ?? []} labelFor={(status) => t(statusLabelKey(status))} />
+                                    </ChartCard>
+                                )}
+                                {can.complaints && (
+                                    <ChartCard title={t('dashboard.sections.complaintsByStatus')}>
+                                        <StatusDistribution emptyTitle={t('dashboard.noData')} data={(charts.complaintsByStatus as KeyValueDatum[]) ?? []} labelFor={(status) => t(statusLabelKey(status))} />
+                                    </ChartCard>
+                                )}
+                            </ChartRow>
+                        </>)}
 
                         <ChartRow>
                             {can.entitlements && (
@@ -647,5 +701,15 @@ export default function Dashboard({
                 )}
             </div>
         </AuthenticatedLayout>
+    );
+}
+
+/** Names one module's tiles on the Services tab and links to that module's own dashboard. */
+function ServiceGroupHeading({ title, href, linkLabel }: { title: string; href: string; linkLabel: string }) {
+    return (
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-[15px] font-semibold text-(--app-foreground)">{title}</h3>
+            <Link href={href} className="text-[13px] font-semibold text-primary hover:underline">{linkLabel} →</Link>
+        </div>
     );
 }

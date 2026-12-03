@@ -168,6 +168,8 @@ class DashboardDataService
             'serviceFeedback' => $this->hasAnyPermission($user, ['service_feedback.view']),
             // Tip-offs are their own module with their own grant.
             'tipOffs' => $this->hasAnyPermission($user, ['service_feedback.tip_offs.view']),
+            // Public complaints likewise.
+            'complaints' => $this->hasAnyPermission($user, ['service_feedback.complaints.view']),
             'transfers' => $this->hasAnyPermission($user, ['transfers.viewAny', 'transfers.view']),
             // The activity feed names who did what, so it follows the audit log
             // policy (audit.view), not the broader reports.view.

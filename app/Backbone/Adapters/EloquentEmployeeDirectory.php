@@ -71,4 +71,17 @@ final class EloquentEmployeeDirectory implements EmployeeDirectory
             ->values()
             ->all();
     }
+
+    public function gendersOf(array $employeeUuids): array
+    {
+        $employeeUuids = array_values(array_unique(array_filter($employeeUuids, fn ($id): bool => is_string($id) && Str::isUuid($id))));
+        $genders = [];
+        foreach (array_chunk($employeeUuids, 500) as $chunk) {
+            foreach (Employee::query()->whereKey($chunk)->toBase()->get(['id', 'gender']) as $row) {
+                $genders[(string) $row->id] = $row->gender === null ? null : strtolower((string) $row->gender);
+            }
+        }
+
+        return $genders;
+    }
 }

@@ -42,7 +42,7 @@ final class PublicFeedbackSettings implements FeedbackSettings
 
     public const DEFAULT_RATE_LIMIT_PER_IP = 30;
 
-    public const KEYS = ['enabled', 'allow_attachments', 'feedback_enabled', 'suggestion_enabled', 'complaint_enabled', 'acknowledgement_enabled', 'rate_limit_per_source', 'rate_limit_per_ip', ...self::SITUATION_ROOM_KEYS, ...self::APPEAL_KEYS];
+    public const KEYS = ['enabled', 'allow_attachments', 'suggestion_allow_attachments', 'complaint_allow_attachments', 'feedback_enabled', 'suggestion_enabled', 'complaint_enabled', 'acknowledgement_enabled', 'rate_limit_per_source', 'rate_limit_per_ip', ...self::SITUATION_ROOM_KEYS, ...self::APPEAL_KEYS];
 
     /** Executive Situation Room community-voice rules; null = the rule is off (NEEDS_DECISION until set). */
     /** ADR 0035: the complaint appeal periods, in days; empty means none is assumed. */
@@ -65,6 +65,18 @@ final class PublicFeedbackSettings implements FeedbackSettings
     public function allowAttachments(): bool
     {
         return (bool) $this->settings->get(self::GROUP, 'allow_attachments', true);
+    }
+
+    /**
+     * Whether this type's public form takes evidence files. Tip-offs and
+     * complaints each have their own switch on their own settings page
+     * (2026-12-03); one that was never set follows the older shared value.
+     */
+    public function allowAttachmentsFor(ServiceFeedbackType $type): bool
+    {
+        $own = $this->settings->get(self::GROUP, $type->value.'_allow_attachments');
+
+        return $own === null || $own === '' ? $this->allowAttachments() : (bool) $own;
     }
 
     /** Brief §89: a receipt to a submitter who left an e-mail; off until policy decides. */
@@ -140,6 +152,8 @@ final class PublicFeedbackSettings implements FeedbackSettings
         return [
             'enabled' => $this->enabled(),
             'allow_attachments' => $this->allowAttachments(),
+            'suggestion_allow_attachments' => $this->allowAttachmentsFor(ServiceFeedbackType::Suggestion),
+            'complaint_allow_attachments' => $this->allowAttachmentsFor(ServiceFeedbackType::Complaint),
             'feedback_enabled' => $this->typeEnabled(ServiceFeedbackType::Feedback),
             'suggestion_enabled' => $this->typeEnabled(ServiceFeedbackType::Suggestion),
             'complaint_enabled' => $this->typeEnabled(ServiceFeedbackType::Complaint),

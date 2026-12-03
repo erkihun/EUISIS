@@ -24,4 +24,13 @@ interface EmployeeDirectory
      * @return list<EmployeeIdentity>
      */
     public function currentlyIn(array $unitUuids, int $limit = 500): array;
+
+    /**
+     * The recorded gender ('male', 'female', … or null) of each of these employees,
+     * for counting only; unknown ids are left out.
+     *
+     * @param  list<string>  $employeeUuids
+     * @return array<string, string|null>
+     */
+    public function gendersOf(array $employeeUuids): array;
 }

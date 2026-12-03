@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Dashboard;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class DashboardChartService
@@ -67,6 +68,10 @@ class DashboardChartService
             'serviceTransactionsTrend' => $can['transactions'] ? $this->serviceTransactionsTrend($scope) : [],
             'transactionsByServiceType' => $can['transactions'] ? $this->transactionsByServiceType($scope) : [],
             'transactionsByStatus' => $can['transactions'] ? $this->transactionsByStatus($scope) : [],
+            'publicVoiceTrend' => $this->publicVoiceTrend($scope, $can),
+            'feedbackByRating' => ($can['serviceFeedback'] ?? false) ? $this->feedbackByRating($scope) : [],
+            'tipOffsByStatus' => ($can['tipOffs'] ?? false) ? $this->publicCasesByStatus($this->metrics->tipOffQuery($scope)) : [],
+            'complaintsByStatus' => ($can['complaints'] ?? false) ? $this->publicCasesByStatus($this->metrics->complaintQuery($scope)) : [],
             'providersTopUsage' => $can['providers'] || $can['transactions'] ? $this->providersTopUsage($scope) : [],
             'providersByServiceType' => $can['providers'] ? $this->providersByServiceType($scope) : [],
             'transfersByStatus' => $can['transfers'] ? $this->transfersByStatus($scope) : [],
@@ -322,6 +327,66 @@ class DashboardChartService
             ->orderBy('entitlements.status')
             ->get()
             ->map($this->row(...))
+            ->all();
+    }
+
+    /**
+     * What the public sent each day of the period: service feedback, Tip-offs
+     * and complaints side by side, each only for a viewer who may see that module.
+     *
+     * @return list<array<string, int|string>>
+     */
+    private function publicVoiceTrend(array $scope, array $can): array
+    {
+        $types = array_keys(array_filter([
+            'feedback' => $can['serviceFeedback'] ?? false,
+            'suggestion' => $can['tipOffs'] ?? false,
+            'complaint' => $can['complaints'] ?? false,
+        ]));
+        if ($types === []) {
+            return [];
+        }
+
+        $day = $this->dateExpression('employee_service_feedback.created_at');
+        $days = [];
+        $rows = $this->metrics->publicVoiceQuery($scope, $types)
+            ->toBase()
+            ->whereBetween('employee_service_feedback.created_at', [$scope['date_from'], $scope['date_to']])
+            ->selectRaw($day.' as label, employee_service_feedback.type as series, COUNT(*) as "value"')
+            ->groupBy(DB::raw($day), 'employee_service_feedback.type')
+            ->orderBy('label')
+            ->get();
+        foreach ($rows as $row) {
+            $label = (string) $row->label;
+            $days[$label] ??= ['label' => $label] + array_fill_keys($types, 0);
+            $days[$label][(string) $row->series] = (int) $row->value;
+        }
+
+        return array_values($days);
+    }
+
+    /** How many service-feedback answers gave each star rating, one to five. */
+    private function feedbackByRating(array $scope): array
+    {
+        $counts = $this->metrics->feedbackQuery($scope)
+            ->toBase()
+            ->whereNotNull('employee_service_feedback.rating')
+            ->selectRaw('employee_service_feedback.rating as "key", COUNT(*) as "value"')
+            ->groupBy('employee_service_feedback.rating')
+            ->pluck('value', 'key');
+
+        return array_map(fn (int $rating): array => ['key' => (string) $rating, 'value' => (int) ($counts[$rating] ?? 0)], [1, 2, 3, 4, 5]);
+    }
+
+    /** Tip-offs or complaints by where they stand; statuses with none are left out. */
+    private function publicCasesByStatus(Builder $query): array
+    {
+        return $query->toBase()
+            ->selectRaw('employee_service_feedback.status as "key", COUNT(*) as "value"')
+            ->groupBy('employee_service_feedback.status')
+            ->orderByDesc('value')
+            ->get()
+            ->map(fn ($row): array => ['key' => (string) $row->key, 'value' => (int) $row->value])
             ->all();
     }
 

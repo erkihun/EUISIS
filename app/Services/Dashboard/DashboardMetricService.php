@@ -400,6 +400,22 @@ class DashboardMetricService
             ];
         }
 
+        if ($can['complaints'] ?? false) {
+            // Public complaints: counts by where they stand, nothing that names a complainant.
+            $complaintStatuses = $this->complaintQuery($scope)
+                ->toBase()
+                ->selectRaw('employee_service_feedback.status AS bucket, COUNT(*) AS aggregate')
+                ->groupBy('bucket')
+                ->pluck('aggregate', 'bucket');
+            $complaintCount = fn (array $statuses): int => (int) collect($statuses)->sum(fn (ServiceFeedbackStatus $status) => $complaintStatuses[$status->value] ?? 0);
+            $cards['complaints'] = [
+                'total' => (int) $complaintStatuses->sum(),
+                'open' => $complaintCount(array_filter(ServiceFeedbackStatus::cases(), fn (ServiceFeedbackStatus $status): bool => $status->isOpen())),
+                'awaitingRouting' => $complaintCount([ServiceFeedbackStatus::Pending, ServiceFeedbackStatus::Unrouted]),
+                'closed' => $complaintCount([ServiceFeedbackStatus::Closed]),
+            ];
+        }
+
         if ($can['nfc'] ?? false) {
             // One grouped query for credential states rather than a count each.
             $byStatus = $this->nfcCredentialQuery($scope)
@@ -1179,6 +1195,23 @@ class DashboardMetricService
     {
         return $this->publicSubmissionQuery($scope)
             ->where('employee_service_feedback.type', 'suggestion');
+    }
+
+    public function complaintQuery(array $scope): Builder
+    {
+        return $this->publicSubmissionQuery($scope)
+            ->where('employee_service_feedback.type', 'complaint');
+    }
+
+    /**
+     * Public submissions of the given types together, for a chart that sets them side by side.
+     *
+     * @param  list<string>  $types
+     */
+    public function publicVoiceQuery(array $scope, array $types): Builder
+    {
+        return $this->publicSubmissionQuery($scope)
+            ->whereIn('employee_service_feedback.type', $types);
     }
 
     public function transferQuery(array $scope): Builder
