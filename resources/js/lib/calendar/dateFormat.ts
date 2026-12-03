@@ -12,6 +12,11 @@ import type { CalendarSystem } from './calendarSystem';
 const ETH_MONTHS_AM = ['', 'መስከረም', 'ጥቅምት', 'ኅዳር', 'ታኅሣሥ', 'ጥር', 'የካቲት', 'መጋቢት', 'ሚያዝያ', 'ግንቦት', 'ሰኔ', 'ሐምሌ', 'ነሐሴ', 'ጳጉሜ'];
 const ETH_MONTHS_EN = ['', 'Meskerem', 'Tikimt', 'Hidar', 'Tahsas', 'Tir', 'Yekatit', 'Megabit', 'Miyazia', 'Ginbot', 'Sene', 'Hamle', 'Nehase', 'Pagume'];
 
+/** An Ethiopian month's name (1 = Meskerem … 13 = Pagume), for chart axes and headings. */
+export function ethiopianMonthName(month: number, locale: string): string {
+    return (locale === 'am' ? ETH_MONTHS_AM : ETH_MONTHS_EN)[month] ?? String(month);
+}
+
 /** Format a Gregorian ISO date string for display. */
 export function formatDateDisplay(
     gregorianIso: string | null | undefined,

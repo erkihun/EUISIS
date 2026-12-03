@@ -395,7 +395,7 @@ class PublicServiceFeedbackController extends Controller
     {
         $requirements = [];
         foreach (ServiceFeedbackType::cases() as $type) {
-            $requirements[$type->value] = $this->policy->for($type, $this->settings->allowAttachments())->toPublicArray();
+            $requirements[$type->value] = $this->policy->for($type, $this->settings->allowAttachmentsFor($type))->toPublicArray();
         }
 
         return [

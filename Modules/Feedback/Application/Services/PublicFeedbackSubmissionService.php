@@ -90,7 +90,7 @@ class PublicFeedbackSubmissionService
         $service = $target->targetType === PublicFeedbackTargetType::Employee && ! empty($data['position_service_id'])
             ? PositionService::query()->find($data['position_service_id'])
             : null;
-        $requirements = $this->policy->for($type, $this->settings->allowAttachments());
+        $requirements = $this->policy->for($type, $this->settings->allowAttachmentsFor($type));
         $submissionType = $this->types->for($type);
         $tipType = $requirements->tipTypeRequired ? PublicTipType::from((string) $data['tip_type']) : null;
         $organizationForm = $this->organizationForm($target, $type, $data);

@@ -29,7 +29,7 @@ trait ValidatesPublicSubmitter
 {
     protected function requirements(ServiceFeedbackType $type): SubmissionRequirements
     {
-        return app(PublicSubmissionPolicy::class)->for($type, app(PublicFeedbackSettings::class)->allowAttachments());
+        return app(PublicSubmissionPolicy::class)->for($type, app(PublicFeedbackSettings::class)->allowAttachmentsFor($type));
     }
 
     /**
