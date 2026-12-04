@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>አገልጋይ — የፕሮጀክት ፕሮፖዛል</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;700&family=Noto+Serif+Ethiopic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the bureau's printed project document, read on a screen.
+   IDEA: a bound government proposal — cover band, chapter tabs, ruled tables.
+   PICTURE: the project office chart drawn as boxes, the plan as a month grid.
+   COLOUR and TYPE: bureau navy leads, orange marks, white paper; Noto Ethiopic sans for heads, serif for reading.
+   LAYOUT: full-width cover band; chapter list beside a 760px reading column; one column below 900px. */
+:root{color-scheme:light dark;
+  --paper:light-dark(#ffffff,#0f1726);--ink:light-dark(#1d2430,#e6eaf2);--muted:light-dark(#5b6472,#a6b0c0);
+  --navy:light-dark(#1f4e9a,#8fb3ef);--navy-fill:#1f4e9a;--orange:light-dark(#c95f0c,#f29a4e);--orange-fill:#e87722;
+  --band:light-dark(#e8eef6,#1c2a42);--zebra:light-dark(#f4f7fa,#141f33);--rule:light-dark(#c9d3e2,#2c3b55);--team:light-dark(#dde7f5,#1f3152)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.75 "Noto Serif Ethiopic","Nyala",serif}
+h1,h2,h3,h4,.caption,th,nav,header,.org,.kv th{font-family:"Noto Sans Ethiopic","Ebrima",sans-serif}
+header{background:var(--navy-fill);color:#fff;padding:44px 20px 36px;border-bottom:6px solid var(--orange-fill)}
+header .in{max-width:1240px;margin:0 auto}
+header .org-name{font-weight:600;font-size:15px;opacity:.9;margin:0}
+header .sys{margin:22px 0 4px;font-size:16px;opacity:.85}
+header h1{margin:0;font-size:clamp(34px,6vw,54px);line-height:1.2}
+header .sub{margin:10px 0 0;color:#ffc48f;font-weight:600;font-size:clamp(16px,2.4vw,20px)}
+header .meta{margin:18px 0 0;font-size:14px;opacity:.85}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:28px 0;font-size:14px;line-height:1.45}
+nav p{margin:0 0 10px;font-weight:700;color:var(--navy)}
+nav a{display:block;padding:6px 10px;border-inline-start:3px solid transparent;color:var(--muted);text-decoration:none}
+nav a:hover,nav a:focus-visible{color:var(--navy);border-color:var(--orange-fill);outline:none}
+main{max-width:780px;padding:28px 0 80px}
+h2{color:var(--navy);font-size:26px;margin:56px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--orange-fill);scroll-margin-top:16px}
+h3{color:var(--navy);font-size:20px;margin:32px 0 8px}
+h4{color:var(--orange);font-size:17px;margin:22px 0 6px}
+p{margin:0 0 12px;text-align:justify}
+.item{padding-inline-start:22px;position:relative;margin-bottom:8px}
+.item::before{content:"";position:absolute;inset-inline-start:4px;top:.75em;width:7px;height:7px;background:var(--orange-fill)}
+.item b,p>b{color:var(--navy)}
+.caption{font-weight:700;color:var(--navy);margin:22px 0 6px;font-size:16px}
+.note{font-style:italic;color:var(--muted);font-size:15px}
+table{width:100%;border-collapse:collapse;margin:6px 0 20px;font-size:15px;line-height:1.55}
+th,td{border:1px solid var(--rule);padding:7px 10px;vertical-align:top;text-align:start}
+thead th{background:var(--navy-fill);color:#fff;font-weight:600}
+tbody tr:nth-child(even) td{background:var(--zebra)}
+tr.band td{background:var(--band)!important;font-weight:700;color:var(--navy);font-family:"Noto Sans Ethiopic",sans-serif}
+.kv th{width:30%;background:var(--band);color:var(--navy);font-weight:600}
+.scroll{overflow-x:auto;margin:6px 0 20px}
+.gantt{font-size:13px;min-width:640px;margin:0}
+.gantt td:not(:first-child),.gantt th:not(:first-child){text-align:center;padding:5px 2px}
+.gantt td.on{background:var(--orange-fill)!important}
+.org{margin:14px 0 24px;text-align:center}
+.org-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.org-row>div{padding:10px 12px;font-weight:600;font-size:14px;line-height:1.45;border-radius:4px;flex:1 1 0;min-width:0;max-width:340px}
+.org-row.top>div{background:var(--navy-fill);color:#fff}
+.org-row.office>div{background:var(--orange-fill);color:#fff;max-width:420px}
+.org-row.team>div{background:var(--team);color:var(--navy);flex-basis:calc(25% - 10px);min-width:150px}
+.org-gap{height:10px}
+.org-arrow{color:var(--orange-fill);font-size:14px;line-height:1;margin:6px 0}
+.org figcaption{font-style:italic;color:var(--muted);font-size:14px;margin-top:10px;text-align:start}
+footer{border-top:1px solid var(--rule);color:var(--muted);font-size:13px;padding:18px 20px 40px;text-align:center}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav{position:static;max-height:none;border-bottom:1px solid var(--rule);columns:2;column-gap:18px}nav p{column-span:all}}
+@media(max-width:600px){body{font-size:16px}nav{columns:1}p{text-align:start}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--navy)}.stack td:empty{display:none}.stack tr.band td{padding-inline-start:6px}.stack tr.band td::before{content:none}
+.org-row.team>div{flex-basis:calc(50% - 10px)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="in">
+<p class="org-name">የአዲስ አበባ ከተማ አስተዳደር · ፐብሊክ ሰርቪስና የሰው ሀብት ልማት ቢሮ</p>
+<p class="sys">የተቀናጀ የሠራተኛ አስተዳደርና አገልግሎት ሥርዓት (አገልጋይ)</p>
+<h1>የፕሮጀክት ፕሮፖዛል</h1>
+<p class="sub">በቴክኖሎጂ የተደገፈ፣ ቀልጣፋና ተገልጋይን ማዕከል ያደረገ የመንግሥት አገልግሎት ለአዲስ አበባ</p>
+<p class="meta">ለውይይትና ለውሳኔ የቀረበ · ኅዳር 2019 ዓ.ም. · አዲስ አበባ</p>
+</div></header>
+<div class="wrap">
+<nav aria-label="ማውጫ"><p>ማውጫ</p>
+{{NAV}}
+</nav>
+<main>
+{{BODY}}
+</main>
+</div>
+<footer>አገልጋይ — የፕሮጀክት ፕሮፖዛል</footer>
+</body>
+</html>
