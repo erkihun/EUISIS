@@ -117,7 +117,7 @@ function OfficialSection({ section, profile, printed, l, pick }: {
         organization: pick(profile.organization, profile.organization_am),
         organization_unit: pick(profile.organization_unit, profile.organization_unit_am),
         position: pick(profile.position, profile.position_am),
-        job_grade: profile.job_grade ?? '',
+        job_grade: profile.job_step !== null && profile.job_grade ? `${profile.job_grade} / ${profile.job_step}` : profile.job_grade ?? '',
         effective_from: profile.effective_from ? <LocalizedDateDisplay value={profile.effective_from} /> : '',
     };
     const keys: (keyof typeof all)[] = section === 'organization'

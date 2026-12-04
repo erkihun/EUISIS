@@ -219,6 +219,7 @@ const permissions = {
         'letters': 'Letters & correspondence',
         'reporting': 'Institutional reporting',
         'leave': 'Employee leave',
+        'pay': 'Pay and benefits',
         'work_experience': 'Work experience',
         'situation_room': 'Executive Situation Room',
         'intelligence': '{brand} Intelligence',

@@ -1480,6 +1480,7 @@ return [
     ...require database_path('seeders/data/leave-permissions.php'),
     // Work experience (ADR 0040).
     ...require database_path('seeders/data/work-experience-permissions.php'),
+    ...require database_path('seeders/data/pay-permissions.php'),
 
     // Employee Discipline — Regulation 201/2018 (docs/employee-discipline.md).
     ...require database_path('seeders/data/discipline-permissions.php'),

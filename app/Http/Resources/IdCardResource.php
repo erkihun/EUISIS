@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Services\Employees\EmployeeGradeResolver;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -63,7 +64,8 @@ class IdCardResource extends JsonResource
                         'title_en' => $this->employee->currentAssignment->position->title_en,
                         'title_am' => $this->employee->currentAssignment->position->title_am,
                         'job_position_code' => $this->employee->currentAssignment->position->job_position_code,
-                        'grade_level' => $this->employee->currentAssignment->position->grade_level,
+                        // The grade the employee is paid on when a pay line exists (ADR 0054, decision 11).
+                        'grade_level' => app(EmployeeGradeResolver::class)->resolve($this->employee)['grade'],
                     ] : null,
                 ] : null,
             ]),

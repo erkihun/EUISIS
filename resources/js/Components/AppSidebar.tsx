@@ -242,6 +242,15 @@ const portalSections: { labelKey: string; groups: NavGroup[] }[] = [
                 ],
             },
             {
+                // Own pay only (ADR 0054). Recording pay is the admin "Pay" group.
+                key: 'portalPay',
+                labelKey: 'pay.nav.group',
+                icon: WalletIcon,
+                items: [
+                    { routeName: 'employee.pay.index', labelKey: 'pay.nav.myPay', icon: WalletIcon, permission: 'pay.view_own' },
+                ],
+            },
+            {
                 key: 'portalPerformance',
                 labelKey: 'nav.myPerformance',
                 icon: TrendingUpIcon,
@@ -422,9 +431,9 @@ const navGroups: NavGroup[] = [
             { routeName: 'reporting.follow-ups.index', labelKey: 'reporting.nav.followUps', icon: ClipboardClockIcon, permission: 'reporting.view' },
             { routeName: 'reporting.consolidations.index', labelKey: 'reporting.nav.consolidation', icon: PieChartIcon, permission: 'reporting.consolidate', owns: ['reporting.consolidations.show'] },
             { routeName: 'reporting.types.index', labelKey: 'reporting.nav.types', icon: FileTextIcon, permission: 'reporting.templates.manage', owns: ['reporting.types.create', 'reporting.types.edit'] },
-            { routeName: 'reporting.schedules.index', labelKey: 'reporting.nav.schedules', icon: CalendarIcon, permission: 'reporting.schedules.publish', owns: ['reporting.schedules.create', 'reporting.schedules.edit'] },
+            { routeName: 'reporting.schedules.index', labelKey: 'reporting.nav.schedules', icon: CalendarDateIcon, permission: 'reporting.schedules.publish', owns: ['reporting.schedules.create', 'reporting.schedules.edit'] },
             { routeName: 'reporting.monitoring-units.index', labelKey: 'reporting.nav.units', icon: Building2, anyPermission: ['reporting.settings.manage', 'reporting.audit.view'] },
-            { routeName: 'reporting.archive', labelKey: 'reporting.nav.archive', icon: FolderFilesIcon, permission: 'reporting.view' },
+            { routeName: 'reporting.archive', labelKey: 'reporting.nav.archive', icon: ArchiveIcon, permission: 'reporting.view' },
             { routeName: 'reporting.settings.edit', labelKey: 'reporting.nav.settings', icon: SettingsIcon, anyPermission: ['reporting.settings.manage', 'reporting.audit.view'] },
         ],
     },
@@ -633,6 +642,23 @@ const navGroups: NavGroup[] = [
             { routeName: 'leave.plans.index', labelKey: 'leave.nav.plans', icon: CalendarMarkIcon, anyPermission: ['leave.view_org', 'leave.view_team'] },
             { routeName: 'leave.reports', labelKey: 'leave.nav.reports', icon: PieChartIcon, permission: 'leave.reports.view' },
             { routeName: 'leave.settings', labelKey: 'leave.nav.settings', icon: SettingsIcon, permission: 'leave.settings.manage' },
+        ],
+    },
+    {
+        /*
+         * Pay and benefits (ADR 0054, Modules/Pay/README.md): the pay of the institution's
+         * employees, the salary scale, totals per institution and the rates. An employee's
+         * own pay lives in My Portal above. Each entry is gated by the permission its page
+         * checks; the page re-checks permission, scope and the record server-side.
+         */
+        key: 'pay',
+        labelKey: 'pay.nav.group',
+        icon: WalletIcon,
+        items: [
+            { routeName: 'pay.employees.index', labelKey: 'pay.nav.employees', icon: UsersTwoIcon, permission: 'pay.view_org', owns: ['pay.employees.show'] },
+            { routeName: 'pay.scales.index', labelKey: 'pay.nav.scales', icon: RulerPenIcon, anyPermission: ['pay.settings.manage', 'pay.view_org'] },
+            { routeName: 'pay.reports', labelKey: 'pay.nav.reports', icon: PieChartIcon, permission: 'pay.reports.view' },
+            { routeName: 'pay.settings', labelKey: 'pay.nav.settings', icon: SettingsIcon, permission: 'pay.settings.manage' },
         ],
     },
     {
@@ -1029,7 +1055,7 @@ const SIDEBAR_GROUPS_STORAGE_KEY = 'euisis-sidebar-open-groups';
  * button with its submenu.
  */
 const sections: { labelKey?: string; keys: string[] }[] = [
-    { labelKey: 'nav.sidebarPeople', keys: ['organization', 'hrMasterData', 'employeeManagement', 'identity', 'transferManagement', 'leave', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'] },
+    { labelKey: 'nav.sidebarPeople', keys: ['organization', 'hrMasterData', 'employeeManagement', 'identity', 'transferManagement', 'leave', 'pay', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'] },
     { labelKey: 'nav.sidebarOperations', keys: ['situationRoom', 'intelligence', 'letters', 'reporting', 'serviceMonitoring', 'institutionServices', 'serviceManagement', 'reception', 'providers', 'cafeteria', 'transport'] },
     // What the public sends in: feedback, Tip-offs and complaints — three separate modules, nothing shared.
     { labelKey: 'nav.sidebarPublicVoice', keys: ['serviceFeedback', 'serviceSuggestions', 'serviceComplaints'] },

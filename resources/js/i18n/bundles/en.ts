@@ -10,6 +10,7 @@ import enFieldWork from '@/i18n/en/fieldWork';
 import enServiceMonitoring from '@/i18n/en/serviceMonitoring';
 import enLetters from '@/i18n/en/letters';
 import enLeave from '@/modules/leave/i18n/en';
+import enPay from '@/modules/pay/i18n/en';
 import enWorkExperience from '@/modules/work-experience/i18n/en';
 import enReporting from '@/modules/reporting/i18n/en';
 import enPerformance from '@/i18n/en/performance';
@@ -102,6 +103,7 @@ const tree: TranslationTree = {
     letters: enLetters,
     reporting: enReporting,
     leave: enLeave,
+    pay: enPay,
     workExperience: enWorkExperience,
     dailyActivities: enDailyActivities,
     performance: enPerformance,

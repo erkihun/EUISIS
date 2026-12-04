@@ -219,6 +219,7 @@ const permissions = {
         'letters': 'ደብዳቤዎችና የመልእክት ልውውጥ',
         'reporting': 'የተቋማት ሪፖርት',
         'leave': 'የሠራተኞች ፈቃድ',
+        'pay': 'ደመወዝና ጥቅማጥቅም',
         'work_experience': 'የሥራ ልምድ',
         'situation_room': 'የአመራር ሁኔታ መከታተያ ማዕከል',
         'intelligence': 'የ{brand} አስተውሎት',

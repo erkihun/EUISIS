@@ -13,6 +13,7 @@ use Modules\FieldWork\Contracts\Data\FieldWorkRoles;
 use Modules\Grievance\Contracts\Data\GrievanceRoles;
 use Modules\Leave\Contracts\Data\LeaveRoles;
 use Modules\Letters\Contracts\Data\LettersRoles;
+use Modules\Pay\Contracts\Data\PayRoles;
 use Modules\Performance\Contracts\Data\PerformanceRoles;
 use Modules\Reporting\Contracts\Data\ReportingRoles;
 use Modules\ServiceMonitoring\Contracts\Data\ServiceMonitoringRoles;
@@ -232,7 +233,7 @@ final class DefaultRoleMatrix
     private static function build(bool $validate = true): array
     {
         $all = PermissionCatalog::names();
-        $cityAdmin = array_values(array_diff($all, self::CITY_ADMIN_WITHHELD, GrievanceRoles::CITY_ADMIN_WITHHELD, DisciplineRoles::CITY_ADMIN_WITHHELD, FieldWorkRoles::CITY_ADMIN_WITHHELD, LeaveRoles::CITY_ADMIN_WITHHELD, ServiceMonitoringRoles::CITY_ADMIN_WITHHELD, CommunicationRoles::CITY_ADMIN_WITHHELD, IntelligenceRoles::CITY_ADMIN_WITHHELD, PermissionCatalog::matching(...self::CITY_ADMIN_WITHHELD_MODULES)));
+        $cityAdmin = array_values(array_diff($all, self::CITY_ADMIN_WITHHELD, GrievanceRoles::CITY_ADMIN_WITHHELD, DisciplineRoles::CITY_ADMIN_WITHHELD, FieldWorkRoles::CITY_ADMIN_WITHHELD, LeaveRoles::CITY_ADMIN_WITHHELD, PayRoles::CITY_ADMIN_WITHHELD, ServiceMonitoringRoles::CITY_ADMIN_WITHHELD, CommunicationRoles::CITY_ADMIN_WITHHELD, IntelligenceRoles::CITY_ADMIN_WITHHELD, PermissionCatalog::matching(...self::CITY_ADMIN_WITHHELD_MODULES)));
 
         $roles = [
             // ── Administration ────────────────────────────────────────────────
@@ -273,6 +274,7 @@ final class DefaultRoleMatrix
                 ...DailyActivityRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...FieldWorkRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...LeaveRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
+                ...PayRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 'work_weeks.view', 'work_weeks.assign',
                 ...WorkExperienceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...PerformanceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
@@ -299,6 +301,7 @@ final class DefaultRoleMatrix
                 ...DailyActivityRoles::HR_OVERSIGHT_PERMISSIONS,
                 ...FieldWorkRoles::HR_OVERSIGHT_PERMISSIONS,
                 ...LeaveRoles::HR_PERMISSIONS,
+                ...PayRoles::HR_PERMISSIONS,
                 'work_weeks.view', 'work_weeks.assign',
                 ...WorkExperienceRoles::HR_PERMISSIONS,
                 ...PerformanceRoles::HR_PERMISSIONS,
@@ -548,7 +551,7 @@ final class DefaultRoleMatrix
                 'dashboard.view', 'system-settings.view', 'system-settings.manageFieldWorkGps',
                 'daily_activity_settings.view', 'daily_activity_settings.update',
                 'performance_settings.view', 'performance_settings.update',
-                'communication.settings.manage', 'field_work.manage_types', 'leave.settings.manage',
+                'communication.settings.manage', 'field_work.manage_types', 'leave.settings.manage', ...PayRoles::SETTINGS_PERMISSIONS,
             ], 'Keeps the city-wide policy settings of the workflow modules: daily activity deadlines, performance settings, communication policy, the field work type catalog and GPS policy. Grants no access to the records themselves.',
                 'የሥራ ሂደት ሞጁሎችን የከተማ አቀፍ የፖሊሲ ቅንብሮች ይይዛል፡ የዕለታዊ እንቅስቃሴ የጊዜ ገደቦች፣ የአፈጻጸም ቅንብሮች፣ የኮሙኒኬሽን ፖሊሲ፣ የመስክ ሥራ ዓይነት ካታሎግ እና የGPS ፖሊሲ። ለመዝገቦቹ ራሳቸው መዳረሻ አይሰጥም።'),
             'Recycle Bin Manager' => self::role(self::SCOPE_GLOBAL, [
@@ -589,7 +592,7 @@ final class DefaultRoleMatrix
                 'የተገመገሙ የመልሶ ማግኛ ጥያቄዎችን ያጸድቃል፣ የምትኬ ፖሊሲውን ይይዛል። መጠየቅ ወይም መገምገም አይችልም።'),
 
             // ── Employee self-service, teams and performance ─────────────────
-            DailyActivityRoles::EMPLOYEE_ROLE => self::role(self::SCOPE_SCOPED, [...DailyActivityRoles::EMPLOYEE_PERMISSIONS, ...FieldWorkRoles::EMPLOYEE_PERMISSIONS, ...LeaveRoles::EMPLOYEE_PERMISSIONS, ...WorkExperienceRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::EMPLOYEE_PERMISSIONS, ...GrievanceRoles::EMPLOYEE_PERMISSIONS, ...DisciplineRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::ASSESSMENT_EVALUATOR_PERMISSIONS, ...CommunicationRoles::EMPLOYEE_PERMISSIONS, ...self::EMPLOYEE_SELF_SERVICE],
+            DailyActivityRoles::EMPLOYEE_ROLE => self::role(self::SCOPE_SCOPED, [...DailyActivityRoles::EMPLOYEE_PERMISSIONS, ...FieldWorkRoles::EMPLOYEE_PERMISSIONS, ...LeaveRoles::EMPLOYEE_PERMISSIONS, ...PayRoles::EMPLOYEE_PERMISSIONS, ...WorkExperienceRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::EMPLOYEE_PERMISSIONS, ...GrievanceRoles::EMPLOYEE_PERMISSIONS, ...DisciplineRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::ASSESSMENT_EVALUATOR_PERMISSIONS, ...CommunicationRoles::EMPLOYEE_PERMISSIONS, ...self::EMPLOYEE_SELF_SERVICE],
                 'Self-service for the signed-in employee only: own daily activity, own field work requests and GPS check-in/out, own performance agreement, reviews and appeals, own transfer and vacancy applications. My Portal pages are tied to the linked employee record, not to extra permissions.',
                 'ለገባው ሠራተኛ ብቻ የራስ አገልግሎት፡ የራሱ ዕለታዊ እንቅስቃሴ፣ የመስክ ሥራ ጥያቄ፣ የአፈጻጸም ስምምነት፣ ግምገማዎች እና ይግባኞች፣ የራሱ የዝውውር እና የክፍት የሥራ መደብ ማመልከቻዎች።'),
             // ── Communication oversight: who asks for investigation access never approves it ─

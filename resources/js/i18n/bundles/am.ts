@@ -11,6 +11,7 @@ import amFieldWork from '@/i18n/am/fieldWork';
 import amServiceMonitoring from '@/i18n/am/serviceMonitoring';
 import amLetters from '@/i18n/am/letters';
 import amLeave from '@/modules/leave/i18n/am';
+import amPay from '@/modules/pay/i18n/am';
 import amWorkExperience from '@/modules/work-experience/i18n/am';
 import amReporting from '@/modules/reporting/i18n/am';
 import amPerformance from '@/i18n/am/performance';
@@ -102,6 +103,7 @@ const tree: TranslationTree = {
     letters: amLetters,
     reporting: amReporting,
     leave: amLeave,
+    pay: amPay,
     workExperience: amWorkExperience,
     dailyActivities: amDailyActivities,
     performance: amPerformance,
