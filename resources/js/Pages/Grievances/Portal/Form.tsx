@@ -38,7 +38,7 @@ function stripHtml(html: string): string {
     return html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
 }
 
-export default function Form({ grievance: g, categories, evidenceTypes, allowedExtensions, maxFileKb, writtenIssueRequired, filing }: PortalFormProps) {
+export default function Form({ grievance: g, categories, evidenceTypes, allowedExtensions, maxFileKb, writtenIssueRequired, filing, suggestedSupervisorName }: PortalFormProps) {
     const { t, locale } = useLocale();
     const label = useEnumLabel();
     const calendar = useCalendarSystem();
@@ -54,7 +54,7 @@ export default function Form({ grievance: g, categories, evidenceTypes, allowedE
     const form = useForm({
         subject: g?.subject ?? '', description: g?.description ?? '', category_id: g?.category_id ?? '', incident_date: g?.incident_date ?? '',
         respondent_description: g?.respondent_description ?? '', written_issue_raised_at: g?.written_issue_raised_at ?? '',
-        immediate_supervisor_name: g?.immediate_supervisor_name ?? '', applicant_address: g?.applicant_address ?? '', requested_remedy: g?.requested_remedy ?? '',
+        immediate_supervisor_name: g ? g.immediate_supervisor_name ?? '' : suggestedSupervisorName ?? '', applicant_address: g?.applicant_address ?? '', requested_remedy: g?.requested_remedy ?? '',
         late_submission_reason: g?.late_submission_reason ?? '', cause_ended_at: g?.cause_ended_at ?? '',
         declaration: false, amendment_reason: '', files: [] as File[], file_types: [] as string[], submit: false,
     });

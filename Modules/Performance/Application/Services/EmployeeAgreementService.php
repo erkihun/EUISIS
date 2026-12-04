@@ -74,6 +74,14 @@ final class EmployeeAgreementService
         if ($manager !== null && ! $manager->is($actor) && ! $this->canManageAssignment($manager, $assignment)) {
             throw ValidationException::withMessages(['manager_user_id' => __('performance.errors.manager_not_eligible')]);
         }
+        // No manager named: the employee's immediate supervisor (the unit head under the
+        // owner's rule), when they can manage the assignment; otherwise the creator.
+        if ($manager === null) {
+            $supervisor = $this->reviewers->directManager($employee, $assignment, Carbon::today());
+            if ($supervisor !== null && ! $supervisor->is($actor) && $this->canManageAssignment($supervisor, $assignment)) {
+                $manager = $supervisor;
+            }
+        }
 
         $currentAssignmentId = $employee->newQuery()->whereKey($employee->getKey())->value('current_assignment_id');
         if ($assignment->assignment_status !== AssignmentStatus::Active

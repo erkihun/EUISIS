@@ -58,6 +58,8 @@ export default function ReportingLinesIndex({ organizations, selected_organizati
         return holders.holders.map((h) => `${locale === 'am' ? (h.name_am ?? h.name) : h.name}${h.basis === 'acting' ? ` (${h.basis_label})` : ''}`).join(', ');
     };
     const stateLabel = (state: string): string => t(`reportingLines.states.${state}`);
+    const selectedOrganization = organizations.find((o) => o.id === (selected_organization_id ?? organizationId));
+    const organizationName = selectedOrganization ? localizedName(selectedOrganization.name_en, selectedOrganization.name_am, locale) : '—';
     const findings = overview ? overview.diagnostics.findings.filter((f) => severity === '' || f.severity === severity) : [];
 
     return (
@@ -148,7 +150,7 @@ export default function ReportingLinesIndex({ organizations, selected_organizati
                                     <TableTools id="reporting-lines-overview"><table className={cx(tableClassName, 'min-w-full text-left')}>
                                         <thead className={tableHeadClassName}>
                                             <tr>
-                                                {[t('reportingLines.unit'), t('reportingLines.headPosition'), t('reportingLines.holder'), t('reportingLines.reportsTo'), t('reportingLines.state')].map((h, i) => (
+                                                {[t('reportingLines.organization'), t('reportingLines.unit'), t('reportingLines.headPosition'), t('reportingLines.holder'), t('reportingLines.reportsTo'), t('reportingLines.state')].map((h, i) => (
                                                     <th key={i} className={cx(tableHeaderCellClassName, 'text-left')}>{h}</th>
                                                 ))}
                                             </tr>
@@ -156,6 +158,7 @@ export default function ReportingLinesIndex({ organizations, selected_organizati
                                         <tbody className={tableBodyClassName}>
                                             {overview.units.map((u) => (
                                                 <tr key={u.id} className={tableRowClassName}>
+                                                    <td className={tableCellClassName}>{organizationName}</td>
                                                     <td className={cx(tableCellClassName, 'font-medium')} style={{ paddingLeft: `${1 + u.depth * 1.25}rem` }}>
                                                         {localizedName(u.name_en, u.name_am, locale)}
                                                         {u.parent_name_en && <div className="text-xs font-normal text-(--app-muted-foreground)">{t('reportingLines.parentUnit')}: {localizedName(u.parent_name_en, u.parent_name_am, locale)}</div>}
@@ -207,7 +210,7 @@ export default function ReportingLinesIndex({ organizations, selected_organizati
                                     <TableTools id="reporting-lines-overview-2"><table className={cx(tableClassName, 'min-w-full text-left')}>
                                         <thead className={tableHeadClassName}>
                                             <tr>
-                                                {[t('reportingLines.severity'), t('reportingLines.finding'), t('reportingLines.unit'), t('reportingLines.position'), t('reportingLines.detail')].map((h, i) => (
+                                                {[t('reportingLines.organization'), t('reportingLines.severity'), t('reportingLines.finding'), t('reportingLines.unit'), t('reportingLines.position'), t('reportingLines.detail')].map((h, i) => (
                                                     <th key={i} className={cx(tableHeaderCellClassName, 'text-left')}>{h}</th>
                                                 ))}
                                             </tr>
@@ -215,6 +218,7 @@ export default function ReportingLinesIndex({ organizations, selected_organizati
                                         <tbody className={tableBodyClassName}>
                                             {findings.map((f, i) => (
                                                 <tr key={`${f.code}-${i}`} className={tableRowClassName}>
+                                                    <td className={tableCellClassName}>{organizationName}</td>
                                                     <td className={tableCellClassName}><span className={badgeClassName(f.severity === 'error' ? 'danger' : 'warning')}>{f.severity === 'error' ? t('reportingLines.severityError') : t('reportingLines.severityWarning')}</span></td>
                                                     <td className={cx(tableCellClassName, 'font-medium')}>{f.title}{f.count !== null && f.count !== undefined ? ` (${f.count})` : ''}{f.extra ? ` · ${f.extra}` : ''}</td>
                                                     <td className={tableCellClassName}>{f.unit_name_en ? localizedName(f.unit_name_en, f.unit_name_am, locale) : '—'}</td>

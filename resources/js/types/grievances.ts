@@ -140,6 +140,8 @@ export type PortalFormProps = {
     writtenIssueRequired: boolean;
     /** The Art. 33 window the form explains. */
     filing: { article: string; working_days: number; late_article: string; late_working_days: number };
+    /** Create only: the immediate supervisor the reporting line names (the unit head). */
+    suggestedSupervisorName?: string | null;
 };
 
 /** employee.grievances.filing-deadline: the window for a given written-presentation date. */

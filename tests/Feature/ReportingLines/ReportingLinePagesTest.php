@@ -91,10 +91,11 @@ it('serves My Supervisor to every employee and My Team only to supervisors who h
     $this->actingAs($this->aliceUser)->get(route('employee.reporting-line'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Employee/ReportingLine')->where('supervisor.supervisor_employee_id', $this->leader->id)->where('can.view_team', false));
 
-    // The permission alone shows nothing of anyone else; the relationship alone opens no page.
+    // A member sees no team. The owner's rule (2026-12-04): holding the head position is enough,
+    // no Supervisor role needs handing out.
     $this->actingAs($this->aliceUser)->get(route('employee.my-team'))->assertForbidden();
     $directorWithoutRole = $this->f->user($this->director);
-    $this->actingAs($directorWithoutRole)->get(route('employee.my-team'))->assertForbidden();
+    $this->actingAs($directorWithoutRole)->get(route('employee.my-team'))->assertOk();
 
     $this->actingAs($this->leaderUser)->get(route('employee.my-team'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Employee/MyTeam')

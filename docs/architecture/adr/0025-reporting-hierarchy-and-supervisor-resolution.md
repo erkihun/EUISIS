@@ -115,3 +115,27 @@ Two of the decisions above were the delegated defaults of 2026-11-02 and change 
 
 Unchanged: the head of a unit reports to the head of the parent unit, acting appointments and
 delegations, live re-checking at decision time, and nobody deciding their own request.
+
+## Amendment (2026-12-04): the head position carries the supervisor's work end to end
+
+The owner asked that the rule above hold everywhere in the system. Until now the head was *named*
+as the approver, but could act only if an administrator had also given them the Supervisor,
+Daily Activity Reviewer or Performance Manager role and, for daily work and EPMS, a reviewer
+assignment. Now the position itself is enough:
+
+- **Permissions.** Whoever holds a position marked "Head of this unit" (substantively or acting)
+  gets `ReportingLineRoles::UNIT_HEAD_PERMISSIONS` through `UnitHeadSeats` (a `Gate::before`, the
+  same pattern as committee seats in ADR 0043, also shared with the menus): team view and
+  delegation, leave and field work decisions, daily work review, EPMS agreements, check-ins and
+  reviews, and assessment evaluation. Each of these is bound to the people the reporting line
+  places under the holder; none opens anything organization-wide.
+- **Coverage.** The Daily Activity coverage, which daily work review and EPMS manager authority
+  use, includes the employees for whom the user is the immediate supervisor, with no reviewer
+  assignment needed. Reviewer assignments still add to it.
+- **EPMS.** A new performance agreement with no manager named takes the employee's immediate
+  supervisor as its manager (when they can manage it), not whoever created the agreement.
+- **Grievance.** The application form starts with the immediate supervisor's name filled in;
+  the employee may change it.
+
+All of this follows `FEATURE_STRUCTURAL_REPORTING`; with the flag off, nothing is derived from the
+position.

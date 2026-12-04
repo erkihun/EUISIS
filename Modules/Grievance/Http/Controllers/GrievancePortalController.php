@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Grievance\Http\Controllers;
 
+use App\Backbone\Contracts\ReportingLines;
 use App\Http\Controllers\Controller;
 use App\Rules\RichTextContent;
 use App\Services\Legal\StatutoryDeadlineService;
@@ -89,8 +90,29 @@ class GrievancePortalController extends Controller
 
         return Inertia::render('Grievances/Portal/Form', [
             'grievance' => null,
+            'suggestedSupervisorName' => $this->immediateSupervisorName($request->user()->employee_id),
             ...$this->formOptions(),
         ]);
+    }
+
+    /**
+     * The employee's immediate supervisor as the reporting line names them —
+     * the person on the unit's head position — to start the form with. The
+     * employee may still write someone else.
+     */
+    private function immediateSupervisorName(?string $employeeId): ?string
+    {
+        if ($employeeId === null) {
+            return null;
+        }
+        $resolution = app(ReportingLines::class)->directSupervisor($employeeId);
+        if (! $resolution->isResolved()) {
+            return null;
+        }
+
+        return app()->getLocale() === 'am'
+            ? ($resolution->supervisorNameAm ?: $resolution->supervisorName)
+            : ($resolution->supervisorName ?: $resolution->supervisorNameAm);
     }
 
     /**

@@ -46,6 +46,7 @@ use App\Models\Role;
 use App\Models\Service;
 use App\Models\ServiceClassification;
 use App\Models\SupervisorDelegation;
+use App\Services\ReportingLines\UnitHeadSeats;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
@@ -144,6 +145,7 @@ class AppServiceProvider extends ServiceProvider
         // One instance per request / job: holds the employees whose membership sync waits for the commit.
 
         $this->app->singleton(RuntimeMailSettings::class);
+        $this->app->singleton(UnitHeadSeats::class);
         $this->app->singleton(RichTextSanitizer::class, fn (): RichTextSanitizer => new RichTextSanitizer((array) config('richtext')));
         $this->app->singleton(EthiopianCalendarService::class);
         $this->app->singleton(CalendarService::class);
@@ -238,6 +240,16 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('reportingLinesViewOrganization', [ReportingLinePolicy::class, 'viewOrganization']);
         Gate::define('reportingLinesViewLine', [ReportingLinePolicy::class, 'viewLine']);
         Gate::define('reportingLinesViewTeam', [ReportingLinePolicy::class, 'viewTeam']);
+        // The owner's rule: the person on a unit-head position is the unit's immediate
+        // supervisor, so the position itself gives the supervisor's work (UnitHeadSeats);
+        // the reporting line still decides over whom. Null leaves every other answer to roles.
+        Gate::before(function (mixed $user, string $ability): ?bool {
+            if (! $user instanceof User || $user->employee_id === null) {
+                return null;
+            }
+
+            return in_array($ability, $this->app->make(UnitHeadSeats::class)->permissionsFor($user), true) ? true : null;
+        });
         Gate::policy(PositionService::class, PositionServicePolicy::class);
         Gate::policy(EmployeeTransfer::class, EmployeeTransferPolicy::class);
         Gate::policy(IdCard::class, IdCardPolicy::class);
