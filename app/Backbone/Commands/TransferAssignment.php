@@ -8,6 +8,7 @@ use App\Enums\AssignmentStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Services\Integration\Events\TransferEvents;
+use App\Services\Positions\PositionLockService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ use LogicException;
  */
 final readonly class TransferAssignment
 {
-    public function __construct(private TransferEvents $events) {}
+    public function __construct(private TransferEvents $events, private PositionLockService $locks) {}
 
     /**
      * @param  array{organization_id: ?string, organization_unit_id: ?string, position_id: ?string, hierarchy_version_id: ?string, job_description_id: ?string}  $placement
@@ -81,6 +82,12 @@ final readonly class TransferAssignment
         ]);
 
         $this->events->movePointer($employee, fn () => $employee->update(['current_assignment_id' => $next->getKey()]));
+        // The lock opened for this placement closes again (ADR 0055).
+        $this->locks->relockAfterPlacement($next->position_id);
+        // The position left behind is vacant and locks again.
+        if ($current->position_id !== null && (string) $current->position_id !== (string) $next->position_id) {
+            $this->locks->settle((string) $current->position_id);
+        }
 
         return $next;
     }

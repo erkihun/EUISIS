@@ -53,6 +53,12 @@ readonly class PositionPolicy
             && $this->view($user, $position);
     }
 
+    /** Opening a locked position for a placement, or locking it again (ADR 0055). */
+    public function unlock(User $user, Position $position): bool
+    {
+        return $user->can('positions.unlock') && $this->view($user, $position);
+    }
+
     public function archive(User $user, Position $position): bool
     {
         return ($user->can('positions.delete') || $user->can('positions.archive')) && $this->view($user, $position);

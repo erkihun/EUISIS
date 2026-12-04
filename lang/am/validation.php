@@ -405,6 +405,7 @@ return [
         'transport_contract_id' => 'የትራንስፖርት ውል',
     ],
     'position_already_occupied' => 'ይህ የሥራ መደብ ከእንግዲህ ክፍት አይደለም። እባክዎ ሌላ የሥራ መደብ ይምረጡ።',
+    'position_locked' => 'ይህ የሥራ መደብ ለምደባ ተቆልፏል። ሠራተኛ ከመመደብ በፊት የመክፈት ሥልጣን ያለው ተጠቃሚ መክፈት አለበት።',
     'organization_scope_denied' => 'ከተቋምዎ ወሰን ውጭ መዳረሻ ተከልክሏል።',
     'public_site' => ['url_not_allowed' => 'ክፍተት የሌለው ሙሉ https:// አድራሻ ያስገቡ።', 'route_not_allowed' => 'ይህን ገጽ ከሕዝብ ድረ-ገጹ ጋር ማገናኘት አይቻልም።'],
 ];

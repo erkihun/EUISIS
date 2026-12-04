@@ -8,9 +8,11 @@ export type SearchableSelectOption = {
     label: string;
     /** Extra text the search also matches, e.g. the name in the other language. */
     keywords?: string;
+    /** Shown but not choosable, e.g. a position locked for assignment. */
+    disabled?: boolean;
 };
 
-type Row = { value: string; label: string; clear: boolean };
+type Row = { value: string; label: string; clear: boolean; disabled?: boolean };
 
 /**
  * A select with a search box, for option lists that are already on the page.
@@ -66,7 +68,7 @@ export default function SearchableSelect({
 
     const rows: Row[] = [
         ...(value ? [{ value: '', label: t('common.clear'), clear: true }] : []),
-        ...matches.map((option) => ({ value: option.value, label: option.label, clear: false })),
+        ...matches.map((option) => ({ value: option.value, label: option.label, clear: false, disabled: option.disabled === true })),
     ];
 
     /*
@@ -131,6 +133,7 @@ export default function SearchableSelect({
     }
 
     function pick(row: Row) {
+        if (row.disabled) return;
         onChange(row.value);
         setOpen(false);
         setQuery('');
@@ -210,8 +213,10 @@ export default function SearchableSelect({
                             id={optionId(index)}
                             role="option"
                             aria-selected={!row.clear && row.value === value}
+                            aria-disabled={row.disabled || undefined}
                             className={cx(
-                                'cursor-pointer px-3 py-1.5',
+                                'px-3 py-1.5',
+                                row.disabled ? 'cursor-not-allowed text-(--app-muted-foreground)' : 'cursor-pointer',
                                 index === active && 'bg-(--app-surface-muted)',
                                 row.clear && 'text-(--app-muted-foreground)',
                                 !row.clear && row.value === value && 'font-medium',

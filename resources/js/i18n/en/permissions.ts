@@ -41,6 +41,7 @@ const permissions = {
         'institutional-reporting': 'Institutional Reporting',
         'employee-leave': 'Employee Leave',
         'work-experience': 'Work Experience',
+        'pay-benefits': 'Pay & Benefits',
         'performance-management': 'Performance Management',
         'service-management': 'Service Management',
         'providers-external-applications': 'Providers & External Applications',

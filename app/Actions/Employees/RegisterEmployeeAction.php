@@ -18,6 +18,7 @@ use App\Models\Position;
 use App\Models\User;
 use App\Services\Employees\EmployeeDuplicateChecker;
 use App\Services\Positions\PositionCapacityService;
+use App\Services\Positions\PositionLockService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -45,9 +46,10 @@ readonly class RegisterEmployeeAction
 
                 // Checked under the position lock: approved establishment
                 // slots, or one person (CON-5).
-                if (! app(PositionCapacityService::class)->hasFreeSlot((string) $positionId)) {
+                $refusal = app(PositionCapacityService::class)->placementRefusal((string) $positionId);
+                if ($refusal !== null) {
                     throw ValidationException::withMessages([
-                        'position_id' => __('validation.position_already_occupied'),
+                        'position_id' => __($refusal),
                     ]);
                 }
             }
@@ -98,6 +100,8 @@ readonly class RegisterEmployeeAction
 
             // The seat on the establishment ledger too, under the position lock above.
             app(PositionCapacityService::class)->recordOccupancyForPlacement($assignment);
+            // The lock that was opened for this placement closes again (ADR 0055).
+            app(PositionLockService::class)->relockAfterPlacement($positionId === null ? null : (string) $positionId, $actor);
 
             EmploymentStatusHistory::query()->create([
                 'employee_id' => $employee->id,

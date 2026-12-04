@@ -140,6 +140,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Situation Room: per-request memo of shared figures, never shared across requests or viewers.
         $this->app->scoped(SituationMemo::class);
+        // Recorded grades primed for a list live for the request only (ADR 0054, decision 11).
+        $this->app->scoped(\App\Services\Employees\EmployeeGradeResolver::class);
         // Event integration: one correlation id and suppression set per request / job.
         $this->app->scoped(IntegrationEventContext::class);
         // One instance per request / job: holds the employees whose membership sync waits for the commit.

@@ -371,6 +371,8 @@ const auditLogs = {
         position_establishment_updated: 'Position Establishment Updated',
         position_establishment_approved: 'Position Establishment Approved',
         position_establishment_archived: 'Position Establishment Archived',
+        position_locked: 'Position Locked for Assignment',
+        position_unlocked: 'Position Unlocked for Assignment',
         position_establishment_restored: 'Position Establishment Restored',
         // Vacancy Announcements
         vacancy_announcement_created: 'Vacancy Announcement Created',

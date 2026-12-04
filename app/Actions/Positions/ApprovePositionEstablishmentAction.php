@@ -9,11 +9,12 @@ use App\Enums\AuditEventType;
 use App\Enums\EstablishmentStatus;
 use App\Models\PositionEstablishment;
 use App\Models\User;
+use App\Services\Positions\PositionLockService;
 use Illuminate\Validation\ValidationException;
 
 readonly class ApprovePositionEstablishmentAction
 {
-    public function __construct(private WriteAuditLogAction $writeAuditLogAction) {}
+    public function __construct(private WriteAuditLogAction $writeAuditLogAction, private PositionLockService $locks) {}
 
     public function execute(PositionEstablishment $establishment, User $actor): PositionEstablishment
     {
@@ -39,6 +40,11 @@ readonly class ApprovePositionEstablishmentAction
             oldValues: $old,
             newValues: $establishment->fresh()->toArray(),
         );
+
+        // Approved and vacant means locked for assignment at once (ADR 0055): a
+        // user with the unlock authority opens it when someone is to be placed.
+        // A position that already has its employee carries no lock.
+        $this->locks->settle($establishment->position_id === null ? null : (string) $establishment->position_id, $actor, 'approval');
 
         return $establishment->fresh();
     }

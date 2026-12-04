@@ -58,6 +58,9 @@ readonly class CompleteVacancyTransferAction
 
             // The position as a whole, under its lock (CON-5): people placed
             // by registration hold slots without an occupancy row.
+            if ($this->capacityService->placementRefusal($positionEntry->position_id, $effectiveDate) === 'validation.position_locked') {
+                throw ValidationException::withMessages(['slots' => __('validation.position_locked')]);
+            }
             if (! $this->capacityService->hasFreeSlot($positionEntry->position_id, $effectiveDate)) {
                 throw ValidationException::withMessages(['slots' => __('vacancies.noSlotsRemaining')]);
             }

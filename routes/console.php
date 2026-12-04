@@ -22,6 +22,9 @@ Schedule::command('data:prune-retention')->dailyAt('03:15')->withoutOverlapping(
 // Audit-log tamper evidence: seal each finished day shortly after midnight.
 Schedule::command('audit:seal')->dailyAt('00:20')->withoutOverlapping()->onOneServer();
 
+// Vacant approved positions and expired openings lock; filled positions carry no lock (ADR 0055).
+Schedule::command('positions:settle-locks')->dailyAt('01:10')->withoutOverlapping()->onOneServer();
+
 // Break-glass elevations end on time (access:elevate, Core Stage 6).
 Schedule::command('access:expire-elevations')->everyMinute()->withoutOverlapping()->onOneServer();
 

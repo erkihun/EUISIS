@@ -106,8 +106,9 @@ class EmployeeStoreRequest extends FormRequest
                         return;
                     }
                     // Approved establishment slots, or one person (CON-5).
-                    if (! app(PositionCapacityService::class)->hasFreeSlot((string) $value)) {
-                        $fail(__('validation.position_already_occupied'));
+                    $refusal = app(PositionCapacityService::class)->placementRefusal((string) $value);
+                    if ($refusal !== null) {
+                        $fail(__($refusal));
                     }
                 },
             ],

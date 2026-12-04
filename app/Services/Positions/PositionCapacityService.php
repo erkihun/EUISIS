@@ -85,6 +85,22 @@ class PositionCapacityService
     }
 
     /**
+     * Why an employee cannot be placed on the position right now, as a
+     * translation key, or null when the placement may go ahead. The assignment
+     * lock (ADR 0055) is checked first: an approved position stays closed until
+     * a user with the unlock authority opens it. Then the seat count (CON-5).
+     */
+    public function placementRefusal(string $positionId, ?Carbon $onDate = null): ?string
+    {
+        app(PositionLockService::class)->expireIfDue($positionId);
+        if (Position::query()->whereKey($positionId)->whereNotNull('locked_at')->exists()) {
+            return 'validation.position_locked';
+        }
+
+        return $this->hasFreeSlot($positionId, $onDate) ? null : 'validation.position_already_occupied';
+    }
+
+    /**
      * The same rule as SQL over `positions`, for lists: true when the position
      * has no free slot.
      *

@@ -16,11 +16,47 @@ use Modules\Pay\Contracts\EmployeePayLookup;
  */
 final class EmployeeGradeResolver
 {
+    /** @var array<string, array{grade: string|null, step_no: int|null}|null> pay grades primed for a list, keyed by "date|employee id" */
+    private array $primed = [];
+
+    /**
+     * Looks up the pay lines of a whole page of employees in one query, so a
+     * list that resolves each row's grade stays at a fixed number of queries.
+     *
+     * @param  iterable<Employee|null>  $employees
+     */
+    public function prime(iterable $employees, ?string $date = null): void
+    {
+        if (! config('features.pay') || ! app()->bound(EmployeePayLookup::class)) {
+            return;
+        }
+        $date ??= now()->toDateString();
+        $ids = [];
+        foreach ($employees as $employee) {
+            if ($employee instanceof Employee) {
+                $ids[] = (string) $employee->getKey();
+            }
+        }
+        $figures = app(EmployeePayLookup::class)->basicSalariesOn($ids, $date);
+        foreach ($ids as $id) {
+            $figure = $figures[$id] ?? null;
+            $this->primed[$date.'|'.$id] = $figure !== null && $figure->grade !== null && $figure->grade !== ''
+                ? ['grade' => $figure->grade, 'step_no' => $figure->stepNo]
+                : null;
+        }
+    }
+
     /** @return array{grade: string|null, step_no: int|null, source: 'pay'|'position'|null} */
     public function resolve(Employee $employee, ?string $date = null): array
     {
-        if (config('features.pay') && app()->bound(EmployeePayLookup::class)) {
-            $figure = app(EmployeePayLookup::class)->basicSalaryOn((string) $employee->getKey(), $date ?? now()->toDateString());
+        $date ??= now()->toDateString();
+        $key = $date.'|'.$employee->getKey();
+        if (array_key_exists($key, $this->primed)) {
+            if ($this->primed[$key] !== null) {
+                return [...$this->primed[$key], 'source' => 'pay'];
+            }
+        } elseif (config('features.pay') && app()->bound(EmployeePayLookup::class)) {
+            $figure = app(EmployeePayLookup::class)->basicSalaryOn((string) $employee->getKey(), $date);
             if ($figure !== null && $figure->grade !== null && $figure->grade !== '') {
                 return ['grade' => $figure->grade, 'step_no' => $figure->stepNo, 'source' => 'pay'];
             }

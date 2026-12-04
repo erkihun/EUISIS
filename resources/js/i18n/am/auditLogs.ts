@@ -371,6 +371,8 @@ const auditLogs = {
         position_establishment_updated: 'የጸደቀ የሥራ መደብ ተዘምኗል',
         position_establishment_approved: 'የሥራ መደብ ጸድቋል',
         position_establishment_archived: 'የጸደቀ የሥራ መደብ ወደ ማህደር ተዛውሯል',
+        position_locked: 'የሥራ መደብ ለምደባ ተቆልፏል',
+        position_unlocked: 'የሥራ መደብ ለምደባ ተከፍቷል',
         position_establishment_restored: 'የጸደቀ የሥራ መደብ ከማህደር ተመልሷል',
         // Vacancy Announcements
         vacancy_announcement_created: 'የክፍት የሥራ መደብ ማስታወቂያ ተፈጥሯል',

@@ -84,6 +84,9 @@ readonly class CompleteTransferAction
                 $establishment = $this->lockAvailableEstablishment($position, $application, $effectiveDate);
                 // The position as a whole (CON-5): people placed by
                 // registration hold slots without an occupancy row.
+                if ($this->capacityService->placementRefusal($position->id, $effectiveDate) === 'validation.position_locked') {
+                    throw ValidationException::withMessages(['position_id' => __('validation.position_locked')]);
+                }
                 if (! $this->capacityService->hasFreeSlot($position->id, $effectiveDate)) {
                     throw new DomainException('The transfer destination has no available approved capacity.');
                 }

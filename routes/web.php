@@ -984,6 +984,8 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::patch('/positions/{position}', [PositionController::class, 'update'])->name('positions.update');
     Route::delete('/positions/{position}', [PositionController::class, 'archive'])->name('positions.archive');
     Route::post('/positions/{position}/restore', [PositionController::class, 'restore'])->name('positions.restore');
+    Route::post('/positions/{position}/unlock', [PositionController::class, 'unlock'])->name('positions.unlock');
+    Route::post('/positions/{position}/lock', [PositionController::class, 'lock'])->name('positions.lock');
 
     // Reporting lines and supervisor resolution (ADR 0025, docs/reporting-lines.md). Each page re-checks
     // its permission, the organization scope and — for one employee — the reporting relationship.
@@ -999,6 +1001,7 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
         Route::post('/delegations', [SupervisorDelegationController::class, 'store'])->middleware('throttle:30,1')->name('delegations.store');
         Route::post('/delegations/{supervisorDelegation}/revoke', [SupervisorDelegationController::class, 'revoke'])->whereUuid('supervisorDelegation')->middleware('throttle:30,1')->name('delegations.revoke');
     });
+    Route::post('/positions/approve-establishments', [PositionController::class, 'approveEstablishments'])->middleware('throttle:30,1')->name('positions.approve-establishments');
     Route::post('/positions/{position}/approve-establishment', [PositionController::class, 'approveEstablishment'])->name('positions.approve-establishment');
 
     // Grade Levels

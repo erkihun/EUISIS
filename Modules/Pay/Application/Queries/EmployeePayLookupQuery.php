@@ -18,6 +18,25 @@ final class EmployeePayLookupQuery implements EmployeePayLookup
             return null;
         }
 
+        return $this->figure($record);
+    }
+
+    public function basicSalariesOn(array $employeeIds, string $date): array
+    {
+        if ($employeeIds === []) {
+            return [];
+        }
+        $figures = [];
+        $records = EmployeePayRecord::query()->whereIn('employee_id', array_values(array_unique($employeeIds)))->covering($date)->orderByDesc('effective_from')->get();
+        foreach ($records as $record) {
+            $figures[(string) $record->employee_id] ??= $this->figure($record);
+        }
+
+        return $figures;
+    }
+
+    private function figure(EmployeePayRecord $record): PayFigure
+    {
         return new PayFigure(
             basicSalary: number_format((float) $record->basic_salary, 2, '.', ''),
             grade: $record->grade,

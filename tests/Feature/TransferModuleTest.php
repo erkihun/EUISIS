@@ -1109,6 +1109,25 @@ test('a second position approved in the same month gets its own establishment nu
         ->and($numbers->unique())->toHaveCount(2);
 });
 
+test('several positions are approved at once from the registry; approved ones are left alone and the count is reported', function (): void {
+    foreach (['position-establishments.create', 'position-establishments.approve', 'position-establishments.view', 'position-establishments.viewAny'] as $permission) {
+        Permission::findOrCreate($permission, 'web');
+    }
+    $org = makeTransferOrg('EST-BULK');
+    $positions = collect(['One', 'Two', 'Three'])->map(fn (string $title): Position => Position::query()->create([
+        'organization_id' => $org->id, 'title_en' => $title.' officer', 'job_position_code' => 'EST-BULK-'.$title, 'is_active' => true,
+    ]));
+    $actor = makeTransferActor('position-establishments.create', 'position-establishments.approve', 'position-establishments.view', 'position-establishments.viewAny');
+    $this->actingAs($actor)->post(route('positions.approve-establishment', $positions[0]))->assertRedirect();
+
+    $this->actingAs($actor)->post(route('positions.approve-establishments'), ['position_ids' => $positions->pluck('id')->all()])
+        ->assertRedirect()->assertSessionHas('flash', fn (array $flash) => $flash['type'] === 'success' && str_contains($flash['message'], '2') && str_contains($flash['message'], '1'));
+    expect(PositionEstablishment::query()->where('organization_id', $org->id)->where('status', EstablishmentStatus::Approved)->count())->toBe(3);
+
+    $this->actingAs($actor)->post(route('positions.approve-establishments'), ['position_ids' => []])->assertSessionHasErrors('position_ids');
+    $this->actingAs(makeTransferActor('position-establishments.view'))->post(route('positions.approve-establishments'), ['position_ids' => [$positions[1]->id]])->assertForbidden();
+});
+
 test('rejecting an application or an approval stage through the page records the reason', function (): void {
     // The routes handed the actions a Stringable where they take a string: every
     // rejection button ended on the 500 page.

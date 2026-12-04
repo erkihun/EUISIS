@@ -644,6 +644,8 @@ class OrganizationStructureImportService
                 ]);
 
                 $employee->update(['current_assignment_id' => $assignment->id]);
+                // An opened approved position closes again once filled (ADR 0055).
+                app(\App\Services\Positions\PositionLockService::class)->relockAfterPlacement($position->id, $actor);
 
                 EmploymentStatusHistory::query()->create([
                     'employee_id' => $employee->id,

@@ -1,6 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import StatusBadge from '@/Components/StatusBadge';
+import { CheckCircle, LockIcon } from '@/Components/Icons';
 import { Head, Link, router } from '@inertiajs/react';
 import { useLocale } from '@/hooks/useLocale';
 import { useConfirm } from '@/hooks/useConfirm';
@@ -9,7 +10,7 @@ import { localizedName } from '@/utils/localizedName';
 import { Empty, formatScore, Pill, Section, Table, tdCls, thCls } from '@/Components/performance/ui';
 import PositionLifecyclePanel, { type PositionLifecycle } from '@/Components/positions/PositionLifecyclePanel';
 
-import { buttonClassName, cx, tableBodyClassName, tableCellClassName, tableClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName, TableTools } from '@/Components/ui';
+import { badgeClassName, buttonClassName, cx, tableBodyClassName, tableCellClassName, tableClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName, TableTools } from '@/Components/ui';
 type Movement = {
     id: string;
     from_organization_unit: { name_en: string; name_am: string | null } | null;
@@ -34,6 +35,19 @@ export default function PositionsShow({ position, movementHistory, positionServi
     const standardName = localizedName(position.title_en, position.title_am, locale);
 
     // The same dialog the list page shows: an archive is never one accidental click.
+    async function unlock() {
+        const { confirmed, reason } = await confirm({
+            title: t('positions.unlockConfirmTitle'),
+            description: t('positions.unlockConfirmBody').replace(':code', position.job_position_code),
+            confirmLabel: t('positions.unlock'),
+            cancelLabel: t('common.cancel'),
+            variant: 'default',
+            requireReason: true,
+            reasonLabel: t('positions.unlockReason'),
+        });
+        if (confirmed) router.post(route('positions.unlock', position.id), { reason }, { preserveScroll: true });
+    }
+
     async function archive() {
         const { confirmed } = await confirm({
             title: t('confirmations.confirmDeleteTitle'),
@@ -53,6 +67,8 @@ export default function PositionsShow({ position, movementHistory, positionServi
                     title={`${position.job_position_code} · ${standardName}`}
                     actions={
                         <div className="flex gap-3">
+                            {position.can?.unlock && position.is_locked && <button type="button" onClick={unlock} className={buttonClassName({ variant: 'outline' })}>{t('positions.unlock')}</button>}
+                            {position.can?.unlock && !position.is_locked && position.unlocked_at && <button type="button" onClick={() => router.post(route('positions.lock', position.id))} className={buttonClassName({ variant: 'outline' })}>{t('positions.lock')}</button>}
                             {position.can?.move && <Link href={route('positions.move', position.id)} className={buttonClassName({ variant: 'primary' })}>{t('positions.move')}</Link>}
                             {position.can?.update && <Link href={route('positions.edit', position.id)} className={buttonClassName({ variant: 'primary' })}>{t('common.edit')}</Link>}
                             {position.can?.archive && position.is_active && <button type="button" onClick={archive} className={buttonClassName({ variant: 'destructive' })}>{t('positions.archivePosition')}</button>}
@@ -68,7 +84,7 @@ export default function PositionsShow({ position, movementHistory, positionServi
                     <div className="grid gap-4 md:grid-cols-2 text-sm">
                         <div><div className="text-xs text-(--app-muted-foreground)">{t('positions.jobPositionCode')}</div><div className="mt-1 font-mono">{position.job_position_code}</div></div>
                         <div><div className="text-xs text-(--app-muted-foreground)">{t('positions.oldCode')}</div><div className="mt-1 font-mono">{position.old_code ?? '—'}</div></div>
-                        <div><div className="text-xs text-(--app-muted-foreground)">{t('common.status')}</div><div className="mt-1"><StatusBadge status={position.is_active ? 'active' : 'inactive'} />{position.is_unit_head && <span className="ml-2 inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{t('positions.unitHead')}</span>}</div></div>
+                        <div><div className="text-xs text-(--app-muted-foreground)">{t('common.status')}</div><div className="mt-1"><StatusBadge status={position.is_active ? 'active' : 'inactive'} />{position.is_unit_head && <span className="ml-2 inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">{t('positions.unitHead')}</span>}{position.is_approved && <span className={badgeClassName('success', 'ml-2 gap-1')}><CheckCircle className="h-3.5 w-3.5" />{t('positionEstablishments.statusApproved')}</span>}{(position.is_locked || position.unlocked_at) && <span className={badgeClassName(position.is_locked ? 'neutral' : 'warning', 'ml-2 gap-1')} title={t('positions.lockedHelp')}>{position.is_locked && <LockIcon className="h-3.5 w-3.5" />}{position.is_locked ? t('positions.locked') : t('positions.openForAssignment')}</span>}{!position.is_locked && position.open_until && <div className="mt-1 text-xs text-(--app-muted-foreground)">{t('positions.openUntil').split(':date')[0]}<LocalizedDateDisplay value={position.open_until} />{t('positions.openUntil').split(':date')[1] ?? ''}</div>}</div></div>
                         <div><div className="text-xs text-(--app-muted-foreground)">{t('positions.organization')}</div><div className="mt-1">{position.organization ? localizedName(position.organization.name_en, position.organization.name_am, locale) : '—'}</div></div>
                         <div><div className="text-xs text-(--app-muted-foreground)">{t('positions.organizationUnit')}</div><div className="mt-1">{position.organization_unit ? localizedName(position.organization_unit.name_en, position.organization_unit.name_am, locale) : '—'}</div></div>
                         <div><div className="text-xs text-(--app-muted-foreground)">{t('positions.gradeLevel')}</div><div className="mt-1">{position.grade_level ?? '—'}</div></div>

@@ -14,4 +14,12 @@ use Modules\Pay\Contracts\Data\PayFigure;
 interface EmployeePayLookup
 {
     public function basicSalaryOn(string $employeeId, string $date): ?PayFigure;
+
+    /**
+     * The same answer for many employees in one query, for lists.
+     *
+     * @param  list<string>  $employeeIds
+     * @return array<string, PayFigure> keyed by employee id; employees without a line are left out
+     */
+    public function basicSalariesOn(array $employeeIds, string $date): array;
 }
