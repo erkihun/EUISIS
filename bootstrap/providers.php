@@ -28,6 +28,7 @@ use Modules\ServiceMonitoring\Providers\ServiceMonitoringServiceProvider;
 use Modules\TipOffs\Providers\TipOffsServiceProvider;
 use Modules\Transfer\Providers\TransferServiceProvider;
 use Modules\Transport\Providers\TransportServiceProvider;
+use Modules\Pay\Providers\PayServiceProvider;
 use Modules\WorkExperience\Providers\WorkExperienceServiceProvider;
 
 return [
@@ -61,6 +62,7 @@ return [
     // Employee leave (ADR 0039). After DailyWork: it asks DailyWork's contract who an employee's manager is.
     LeaveServiceProvider::class,
     WorkExperienceServiceProvider::class,
+    PayServiceProvider::class,
     PublicSiteServiceProvider::class,
     RecruitmentServiceProvider::class,
     TransferServiceProvider::class,

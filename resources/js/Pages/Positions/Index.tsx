@@ -133,7 +133,7 @@ export default function PositionsIndex({
 }: Props) {
     const { t, locale } = useLocale();
     const { confirm } = useConfirm();
-    const { organizationName, employeeName } = useDisplayFormat();
+    const { organizationName } = useDisplayFormat();
     const [loading, setLoading] = useState(false);
 
     const filterForm = useForm({
@@ -273,7 +273,7 @@ export default function PositionsIndex({
         ...(showOrganizationColumn ? [{ label: t('positions.organization') }] : []),
         { label: t('positions.organizationUnit') },
         { label: t('positions.gradeLevel') },
-        { label: t('positions.columnHolder') },
+        { label: t('positions.occupancyFilter') },
         { label: t('common.status') },
         { label: t('positionEstablishments.establishment') },
         { label: t('positions.columnFlags') },
@@ -327,7 +327,6 @@ export default function PositionsIndex({
                     <AppMetricCard
                         label={t('positions.repeatedOldCodePositions')}
                         value={summary.repeated_old_code.toLocaleString()}
-                        detail={t('positions.repeatedOldCodeDetail').replace(':codes', repeatedOldCodes.total.toLocaleString())}
                         variant={summary.repeated_old_code > 0 ? 'danger' : 'neutral'}
                         icon={<AlertTriangle className="h-5 w-5" />}
                     />
@@ -589,14 +588,10 @@ export default function PositionsIndex({
                                                     <span className={tableCellClampClassName()}>{unitLabel}</span>
                                                 </td>
                                                 <td className={cx(tableCellClassName, 'whitespace-nowrap text-(--app-muted-foreground)')}>{position.grade_level ?? '—'}</td>
-                                                <td className={tableCellClassName}>
+                                                {/* Occupancy only: held or vacant. The holder is on the position's own page. */}
+                                                <td className={cx(tableCellClassName, 'whitespace-nowrap')}>
                                                     {position.holder ? (
-                                                        <div className="min-w-40">
-                                                            <Link href={route('employees.show', position.holder.id)} className="font-medium text-primary hover:text-primary-hover dark:text-primary">
-                                                                {employeeName(position.holder)}
-                                                            </Link>
-                                                            <p className="text-xs text-(--app-muted-foreground)">{position.holder.employee_number}</p>
-                                                        </div>
+                                                        <span className={badgeClassName('success')}>{t('positions.seatHeld')}</span>
                                                     ) : (
                                                         <span className={badgeClassName('warning')}>{t('positions.seatVacant')}</span>
                                                     )}
@@ -667,7 +662,7 @@ export default function PositionsIndex({
                                             </p>
                                         )}
                                         <p className="mt-1 truncate text-xs text-(--app-muted-foreground)">
-                                            {position.holder ? `${employeeName(position.holder)} · ${position.holder.employee_number}` : t('positions.seatVacant')}
+                                            {position.holder ? t('positions.seatHeld') : t('positions.seatVacant')}
                                         </p>
                                         {position.old_code_count > 1 && (
                                             <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">

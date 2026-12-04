@@ -19,11 +19,13 @@ interface Props {
     organizationUnits: UnitOption[];
     occupations: OccupationOption[];
     gradeLevels: string[];
+    /** Job families already written on positions of this institution, offered as suggestions. */
+    jobFamilies: string[];
     /** Core only (ADR 0010): the other job masters. */
     jobMasters?: JobMasterGroup[];
 }
 
-export default function PositionsEdit({ position, organizations, organizationUnits, occupations, gradeLevels, jobMasters }: Props) {
+export default function PositionsEdit({ position, organizations, organizationUnits, occupations, gradeLevels, jobFamilies, jobMasters }: Props) {
     const { t, locale } = useLocale();
     const form = useForm({
         job_position_code: position.job_position_code ?? '',
@@ -192,6 +194,26 @@ export default function PositionsEdit({ position, organizations, organizationUni
                                 <option key={gl} value={gl}>{gl}</option>
                             ))}
                         </select>
+                    </div>
+
+                    {/* Job Family: free text, with the institution's existing families as suggestions. */}
+                    <div className="space-y-1.5">
+                        <FormLabel htmlFor="job_family">{t('positions.jobFamily')}</FormLabel>
+                        <input
+                            id="job_family"
+                            type="text"
+                            className={inputCls}
+                            value={form.data.job_family}
+                            onChange={(e) => form.setData('job_family', e.target.value)}
+                            maxLength={255}
+                            list="job-family-suggestions"
+                            autoComplete="off"
+                        />
+                        <datalist id="job-family-suggestions">
+                            {jobFamilies.map((family) => <option key={family} value={family} />)}
+                        </datalist>
+                        <p className="text-xs text-(--app-muted-foreground)">{t('positions.jobFamilyHint')}</p>
+                        {form.errors.job_family && <p className={errorCls}>{form.errors.job_family}</p>}
                     </div>
 
                     {jobMasters && <JobMasterSelects groups={jobMasters} errors={form.errors}

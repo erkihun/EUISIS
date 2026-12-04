@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\EmployeeSelfServiceResource;
 use App\Models\Employee;
 use App\Models\EmployeeCorrectionRequest;
+use App\Services\Employees\EmployeeGradeResolver;
 use App\Models\IdCard;
 use App\Models\User;
 use App\Services\Calendar\WorkCalendarService;
@@ -116,7 +117,8 @@ class EmployeePortalController extends Controller
                 'organization_unit_am' => $assignment->organizationUnit?->name_am,
                 'position' => $assignment->position?->title_en,
                 'position_am' => $assignment->position?->title_am,
-                'grade_level' => $assignment->position?->grade_level,
+                // The grade the employee is paid on when a pay line exists (ADR 0054, decision 11).
+                'grade_level' => app(EmployeeGradeResolver::class)->resolve($employee)['grade'],
                 'effective_from' => $assignment->effective_from?->toDateString(),
                 'status' => $assignment->assignment_status?->value,
             ] : null,

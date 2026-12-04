@@ -28,6 +28,8 @@ return [
     'leave' => (bool) env('FEATURE_LEAVE', true),
     // work_experience - recorded work experience and the certificate employees ask for (ADR 0040, Modules/WorkExperience/README.md).
     'work_experience' => (bool) env('FEATURE_WORK_EXPERIENCE', true),
+    // pay - pay and benefits: the salary scale, pay lines, allowances and the rates (ADR 0054, Modules/Pay/README.md).
+    'pay' => (bool) env('FEATURE_PAY', true),
 
     /*
     | structural_reporting — supervisor resolution from the organization
@@ -72,6 +74,7 @@ return [
         'reporting' => ['reporting.'],
         'leave' => ['leave.', 'employee.leave.'],
         'work_experience' => ['work-experience.', 'employee.work-experience.'],
+        'pay' => ['pay.', 'employee.pay.'],
     ],
 
     /*

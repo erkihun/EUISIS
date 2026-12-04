@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Employees\EmployeeGradeResolver;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,6 +20,7 @@ class EmployeeSelfServiceResource extends JsonResource
     {
         $employee = $this->resource;
         $assignment = $employee->currentAssignment;
+        $grade = app(EmployeeGradeResolver::class)->resolve($employee);
 
         return [
             'full_name' => $employee->full_name, 'name_en' => $employee->name_en,
@@ -45,7 +47,9 @@ class EmployeeSelfServiceResource extends JsonResource
             'organization_unit_am' => $assignment?->organizationUnit?->name_am,
             'position' => $assignment?->position?->title_en,
             'position_am' => $assignment?->position?->title_am,
-            'job_grade' => $assignment?->position?->grade_level,
+            // The grade and step the employee is paid on (ADR 0054, decision 11); the position's grade until a pay line exists.
+            'job_grade' => $grade['grade'],
+            'job_step' => $grade['step_no'],
             'effective_from' => $assignment?->effective_from?->toDateString(),
         ];
     }

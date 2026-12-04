@@ -1097,4 +1097,13 @@ enum AuditEventType: string
     case WorkExperiencePrinted = 'work_experience.printed';
     case WorkExperienceSent = 'work_experience.sent';
     case WorkExperienceSettingsChanged = 'work_experience.settings_changed';
+
+    /*
+     * Pay and benefits (Modules/Pay, ADR 0054): every pay line and allowance
+     * opened or ended, the salary scale, the allowance types and the rates.
+     */
+    case PayRecordOpened = 'pay.record_opened';
+    case PayAllowanceChanged = 'pay.allowance_changed';
+    case PayScaleChanged = 'pay.scale_changed';
+    case PaySettingsChanged = 'pay.settings_changed';
 }

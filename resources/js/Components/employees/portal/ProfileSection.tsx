@@ -217,7 +217,7 @@ export default function ProfileSection({ profile, policy, l, pick }: {
                         { key: 'organization', label: l('fields.organization'), value: pick(text(profile.organization), text(profile.organization_am)), printed: printed('organization') },
                         { key: 'organization_unit', label: l('fields.organization_unit'), value: pick(text(profile.organization_unit), text(profile.organization_unit_am)) },
                         { key: 'position', label: l('fields.position'), value: pick(text(profile.position), text(profile.position_am)), printed: printed('position') },
-                        { key: 'job_grade', label: l('fields.job_grade'), value: text(profile.job_grade) },
+                        { key: 'job_grade', label: l('fields.job_grade'), value: profile.job_step !== null && profile.job_grade ? `${profile.job_grade} / ${profile.job_step}` : text(profile.job_grade) },
                     ]}
                 />
             </Block>

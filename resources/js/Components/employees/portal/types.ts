@@ -26,6 +26,8 @@ export type SelfServiceProfile = {
     position: string | null;
     position_am: string | null;
     job_grade: string | null;
+    /** The step of the pay line in force; null while the grade comes from the position. */
+    job_step: number | null;
     effective_from: string | null;
 };
 

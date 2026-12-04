@@ -282,6 +282,18 @@ return [
             'Modules\Leave\Domain\Models\LeaveType',
         ],
     ],
+    'Pay' => [
+        'home' => 'Modules/Pay',
+        // Pay and benefits: the salary scale, pay lines, allowances and the rates (ADR 0054).
+        'models' => [
+            'Modules\Pay\Domain\Models\EmployeeAllowance',
+            'Modules\Pay\Domain\Models\EmployeePayRecord',
+            'Modules\Pay\Domain\Models\PayAllowanceType',
+            'Modules\Pay\Domain\Models\PayScale',
+            'Modules\Pay\Domain\Models\PayScaleStep',
+            'Modules\Pay\Domain\Models\PaySetting',
+        ],
+    ],
     'WorkExperience' => [
         'home' => 'Modules/WorkExperience',
         // Recorded work experience, certificate requests and the signatory settings (ADR 0040).
