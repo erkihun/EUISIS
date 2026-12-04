@@ -40,6 +40,7 @@ type PositionRow = {
     title_am: string | null;
     organization?: { id: string; name_en: string; name_am?: string | null } | null;
     organization_unit?: { id: string; name_en: string; name_am?: string | null } | null;
+    occupation?: { id: string; isco_code: string | null; name_en: string; name_am?: string | null } | null;
     grade_level: string | null;
     job_family: string | null;
     is_active: boolean;
@@ -268,6 +269,7 @@ export default function PositionsIndex({
         { label: t('positions.columnPositionNumber') },
         { label: t('positions.columnOldPositionNumber') },
         { label: t('positions.standardName') },
+        { label: t('positions.occupation') },
         ...(showOrganizationColumn ? [{ label: t('positions.organization') }] : []),
         { label: t('positions.organizationUnit') },
         { label: t('positions.gradeLevel') },
@@ -549,6 +551,9 @@ export default function PositionsIndex({
                                         const unitLabel = position.organization_unit
                                             ? localizedName(position.organization_unit.name_en, position.organization_unit.name_am, locale)
                                             : t('common.unassigned');
+                                        const occupationLabel = position.occupation
+                                            ? localizedName(position.occupation.name_en, position.occupation.name_am, locale)
+                                            : '—';
 
                                         return (
                                             <tr key={position.id} className={tableRowClassName}>
@@ -571,6 +576,9 @@ export default function PositionsIndex({
                                                             <p className="text-xs text-(--app-muted-foreground)">{t('positions.bprName')}: {position.bpr_name}</p>
                                                         )}
                                                     </div>
+                                                </td>
+                                                <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')} title={occupationLabel}>
+                                                    <span className={tableCellClampClassName()}>{occupationLabel}</span>
                                                 </td>
                                                 {showOrganizationColumn && (
                                                     <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')} title={organizationLabel}>
@@ -653,6 +661,11 @@ export default function PositionsIndex({
                                         <p className="mt-1 truncate text-xs text-(--app-muted-foreground)">
                                             {position.organization_unit ? localizedName(position.organization_unit.name_en, position.organization_unit.name_am, locale) : t('common.unassigned')}
                                         </p>
+                                        {position.occupation && (
+                                            <p className="mt-1 truncate text-xs text-(--app-muted-foreground)">
+                                                {t('positions.occupation')}: {localizedName(position.occupation.name_en, position.occupation.name_am, locale)}
+                                            </p>
+                                        )}
                                         <p className="mt-1 truncate text-xs text-(--app-muted-foreground)">
                                             {position.holder ? `${employeeName(position.holder)} · ${position.holder.employee_number}` : t('positions.seatVacant')}
                                         </p>
