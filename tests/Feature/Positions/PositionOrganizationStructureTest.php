@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Occupation;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
@@ -104,8 +105,10 @@ it('lists positions across every organization without one being chosen first', f
         });
 });
 
-it('offers the units of the chosen organization and shows each row\'s unit and holder', function (): void {
+it('offers the units of the chosen organization and shows each row\'s unit, occupation and holder', function (): void {
     $superAdmin = posStructureUser('Super Admin');
+    $occupation = Occupation::query()->create(['code' => '2512', 'isco_code' => '2512', 'name_en' => 'Software developers', 'is_active' => true]);
+    Position::query()->where('job_position_code', 'POS-IN-P1')->update(['occupation_id' => $occupation->id]);
 
     $this->actingAs($superAdmin)
         ->get(route('positions.index', ['organization_id' => $this->orgInScope->id]))
@@ -117,6 +120,8 @@ it('offers the units of the chosen organization and shows each row\'s unit and h
 
             $row = $props['positions'][0];
             expect($row['organization_unit']['name_en'])->toBe('POS-IN Unit')
+                // The occupation column of the registry.
+                ->and($row['occupation']['name_en'])->toBe('Software developers')
                 ->and($row)->toHaveKey('holder')
                 ->and($row['holder'])->toBeNull();
         });
