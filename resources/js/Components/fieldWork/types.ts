@@ -1,6 +1,7 @@
 import type { Named, Paginated } from '@/Components/dailyActivity/types';
+import type { MapConfig } from './LocationMap';
 
-export type { Named, Paginated };
+export type { MapConfig, Named, Paginated };
 
 export type FieldWorkStatus =
     | 'draft'
@@ -94,6 +95,8 @@ export type FieldWorkDetail = FieldWorkSummary & {
     participants: Participant[];
     history: { action: string; from_status: string | null; to_status: string | null; actor: string | null; comment: string | null; at: string | null }[];
     location_visibility: 'precise' | 'status' | 'none';
+    /** Tiles for the read-only map; null when the viewer gets no point to draw. */
+    map: MapConfig | null;
 };
 
 export type Option = { id: string; name_en: string; name_am: string | null };

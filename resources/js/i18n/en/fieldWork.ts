@@ -180,6 +180,12 @@ export default {
 
     show: {
         title: 'Field Work Request',
+        map: 'Map',
+        mapLabel: 'Map of the destination and the recorded check-in and check-out positions',
+        mapHint: 'The pin in the brand colour is the planned destination with its check-in circle. Green pins are check-ins, blue pins are check-outs; a faint circle around a pin is the GPS accuracy of that reading. Only these points are recorded, not the way travelled.',
+        mapDestination: 'Planned destination',
+        mapLoading: 'Loading map…',
+        mapUnavailable: 'The map could not be loaded. The coordinates are listed below.',
         requester: 'Requester',
         placement: 'Placement at request',
         supervisor: 'Immediate supervisor',

@@ -8,6 +8,7 @@ use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Models\Employee;
 use App\Models\User;
+use App\Support\MapConfig;
 use Modules\FieldWork\Domain\Enums\FieldWorkDestinationType;
 use Modules\FieldWork\Domain\Models\FieldWorkHistory;
 use Modules\FieldWork\Domain\Models\FieldWorkLocationEvent;
@@ -133,6 +134,12 @@ class FieldWorkPresenter
                 'at' => $this->settings->local($history->created_at),
             ])->values()->all(),
             'location_visibility' => $precise ? 'precise' : ($status ? 'status' : 'none'),
+            // Tiles for the read-only map, sent only when the viewer gets at least one point to draw:
+            // the planned point (requester or precise viewer) or a captured position (precise viewer).
+            'map' => (($precise || $this->access->isRequester($viewer, $request)) && $request->hasGeofence())
+                || ($precise && $request->participants->contains(fn (FieldWorkParticipant $p): bool => $p->locationEvents->isNotEmpty()))
+                ? MapConfig::forPicker()
+                : null,
         ];
     }
 
