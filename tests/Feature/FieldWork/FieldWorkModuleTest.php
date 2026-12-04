@@ -505,7 +505,9 @@ test('exact coordinates are hidden from supervisors and HR, shown only with view
         ->assertInertia(fn (Assert $page) => $page->where('fieldWork.location_visibility', 'status')
             ->where('fieldWork.participants.0.events.0.validation_status', 'within_expected_area')
             ->missing('fieldWork.participants.0.events.0.latitude')
-            ->where('fieldWork.destination_details.expected_point', null));
+            ->where('fieldWork.destination_details.expected_point', null)
+            // Nothing to draw, so no map configuration either.
+            ->where('fieldWork.map', null));
 
     $auditor = fwUser('FW Location Auditor', [...FieldWorkRoles::HR_OVERSIGHT_PERMISSIONS, 'field_work.location.view_precise']);
     UserOrganizationScope::query()->create(['user_id' => $auditor->id, 'organization_id' => $this->org->id, 'scope_type' => 'self', 'is_active' => true]);
@@ -513,7 +515,9 @@ test('exact coordinates are hidden from supervisors and HR, shown only with view
 
     $this->actingAs($auditor)->get(route('field-work.requests.show', $request))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('fieldWork.location_visibility', 'precise')
-            ->where('fieldWork.participants.0.events.0.latitude', 9.0301));
+            ->where('fieldWork.participants.0.events.0.latitude', 9.0301)
+            // The read-only map on the detail page gets the same tiles as the picker.
+            ->where('fieldWork.map.tileUrl', config('maps.tile_url')));
     expect(AuditLog::query()->where('event_type', 'field_work.precise_location_viewed')->where('actor_user_id', $auditor->id)->exists())->toBeTrue()
         // Coordinates never enter the general audit log.
         ->and(AuditLog::query()->where('event_type', 'field_work.checked_in')->sole()->new_values)->not->toHaveKey('latitude');

@@ -227,6 +227,13 @@ there is no attendance module to compare against (NEEDS_DECISION).
 - Every list is paginated (10–100 rows). Date filters are bounded to 366 days.
 - The detail page eager-loads one request's participants and events. Lists
   never load GPS history.
+- The detail page draws a read-only Leaflet map (`RequestMap.tsx`, loaded on
+  demand) of the expected point with its geofence circle and of every
+  check-in and check-out position, each with its accuracy circle. The map
+  configuration travels in the detail payload (`map`) only when the viewer
+  gets at least one point: the expected point for the requester or a
+  precise viewer, recorded positions for a precise viewer only. There is no
+  track between the points, so nothing like a route is stored or drawn.
 - Indexes: the requester and start; organization, status and start; unit and
   start; supervisor and status; status and expected return; the schedule
   window; type; destination type; destination organization; assignment; and

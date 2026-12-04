@@ -1,10 +1,69 @@
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import StatusBadge from '@/Components/StatusBadge';
 import { useLocale } from '@/hooks/useLocale';
-import type { JSX, ReactNode } from 'react';
+import { Component, lazy, Suspense, useMemo, type JSX, type ReactNode } from 'react';
 import { FieldWorkStatusBadge, FlagBadge, LocationBadge } from './Badges';
 import { destinationName, employeeName, named, panelCls } from './helpers';
+import type { RecordedPosition } from './RequestMap';
 import type { FieldWorkDetail } from './types';
+
+const RequestMap = lazy(() => import('./RequestMap'));
+
+/** A map that failed (tiles blocked, offline, script error) leaves the written coordinates below. */
+class MapBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+    state = { failed: false };
+
+    static getDerivedStateFromError(): { failed: boolean } {
+        return { failed: true };
+    }
+
+    render(): ReactNode {
+        return this.state.failed ? this.props.fallback : this.props.children;
+    }
+}
+
+/**
+ * The destination and every recorded position on one map. The server sends
+ * `map` only when the viewer may see at least one point, so the section's
+ * presence never reveals more than the written coordinates already do.
+ */
+function MapSection({ fieldWork }: { fieldWork: FieldWorkDetail }): JSX.Element | null {
+    const { t, locale } = useLocale();
+    const positions = useMemo<RecordedPosition[]>(
+        () => fieldWork.participants.flatMap((p) => p.events
+            .filter((e) => e.latitude !== undefined && e.longitude !== undefined)
+            .map((e) => ({
+                id: e.id,
+                kind: e.event_type,
+                lat: e.latitude as number,
+                lng: e.longitude as number,
+                accuracy_m: e.accuracy_m ?? null,
+                label: `${employeeName(p.employee, locale)} · ${t(`fieldWork.eventTypes.${e.event_type}`)}`,
+            }))),
+        [fieldWork.participants, locale, t],
+    );
+    const expected = fieldWork.destination_details.expected_point;
+    if (!fieldWork.map || (!expected && positions.length === 0)) return null;
+
+    const boxCls = 'flex h-72 w-full items-center justify-center rounded-lg p-4 text-center text-sm text-(--app-muted-foreground) sm:h-96';
+
+    return (
+        <Section title={t('fieldWork.show.map')}>
+            <MapBoundary fallback={<div className={`${boxCls} border border-dashed border-(--app-border)`}>{t('fieldWork.show.mapUnavailable')}</div>}>
+                <Suspense fallback={<div aria-busy="true" className={`${boxCls} animate-pulse bg-(--app-surface-muted)`}>{t('fieldWork.show.mapLoading')}</div>}>
+                    <RequestMap
+                        config={fieldWork.map}
+                        destination={expected ? { lat: expected.latitude, lng: expected.longitude, radius_m: expected.radius_m } : null}
+                        destinationLabel={`${t('fieldWork.show.mapDestination')} · ${destinationName(fieldWork, locale)}`}
+                        positions={positions}
+                        label={t('fieldWork.show.mapLabel')}
+                    />
+                </Suspense>
+            </MapBoundary>
+            <p className="mt-2 text-xs text-(--app-muted-foreground)">{t('fieldWork.show.mapHint')}</p>
+        </Section>
+    );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
@@ -74,6 +133,8 @@ export default function DetailSections({ fieldWork }: { fieldWork: FieldWorkDeta
 
             <Section title={t('fieldWork.form.sectionWork')}><Meta rows={summary} /></Section>
             <Section title={t('fieldWork.form.sectionDestination')}><Meta rows={destination} /></Section>
+
+            <MapSection fieldWork={fieldWork} />
 
             {fieldWork.decision && (
                 <Section title={t('fieldWork.show.decision')}>
