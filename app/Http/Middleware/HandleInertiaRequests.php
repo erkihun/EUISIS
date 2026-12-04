@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 use Modules\Communication\Contracts\CommunicationTopBar;
+use App\Services\ReportingLines\UnitHeadSeats;
 use Modules\Court\Contracts\CourtWorkUnitSeats;
 use Modules\Grievance\Contracts\CommitteeSeats;
 use Modules\PublicSite\Contracts\PublicSitePages;
@@ -69,6 +70,8 @@ class HandleInertiaRequests extends Middleware
                     ...app(CommitteeSeats::class)->permissionsFor($user),
                     // ADR 0049: an assignment in the court's work unit gives the court permissions.
                     ...app(CourtWorkUnitSeats::class)->permissionsFor($user),
+                    // The person on a unit-head position supervises the unit (UnitHeadSeats).
+                    ...app(UnitHeadSeats::class)->permissionsFor($user),
                 ])) : [],
                 'isSuperAdmin' => $user?->hasRole('Super Admin') ?? false,
                 // Several roles: the top-bar switcher (ActiveRole). Null for one role or none.

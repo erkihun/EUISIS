@@ -20,10 +20,10 @@ use Modules\Performance\Domain\Models\EmployeePerformanceAgreement;
  * Three independent sources of authority, never inferred from job titles:
  *
  *   own        the agreement's employee is the user's linked employee record
- *   manager    the agreement's manager, OR an explicit reviewer assignment
- *              covering its organization/unit/employee (the same assignments
- *              the Daily Activity module uses — Addis One records no
- *              supervisor on positions)
+ *   manager    the agreement's manager, OR the Daily Activity coverage: the
+ *              employee's immediate supervisor (the person on the unit's head
+ *              position) and any explicit reviewer assignment covering its
+ *              organization/unit/employee
  *   oversight  a permission exercised inside OrganizationScopeService scope
  *
  * Nobody manages their own agreement. Separation of duties: the preparer of

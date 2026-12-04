@@ -83,7 +83,7 @@ class DailyActivityReviewerResolver implements DailyWorkReviewers
         return $this->coverage($user)->apply($query);
     }
 
-    /** Everything this user's reviewer assignments cover, minus their own record. */
+    /** The staff this user supervises plus what their reviewer assignments cover, minus their own record. */
     public function coverage(User $user): DailyActivityCoverage
     {
         return $this->coverageCache[$user->getKey()] ??= $this->buildCoverage($user);
@@ -165,6 +165,14 @@ class DailyActivityReviewerResolver implements DailyWorkReviewers
                     ? $this->subtree($assignment->organization_unit_id)
                     : [$assignment->organization_unit_id])];
             }
+        }
+
+        // The owner's rule: the person on a unit-head position is the immediate supervisor of the
+        // unit's staff, so their team is covered without a reviewer assignment (ADR 0025).
+        $employee = $user->employee;
+        if ($employee instanceof Employee && config('features.structural_reporting')) {
+            $employeeIds = [...$employeeIds, ...$this->reportingLines->directReportsQuery($employee)
+                ->pluck('id')->map(fn ($id): string => (string) $id)->all()];
         }
 
         return new DailyActivityCoverage(

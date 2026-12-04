@@ -16,12 +16,11 @@ use Modules\DailyWork\Contracts\DailyWorkReviewers;
  * manager role":
  *
  *  - SELF: the active account linked to the employee record.
- *  - DIRECT_MANAGER: Addis One records no supervisor on positions, so the
- *    manager comes from the explicit reviewer assignments that already
- *    define line-manager authority (Daily Activity / EPMS). The most
- *    specific assignment covering the employee on the reference date wins:
- *    the employee, then the nearest unit, then the organization. A tie at
- *    that level is ambiguous and resolves to nobody (flagged, not guessed).
+ *  - DIRECT_MANAGER: the immediate supervisor from the reporting line — the
+ *    person on the unit's head position for the unit's staff (owner's rule,
+ *    ADR 0025). Only when that names nobody with an account do the explicit
+ *    reviewer assignments decide (most specific wins; a tie resolves to
+ *    nobody, flagged, not guessed).
  *
  * Peers, subordinates, committees and named employees need a person to
  * choose them; they are assigned through the reassignment workflow.
