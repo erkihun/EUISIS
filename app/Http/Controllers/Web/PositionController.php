@@ -758,9 +758,32 @@ class PositionController extends Controller
             'organizationUnits' => $organizationUnits,
             'occupations' => $occupations,
             'gradeLevels' => $gradeLevels,
+            'jobFamilies' => $this->jobFamilySuggestions($organizationScopeService->accessibleOrganizationIds($request->user())->all()),
             'selectedOrganizationId' => $organizationId,
             'selectedOrganizationUnitId' => $organizationUnitId,
         ]);
+    }
+
+    /**
+     * Job families already written on positions the actor may see, offered as
+     * suggestions on the forms so one institution keeps one spelling. The
+     * field itself stays free text (plan decision D-10: no job-family master).
+     *
+     * @param  list<string>  $organizationIds
+     * @return list<string>
+     */
+    private function jobFamilySuggestions(array $organizationIds): array
+    {
+        return Position::query()
+            ->whereIn('organization_id', $organizationIds)
+            ->whereNotNull('job_family')
+            ->where('job_family', '!=', '')
+            ->distinct()
+            ->orderBy('job_family')
+            ->limit(200)
+            ->pluck('job_family')
+            ->values()
+            ->all();
     }
 
     public function store(StorePositionRequest $request, CreatePositionAction $action): RedirectResponse
@@ -895,6 +918,7 @@ class PositionController extends Controller
             'organizationUnits' => $organizationUnits,
             'occupations' => $occupations,
             'gradeLevels' => $gradeLevels,
+            'jobFamilies' => $this->jobFamilySuggestions($position->organization_id ? [$position->organization_id] : []),
         ]);
     }
 

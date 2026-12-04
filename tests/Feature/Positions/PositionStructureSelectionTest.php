@@ -205,3 +205,31 @@ it('rejects storing a position whose unit belongs to another organization', func
         ])
         ->assertSessionHasErrors('organization_unit_id');
 });
+
+it('offers the institution\'s job families on the create and edit forms and stores the one typed', function (): void {
+    $admin = pssUser('Super Admin', ['positions.viewAny', 'positions.create', 'positions.update']);
+    $this->positionOne->update(['job_family' => 'Finance']);
+    $this->positionTwo->update(['job_family' => 'Engineering']);
+
+    $this->actingAs($admin)
+        ->get(route('positions.create', ['organization_id' => $this->orgA->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('jobFamilies', ['Engineering', 'Finance']));
+
+    $this->actingAs($admin)
+        ->get(route('positions.edit', $this->positionOne))
+        ->assertInertia(fn (Assert $page) => $page->where('jobFamilies', ['Engineering', 'Finance']));
+
+    $this->actingAs($admin)
+        ->patch(route('positions.update', $this->positionOne), [
+            'job_position_code' => 'PSS-A-P1',
+            'title_en' => 'Position One',
+            'title_am' => 'የሥራ መደብ አንድ',
+            'organization_id' => $this->orgA->id,
+            'organization_unit_id' => $this->unitOne->id,
+            'job_family' => 'Administration',
+            'is_active' => true,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($this->positionOne->fresh()->job_family)->toBe('Administration');
+});

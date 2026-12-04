@@ -27,13 +27,15 @@ interface Props {
     organizationUnits: UnitOption[];
     occupations: OccupationOption[];
     gradeLevels: string[];
+    /** Job families already written on positions in scope, offered as suggestions. */
+    jobFamilies: string[];
     selectedOrganizationId: string | null;
     selectedOrganizationUnitId: string | null;
     /** Core only (ADR 0010): the other job masters. */
     jobMasters?: JobMasterGroup[];
 }
 
-export default function PositionsCreate({ organizations, organizationUnits, occupations, gradeLevels, selectedOrganizationId, selectedOrganizationUnitId, jobMasters }: Props) {
+export default function PositionsCreate({ organizations, organizationUnits, occupations, gradeLevels, jobFamilies, selectedOrganizationId, selectedOrganizationUnitId, jobMasters }: Props) {
     const { t, locale } = useLocale();
     const form = useForm({
         job_position_code: '',
@@ -45,6 +47,7 @@ export default function PositionsCreate({ organizations, organizationUnits, occu
         organization_unit_id: selectedOrganizationUnitId ?? '',
         occupation_id: '',
         grade_level: '',
+        job_family: '',
         job_level_id: '',
         profession_id: '',
         employment_type_id: '',
@@ -284,6 +287,26 @@ export default function PositionsCreate({ organizations, organizationUnits, occu
                             ))}
                         </select>
                         {form.errors.grade_level && <p className={errorCls}>{form.errors.grade_level}</p>}
+                    </div>
+
+                    {/* Job Family: free text, with the institution's existing families as suggestions. */}
+                    <div className="space-y-1.5">
+                        <FormLabel htmlFor="job_family">{t('positions.jobFamily')}</FormLabel>
+                        <input
+                            id="job_family"
+                            type="text"
+                            className={inputCls}
+                            value={form.data.job_family}
+                            onChange={(e) => form.setData('job_family', e.target.value)}
+                            maxLength={255}
+                            list="job-family-suggestions"
+                            autoComplete="off"
+                        />
+                        <datalist id="job-family-suggestions">
+                            {jobFamilies.map((family) => <option key={family} value={family} />)}
+                        </datalist>
+                        <p className="text-xs text-(--app-muted-foreground)">{t('positions.jobFamilyHint')}</p>
+                        {form.errors.job_family && <p className={errorCls}>{form.errors.job_family}</p>}
                     </div>
 
                     {jobMasters && <JobMasterSelects groups={jobMasters} errors={form.errors}
