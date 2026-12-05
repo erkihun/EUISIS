@@ -561,3 +561,29 @@ it('makes a template for one unit and the units below it', function (): void {
         ->get(route('positions.import.template', ['organization_id' => $org->id, 'organization_unit_id' => $this->beta['unit']->id]))
         ->assertNotFound();
 });
+
+it('lists the template units in the order of the structure, each unit followed by the units below it', function () {
+    $org = $this->alpha['org'];
+    $make = fn (string $code, ?OrganizationUnit $parent, int $sort) => OrganizationUnit::query()->create([
+        'organization_id' => $org->id,
+        'parent_unit_id' => $parent?->id,
+        'code' => $code,
+        'name_en' => $code,
+        'unit_type' => 'department',
+        'status' => 'active',
+        'sort_order' => $sort,
+    ]);
+
+    // Codes sort the other way round from the structure on purpose.
+    $this->alpha['unit']->update(['sort_order' => 1]);
+    $second = $make('A-SECOND', null, 2);
+    $make('Z-UNDER-FIRST', $this->alpha['unit'], 1);
+    $make('B-UNDER-SECOND-2', $second, 2);
+    $underSecond = $make('C-UNDER-SECOND-1', $second, 1);
+    $make('A-DEEPEST', $underSecond, 1);
+
+    $lines = array_values(array_filter(explode("\n", (string) preg_replace('/^\xEF\xBB\xBF/', '', $this->service->templateCsv($org, 'en')))));
+    $unitCodes = array_map(static fn (string $line): string => str_getcsv($line)[2], array_slice($lines, 1));
+
+    expect($unitCodes)->toBe(['', 'PALPHA-U1', 'Z-UNDER-FIRST', 'A-SECOND', 'C-UNDER-SECOND-1', 'A-DEEPEST', 'B-UNDER-SECOND-2']);
+});

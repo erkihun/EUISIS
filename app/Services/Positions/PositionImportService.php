@@ -561,9 +561,11 @@ class PositionImportService
             ->where('organization_id', $organization->id)
             ->active()
             ->when($only !== null, fn ($query) => $query->whereIn('id', app(OrganizationUnitTreeService::class)->activeSubtreeIds($only)))
+            ->orderBy('sort_order')
             ->orderBy('code')
-            ->limit(self::MAX_ROWS - 1)
-            ->get(['id', 'code', 'name_en', 'name_am']);
+            ->get(['id', 'parent_unit_id', 'code', 'name_en', 'name_am', 'sort_order']);
+
+        $units = collect($this->inHierarchyOrder($units->all()))->take(self::MAX_ROWS - 1);
 
         $rows = [];
 
@@ -577,6 +579,68 @@ class PositionImportService
         }
 
         return $rows;
+    }
+
+    /**
+     * The units in the order of the structure: each unit followed by the
+     * units below it, siblings in the order the units arrive (sort order,
+     * then code). A unit whose parent is not in the list starts its own
+     * branch, so an inactive parent or a one-unit template still lists
+     * everything.
+     *
+     * @param  array<int, OrganizationUnit>  $units
+     * @return array<int, OrganizationUnit>
+     */
+    private function inHierarchyOrder(array $units): array
+    {
+        $ids = [];
+
+        foreach ($units as $unit) {
+            $ids[(string) $unit->id] = true;
+        }
+
+        $roots = [];
+        $childrenByParent = [];
+
+        foreach ($units as $unit) {
+            $parentId = (string) ($unit->parent_unit_id ?? '');
+
+            if ($parentId !== '' && isset($ids[$parentId])) {
+                $childrenByParent[$parentId][] = $unit;
+            } else {
+                $roots[] = $unit;
+            }
+        }
+
+        $ordered = [];
+        $seen = [];
+        $stack = array_reverse($roots);
+
+        while ($stack !== []) {
+            $unit = array_pop($stack);
+            $id = (string) $unit->id;
+
+            // A loop in the data must not become a loop here.
+            if (isset($seen[$id])) {
+                continue;
+            }
+
+            $seen[$id] = true;
+            $ordered[] = $unit;
+
+            foreach (array_reverse($childrenByParent[$id] ?? []) as $child) {
+                $stack[] = $child;
+            }
+        }
+
+        // Units caught in a parent loop have no root; keep them at the end.
+        foreach ($units as $unit) {
+            if (! isset($seen[(string) $unit->id])) {
+                $ordered[] = $unit;
+            }
+        }
+
+        return $ordered;
     }
 
     /**
