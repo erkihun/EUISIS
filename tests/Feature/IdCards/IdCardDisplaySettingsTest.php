@@ -29,30 +29,30 @@ it('registers all selectable ID card templates as a public setting', function ()
 it('registers every configurable ID card visibility field', function (): void {
     $definitions = SystemSettingsRegistry::group(SystemSettingsRegistry::GROUP_ID_CARDS);
 
-    foreach ([
-        'show_photo',
-        'show_full_name_en',
-        'show_full_name_am',
-        'show_employee_number',
-        'show_card_number',
-        'show_organization',
-        'show_organization_unit',
-        'show_position',
-        'show_job_grade',
-        'show_employment_status',
-        'show_signature',
-        'show_qr',
-        'show_return_notice',
-        'show_emergency_contact',
-    ] as $key) {
+    foreach (['show_photo', 'show_card_number', 'show_qr', 'show_return_notice', 'show_magnetic_stripe'] as $key) {
         expect($definitions)->toHaveKey($key)
             ->and($definitions[$key]['type'])->toBe('boolean')
             ->and($definitions[$key]['is_public'])->toBeTrue();
     }
 });
 
+it('offers no system-wide switch for what each template decides', function (): void {
+    $definitions = SystemSettingsRegistry::group(SystemSettingsRegistry::GROUP_ID_CARDS);
+
+    // Printed details, header logos and the signature are chosen per template.
+    foreach ([
+        'show_organization_logo', 'show_full_name_en', 'show_full_name_am', 'show_employee_number',
+        'show_organization', 'show_organization_unit', 'show_position', 'show_job_grade',
+        'show_employment_status', 'show_signature', 'show_emergency_contact',
+        'return_address_en', 'return_address_am',
+    ] as $key) {
+        expect($definitions)->not->toHaveKey($key)
+            ->and(SystemSettingsRegistry::publicShareableKeys())->not->toContain('id_cards.'.$key);
+    }
+});
+
 it('maps disabled visibility settings into the shared render layout', function (): void {
-    foreach (['show_photo', 'show_organization_unit', 'show_qr'] as $key) {
+    foreach (['show_photo', 'show_card_number', 'show_qr'] as $key) {
         $definition = SystemSettingsRegistry::definition(SystemSettingsRegistry::GROUP_ID_CARDS, $key);
 
         SystemSetting::query()->create([
@@ -71,7 +71,7 @@ it('maps disabled visibility settings into the shared render layout', function (
     $layout = app(IdCardLayoutSettingsService::class)->get();
 
     expect($layout->showPhoto)->toBeFalse()
-        ->and($layout->showOrganizationUnit)->toBeFalse()
+        ->and($layout->showCardNumber)->toBeFalse()
         ->and($layout->showQr)->toBeFalse();
 });
 
@@ -139,10 +139,10 @@ it('does not rotate the QR reference when display settings change', function ():
     $qr->ensurePublicReference($card);
     $originalReference = $card->fresh()->public_card_uuid;
 
-    $definition = SystemSettingsRegistry::definition(SystemSettingsRegistry::GROUP_ID_CARDS, 'show_job_grade');
+    $definition = SystemSettingsRegistry::definition(SystemSettingsRegistry::GROUP_ID_CARDS, 'show_card_number');
     SystemSetting::query()->create([
         'group' => SystemSettingsRegistry::GROUP_ID_CARDS,
-        'key' => 'show_job_grade',
+        'key' => 'show_card_number',
         'value' => 'false',
         'type' => 'boolean',
         'label_en' => $definition['label_en'],

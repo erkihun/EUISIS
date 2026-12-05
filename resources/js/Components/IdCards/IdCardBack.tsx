@@ -50,7 +50,6 @@ export default function IdCardBack({ cardNumber, qrValue, emergencyContactName, 
     const showReturnNotice = getBoolean('id_cards.show_return_notice', true);
     const noticeAm = getString('id_cards.back_notice_am', amDict.idCards.propertyNotice);
     const noticeEn = getString('id_cards.back_notice_en', enDict.idCards.propertyNotice);
-    const showEmergencyContact = getBoolean('id_cards.show_emergency_contact', true);
     const showCardNumber = getBoolean('id_cards.show_card_number', true);
     const qrSizeRaw     = getString('id_cards.qr_size', '96');
     const qrSize        = parseInt(qrSizeRaw, 10) || 96;

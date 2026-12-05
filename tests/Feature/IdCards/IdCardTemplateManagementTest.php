@@ -229,7 +229,9 @@ it('serves active artwork to card consumers and restricts drafts and traversal',
     $cardStaff->givePermissionTo(Permission::findOrCreate('cards.view', 'web'));
     $this->actingAs($cardStaff)->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')
         ->assertHeader('X-Content-Type-Options', 'nosniff');
-    $template->update(['is_default' => false]);
+    // A draft (inactive) template is drawn on no card, so card staff may not
+    // fetch it; template managers still can.
+    $template->update(['is_default' => false, 'status' => 'inactive']);
     $this->get($url)->assertForbidden();
     $this->actingAs($this->admin)->get($url)->assertOk();
     $template->update(['front_background_path' => '../secret.png']);
@@ -596,6 +598,75 @@ it('accepts a header logo at any size or aspect ratio', function (int $width, in
     'wide banner' => [1200, 60],
     'tall strip' => [60, 1200],
 ]);
+
+it('rejects a logo, seal or signature too large to embed in every card', function (string $field): void {
+    $this->post(route('id-card-templates.store'), templatePayload([
+        $field => UploadedFile::fake()->image('huge.png', 3200, 100),
+    ]))->assertSessionHasErrors([$field => __('id-card-templates.mark_too_large')]);
+})->with(['logo_primary', 'logo_secondary', 'seal', 'signature']);
+
+it('lets the template alone decide its header logos', function (): void {
+    // The retired system-wide logo switch must not hide a template's logos.
+    SystemSetting::query()->create([
+        'group' => 'id_cards', 'key' => 'show_organization_logo', 'value' => 'false', 'type' => 'boolean',
+        'label_en' => 'Show Organization Logo', 'label_am' => 'የተቋም አርማ ይታይ', 'default_value' => 'true', 'is_public' => true,
+    ]);
+    app(SystemSettingsService::class)->clearCache();
+    $card = templateCard();
+    $this->post(route('id-card-templates.store'), templatePayload([
+        'logo_primary' => UploadedFile::fake()->image('left.png', 200, 200),
+        'logo_secondary' => UploadedFile::fake()->image('right.png', 200, 200),
+    ]))->assertSessionHasNoErrors();
+
+    $svg = app(IdCardSvgRenderer::class)->renderFront(
+        app(IdCardRenderDataFactory::class)->make($card->fresh()),
+    );
+
+    expect($svg)->toContain('id="logoClip"')->toContain('id="logoClipSecondary"');
+});
+
+it('serves the artwork of the template each orientation uses to card staff', function (): void {
+    $this->post(route('id-card-templates.store'), templatePayload())->assertSessionHasNoErrors();
+    // Not the default, but the only active portrait template: portrait cards use it.
+    $this->post(route('id-card-templates.store'), templatePayload([
+        'code' => 'portrait-artwork', 'orientation' => 'portrait', 'width_mm' => 54, 'height_mm' => 85.6,
+        'is_default' => false, 'front_background' => UploadedFile::fake()->image('front.png', 540, 856),
+    ]))->assertSessionHasNoErrors();
+    $portrait = IdCardTemplate::query()->where('code', 'portrait-artwork')->sole();
+    $url = app(IdCardTemplateService::class)->presentation($portrait)['front_background_url'];
+
+    $staff = User::factory()->create();
+    $staff->givePermissionTo(Permission::findOrCreate('cards.view', 'web'));
+    $this->actingAs($staff)->get($url)->assertOk();
+
+    // An inactive template is drawn on no card, so its artwork stays closed.
+    $portrait->update(['status' => 'inactive']);
+    $this->actingAs($staff)->get($url)->assertForbidden();
+});
+
+it('carries the retired logo switch into templates and fixes the wrong Amharic defaults', function (): void {
+    $this->post(route('id-card-templates.store'), templatePayload([
+        'header_config' => ['city_name_en' => 'Kept City'],
+    ]))->assertSessionHasNoErrors();
+    $row = fn (string $key, string $value): SystemSetting => SystemSetting::query()->updateOrCreate(
+        ['group' => 'id_cards', 'key' => $key],
+        ['value' => $value, 'type' => 'string', 'label_en' => $key, 'label_am' => $key, 'is_public' => true],
+    );
+    $row('show_organization_logo', 'false');
+    $row('show_position', 'false');
+    $row('back_notice_am', 'ካርዱ የሚወዳደርበት ቦታ ካገኙ ወደ ቅርብ ባለስልጣን ይመልሱ።');
+    $row('bureau_name_am', 'የሲቪል ሰርቪስና ሰው ሀብት ልማት ቢሮ');
+
+    (require database_path('migrations/2026_12_06_100000_retire_unused_id_card_settings.php'))->up();
+
+    $header = IdCardTemplate::query()->sole()->header_config;
+    expect($header['show_logo'])->toBeFalse()
+        ->and($header['show_secondary_logo'])->toBeFalse()
+        ->and($header['city_name_en'])->toBe('Kept City')
+        ->and(SystemSetting::query()->whereIn('key', ['show_organization_logo', 'show_position'])->exists())->toBeFalse()
+        ->and(SystemSetting::query()->where('key', 'back_notice_am')->value('value'))->toBe('ይህን ካርድ ያገኘ ሰው ለሰጪው ቢሮ እንዲመልስ በአክብሮት ይጠየቃል።')
+        ->and(SystemSetting::query()->where('key', 'bureau_name_am')->value('value'))->toBe('ፐብሊክ ሰርቪስና የሰው ሀብት ልማት ቢሮ');
+});
 
 it('keeps the 100px floor on background artwork', function (): void {
     $this->post(route('id-card-templates.store'), templatePayload([

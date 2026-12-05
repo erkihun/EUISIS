@@ -58,7 +58,6 @@ export default function IdCardPortraitFront({
     const dimensions = useCardDimensions('portrait');
     const template = resolveIdCardTemplate(getString('id_cards.template', 'classic'));
     const header = cardTemplate?.header_config ?? null;
-    const showLogo = getBoolean('id_cards.show_organization_logo', true);
     const showPhoto = getBoolean('id_cards.show_photo', true);
     // A portrait badge represents the employee's actual employer, so its logo
     // takes priority over generic template artwork in the primary header slot.
@@ -106,10 +105,10 @@ export default function IdCardPortraitFront({
                     {amharicOrganizationName && <p lang="am" className={organizationNameClass}>{amharicOrganizationName}</p>}
                     {englishOrganizationName && <p lang="en" className={organizationNameClass}>{englishOrganizationName}</p>}
                 </div>
-                {showLogo && (header?.show_logo ?? true) && <div className="flex items-center justify-center" style={layoutStyle(cardTemplate, 'logo_primary')}>
+                {(header?.show_logo ?? true) && <div className="flex items-center justify-center" style={layoutStyle(cardTemplate, 'logo_primary')}>
                     {primaryLogo ? <img src={primaryLogo} alt={organizationName ?? 'Logo'} className="h-full w-full object-contain" crossOrigin="anonymous" /> : <span style={headerStyle}>AA</span>}
                 </div>}
-                {showLogo && secondaryLogo && <div className="flex items-center justify-center" style={layoutStyle(cardTemplate, 'logo_secondary')}><img src={secondaryLogo} alt="" className="h-full w-full object-contain" crossOrigin="anonymous" /></div>}
+                {secondaryLogo && <div className="flex items-center justify-center" style={layoutStyle(cardTemplate, 'logo_secondary')}><img src={secondaryLogo} alt="" className="h-full w-full object-contain" crossOrigin="anonymous" /></div>}
 
                 {showPhoto && <div className="flex items-center justify-center overflow-hidden" style={layoutStyle(cardTemplate, 'photo')}>
                     {photoUrl

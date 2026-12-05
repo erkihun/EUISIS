@@ -92,9 +92,7 @@ export default function IdCardFront({
     const textSec    = CARD_SURFACE.inkMuted;
     const nameFontSz = getString('id_cards.front_name_font_size', 'sm');
     const lblFontSz  = getString('id_cards.front_label_font_size', 'xs');
-    const showLogo          = getBoolean('id_cards.show_organization_logo', true);
     const showPhoto         = getBoolean('id_cards.show_photo', true);
-    const showEmployment    = getBoolean('id_cards.show_employment_status', true);
     // Fall back to the system identity logo when no cityLogoUrl is passed as a prop
     const systemLogoUrl     = getString('general.identity_system_logo_url', '');
     const resolvedCityLogo  = cityLogoUrl || (systemLogoUrl || null);
@@ -110,8 +108,9 @@ export default function IdCardFront({
     // Hiding a slot removes its placeholder too, so the text gets the space.
     const primaryLogoUrl = cardTemplate?.logo_primary_url ?? resolvedCityLogo;
     const secondaryLogoUrl = cardTemplate?.logo_secondary_url ?? organizationLogoUrl;
-    const showsPrimaryLogo = showLogo && (header?.show_logo ?? true);
-    const showsSecondaryLogo = showLogo && (header?.show_secondary_logo ?? true);
+    // The template alone decides whether each logo shows.
+    const showsPrimaryLogo = header?.show_logo ?? true;
+    const showsSecondaryLogo = header?.show_secondary_logo ?? true;
     // The header carries the city name only, in both languages. Bureau names
     // belong to the card body, not the header band.
     //
@@ -158,7 +157,7 @@ export default function IdCardFront({
     // Every field value the card has; the front shows those placed on it.
     const fieldSource = {
         fullName, fullNameAm, gender, dateOfBirth, dateOfBirthAm, nationality, nationalityAm,
-        employmentStatus: showEmployment ? employmentStatus : null,
+        employmentStatus,
         phoneNumber, cardNumber, employeeNumber, email, address, emergencyContactName, emergencyContactPhone,
     };
 

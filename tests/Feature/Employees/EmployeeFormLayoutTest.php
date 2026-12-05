@@ -418,3 +418,72 @@ it('keeps the employee placement untouched when the edit form is saved', functio
         ->and($assignment->position_id)->toBe($position->id)
         ->and(EmployeeAssignment::query()->where('employee_id', $employee->id)->count())->toBe(1);
 });
+
+// ── 9. English nationality, English emergency contact name, ethnicity ─────
+
+it('stores the English nationality, English emergency contact name and ethnicity on create', function (): void {
+    $org = flOrg('FL-13');
+    $unit = flUnit($org, 'FL-13-U1');
+    $position = flPosition($org, $unit, 'FL-13-P1');
+
+    $this->actingAs(flManager())
+        ->post(route('employees.store'), [
+            'first_name' => 'Hana',
+            'last_name' => 'Girma',
+            'nationality' => 'ኢትዮጵያዊ',
+            'nationality_en' => 'Ethiopian',
+            'ethnicity' => 'Amhara',
+            'emergency_contact_name' => 'ግርማ ታደሰ',
+            'emergency_contact_name_en' => 'Girma Tadesse',
+            'status' => EmployeeStatus::Active->value,
+            'organization_id' => $org->id,
+            'organization_unit_id' => $unit->id,
+            'position_id' => $position->id,
+            'effective_from' => now()->toDateString(),
+        ])
+        ->assertRedirect();
+
+    $employee = Employee::query()->where('full_name', 'Hana Girma')->firstOrFail();
+
+    expect($employee->nationality_en)->toBe('Ethiopian')
+        ->and($employee->ethnicity)->toBe('Amhara')
+        ->and($employee->emergency_contact_name_en)->toBe('Girma Tadesse');
+});
+
+it('shows and updates ethnicity only for an editor allowed to see personal identifiers', function (): void {
+    Permission::findOrCreate('employees.viewPii', 'web');
+    $org = flOrg('FL-14');
+    $employee = flEmployeeIn($org);
+    $employee->update(['ethnicity' => 'Oromo']);
+
+    $editor = flManager();
+    $payload = [
+        'first_name' => 'Meron',
+        'last_name' => 'Alemu',
+        'status' => EmployeeStatus::Active->value,
+        'nationality_en' => 'Ethiopian',
+        'emergency_contact_name_en' => 'Dawit Haile',
+        'ethnicity' => 'Sidama',
+    ];
+
+    // Without employees.viewPii the value is hidden and a submitted one is ignored.
+    $this->actingAs($editor)
+        ->get(route('employees.edit', $employee))
+        ->assertInertia(fn (Assert $page) => $page->where('employee.ethnicity', null));
+    $this->actingAs($editor)->patch(route('employees.update', $employee), $payload)->assertRedirect();
+
+    $employee->refresh();
+    expect($employee->ethnicity)->toBe('Oromo')
+        ->and($employee->nationality_en)->toBe('Ethiopian')
+        ->and($employee->emergency_contact_name_en)->toBe('Dawit Haile');
+
+    $editor->givePermissionTo('employees.viewPii');
+    $editor = $editor->fresh();
+
+    $this->actingAs($editor)
+        ->get(route('employees.edit', $employee))
+        ->assertInertia(fn (Assert $page) => $page->where('employee.ethnicity', 'Oromo'));
+    $this->actingAs($editor)->patch(route('employees.update', $employee), $payload)->assertRedirect();
+
+    expect($employee->refresh()->ethnicity)->toBe('Sidama');
+});

@@ -64,9 +64,13 @@ class EmployeeUpdateRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:255', $this->uniqueEmployeeEmail($this->route('employee'))],
             ...$this->employeeStatisticsRules($this->route('employee')?->gender),
             'nationality' => ['nullable', 'string', 'max:100'],
+            'nationality_en' => ['nullable', 'string', 'max:100'],
+            // Sensitive: a form that leaves it out keeps the stored value.
+            'ethnicity' => ['sometimes', 'nullable', 'string', 'max:100'],
             'employment_type' => ['nullable', new Enum(EmploymentType::class)],
             'address' => ['nullable', 'string', 'max:500'],
             'emergency_contact_name' => ['nullable', 'string', 'max:255'],
+            'emergency_contact_name_en' => ['nullable', 'string', 'max:255'],
             'emergency_contact_phone' => ['nullable', 'string', 'max:50', 'regex:/^[0-9+()\-\s]+$/'],
             'status' => ['required', new Enum(EmployeeStatus::class)],
             'national_id' => ['nullable', 'string', 'size:16', 'regex:/^[0-9]{16}$/'],

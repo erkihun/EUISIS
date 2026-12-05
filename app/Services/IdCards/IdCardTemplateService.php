@@ -54,6 +54,20 @@ final class IdCardTemplateService
             ?? $query->orderByDesc('updated_at')->first();
     }
 
+    /**
+     * Whether cards are currently drawn with this template: the global
+     * default, or the template its own orientation resolves to.
+     */
+    public function inUse(IdCardTemplate $template): bool
+    {
+        if ($template->status !== 'active') {
+            return false;
+        }
+
+        return $template->is_default
+            || $this->active($template->orientation)?->is($template) === true;
+    }
+
     public function safePath(?string $path): bool
     {
         return $path !== null && preg_match('#^id-card-templates/[a-zA-Z0-9-]+\\.png$#D', $path) === 1;
@@ -67,18 +81,32 @@ final class IdCardTemplateService
     {
         return IdCardHeaderContent::fromArray(
             $template?->header_config,
-            [
-                'city_name_en' => $layout->cityNameEn,
-                'city_name_am' => $layout->cityNameAm,
-                'bureau_name_en' => $layout->bureauNameEn,
-                'bureau_name_am' => $layout->bureauNameAm,
-            ],
-            $layout->showOrganizationLogo,
+            $this->headerFallbacks($layout),
             // Each slot prefers the template's own upload; the organization
             // logo remains the fallback for the secondary mark only.
             $this->dataUri($template?->logo_primary_path),
             $this->dataUri($template?->logo_secondary_path) ?? $orgLogoDataUri,
         );
+    }
+
+    /**
+     * The header's text and switches only. Reading and encoding the logo
+     * files is skipped, because the browser loads them by URL.
+     */
+    private function headerText(?IdCardTemplate $template, IdCardLayoutSettings $layout): IdCardHeaderContent
+    {
+        return IdCardHeaderContent::fromArray($template?->header_config, $this->headerFallbacks($layout), null);
+    }
+
+    /** @return array<string, string> */
+    private function headerFallbacks(IdCardLayoutSettings $layout): array
+    {
+        return [
+            'city_name_en' => $layout->cityNameEn,
+            'city_name_am' => $layout->cityNameAm,
+            'bureau_name_en' => $layout->bureauNameEn,
+            'bureau_name_am' => $layout->bureauNameAm,
+        ];
     }
 
     public function dataUri(?string $path): ?string
@@ -106,7 +134,7 @@ final class IdCardTemplateService
             'layout_config' => $this->resolvedLayout($template),
             // Resolved so the editor previews what the card will actually show,
             // and raw so a blank override stays blank in the form.
-            'header_config' => $this->header($template, $this->layoutSettings->get())->toArray(),
+            'header_config' => $this->headerText($template, $this->layoutSettings->get())->toArray(),
             'header_overrides' => $this->headerOverrides($template),
             'logo_primary_url' => $this->logoUrl($template, 'primary'),
             'logo_secondary_url' => $this->logoUrl($template, 'secondary'),

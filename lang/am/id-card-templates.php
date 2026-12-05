@@ -23,6 +23,7 @@ return [
     'background_preview' => 'የዳራ ቅድመ እይታ',
     'layout_bounds' => 'አንድ አካል በካርዱ ውስጥ መቆየት አለበት።',
     'png_only' => 'የPNG ምስሎች ብቻ ይፈቀዳሉ',
+    'mark_too_large' => 'ምስሉ በጣም ትልቅ ነው። ስፋቱም ቁመቱም ከ3000 ፒክሰል ያልበለጠ ምስል ይጠቀሙ።',
     'status' => 'ሁኔታ',
     'active' => 'ንቁ',
     'inactive' => 'ንቁ ያልሆነ',

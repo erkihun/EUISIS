@@ -5,7 +5,7 @@ type Match = string[] | ((field: SettingsField) => boolean);
 /** A titled card of fields within a settings section. Titles: settings.sections.<section>.<key>(Help). */
 type CardDefinition = { key: string; fields: Match };
 
-const ID_CARD_BACK = ['show_return_notice', 'show_emergency_contact', 'show_signature', 'show_magnetic_stripe'];
+const ID_CARD_BACK = ['show_return_notice', 'show_card_number', 'show_magnetic_stripe'];
 const ID_CARD_VERIFICATION = ['show_qr', 'qr_size', 'verification_url'];
 
 const CARDS: Record<string, CardDefinition[]> = {
@@ -76,7 +76,7 @@ const CARDS: Record<string, CardDefinition[]> = {
     id_cards: [
         { key: 'headerDefaults', fields: (field) => /^(city|bureau)_name_/.test(field.key) },
         { key: 'visibility', fields: (field) => field.type === 'boolean' && ![...ID_CARD_BACK, ...ID_CARD_VERIFICATION].includes(field.key) },
-        { key: 'backContent', fields: (field) => /^(return_address|back_notice)_/.test(field.key) || ID_CARD_BACK.includes(field.key) },
+        { key: 'backContent', fields: (field) => /^back_notice_/.test(field.key) || ID_CARD_BACK.includes(field.key) },
         { key: 'verification', fields: ID_CARD_VERIFICATION },
     ],
 };

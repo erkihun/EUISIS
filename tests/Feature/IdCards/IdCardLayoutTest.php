@@ -104,8 +104,8 @@ it('removes card number notes dates signature and emergency contact from the por
         ->and($svg)->not->toContain('+251911999999')
         ->and($svg)->not->toContain($card->card_number)
         ->and($svg)->not->toContain('Authorized Signature')
-        ->and($svg)->not->toContain($data->layout->returnAddressAm)
-        ->and($svg)->not->toContain($data->layout->returnAddressEn)
+        ->and($svg)->not->toContain($data->layout->backNoticeAm)
+        ->and($svg)->not->toContain($data->layout->backNoticeEn)
         ->and($svg)->not->toContain($card->issued_at->format('d M Y'))
         ->and($svg)->not->toContain($card->expires_at->format('d M Y'));
 });

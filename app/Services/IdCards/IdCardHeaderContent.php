@@ -57,7 +57,6 @@ final readonly class IdCardHeaderContent
     public static function fromArray(
         ?array $data,
         array $fallbacks,
-        bool $showLogo,
         ?string $logoDataUri,
         ?string $secondaryLogoDataUri = null,
     ): self {
@@ -75,11 +74,11 @@ final readonly class IdCardHeaderContent
             $value('city_name_am'),
             $value('bureau_name_en'),
             $value('bureau_name_am'),
-            // A template may hide either logo even when one is available.
+            // The template alone decides whether each logo shows.
             ! isset($data['show_logo']) || (bool) $data['show_logo'],
-            $showLogo ? $logoDataUri : null,
+            $logoDataUri,
             ! isset($data['show_secondary_logo']) || (bool) $data['show_secondary_logo'],
-            $showLogo ? $secondaryLogoDataUri : null,
+            $secondaryLogoDataUri,
         );
     }
 

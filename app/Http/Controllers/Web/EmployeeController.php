@@ -865,6 +865,8 @@ class EmployeeController extends Controller
             'date_of_birth',
             'gender',
             'nationality',
+            'nationality_en',
+            'ethnicity',
             'employment_type',
             'marital_status',
             'education_level_id',
@@ -874,6 +876,7 @@ class EmployeeController extends Controller
             'service_start_date',
             'address',
             'emergency_contact_name',
+            'emergency_contact_name_en',
             'emergency_contact_phone',
             'status',
             'national_id',
@@ -918,6 +921,10 @@ class EmployeeController extends Controller
         $this->authorize('update', $employee);
 
         $attributes = $request->safe()->except(['photo', 'remove_photo']);
+        // Ethnicity is sensitive: only an editor who may see it may change it.
+        if (! $request->user()?->can('employees.viewPii')) {
+            unset($attributes['ethnicity']);
+        }
         $attributes['full_name'] = trim(implode(' ', array_filter([
             $request->string('first_name')->toString(),
             $request->string('middle_name')->toString(),

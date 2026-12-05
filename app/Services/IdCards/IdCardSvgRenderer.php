@@ -203,10 +203,10 @@ final class IdCardSvgRenderer
         // Logo / placeholder. The template supplies both whether a logo shows
         // and which image it is; the organization's is the fallback.
         $header = $data->header;
-        $showLogo = $l->showOrganizationLogo && ($header?->showLogo ?? true);
+        $showLogo = $header?->showLogo ?? true;
         // Each mark has its own positionable box, so one can be moved or resized
         // without disturbing the other or the band they sit in.
-        $showSecondary = $showLogo && ($header?->showSecondaryLogo ?? true);
+        $showSecondary = $header?->showSecondaryLogo ?? true;
         $primaryBox = $data->box('front', 'logo_primary');
         $secondaryBox = $data->box('front', 'logo_secondary');
         $primaryR = (int) round(min($primaryBox?->wIn(self::W) ?? 56, $primaryBox?->hIn(self::H) ?? 36) / 2);
@@ -686,7 +686,7 @@ final class IdCardSvgRenderer
             }
 
             foreach ([['logo_primary', $data->organizationLogoDataUri ?? $data->logoDataUri, $header?->showLogo ?? true], ['logo_secondary', $header?->secondaryLogoDataUri, $header?->showSecondaryLogo ?? true]] as [$element, $uri, $visible]) {
-                if ($l->showOrganizationLogo && $visible && $uri) {
+                if ($visible && $uri) {
                     [$x, $y, $w, $h] = $box($data, 'front', $element);
                     $svg .= '<image x="'.$x.'" y="'.$y.'" width="'.$w.'" height="'.$h.'" href="'.$this->e($uri).'" preserveAspectRatio="xMidYMid meet"/>';
                 }
@@ -746,99 +746,6 @@ final class IdCardSvgRenderer
                 $svg .= $this->bilingualField(
                     $x, $y + (int) ceil($labelSize), $field, $w, $l, $data->textStyle('back', 'label'), $data->textStyle('back', 'value'),
                 );
-            }
-        }
-        $watermark = self::WATERMARKS[strtolower($data->status)] ?? null;
-        if ($watermark !== null) {
-            $svg .= '<text x="270" y="440" text-anchor="middle" font-size="60" fill="rgba(255,0,0,0.3)" transform="rotate(-30,270,440)">'.$watermark.'</text>';
-        }
-
-        return $this->sizeSvg($svg.'</svg>', $data);
-    }
-
-    /** Kept as a reference for templates saved before portrait positioning. */
-    private function renderLegacyPortrait(IdCardRenderData $data, string $side): string
-    {
-        $l = $data->layout;
-        $front = $side === 'front';
-        $color = $front ? $l->frontTextPrimary : $l->backTextColor;
-        $from = $front ? $l->frontBgFrom : $l->backBgFrom;
-        $to = $front ? $l->frontBgTo : $l->backBgTo;
-        $background = $front ? $data->frontBackgroundDataUri : $data->backBackgroundDataUri;
-        $svg = '<?xml version="1.0" encoding="UTF-8"?>'
-            .'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 856" width="540" height="856" data-card-template="'.$l->template->value.'">';
-        $svg .= $this->defs($from, $to, 'portraitBg', $l->template);
-        $svg .= '<rect width="540" height="856" rx="24" fill="url(#portraitBg)"/>';
-        if ($background !== null) {
-            $svg .= '<image id="'.$side.'Background" width="540" height="856" href="'.$this->e($background).'" preserveAspectRatio="xMidYMid slice"/>';
-        }
-        $text = fn (string $value, int $y, int $size = 18): string => sprintf(
-            '<text x="270" y="%d" text-anchor="middle" font-family="%s" font-size="%d" fill="%s">%s</text>',
-            $y, $this->font, $size, $this->e($color), $this->e($this->trunc($value, 55)),
-        );
-        if ($front) {
-            // Header content is per template, falling back to the global setting.
-            $header = $data->header;
-            $svg .= $text($header?->cityNameAm ?? $l->cityNameAm, 32)
-                .$text($header?->cityNameEn ?? $l->cityNameEn, 58);
-            // Primary mark on the left, secondary mirrored on the right.
-            if ($l->showOrganizationLogo && ($header?->showLogo ?? true) && $data->logoDataUri) {
-                $svg .= '<image x="24" y="20" width="44" height="44" href="'.$this->e($data->logoDataUri).'"/>';
-            }
-            if ($l->showOrganizationLogo && ($header?->showSecondaryLogo ?? true) && $header?->secondaryLogoDataUri) {
-                $svg .= '<image x="472" y="20" width="44" height="44" href="'.$this->e($header->secondaryLogoDataUri).'"/>';
-            }
-            if ($l->showPhoto) {
-                $svg .= '<rect x="190" y="128" width="160" height="200" rx="12" fill="rgba(15,23,42,0.15)"/>';
-                if ($data->photoDataUri) {
-                    $svg .= '<image x="190" y="128" width="160" height="200" href="'.$this->e($data->photoDataUri).'" preserveAspectRatio="xMidYMid slice"/>';
-                }
-            }
-            $y = $l->showPhoto ? 365 : 160;
-            // Identity fields only — organization and position belong to the back face.
-            // Each field stacks an Amharic row above an English row.
-            $labelStyle = $data->textStyle('front', 'label');
-            $valueStyle = $data->textStyle('front', 'value');
-            $colX = [24, 278];
-            $colW = 250;
-
-            [$nameField, $gridFields] = [$data->bilingualFields[0] ?? null, array_slice($data->bilingualFields, 1)];
-
-            if ($nameField !== null) {
-                $svg .= $this->bilingualField($colX[0], $y, $nameField, 480, $l, $labelStyle, $valueStyle);
-                $y += 56;
-            }
-
-            foreach (array_values($gridFields) as $index => $field) {
-                $svg .= $this->bilingualField(
-                    $colX[$index % 2], $y + intdiv($index, 2) * 52, $field, $colW, $l, $labelStyle, $valueStyle,
-                );
-            }
-        } else {
-            if ($l->showMagneticStripe) {
-                $svg .= '<rect y="24" width="540" height="48" fill="rgba(0,0,0,0.5)"/>';
-            }
-            if ($data->sealDataUri) {
-                $svg .= '<image id="officialSeal" x="174" y="130" width="192" height="192" href="'.$this->e($data->sealDataUri).'" preserveAspectRatio="xMidYMid meet"/>';
-            }
-            if ($l->showQr && $data->qrVerificationUrl !== '') {
-                $qr = $this->qrRenderer->idCardSvgDataUri($data->qrVerificationUrl, 224);
-                $svg .= '<rect x="146" y="348" width="248" height="248" fill="#FFFFFF"/>';
-                $svg .= '<image x="158" y="360" width="224" height="224" href="'.$this->e($qr).'"/>';
-            }
-            if ($l->showReturnNotice) {
-                // Amharic first, then English, matching the card face.
-                $svg .= $text($l->returnAddressAm, 628, 13).$text($l->returnAddressEn, 654, 13);
-            }
-            if ($l->showCardNumber) {
-                $svg .= $text($data->cardNumber, 696);
-            }
-            // A digital ID prints no issue or expiry date on either face.
-            if ($l->showEmergencyContact && $l->supportContact !== '') {
-                $svg .= $text($l->supportContact, 756, 14);
-            }
-            if ($l->showSignature) {
-                $svg .= '<line x1="160" y1="792" x2="380" y2="792" stroke="'.$this->e($color).'" stroke-dasharray="3 3"/>';
             }
         }
         $watermark = self::WATERMARKS[strtolower($data->status)] ?? null;

@@ -9,6 +9,7 @@ import BirthDatePicker from '@/Components/Calendar/BirthDatePicker';
 import EmployeeStatisticsSection, { employeeStatistics, employeeStatisticsPayload, type EducationLevelOption, type EmployeeStatistics } from '@/Components/employees/EmployeeStatisticsSection';
 import {
     BasicIcon,
+    PersonalIcon,
     ContactIcon,
     EmergencyIcon,
     EmploymentIcon,
@@ -52,8 +53,11 @@ type Employee = {
     gender?: string | null;
     address?: string | null;
     nationality?: string | null;
+    nationality_en?: string | null;
+    ethnicity?: string | null;
     employment_type?: string | null;
     emergency_contact_name?: string | null;
+    emergency_contact_name_en?: string | null;
     emergency_contact_phone?: string | null;
     status: string;
     photo_path?: string | null;
@@ -90,8 +94,11 @@ export default function EmployeesEdit({
         gender: string;
         address: string;
         nationality: string;
+        nationality_en: string;
+        ethnicity: string;
         employment_type: string;
         emergency_contact_name: string;
+        emergency_contact_name_en: string;
         emergency_contact_phone: string;
         status: string;
         photo: File | null;
@@ -108,8 +115,11 @@ export default function EmployeesEdit({
         gender: employee.gender ?? '',
         address: employee.address ?? '',
         nationality: employee.nationality ?? '',
+        nationality_en: employee.nationality_en ?? '',
+        ethnicity: employee.ethnicity ?? '',
         employment_type: employee.employment_type ?? '',
         emergency_contact_name: employee.emergency_contact_name ?? '',
+        emergency_contact_name_en: employee.emergency_contact_name_en ?? '',
         emergency_contact_phone: employee.emergency_contact_phone ?? '',
         status: employee.status ?? 'active',
         photo: null,
@@ -118,10 +128,15 @@ export default function EmployeesEdit({
     });
     const canViewSensitive = employee.can_view_sensitive === true;
     const setStatistics = (values: Partial<EmployeeStatistics>) => form.setData((data) => ({ ...data, ...values }));
-    // Without the right to see health data the disability fields are left out, so they keep their value.
+    // Without the right to see sensitive data the disability fields and ethnicity are left out, so they keep their value.
     const withStatistics = (data: typeof form.data) => {
-        const { has_disability: _has, disability_type: _type, ...rest } = data;
-        return { ...rest, ...employeeStatisticsPayload(data, canViewSensitive), _method: 'patch' };
+        const { has_disability: _has, disability_type: _type, ethnicity, ...rest } = data;
+        return {
+            ...rest,
+            ...(canViewSensitive ? { ethnicity } : {}),
+            ...employeeStatisticsPayload(data, canViewSensitive),
+            _method: 'patch',
+        };
     };
 
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -197,82 +212,154 @@ export default function EmployeesEdit({
 
             <form onSubmit={submit} className="w-full">
                 <div className="space-y-5">
-                    {/* ── 1. Basic Information ──────────────────────────── */}
+                    {/* ── 1. Name and photo ─────────────────────────────── */}
                     <FormCard
                         wide
                         icon={<BasicIcon />}
                         title={t('employees.sectionBasic')}
                         description={t('employees.sectionBasicHelp')}
                     >
-                        {/*
-                          * The employee number is issued by the Code Rule engine
-                          * at creation and is never editable afterwards, so it
-                          * is shown rather than offered as a field.
-                          */}
-                        <Field label={t('employees.employeeNumber')}>
-                            <input
-                                className={inputCls}
-                                value={employee.employee_number}
-                                readOnly
-                                disabled
-                            />
-                        </Field>
+                        {/* Photo on the left like the ID card it feeds; name fields beside it. */}
+                        <div className="flex flex-col gap-5 md:col-span-2 lg:flex-row xl:col-span-3">
+                            <div className="flex shrink-0 flex-col items-center gap-2 rounded-card border border-(--app-border) bg-(--app-surface-muted) p-4 lg:w-48">
+                                <span className={`${labelCls} self-start`}>{t('employees.photo')}</span>
+                                {showCurrentPhoto && employee.photo_url ? (
+                                    <img
+                                        src={employee.photo_url}
+                                        alt=""
+                                        className="h-32 w-26 rounded-lg border border-(--app-border) object-cover"
+                                    />
+                                ) : photoPreview ? (
+                                    <div className="relative">
+                                        <img
+                                            src={photoPreview}
+                                            alt=""
+                                            className="h-32 w-26 rounded-lg border border-blue-200 object-cover dark:border-blue-700"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={clearNewPhoto}
+                                            aria-label={t('employees.removePhoto')}
+                                            title={t('employees.removePhoto')}
+                                            className={buttonClassName({ variant: 'destructive', size: 'sm', className: 'absolute -top-2 -right-2 w-6' })}
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex h-32 w-26 items-center justify-center rounded-lg border-2 border-dashed border-(--app-border-strong) bg-(--app-surface) text-(--app-muted-foreground)">
+                                        <BasicIcon />
+                                    </div>
+                                )}
 
-                        <Field label={t('employees.firstName')} error={form.errors.first_name} required htmlFor="first_name">
-                            <input
-                                id="first_name"
-                                className={inputCls}
-                                placeholder={t('employees.firstName')}
-                                value={form.data.first_name}
-                                onChange={(e) => form.setData('first_name', e.target.value)}
-                            />
-                        </Field>
+                                {form.data.remove_photo ? (
+                                    <div className="w-full rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-center dark:border-red-800 dark:bg-red-950">
+                                        <p className="text-xs text-red-700 dark:text-red-300">{t('employees.photoWillBeRemoved')}</p>
+                                        <button
+                                            type="button"
+                                            onClick={toggleRemovePhoto}
+                                            className={actionLinkClassName({ tone: 'danger' })}
+                                        >
+                                            {t('common.undo')}
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <input
+                                            ref={photoInputRef}
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={handlePhotoChange}
+                                            className="sr-only"
+                                            aria-label={t('employees.photo')}
+                                        />
+                                        <div className="flex flex-wrap items-center justify-center gap-2">
+                                            <button type="button" className={buttonClassName({ variant: 'outline', size: 'sm' })} onClick={() => photoInputRef.current?.click()}>
+                                                {t('common.chooseFile')}
+                                            </button>
+                                            {showCurrentPhoto && (
+                                                <button
+                                                    type="button"
+                                                    onClick={toggleRemovePhoto}
+                                                    className={actionLinkClassName({ tone: 'danger' })}
+                                                >
+                                                    {t('common.remove')}
+                                                </button>
+                                            )}
+                                        </div>
+                                        <span className="max-w-full truncate text-xs text-(--app-muted-foreground)" aria-live="polite">
+                                            {form.data.photo?.name ?? t('common.noFileChosen')}
+                                        </span>
+                                    </>
+                                )}
+                                <p className={`${helpCls} text-center`}>{t('employees.photoHint')}</p>
+                                {form.errors.photo && (
+                                    <p role="alert" className="text-xs text-red-600 dark:text-red-400">{form.errors.photo}</p>
+                                )}
+                            </div>
 
-                        <Field label={t('employees.middleName')} error={form.errors.middle_name} htmlFor="middle_name">
-                            <input
-                                id="middle_name"
-                                className={inputCls}
-                                placeholder={t('employees.middleName')}
-                                value={form.data.middle_name}
-                                onChange={(e) => form.setData('middle_name', e.target.value)}
-                            />
-                        </Field>
+                            <div className="grid min-w-0 flex-1 content-start gap-x-5 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
+                                {/*
+                                  * The employee number is issued by the Code Rule engine
+                                  * at creation and is never editable afterwards, so it
+                                  * is shown rather than offered as a field.
+                                  */}
+                                <Field label={t('employees.employeeNumber')} className="md:col-span-2 xl:col-span-3">
+                                    <input
+                                        className={inputCls}
+                                        value={employee.employee_number}
+                                        readOnly
+                                        disabled
+                                    />
+                                </Field>
 
-                        <Field label={t('employees.lastName')} error={form.errors.last_name} required htmlFor="last_name">
-                            <input
-                                id="last_name"
-                                className={inputCls}
-                                placeholder={t('employees.lastName')}
-                                value={form.data.last_name}
-                                onChange={(e) => form.setData('last_name', e.target.value)}
-                            />
-                        </Field>
+                                <Field label={t('employees.firstName')} error={form.errors.first_name} required htmlFor="first_name">
+                                    <input
+                                        id="first_name"
+                                        className={inputCls}
+                                        value={form.data.first_name}
+                                        onChange={(e) => form.setData('first_name', e.target.value)}
+                                    />
+                                </Field>
 
-                        <Field label={t('employees.fullNameEn')} error={form.errors.name_en} htmlFor="name_en">
-                            <input
-                                id="name_en"
-                                className={inputCls}
-                                placeholder={t('employees.fullNameEnPlaceholder')}
-                                value={form.data.name_en}
-                                onChange={(e) => form.setData('name_en', e.target.value)}
-                            />
-                        </Field>
+                                <Field label={t('employees.middleName')} error={form.errors.middle_name} htmlFor="middle_name">
+                                    <input
+                                        id="middle_name"
+                                        className={inputCls}
+                                        value={form.data.middle_name}
+                                        onChange={(e) => form.setData('middle_name', e.target.value)}
+                                    />
+                                </Field>
 
-                        <Field label={t('employees.nationalId')} error={form.errors.national_id} htmlFor="national_id">
-                            <input
-                                id="national_id"
-                                className={inputCls}
-                                placeholder="XXXX XXXX XXXX XXXX"
-                                inputMode="numeric"
-                                value={formatNationalId(form.data.national_id)}
-                                onChange={(e) => handleNationalIdChange(e.target.value)}
-                                maxLength={19}
-                            />
-                            {!canViewSensitive && employee.has_national_id && (
-                                <p className={helpCls}>{t('employees.nationalIdOnRecordHint')}</p>
-                            )}
-                        </Field>
+                                <Field label={t('employees.lastName')} error={form.errors.last_name} required htmlFor="last_name">
+                                    <input
+                                        id="last_name"
+                                        className={inputCls}
+                                        value={form.data.last_name}
+                                        onChange={(e) => form.setData('last_name', e.target.value)}
+                                    />
+                                </Field>
 
+                                <Field label={t('employees.fullNameEn')} error={form.errors.name_en} className="md:col-span-2 xl:col-span-3" htmlFor="name_en">
+                                    <input
+                                        id="name_en"
+                                        className={inputCls}
+                                        placeholder={t('employees.fullNameEnPlaceholder')}
+                                        value={form.data.name_en}
+                                        onChange={(e) => form.setData('name_en', e.target.value)}
+                                    />
+                                </Field>
+                            </div>
+                        </div>
+                    </FormCard>
+
+                    {/* ── 2. Personal details ───────────────────────────── */}
+                    <FormCard
+                        wide
+                        icon={<PersonalIcon />}
+                        title={t('employees.sectionPersonal')}
+                        description={t('employees.sectionPersonalHelp')}
+                    >
                         <Field label={t('employees.gender')} error={form.errors.gender} htmlFor="gender">
                             <select
                                 id="gender"
@@ -290,94 +377,60 @@ export default function EmployeesEdit({
                             <BirthDatePicker id="date_of_birth" value={form.data.date_of_birth} onChange={(iso) => form.setData('date_of_birth', iso)} invalid={Boolean(form.errors.date_of_birth)} />
                         </Field>
 
-                        {/* Photo spans the full card width so the preview has room. */}
-                        <div className="md:col-span-2 xl:col-span-3">
-                            <label className={labelCls}>{t('employees.photo')}</label>
-                            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                                <div className="shrink-0 self-start">
-                                    {showCurrentPhoto && employee.photo_url ? (
-                                        <div className="flex flex-col items-center gap-1">
-                                            <img
-                                                src={employee.photo_url}
-                                                alt=""
-                                                className="h-20 w-16 rounded-lg border border-(--app-border) object-cover"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={toggleRemovePhoto}
-                                                className={actionLinkClassName({ tone: 'danger' })}
-                                            >
-                                                {t('common.remove')}
-                                            </button>
-                                        </div>
-                                    ) : photoPreview ? (
-                                        <div className="relative">
-                                            <img
-                                                src={photoPreview}
-                                                alt=""
-                                                className="h-20 w-16 rounded-lg border border-blue-200 object-cover dark:border-blue-700"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={clearNewPhoto}
-                                                aria-label={t('employees.removePhoto')}
-                                                title={t('employees.removePhoto')}
-                                                className={buttonClassName({ variant: 'destructive', size: 'sm', className: 'absolute w-5' })}
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <div className="flex h-20 w-16 items-center justify-center rounded-lg border-2 border-dashed border-(--app-border-strong) text-(--app-muted-foreground)">
-                                            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                            </svg>
-                                        </div>
-                                    )}
-                                </div>
+                        <Field label={t('employees.nationalId')} error={form.errors.national_id} htmlFor="national_id">
+                            <input
+                                id="national_id"
+                                className={inputCls}
+                                placeholder="XXXX XXXX XXXX XXXX"
+                                inputMode="numeric"
+                                value={formatNationalId(form.data.national_id)}
+                                onChange={(e) => handleNationalIdChange(e.target.value)}
+                                maxLength={19}
+                            />
+                            {!canViewSensitive && employee.has_national_id && (
+                                <p className={helpCls}>{t('employees.nationalIdOnRecordHint')}</p>
+                            )}
+                        </Field>
 
-                                <div className="min-w-0 flex-1 space-y-2">
-                                    {form.data.remove_photo && (
-                                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 dark:border-red-800 dark:bg-red-950">
-                                            <span className="text-xs text-red-700 dark:text-red-300">
-                                                {t('employees.photoWillBeRemoved')}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={toggleRemovePhoto}
-                                                className={actionLinkClassName({ tone: 'danger', className: 'ml-auto' })}
-                                            >
-                                                {t('common.undo')}
-                                            </button>
-                                        </div>
-                                    )}
-                                    {!form.data.remove_photo && (
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <input
-                                                ref={photoInputRef}
-                                                type="file"
-                                                accept="image/jpeg,image/png,image/webp"
-                                                onChange={handlePhotoChange}
-                                                className="sr-only"
-                                            />
-                                            <button type="button" className={buttonClassName({ variant: 'outline', size: 'sm' })} onClick={() => photoInputRef.current?.click()}>
-                                                {t('common.chooseFile')}
-                                            </button>
-                                            <span className="min-w-0 truncate text-sm text-(--app-muted-foreground)" aria-live="polite">
-                                                {form.data.photo?.name ?? t('common.noFileChosen')}
-                                            </span>
-                                        </div>
-                                    )}
-                                    <p className={helpCls}>{t('employees.photoHint')}</p>
-                                    {form.errors.photo && (
-                                        <p role="alert" className="text-xs text-red-600 dark:text-red-400">{form.errors.photo}</p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
+                        <Field label={t('employees.nationalityAm')} error={form.errors.nationality} htmlFor="nationality">
+                            <input
+                                id="nationality"
+                                className={inputCls}
+                                maxLength={100}
+                                placeholder={t('employees.nationalityAmPlaceholder')}
+                                value={form.data.nationality}
+                                onChange={(e) => form.setData('nationality', e.target.value)}
+                            />
+                        </Field>
+
+                        <Field label={t('employees.nationalityEn')} error={form.errors.nationality_en} htmlFor="nationality_en">
+                            <input
+                                id="nationality_en"
+                                className={inputCls}
+                                maxLength={100}
+                                lang="en"
+                                placeholder={t('employees.nationalityEnPlaceholder')}
+                                value={form.data.nationality_en}
+                                onChange={(e) => form.setData('nationality_en', e.target.value)}
+                            />
+                        </Field>
+
+                        {/* Sensitive: offered only to an editor allowed to see it; others keep the stored value. */}
+                        {canViewSensitive && (
+                            <Field label={t('employees.ethnicity')} error={form.errors.ethnicity} help={t('employees.ethnicityHint')} htmlFor="ethnicity">
+                                <input
+                                    id="ethnicity"
+                                    className={inputCls}
+                                    maxLength={100}
+                                    placeholder={t('employees.ethnicityPlaceholder')}
+                                    value={form.data.ethnicity}
+                                    onChange={(e) => form.setData('ethnicity', e.target.value)}
+                                />
+                            </Field>
+                        )}
                     </FormCard>
 
-                    {/* ── 2. Contact Information ────────────────────────── */}
+                    {/* ── 3. Contact Information ────────────────────────── */}
                     <FormCard
                         wide
                         icon={<ContactIcon />}
@@ -405,27 +458,16 @@ export default function EmployeesEdit({
                             />
                         </Field>
 
-                        <Field label={t('employees.nationality')} error={form.errors.nationality} htmlFor="nationality">
-                            <input
-                                id="nationality"
-                                className={inputCls}
-                                maxLength={100}
-                                placeholder={t('employees.nationalityPlaceholder')}
-                                value={form.data.nationality}
-                                onChange={(e) => form.setData('nationality', e.target.value)}
-                            />
-                        </Field>
-
                         <Field
                             label={t('employees.address')}
                             error={form.errors.address}
-                            className="md:col-span-2 xl:col-span-3"
+                            className="md:col-span-2 xl:col-span-1"
                             htmlFor="address"
                         >
                             <textarea
                                 id="address"
-                                className={`${inputCls} min-h-16 py-2`}
-                                rows={2}
+                                className={`${inputCls} min-h-10 py-2`}
+                                rows={1}
                                 maxLength={500}
                                 placeholder={t('employees.addressPlaceholder')}
                                 value={form.data.address}
@@ -434,7 +476,7 @@ export default function EmployeesEdit({
                         </Field>
                     </FormCard>
 
-                    {/* ── 3. Employment Information ─────────────────────── */}
+                    {/* ── 4. Employment Information ─────────────────────── */}
                     <FormCard
                         wide
                         icon={<EmploymentIcon />}
@@ -516,7 +558,7 @@ export default function EmployeesEdit({
                         canViewSensitive={canViewSensitive}
                     />
 
-                    {/* ── 4. Emergency Contact ──────────────────────────── */}
+                    {/* ── 5. Emergency Contact ──────────────────────────── */}
                     <FormCard
                         wide
                         icon={<EmergencyIcon />}
@@ -524,7 +566,7 @@ export default function EmployeesEdit({
                         description={t('employees.sectionEmergencyHelp')}
                     >
                         <Field
-                            label={t('employees.emergencyContactName')}
+                            label={t('employees.emergencyContactNameAm')}
                             error={form.errors.emergency_contact_name}
                             htmlFor="emergency_contact_name"
                         >
@@ -532,9 +574,24 @@ export default function EmployeesEdit({
                                 id="emergency_contact_name"
                                 className={inputCls}
                                 maxLength={255}
-                                placeholder={t('employees.emergencyContactName')}
                                 value={form.data.emergency_contact_name}
                                 onChange={(e) => form.setData('emergency_contact_name', e.target.value)}
+                            />
+                        </Field>
+
+                        <Field
+                            label={t('employees.emergencyContactNameEn')}
+                            error={form.errors.emergency_contact_name_en}
+                            htmlFor="emergency_contact_name_en"
+                        >
+                            <input
+                                id="emergency_contact_name_en"
+                                className={inputCls}
+                                maxLength={255}
+                                lang="en"
+                                placeholder={t('employees.emergencyContactNameEnPlaceholder')}
+                                value={form.data.emergency_contact_name_en}
+                                onChange={(e) => form.setData('emergency_contact_name_en', e.target.value)}
                             />
                         </Field>
 

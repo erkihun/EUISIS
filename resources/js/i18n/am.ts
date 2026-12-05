@@ -573,7 +573,7 @@ const am = {
         qrOnPrint: 'QR በሕትመት ጊዜ ይፈጠራል',
         scanToVerify: 'ለማረጋገጥ ስካን ያድርጉ',
         officialCard: 'ይፋዊ መታወቂያ ካርድ',
-        propertyNotice: 'ካርዱ የሚወዳደርበት ቦታ ካገኙ ወደ ቅርብ ባለስልጣን ይመልሱ።',
+        propertyNotice: 'ይህን ካርድ ያገኘ ሰው ለሰጪው ቢሮ እንዲመልስ በአክብሮት ይጠየቃል።',
         cardNoLabel: 'የካርድ ቁጥር',
         emergencyContactNameLabel: 'የአስቸኳይ ጊዜ ተጠሪ ስም',
         emergencyContactPhoneLabel: 'የአስቸኳይ ጊዜ ተጠሪ ስልክ',

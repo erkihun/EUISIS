@@ -52,7 +52,7 @@ it('keeps the system-wide id card settings on the page', function (): void {
         ->assertInertia(function (Assert $page): void {
             $keys = idCardFieldKeys($page);
 
-            foreach (['city_name_en', 'bureau_name_en', 'return_address_en', 'qr_size', 'show_qr', 'show_photo'] as $kept) {
+            foreach (['city_name_en', 'bureau_name_en', 'back_notice_am', 'qr_size', 'show_qr', 'show_photo'] as $kept) {
                 expect($keys)->toContain($kept);
             }
             expect($keys)->not->toBeEmpty();

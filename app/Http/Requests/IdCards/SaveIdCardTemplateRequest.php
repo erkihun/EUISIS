@@ -30,10 +30,10 @@ class SaveIdCardTemplateRequest extends FormRequest
         $pngBase = ['bail', 'nullable', 'file', 'image', 'mimes:png', 'mimetypes:image/png', 'extensions:png', 'max:'.$limit];
         // Background artwork covers the whole card, so it needs real resolution.
         $png = [...$pngBase, 'dimensions:min_width=100,min_height=100,max_width=6000,max_height=6000'];
-        // A header logo takes any size or aspect ratio: the renderer scales it
-        // into its own layout box, so the file's own dimensions do not matter.
-        // Content is still verified as a real PNG and capped by the size limit.
-        $logoPng = $pngBase;
+        // A logo, seal or signature takes any aspect ratio: the renderer scales
+        // it into its own layout box. Its pixel size is capped, because every
+        // printed card embeds the file whole.
+        $logoPng = [...$pngBase, 'dimensions:max_width=3000,max_height=3000'];
 
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -210,6 +210,9 @@ class SaveIdCardTemplateRequest extends FormRequest
             foreach (['image', 'mimes', 'mimetypes', 'extensions'] as $rule) {
                 $messages[$field.'.'.$rule] = __('id-card-templates.png_only');
             }
+        }
+        foreach (['logo_primary', 'logo_secondary', 'seal', 'signature'] as $field) {
+            $messages[$field.'.dimensions'] = __('id-card-templates.mark_too_large');
         }
 
         return $messages;

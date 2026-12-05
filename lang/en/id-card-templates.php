@@ -23,6 +23,7 @@ return [
     'background_preview' => 'Background preview',
     'layout_bounds' => 'An element must stay inside the card.',
     'png_only' => 'Only PNG images are allowed',
+    'mark_too_large' => 'The image is too large. Use one no wider or taller than 3000 pixels.',
     'status' => 'Status',
     'active' => 'Active',
     'inactive' => 'Inactive',

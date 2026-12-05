@@ -31,30 +31,18 @@ final readonly class IdCardLayoutSettings
         public string $cityNameAm,
         public string $bureauNameEn,
         public string $bureauNameAm,
-        public string $returnAddressEn,
-        public string $returnAddressAm,
         public string $backNoticeAm,
         public string $backNoticeEn,
         public string $verificationUrl,
         public string $supportContact,
 
-        // Feature flags
-        public bool $showOrganizationLogo,
+        // Feature flags. Which employee details print, the header logos and
+        // the signature are chosen per template, not here.
         public bool $showMagneticStripe,
         public bool $showPhoto,
-        public bool $showFullNameEn,
-        public bool $showFullNameAm,
-        public bool $showEmployeeNumber,
         public bool $showCardNumber,
-        public bool $showOrganization,
-        public bool $showOrganizationUnit,
-        public bool $showPosition,
-        public bool $showJobGrade,
-        public bool $showEmploymentStatus,
-        public bool $showSignature,
         public bool $showQr,
         public bool $showReturnNotice,
-        public bool $showEmergencyContact,
 
         // Sizing
         public int $qrSize,        // pixels, 64–200

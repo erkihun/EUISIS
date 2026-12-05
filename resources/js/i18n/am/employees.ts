@@ -416,6 +416,18 @@ const employees = {
     sectionAdditionalHelp: 'የመኖሪያ አድራሻ፣ ዜግነት እና በአስቸኳይ ጊዜ የሚገኝ ተጠሪ።',
     addressPlaceholder: 'ክፍለ ከተማ፣ ወረዳ፣ የቤት ቁጥር',
     nationalityPlaceholder: 'ምሳሌ፦ ኢትዮጵያዊ',
+    nationalityAm: 'ዜግነት (በአማርኛ)',
+    nationalityAmPlaceholder: 'ምሳሌ፦ ኢትዮጵያዊ',
+    nationalityEn: 'ዜግነት (በእንግሊዝኛ)',
+    nationalityEnPlaceholder: 'ምሳሌ፦ Ethiopian',
+    ethnicity: 'ብሔር',
+    ethnicityPlaceholder: 'ሠራተኛው በሚገልጸው መሠረት',
+    ethnicityHint: 'ጥንቃቄ የሚያሻው የግል መረጃ ነው። የሚያዩት የግል መለያ መረጃ እንዲያዩ የተፈቀደላቸው ብቻ ናቸው።',
+    emergencyContactNameAm: 'የአስቸኳይ ጊዜ ተጠሪ ስም (በአማርኛ)',
+    emergencyContactNameEn: 'የአስቸኳይ ጊዜ ተጠሪ ስም (በእንግሊዝኛ)',
+    emergencyContactNameEnPlaceholder: 'ስሙ በእንግሊዝኛ ፊደል',
+    sectionPersonal: 'የግል መረጃ',
+    sectionPersonalHelp: 'ጾታ፣ የትውልድ ቀን፣ ብሔራዊ መታወቂያ፣ ዜግነት እና ብሔር።',
     selectEmploymentStatus: 'የቅጥር ሁኔታ ይምረጡ',
 
     // Create page — dependent selects
@@ -440,7 +452,7 @@ const employees = {
     selectVacantPosition: 'ክፍት የሥራ መደብ ይምረጡ',
     // Form sections (Create / Edit)
     sectionBasic: 'መሠረታዊ መረጃ',
-    sectionBasicHelp: 'የሠራተኛ ቁጥር፣ ሕጋዊ ስም እና መለያ።',
+    sectionBasicHelp: 'የሠራተኛ ቁጥር፣ ሕጋዊ ስም እና ፎቶ።',
     sectionContact: 'የግንኙነት መረጃ',
     sectionContactHelp: 'ሠራተኛው በዕለት ተዕለት የሚገኝበት መንገድ።',
     sectionEmployment: 'የቅጥር መረጃ',

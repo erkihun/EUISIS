@@ -86,8 +86,6 @@ export type ReadinessInput = {
     hasBackArtwork: boolean;
     hasSeal: boolean;
     hasSignature: boolean;
-    /** The install prints a signature line (id_cards.show_signature). */
-    printsSignature: boolean;
     status: 'active' | 'inactive';
     isDefault: boolean;
     /** Resolved header lines; blank when neither template nor settings set one. */
@@ -132,7 +130,7 @@ export function readinessChecks(input: ReadinessInput): ReadinessCheck[] {
 
     checks.push(input.hasSeal ? { key: 'seal_ok', level: 'ok' } : { key: 'seal_missing', level: 'warning' });
 
-    if (input.orientation === 'landscape' && input.printsSignature && !input.hasSignature) {
+    if (input.orientation === 'landscape' && !input.hasSignature) {
         checks.push({ key: 'signature_missing', level: 'warning' });
     }
 

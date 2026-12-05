@@ -222,7 +222,7 @@ function TemplateForm({
     onStateChange: (state: { dirty: boolean; processing: boolean }) => void;
 }) {
     const { t } = useLocale();
-    const { getString, getBoolean } = useSystemSettings();
+    const { getString } = useSystemSettings();
     const label = (key: string) => t(`settings.templateManager.${key}`);
     const editable = template ? can.update : can.create;
     const form = useForm({
@@ -303,6 +303,7 @@ function TemplateForm({
     const toggleField = (key: PrintedField, on: boolean) => {
         form.setData((data) => {
             const fields = on ? [...printedFields, key] : printedFields.filter((item) => item !== key);
+            if (!on && fields.length === 0) return data;
             if (!on) return { ...data, employee_fields: fields };
             // A field ticked on lands in the first free spot on its face, so
             // it never appears on top of a field the template already placed.
@@ -452,7 +453,6 @@ function TemplateForm({
         hasBackArtwork: Boolean(backUrl),
         hasSeal: Boolean(sealUrl),
         hasSignature: Boolean(signatureUrl),
-        printsSignature: getBoolean('id_cards.show_signature', false),
         status: form.data.status,
         isDefault: form.data.is_default,
         headerLines: [presentation.header_config?.city_name_am ?? '', presentation.header_config?.city_name_en ?? ''],
@@ -662,6 +662,11 @@ function TemplateForm({
                                                         <input
                                                             type="checkbox"
                                                             checked={on}
+                                                            // An empty list is not sent with the upload form, so
+                                                            // the last field cannot be cleared: the save would
+                                                            // silently keep the old list.
+                                                            disabled={on && printedFields.length === 1}
+                                                            title={on && printedFields.length === 1 ? label('lastPrintedField') : undefined}
                                                             onChange={(e) => toggleField(key, e.target.checked)}
                                                         />
                                                         <span className="truncate">{fieldLabel(key)}</span>

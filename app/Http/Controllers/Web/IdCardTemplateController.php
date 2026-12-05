@@ -70,12 +70,13 @@ class IdCardTemplateController extends Controller
         /*
          * Card artwork includes the official seal and authorizing signature,
          * which are forgery material. Only people who work with cards may
-         * fetch it: card staff for the active template, template managers for
-         * any template. Being signed in is not enough.
+         * fetch it: card staff for a template cards are drawn with (the default,
+         * or the one chosen for its orientation), template managers for any
+         * template. Being signed in is not enough.
          */
         $user = $request->user();
         $cardStaff = $user->can('id-cards.view') || $user->can('cards.view');
-        abort_unless(($cardStaff && $template->is_default && $template->status === 'active') || $user->can('id_card_templates.view'), 403);
+        abort_unless(($cardStaff && $templates->inUse($template)) || $user->can('id_card_templates.view'), 403);
         abort_unless(in_array($side, ['front', 'back', 'logo-primary', 'logo-secondary', 'seal', 'signature'], true), 404);
         $path = match (true) {
             str_starts_with($side, 'logo-') => $template->{'logo_'.substr($side, 5).'_path'},
