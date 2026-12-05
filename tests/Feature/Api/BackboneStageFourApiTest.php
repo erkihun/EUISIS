@@ -3,22 +3,22 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Models\ApiEndpointDefinition;
 use App\Models\AuditLog;
-use App\Models\CardVerification;
+use Modules\IdCards\Domain\Models\CardVerification;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\ExternalApplication;
 use App\Models\HierarchyVersion;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationClosurePath;
 use App\Models\OrganizationType;
 use App\Services\ApiEndpointCatalogService;
-use App\Services\IdCards\CardQrPayloadService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Support\Str;
 
 /*

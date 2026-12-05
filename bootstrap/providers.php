@@ -8,6 +8,7 @@ use Modules\Assessment\Providers\AssessmentServiceProvider;
 use Modules\Cafeteria\Providers\CafeteriaServiceProvider;
 use Modules\Communication\Providers\CommunicationServiceProvider;
 use Modules\Court\Providers\CourtServiceProvider;
+use Modules\IdCards\Providers\IdCardsServiceProvider;
 use Modules\DailyWork\Providers\DailyWorkServiceProvider;
 use Modules\Discipline\Providers\DisciplineServiceProvider;
 use Modules\Entitlements\Providers\EntitlementsServiceProvider;
@@ -67,4 +68,6 @@ return [
     RecruitmentServiceProvider::class,
     TransferServiceProvider::class,
     CourtServiceProvider::class,
+    // ID cards, card requests, printing, the public ID checker and NFC (ADR 0056); fills the Core's credential contracts.
+    IdCardsServiceProvider::class,
 ];

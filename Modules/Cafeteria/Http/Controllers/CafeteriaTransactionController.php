@@ -9,7 +9,7 @@ use App\Enums\AuditEventType;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Services\Calendar\CalendarService;
-use App\Services\Nfc\NfcCredentialService;
+use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
 use App\Support\EmployeeScanPhoto;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;

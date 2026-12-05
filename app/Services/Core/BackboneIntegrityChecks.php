@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Core;
 
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EstablishmentStatus;
 use App\Services\Employees\EmploymentStatusTransition;
 use Illuminate\Database\Query\Builder;

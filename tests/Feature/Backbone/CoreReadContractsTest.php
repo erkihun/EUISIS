@@ -11,13 +11,13 @@ use App\Backbone\Contracts\PositionDirectory;
 use App\Backbone\Contracts\UnitDirectory;
 use App\Backbone\Data\CredentialFormat;
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationClosurePath;
 use App\Models\OrganizationEdge;
@@ -25,7 +25,7 @@ use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\User;
-use App\Services\IdCards\CardQrPayloadService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
 
 /*
  * Core foundation Stage 1: the read contracts over the existing tables. They

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\IdCards\RevokeCardAction;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
 use App\Models\Integration\IntegrationEvent;
 use App\Models\Integration\WebhookDelivery;
 use App\Models\Integration\WebhookSubscription;

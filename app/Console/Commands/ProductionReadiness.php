@@ -12,7 +12,7 @@ use App\Services\Audit\AuditLogSealer;
 use App\Services\Backup\BackupStatusService;
 use App\Services\Branding\BrandingService;
 use App\Services\Core\BackboneIntegrityChecks;
-use App\Services\IdCards\IdCardPngExporter;
+use Modules\IdCards\Application\Services\IdCardPngExporter;
 use App\Services\OrganizationScope\ScopeGapReport;
 use App\Support\Retention\RetentionMatrix;
 use App\Support\Security\NationalIdHash;

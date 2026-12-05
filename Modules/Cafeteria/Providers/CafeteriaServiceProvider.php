@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Cafeteria\Providers;
 
 use App\Enums\CodeRuleEntityType;
-use App\Models\ServiceTerminal;
 use App\Models\User;
 use App\Services\CodeGeneration\CodeRuleTargetRegistry;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -150,7 +149,6 @@ final class CafeteriaServiceProvider extends ServiceProvider
         ProviderRecord::resolveRelationUsing('cafeterias', fn (ProviderRecord $provider): HasMany => $provider->hasMany(CafeteriaProvider::class, 'provider_id'));
         ProviderRecord::resolveRelationUsing('cafeteriaNetworks', fn (ProviderRecord $provider): HasMany => $provider->hasMany(CafeteriaServiceNetwork::class, 'provider_id'));
         ServicePointRecord::resolveRelationUsing('cafeteriaDetails', fn (ServicePointRecord $provider): HasOne => $provider->hasOne(CafeteriaProvider::class, 'service_provider_id'));
-        ServiceTerminal::resolveRelationUsing('cafeteriaProvider', fn (ServiceTerminal $terminal): BelongsTo => $terminal->belongsTo(CafeteriaProvider::class, 'cafeteria_provider_id'));
         User::resolveRelationUsing('cafeteriaProviders', fn (User $user): BelongsToMany => $user->belongsToMany(CafeteriaProvider::class, 'cafeteria_provider_assignments')
             ->withPivot(['role', 'provider_role', 'is_active', 'assigned_by', 'effective_from', 'effective_to'])
             ->withTimestamps());

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AuditLog;
-use App\Services\IdCards\CardQrPayloadService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\IdCards\CardQrPayloadService;
-use App\Services\IdCards\IdCardQrCodeRenderer;
-use App\Services\IdCards\IdCardQrPayloadTooLongException;
-use App\Services\IdCards\IdCardRenderDataFactory;
-use App\Services\IdCards\IdCardSvgRenderer;
-use App\Services\IdCards\QrCodeVersionResolver;
-use App\Services\IdCards\QrPayloadContainsPiiException;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
+use Modules\IdCards\Application\Services\IdCardQrPayloadTooLongException;
+use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
+use Modules\IdCards\Application\Services\IdCardSvgRenderer;
+use Modules\IdCards\Application\Services\QrCodeVersionResolver;
+use Modules\IdCards\Application\Services\QrPayloadContainsPiiException;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Data\QRMatrix;
 use chillerlan\QRCode\QRCode;

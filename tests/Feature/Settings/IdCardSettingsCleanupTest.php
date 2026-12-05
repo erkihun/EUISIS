@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\SystemSetting;
 use App\Models\User;
-use App\Services\IdCards\IdCardLayoutSettingsService;
+use Modules\IdCards\Application\Services\IdCardLayoutSettingsService;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;

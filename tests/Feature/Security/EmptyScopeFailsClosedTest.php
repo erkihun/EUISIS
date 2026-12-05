@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\OrganizationScopeType;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
-use App\Services\Nfc\NfcAccess;
+use Modules\IdCards\Application\Services\Nfc\NfcAccess;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;

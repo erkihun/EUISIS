@@ -6,7 +6,7 @@ namespace Modules\Cafeteria\Application\Services;
 
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 
 class CafeteriaEligibilityService
 {

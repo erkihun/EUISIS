@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\Demo;
 
-use App\Services\IdCards\CardQrPayloadService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
 use App\Support\Demo\DemoDataset;
 use Illuminate\Support\Carbon;
 use Modules\Cafeteria\Application\Actions\CreateEmployeeCafeteriaExclusionAction;

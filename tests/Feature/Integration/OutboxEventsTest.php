@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\IdCards\RevokeCardAction;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
 use App\Actions\Positions\ArchivePositionAction;
 use App\Enums\AssignmentStatus;
 use App\Enums\EmployeeStatus;

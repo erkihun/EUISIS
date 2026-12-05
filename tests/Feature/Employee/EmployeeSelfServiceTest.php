@@ -1,25 +1,25 @@
 <?php
 
 use App\Contracts\SmsGateway;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmploymentType;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeContactVerification;
 use App\Models\EmployeeCorrectionRequest;
 use App\Models\EmployeeDocument;
-use App\Models\IdCard;
-use App\Models\IdCardPrintSnapshot;
-use App\Models\IdCardTemplate;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCardPrintSnapshot;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\User;
 use App\Notifications\EmployeeContactCode;
 use App\Notifications\EmployeePortalNotification;
 use App\Services\Employees\EmployeeContactVerificationService;
-use App\Services\Employees\EmployeePortalNotifier;
-use App\Services\IdCards\IdCardPrintSnapshotService;
-use App\Services\IdCards\IdCardSnapshotComparisonService;
+use Modules\IdCards\Application\Services\EmployeePortalNotifier;
+use Modules\IdCards\Application\Services\IdCardPrintSnapshotService;
+use Modules\IdCards\Application\Services\IdCardSnapshotComparisonService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Http\UploadedFile;

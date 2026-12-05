@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Services\IdCards\CardQrPayloadService;
-use App\Services\IdCards\QrPayloadParser;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\QrPayloadParser;
 use Modules\Cafeteria\Application\Services\CafeteriaQrScanService;
 use Modules\Transport\Application\Services\Boarding\CardCredentialResolver;
 

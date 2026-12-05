@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Models\Employee;
 use App\Models\HierarchyVersion;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationEdge;
 use App\Models\OrganizationType;
@@ -14,7 +14,7 @@ use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\SystemSetting;
 use App\Models\User;
-use App\Services\IdCards\CardQrPayloadService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;

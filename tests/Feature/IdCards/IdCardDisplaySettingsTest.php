@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
-use App\Enums\IdCardTemplate;
+use Modules\IdCards\Contracts\Data\IdCardTemplate;
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\SystemSetting;
 use App\Models\User;
-use App\Services\IdCards\CardQrPayloadService;
-use App\Services\IdCards\IdCardLayoutSettingsService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\IdCardLayoutSettingsService;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
 use Spatie\Permission\Models\Permission;

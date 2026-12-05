@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Actions\IdCards\SubmitCardRequestAction;
+use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
 use App\Enums\OrganizationScopeType;
-use App\Models\CardPrintBatch;
-use App\Models\CardPrintBatchItem;
-use App\Models\CardRequest;
+use Modules\IdCards\Domain\Models\CardPrintBatch;
+use Modules\IdCards\Domain\Models\CardPrintBatchItem;
+use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
 use Illuminate\Support\Carbon;

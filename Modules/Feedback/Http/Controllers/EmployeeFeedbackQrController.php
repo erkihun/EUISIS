@@ -8,7 +8,7 @@ use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
-use App\Services\IdCards\IdCardQrCodeRenderer;
+use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

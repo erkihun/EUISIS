@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Models\IdCardTemplate;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\User;
-use App\Services\IdCards\IdCardLayoutElement;
-use App\Services\IdCards\IdCardRenderDataFactory;
-use App\Services\IdCards\IdCardSvgRenderer;
-use App\Services\IdCards\IdCardTemplateService;
+use Modules\IdCards\Application\Services\IdCardLayoutElement;
+use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
+use Modules\IdCards\Application\Services\IdCardSvgRenderer;
+use Modules\IdCards\Application\Services\IdCardTemplateService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;

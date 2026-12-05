@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Actions\IdCards\GenerateCardTokenAction;
+use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
 use App\Backbone\Contracts\CredentialLookup;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Backbone\Data\CredentialFormat;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
-use App\Models\IdCard;
-use App\Services\IdCards\CardQrPayloadService;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Support\Str;
 
 /*

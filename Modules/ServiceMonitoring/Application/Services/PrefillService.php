@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Modules\ServiceMonitoring\Application\Services;
 
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Models\EmployeeAssignment;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Position;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Cafeteria\Contracts\CafeteriaDirectory;

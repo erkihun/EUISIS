@@ -1,10 +1,10 @@
 <?php
 
 use App\Models\Employee;
-use App\Models\IdCard;
-use App\Models\ServiceTerminal;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\ServiceTerminal;
 use App\Models\User;
-use App\Services\Nfc\NfcCredentialService;
+use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

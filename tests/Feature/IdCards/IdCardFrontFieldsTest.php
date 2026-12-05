@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Models\IdCardTemplate;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\User;
-use App\Services\IdCards\IdCardRenderDataFactory;
+use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
 use Spatie\Permission\Models\Permission;
 
 require_once __DIR__.'/IdCardFrontHelpers.php';

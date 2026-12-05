@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-use App\Actions\IdCards\ApproveCardRequestAction;
-use App\Actions\IdCards\CancelCardRequestAction;
-use App\Actions\IdCards\IssueCardAction;
-use App\Actions\IdCards\RejectCardRequestAction;
-use App\Actions\IdCards\SubmitCardRequestAction;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\CancelCardRequestAction;
+use Modules\IdCards\Application\Actions\IssueCardAction;
+use Modules\IdCards\Application\Actions\RejectCardRequestAction;
+use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
 use App\Enums\AssignmentStatus;
-use App\Enums\CardRequestStatus;
-use App\Enums\CardRequestType;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardRequestType;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\OrganizationScopeType;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\User;

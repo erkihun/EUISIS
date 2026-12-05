@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\CodeRuleEntityType;
-use App\Models\CardPrintBatch;
 use App\Models\DesignImportBatch;
 use App\Models\LegacyBaseline;
 use App\Models\ManpowerPlan;
@@ -60,10 +59,16 @@ class ServiceModuleServiceProvider extends ServiceProvider
         'grievance_external_authorities' => ['organization_id'],
     ];
 
+    public function register(): void
+    {
+        // The ID card module's extension point (ADR 0056): the application, which may use every
+        // module's contracts, says which services a card terminal stands in front of.
+        $this->app->bind(\Modules\IdCards\Contracts\TerminalServices::class, \App\Services\ServiceTerminals\TerminalServiceRouter::class);
+    }
+
     public function boot(): void
     {
         // Numbers its records take from code rules; a number already in use is skipped.
-        CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::CardPrintBatch, CardPrintBatch::class, 'batch_number');
         CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::PositionEstablishment, PositionEstablishment::class, 'establishment_number', withTrashed: true);
         CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::SupportTicket, SupportTicket::class, 'reference');
         CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::OrganizationalChangeRequest, OrganizationalChangeRequest::class, 'request_no', withTrashed: true);

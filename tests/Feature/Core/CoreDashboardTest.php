@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use App\Enums\CardRequestStatus;
-use App\Enums\CardRequestType;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardRequestType;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
-use App\Models\CardRequest;
+use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;

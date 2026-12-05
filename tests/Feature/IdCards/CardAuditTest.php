@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Actions\IdCards\ActivateCardAction;
-use App\Actions\IdCards\ApproveCardRequestAction;
-use App\Actions\IdCards\IssueCardAction;
-use App\Actions\IdCards\RejectCardRequestAction;
-use App\Actions\IdCards\ReportLostOrDamagedCardAction;
-use App\Actions\IdCards\RevokeCardAction;
-use App\Actions\IdCards\SubmitCardRequestAction;
+use Modules\IdCards\Application\Actions\ActivateCardAction;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\IssueCardAction;
+use Modules\IdCards\Application\Actions\RejectCardRequestAction;
+use Modules\IdCards\Application\Actions\ReportLostOrDamagedCardAction;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
+use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Enums\OrganizationStatus;
@@ -18,7 +18,7 @@ use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\User;

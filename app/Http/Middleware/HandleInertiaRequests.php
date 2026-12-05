@@ -13,7 +13,7 @@ use App\Services\Calendar\CalendarService;
 use App\Services\Core\CoreNavigation;
 use App\Services\Core\CoreWorkspace;
 use App\Services\Dashboard\DashboardDataService;
-use App\Services\IdCards\IdCardTemplateService;
+use Modules\IdCards\Application\Services\IdCardTemplateService;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\PublicAssistant\PublicAssistantSettings;
 use App\Services\Rbac\ActiveRole;

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\IdCardTemplate;
-use App\Services\IdCards\IdCardLayoutSettings;
-use App\Services\IdCards\IdCardQrCodeRenderer;
-use App\Services\IdCards\IdCardRenderData;
-use App\Services\IdCards\IdCardSvgRenderer;
-use App\Services\IdCards\QrCodeVersionResolver;
-use App\Services\IdCards\QrPayloadSecurityValidator;
+use Modules\IdCards\Contracts\Data\IdCardTemplate;
+use Modules\IdCards\Application\Services\IdCardLayoutSettings;
+use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
+use Modules\IdCards\Application\Services\IdCardRenderData;
+use Modules\IdCards\Application\Services\IdCardSvgRenderer;
+use Modules\IdCards\Application\Services\QrCodeVersionResolver;
+use Modules\IdCards\Application\Services\QrPayloadSecurityValidator;
 
 it('renders distinct SVG treatments for every ID card template', function (
     IdCardTemplate $template,

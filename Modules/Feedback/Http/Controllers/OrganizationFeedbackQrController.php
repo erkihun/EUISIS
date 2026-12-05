@@ -7,7 +7,7 @@ namespace Modules\Feedback\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\User;
-use App\Services\IdCards\IdCardQrCodeRenderer;
+use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;

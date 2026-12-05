@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Actions\IdCards\ApproveCardRequestAction;
-use App\Actions\IdCards\SubmitCardRequestAction;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
 use App\Enums\AssignmentStatus;
-use App\Enums\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\OrganizationScopeType;
-use App\Models\CardRequest;
+use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;

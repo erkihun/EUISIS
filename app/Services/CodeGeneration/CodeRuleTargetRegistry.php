@@ -6,7 +6,6 @@ namespace App\Services\CodeGeneration;
 
 use App\Enums\CodeRuleEntityType;
 use App\Models\Employee;
-use App\Models\IdCard;
 use App\Models\InstitutionMandate;
 use App\Models\Organization;
 use App\Models\OrganizationFunction;
@@ -132,7 +131,6 @@ class CodeRuleTargetRegistry
             CodeRuleEntityType::Employee->value => $check(Employee::class, 'employee_number', false),
             CodeRuleEntityType::Position->value => $check(Position::class, 'job_position_code', true),
             CodeRuleEntityType::EmployeePosition->value => $check(Position::class, 'job_position_code', true),
-            CodeRuleEntityType::IdCard->value => $check(IdCard::class, 'card_number', false),
             CodeRuleEntityType::OrganizationUnit->value => $check(OrganizationUnit::class, 'code', true),
             CodeRuleEntityType::OrganizationUnitType->value => $check(OrganizationUnitType::class, 'code', true),
         ];
@@ -232,13 +230,6 @@ class CodeRuleTargetRegistry
                 'code_column' => 'job_position_code',
                 'label' => 'Job Position Code',
                 'immutable_after_create' => false,
-            ],
-            CodeRuleEntityType::IdCard->value => [
-                'model' => IdCard::class,
-                'table' => 'id_cards',
-                'code_column' => 'card_number',
-                'label' => 'ID Card Number',
-                'immutable_after_create' => true,
             ],
         ];
     }

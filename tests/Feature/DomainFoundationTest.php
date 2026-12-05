@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 use App\Actions\Employees\RegisterEmployeeAction;
-use App\Actions\IdCards\ActivateCardAction;
-use App\Actions\IdCards\ApproveCardRequestAction;
-use App\Actions\IdCards\CreatePrintBatchAction;
-use App\Actions\IdCards\GenerateCardTokenAction;
-use App\Actions\IdCards\IssueCardAction;
-use App\Actions\IdCards\ReplaceCardAction;
-use App\Actions\IdCards\ReportLostOrDamagedCardAction;
-use App\Actions\IdCards\SubmitCardRequestAction;
+use Modules\IdCards\Application\Actions\ActivateCardAction;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\CreatePrintBatchAction;
+use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
+use Modules\IdCards\Application\Actions\IssueCardAction;
+use Modules\IdCards\Application\Actions\ReplaceCardAction;
+use Modules\IdCards\Application\Actions\ReportLostOrDamagedCardAction;
+use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
 use App\Actions\Organizations\PublishHierarchyVersionAction;
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Enums\OrganizationRelationshipType;

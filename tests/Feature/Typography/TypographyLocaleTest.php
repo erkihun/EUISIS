@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\SetClientLocale;
-use App\Services\IdCards\IdCardSvgRenderer;
+use Modules\IdCards\Application\Services\IdCardSvgRenderer;
 
 /*
  * The locale reaches <html lang>, which is what switches the typography

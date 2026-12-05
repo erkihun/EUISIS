@@ -6,7 +6,6 @@ namespace App\Services\Integration\Events;
 
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use App\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
@@ -47,7 +46,7 @@ final class MasterDataEventProjector
                 'employee_uuid' => $model->getKey(), 'employee_number' => $model->employee_number, 'status' => $this->scalar($model->status),
             ], $this->employeeOrganization($model)),
             $model instanceof EmployeeAssignment => $this->recorder->record('assignment.created', $model->getKey(), $this->assignmentData($model), $this->id($model->organization_id), effectiveAt: $this->date($model->effective_from)),
-            $model instanceof IdCard => $this->cardCreated($model),
+            $model instanceof PartnerVisibleCard => $this->cardCreated($model),
             $model instanceof PositionOccupancy => $this->occupancyCreated($model),
             default => null,
         };
@@ -61,7 +60,7 @@ final class MasterDataEventProjector
             $model instanceof Position => $this->positionUpdated($model),
             $model instanceof Employee => $this->employeeUpdated($model),
             $model instanceof EmployeeAssignment => $this->assignmentUpdated($model),
-            $model instanceof IdCard => $this->cardUpdated($model),
+            $model instanceof PartnerVisibleCard => $this->cardUpdated($model),
             $model instanceof PositionOccupancy => $this->occupancyUpdated($model),
             default => null,
         };
@@ -223,7 +222,7 @@ final class MasterDataEventProjector
 
     // ── ID card ────────────────────────────────────────────────────────
 
-    private function cardCreated(IdCard $card): void
+    private function cardCreated(Model&PartnerVisibleCard $card): void
     {
         if ($card->public_card_uuid === null) {
             return;
@@ -235,7 +234,7 @@ final class MasterDataEventProjector
         }
     }
 
-    private function cardUpdated(IdCard $card): void
+    private function cardUpdated(Model&PartnerVisibleCard $card): void
     {
         // A card is visible to partners only through its public UUID.
         if ($card->public_card_uuid === null) {
@@ -361,7 +360,7 @@ final class MasterDataEventProjector
     }
 
     /** @return array<string, mixed> */
-    private function cardIssuedData(IdCard $card): array
+    private function cardIssuedData(Model&PartnerVisibleCard $card): array
     {
         return [
             'card_uuid' => $card->public_card_uuid, 'employee_uuid' => $this->id($card->employee_id), 'status' => $this->scalar($card->status),
@@ -386,7 +385,7 @@ final class MasterDataEventProjector
         return $this->id(EmployeeAssignment::query()->whereKey($employee->current_assignment_id)->value('organization_id'));
     }
 
-    private function cardOrganization(IdCard $card): ?string
+    private function cardOrganization(Model&PartnerVisibleCard $card): ?string
     {
         $assignmentId = Employee::query()->whereKey($card->employee_id)->value('current_assignment_id');
 

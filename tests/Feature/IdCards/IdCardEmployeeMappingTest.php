@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use App\Enums\EmploymentType;
-use App\Http\Resources\IdCardResource;
+use Modules\IdCards\Http\Resources\IdCardResource;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use App\Models\IdCard;
-use App\Models\IdCardTemplate;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\User;
-use App\Services\IdCards\CardQrPayloadService;
-use App\Services\IdCards\IdCardAssetResolver;
-use App\Services\IdCards\IdCardRenderDataFactory;
-use App\Services\IdCards\IdCardSvgRenderer;
-use App\Services\PublicIdCheckerService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\IdCardAssetResolver;
+use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
+use Modules\IdCards\Application\Services\IdCardSvgRenderer;
+use Modules\IdCards\Application\Services\PublicIdCheckerService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;

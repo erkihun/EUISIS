@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Transport\Application\Services;
 
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Modules\Providers\Contracts\ProviderDirectory;

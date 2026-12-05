@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\Nfc\UnavailableSecureCardAdapter;
+use Modules\IdCards\Application\Services\Nfc\UnavailableSecureCardAdapter;
 
 return [
     // Bind an audited hardware adapter in the container before enabling secure cards.

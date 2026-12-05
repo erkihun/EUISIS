@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\OrganizationScopeType;
-use App\Models\CardPrintBatch;
-use App\Models\CardPrinterProfile;
+use Modules\IdCards\Domain\Models\CardPrintBatch;
+use Modules\IdCards\Domain\Models\CardPrinterProfile;
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\OrganizationType;
 use App\Models\User;
 use App\Models\UserOrganizationScope;

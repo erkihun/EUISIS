@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Employee;
 
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EmployeeSelfServiceResource;
 use App\Models\Employee;
 use App\Models\EmployeeCorrectionRequest;
 use App\Services\Employees\EmployeeGradeResolver;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use App\Services\Calendar\WorkCalendarService;
 use App\Support\NotificationPresenter;

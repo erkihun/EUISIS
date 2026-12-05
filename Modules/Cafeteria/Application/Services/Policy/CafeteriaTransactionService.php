@@ -6,7 +6,7 @@ namespace Modules\Cafeteria\Application\Services\Policy;
 
 use App\Enums\TransactionStatus;
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;

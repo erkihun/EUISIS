@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use App\Actions\CodeRules\GenerateCodeAction;
-use App\Actions\IdCards\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
 use App\Enums\AssignmentStatus;
 use App\Enums\AuditEventType;
-use App\Enums\CardRequestStatus;
-use App\Enums\CardRequestType;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardRequestType;
 use App\Enums\CodeRuleEntityType;
 use App\Enums\CodeRuleResetFrequency;
 use App\Enums\EmployeeStatus;
 use App\Enums\OrganizationStatus;
-use App\Models\CardRequest;
+use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\CodeRule;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;

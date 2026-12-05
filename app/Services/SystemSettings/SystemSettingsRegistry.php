@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SystemSettings;
 
-use App\Enums\IdCardTemplate;
+use Modules\IdCards\Contracts\Data\IdCardTemplate;
 use App\Services\Intelligence\AI\AiProviderCatalog;
 
 class SystemSettingsRegistry

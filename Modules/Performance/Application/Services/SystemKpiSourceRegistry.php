@@ -6,7 +6,7 @@ namespace Modules\Performance\Application\Services;
 
 use App\Enums\TransferStatus;
 use App\Models\EmployeeTransfer;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Support\Math\Dec;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Carbon;

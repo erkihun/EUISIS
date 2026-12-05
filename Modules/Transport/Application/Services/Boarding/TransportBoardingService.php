@@ -9,7 +9,7 @@ use App\Backbone\Contracts\ServiceEligibility;
 use App\Enums\AuditEventType;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use App\Support\Features;
 use Illuminate\Database\UniqueConstraintViolationException;

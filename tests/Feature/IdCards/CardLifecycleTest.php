@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use App\Actions\IdCards\ActivateCardAction;
-use App\Actions\IdCards\GenerateCardTokenAction;
-use App\Actions\IdCards\IssueCardAction;
-use App\Actions\IdCards\ReplaceCardAction;
-use App\Actions\IdCards\RevokeCardAction;
-use App\Enums\CardStatus;
+use Modules\IdCards\Application\Actions\ActivateCardAction;
+use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
+use Modules\IdCards\Application\Actions\IssueCardAction;
+use Modules\IdCards\Application\Actions\ReplaceCardAction;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
-use App\Models\CardReplacement;
-use App\Models\CardRequest;
+use Modules\IdCards\Domain\Models\CardReplacement;
+use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Modules\Entitlements\Application\Actions\Entitlements\GrantEntitlementAction;

@@ -6,8 +6,8 @@ namespace Modules\Transport\Application\Services\Boarding;
 
 use App\Backbone\Contracts\CredentialLookup;
 use App\Backbone\Data\CredentialFormat;
-use App\Models\IdCard;
-use App\Services\Nfc\NfcCredentialService;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
 use Modules\Transport\Domain\Enums\TransportVerificationMethod;
 
 /**

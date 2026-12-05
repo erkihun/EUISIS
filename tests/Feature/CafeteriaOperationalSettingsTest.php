@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\PublicHoliday;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;

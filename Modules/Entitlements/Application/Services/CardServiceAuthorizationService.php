@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Entitlements\Application\Services;
 
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use DomainException;
 use Illuminate\Http\Request;

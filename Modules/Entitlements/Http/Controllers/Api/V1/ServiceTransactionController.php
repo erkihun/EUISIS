@@ -6,7 +6,7 @@ namespace Modules\Entitlements\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\VerificationResultResource;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Services\Integration\IntegrationAccessService;
 use DomainException;
 use Modules\Entitlements\Application\Actions\ServiceTransactions\RecordServiceTransactionAction;

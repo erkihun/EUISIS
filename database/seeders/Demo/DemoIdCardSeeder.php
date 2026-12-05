@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace Database\Seeders\Demo;
 
 use App\Actions\Audit\WriteAuditLogAction;
-use App\Actions\IdCards\ActivateCardAction;
-use App\Actions\IdCards\ApproveCardRequestAction;
-use App\Actions\IdCards\IssueCardAction;
-use App\Actions\IdCards\ReportLostOrDamagedCardAction;
-use App\Actions\IdCards\SubmitCardRequestAction;
+use Modules\IdCards\Application\Actions\ActivateCardAction;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\IssueCardAction;
+use Modules\IdCards\Application\Actions\ReportLostOrDamagedCardAction;
+use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
 use App\Enums\AuditEventType;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
-use App\Services\IdCards\IdCardPrintSnapshotService;
+use Modules\IdCards\Application\Services\IdCardPrintSnapshotService;
 use App\Support\Demo\DemoDataset;
 
 /**

@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\CardStatus;
 use App\Enums\DisabilityType;
 use App\Enums\EmployeeStatus;
 use App\Enums\EmploymentType;
 use App\Enums\MaritalStatus;
 use App\Models\Concerns\HasIntegrationEvents;
 use App\Models\Concerns\HasUuidPrimaryKey;
-use App\Observers\EmployeeCardImpactObserver;
 use App\Observers\EmployeeDuplicateFlagObserver;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -34,7 +32,6 @@ class Employee extends Model
     protected static function booted(): void
     {
         // After the integration-event projector, as before (both run once booting is over).
-        static::whenBooted(fn () => static::observe(EmployeeCardImpactObserver::class));
         static::whenBooted(fn () => static::observe(EmployeeDuplicateFlagObserver::class));
     }
 
@@ -163,22 +160,7 @@ class Employee extends Model
         return $this->belongsTo(EmployeeAssignment::class, 'current_assignment_id');
     }
 
-    public function cardRequests(): HasMany
-    {
-        return $this->hasMany(CardRequest::class);
-    }
-
-    public function activeIdCard(): HasOne
-    {
-        return $this->hasOne(IdCard::class)
-            ->where('status', CardStatus::Active)
-            ->whereNull('revoked_at')
-            ->where(function ($query): void {
-                $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()->toDateString());
-            })
-            ->orderByDesc('activated_at')
-            ->orderByDesc('created_at');
-    }
+    // cardRequests() and activeIdCard() are attached by the ID card module (IdCardsServiceProvider).
 
     public function entitlements(): HasMany
     {

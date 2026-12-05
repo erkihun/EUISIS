@@ -3,20 +3,20 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Enums\OrganizationStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\Position;
-use App\Services\IdCards\CardQrPayloadService;
-use App\Services\IdCards\IdCardRenderDataFactory;
-use App\Services\IdCards\IdCardSvgRenderer;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
+use Modules\IdCards\Application\Services\IdCardSvgRenderer;
 
 // Shared by the ID card tests. Kept out of any *Test.php file: requiring a
 // test file re-registers its tests under the requiring file's beforeEach.

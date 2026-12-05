@@ -10,14 +10,12 @@ use Illuminate\Auth\Events\Login;
 use App\Contracts\SmsGateway;
 use App\Models\ActingAppointment;
 use App\Models\AuditLog;
-use App\Models\CardRequest;
 use App\Models\CodeRule;
 use App\Models\DesignImportBatch;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeTransfer;
 use App\Models\GradeLevel;
-use App\Models\IdCard;
 use App\Models\InstitutionMandate;
 use App\Models\IsicActivity;
 use App\Models\JobDescription;
@@ -51,16 +49,13 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
 use App\Models\WorkforcePlanningMethodology;
-use App\Observers\EmployeeAssignmentCardImpactObserver;
 use App\Policies\ActingAppointmentPolicy;
 use App\Policies\AuditLogPolicy;
-use App\Policies\CardRequestPolicy;
 use App\Policies\CodeRulePolicy;
 use App\Policies\DesignImportBatchPolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeTransferPolicy;
 use App\Policies\GradeLevelPolicy;
-use App\Policies\IdCardPolicy;
 use App\Policies\InstitutionMandatePolicy;
 use App\Policies\IsicActivityPolicy;
 use App\Policies\LegacyBaselinePolicy;
@@ -113,6 +108,7 @@ use App\Services\SystemSettings\SystemSettingsService;
 use App\Support\Mail\RuntimeMailSettings;
 use App\Support\Rbac\ApplicantOwnedRecord;
 use App\Support\Rbac\RoleBypassExemptions;
+use App\Support\Rbac\RoleBypassRule;
 use App\Support\RichText\RichTextSanitizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
@@ -196,9 +192,6 @@ class AppServiceProvider extends ServiceProvider
         // becomes escaped paragraphs. The only sanctioned way to echo stored HTML.
         Blade::directive('richtext', fn (string $expression): string => "<?php echo app(\\App\\Support\\RichText\\RichTextSanitizer::class)->sanitize({$expression}) ?? ''; ?>");
 
-        EmployeeAssignment::observe(EmployeeAssignmentCardImpactObserver::class);
-        Organization::observe(EmployeeAssignmentCardImpactObserver::class);
-        Position::observe(EmployeeAssignmentCardImpactObserver::class);
         $this->configureViteAssetMode();
         // No Vite::prefetch(): with 500+ page chunks it downloaded the whole 8 MB
         // bundle on every full page load, which is what made phones crawl. Pages
@@ -254,8 +247,6 @@ class AppServiceProvider extends ServiceProvider
         });
         Gate::policy(PositionService::class, PositionServicePolicy::class);
         Gate::policy(EmployeeTransfer::class, EmployeeTransferPolicy::class);
-        Gate::policy(IdCard::class, IdCardPolicy::class);
-        Gate::policy(CardRequest::class, CardRequestPolicy::class);
         Gate::policy(CodeRule::class, CodeRulePolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
         Gate::policy(OrganizationType::class, OrganizationTypePolicy::class);
@@ -313,13 +304,13 @@ class AppServiceProvider extends ServiceProvider
                 && in_array($ability, ['delete', 'forceDelete', 'archive', 'deactivate', 'assignRoles', 'assignOrganizationScope'], true)) {
                 return null;
             }
-            // Segregation of duties: nobody approves the card request they submitted.
-            if ($ability === 'approve' && $target instanceof CardRequest && $target->isRequestedBy($user)) {
-                return null;
-            }
-            // The card request workflow state binds a Super Admin too: a closed request is not reopened.
-            if ($target instanceof CardRequest && in_array($ability, ['verify', 'approve', 'reject', 'cancel'], true) && ! $target->allowsStep($ability)) {
-                return false;
+            // Rules a record keeps even for a Super Admin (card requests: nobody approves the
+            // request they submitted, and a closed request is not reopened). The record's owner says.
+            if ($target instanceof RoleBypassRule) {
+                $verdict = $target->roleBypassVerdict($user, $ability);
+                if ($verdict !== true) {
+                    return $verdict;
+                }
             }
             // Same rule for transfer and vacancy applications: the policy refuses the
             // applicant every workflow decision, even a Super Admin applicant.
@@ -331,11 +322,6 @@ class AppServiceProvider extends ServiceProvider
             return true;
         });
 
-        /*
-         * Public ID Checker. Keyed on card + IP so one abusive client cannot
-         * spend another card's budget, and so a single card cannot be used to
-         * spam its holder with codes from many addresses.
-         */
         $perUser = static fn (Request $request): string => (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
         // Addis One Assistant (docs/assistant/security.md): per person, both ceilings from System Settings › Assistant.
         RateLimiter::for('assistant', function (Request $request) use ($perUser): array {
@@ -356,16 +342,6 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perDay($settings->dailyCap())->by('pa-d:'.$request->ip()),
             ];
         });
-        RateLimiter::for('id-checker-send-otp', fn (Request $request): array => [
-            Limit::perMinutes(10, 3)->by('pic-send:'.$request->route('cardUuid').'|'.$request->ip()),
-            // Second ceiling: one IP may not farm codes across many cards.
-            Limit::perMinutes(10, 10)->by('pic-send-ip:'.$request->ip()),
-        ]);
-
-        RateLimiter::for('id-checker-verify-otp', fn (Request $request): array => [
-            Limit::perMinute(5)->by('pic-verify:'.$request->route('cardUuid').'|'.$request->ip()),
-        ]);
-
         RateLimiter::for('api', function (Request $request): array {
             $perMinute = 120;
 

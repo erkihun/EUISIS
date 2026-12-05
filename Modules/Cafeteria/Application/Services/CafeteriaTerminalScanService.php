@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Cafeteria\Application\Services;
 
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Cafeteria\Contracts\CafeteriaTerminalScan;

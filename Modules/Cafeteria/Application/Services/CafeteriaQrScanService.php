@@ -10,7 +10,7 @@ use App\Backbone\Contracts\ServiceEligibility;
 use App\Backbone\Data\CredentialFormat;
 use App\Enums\AuditEventType;
 use App\Models\Employee;
-use App\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
