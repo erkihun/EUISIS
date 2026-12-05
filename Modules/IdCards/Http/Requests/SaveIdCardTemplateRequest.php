@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Requests;
 
-use Modules\IdCards\Domain\Models\IdCardTemplate;
+use App\Services\SystemSettings\SystemSettingsService;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Modules\IdCards\Application\Services\IdCardBackPhoto;
 use Modules\IdCards\Application\Services\IdCardFieldImpactService;
 use Modules\IdCards\Application\Services\IdCardHeaderContent;
 use Modules\IdCards\Application\Services\IdCardLayoutElement;
 use Modules\IdCards\Application\Services\IdCardTextStyle;
-use App\Services\SystemSettings\SystemSettingsService;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 
 class SaveIdCardTemplateRequest extends FormRequest
 {

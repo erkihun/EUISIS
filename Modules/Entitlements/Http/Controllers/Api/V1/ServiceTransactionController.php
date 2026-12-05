@@ -6,7 +6,6 @@ namespace Modules\Entitlements\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\VerificationResultResource;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Services\Integration\IntegrationAccessService;
 use DomainException;
 use Modules\Entitlements\Application\Actions\ServiceTransactions\RecordServiceTransactionAction;
@@ -15,6 +14,7 @@ use Modules\Entitlements\Domain\Models\Entitlement;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceType;
 use Modules\Entitlements\Http\Requests\Api\ServiceTransactionRequest;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 class ServiceTransactionController extends Controller
 {
@@ -32,7 +32,7 @@ class ServiceTransactionController extends Controller
 
         if ($result['allowed'] === true) {
             [$cardId] = explode('|', $request->string('token')->toString());
-            $card = IdCard::query()->with('employee')->findOrFail($cardId);
+            $card = IdCardRecord::query()->with('employee')->findOrFail($cardId);
 
             // F19: the entitlement in force today for this service and provider.
             $entitlement = Entitlement::inForceFor((string) $card->employee_id, (string) $serviceTypeModel->id, (string) $provider->getKey());

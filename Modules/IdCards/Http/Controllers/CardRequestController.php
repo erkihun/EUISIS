@@ -4,24 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Controllers;
 
-use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
-use Modules\IdCards\Application\Actions\BulkProcessCardRequestsAction;
-use Modules\IdCards\Application\Actions\CancelCardRequestAction;
-use Modules\IdCards\Application\Actions\RejectCardRequestAction;
-use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
-use Modules\IdCards\Application\Actions\VerifyCardRequestDataAction;
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
-use Modules\IdCards\Contracts\Data\CardRequestType;
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Http\Requests\ApproveCardRequestRequest;
-use Modules\IdCards\Http\Requests\CancelCardRequestRequest;
-use Modules\IdCards\Http\Requests\RejectCardRequestRequest;
-use Modules\IdCards\Http\Requests\StoreCardRequestRequest;
-use Modules\IdCards\Http\Requests\VerifyCardRequestRequest;
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Application\Services\CardRequestEligibility;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,6 +15,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\BulkProcessCardRequestsAction;
+use Modules\IdCards\Application\Actions\CancelCardRequestAction;
+use Modules\IdCards\Application\Actions\RejectCardRequestAction;
+use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
+use Modules\IdCards\Application\Actions\VerifyCardRequestDataAction;
+use Modules\IdCards\Application\Services\CardRequestEligibility;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardRequestType;
+use Modules\IdCards\Domain\Models\CardRequest;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Http\Requests\ApproveCardRequestRequest;
+use Modules\IdCards\Http\Requests\CancelCardRequestRequest;
+use Modules\IdCards\Http\Requests\RejectCardRequestRequest;
+use Modules\IdCards\Http\Requests\StoreCardRequestRequest;
+use Modules\IdCards\Http\Requests\VerifyCardRequestRequest;
 
 class CardRequestController extends Controller
 {

@@ -3,9 +3,9 @@
 namespace Modules\IdCards\Http\Middleware;
 
 use App\Models\ExternalApplication;
-use Modules\IdCards\Application\Services\Nfc\NfcAudit;
 use Closure;
 use Illuminate\Http\Request;
+use Modules\IdCards\Application\Services\Nfc\NfcAudit;
 
 final class NfcApplicationGate
 {

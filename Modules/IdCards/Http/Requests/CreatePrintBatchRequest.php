@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Requests;
 
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\IdCards\Domain\Models\IdCard;
 
 class CreatePrintBatchRequest extends FormRequest
 {

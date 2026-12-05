@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace Modules\IdCards\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Domain\Models\NfcCredential;
-use Modules\IdCards\Domain\Models\NfcVerificationLog;
 use App\Models\Organization;
-use Modules\IdCards\Domain\Models\ServiceTerminal;
-use Modules\IdCards\Application\Services\Nfc\NfcAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -17,6 +13,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\IdCards\Application\Services\Nfc\NfcAccess;
+use Modules\IdCards\Domain\Models\NfcCredential;
+use Modules\IdCards\Domain\Models\NfcVerificationLog;
+use Modules\IdCards\Domain\Models\ServiceTerminal;
 
 /**
  * Read-only NFC administration screens.

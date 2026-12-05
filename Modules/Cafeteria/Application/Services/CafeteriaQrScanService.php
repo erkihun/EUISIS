@@ -10,7 +10,6 @@ use App\Backbone\Contracts\ServiceEligibility;
 use App\Backbone\Data\CredentialFormat;
 use App\Enums\AuditEventType;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -26,10 +25,11 @@ use Modules\Cafeteria\Domain\Enums\CafeteriaTransactionStatus;
 use Modules\Cafeteria\Domain\Enums\CafeteriaUsageMode;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 /**
  * One cafeteria scan, whatever the credential: a QR token string, or an
- * IdCard a server-side NFC verifier already resolved. Only credential
+ * IdCardRecord a server-side NFC verifier already resolved. Only credential
  * verification differs; eligibility, policy, entitlement, pricing and
  * persistence are the same services for both (docs/cafeteria-policy-architecture.md).
  *
@@ -64,7 +64,7 @@ class CafeteriaQrScanService
      * @return array<string, mixed>
      */
     public function process(
-        string|IdCard $qrToken,
+        string|IdCardRecord $qrToken,
         CafeteriaProvider $provider,
         Carbon $scannedAt,
         ?User $actor = null,
@@ -73,10 +73,10 @@ class CafeteriaQrScanService
         bool $dryRun = false,
     ): array {
         return DB::transaction(function () use ($qrToken, $provider, $scannedAt, $actor, $options, $request, $dryRun): array {
-            $resolved = $qrToken instanceof IdCard ? $qrToken : $this->resolveCard($qrToken);
+            $resolved = $qrToken instanceof IdCardRecord ? $qrToken : $this->resolveCard($qrToken);
             if ($resolved !== null) {
                 // Serializes every scanner working on this employee, at any branch.
-                IdCard::whereKey($resolved->id)->lockForUpdate()->first();
+                IdCardRecord::whereKey($resolved->id)->lockForUpdate()->first();
                 Employee::whereKey($resolved->employee_id)->lockForUpdate()->first();
             }
 
@@ -85,7 +85,7 @@ class CafeteriaQrScanService
     }
 
     private function processResolvedInput(
-        string|IdCard $qrToken,
+        string|IdCardRecord $qrToken,
         CafeteriaProvider $cafeteria,
         Carbon $scannedAt,
         ?User $actor,
@@ -100,7 +100,7 @@ class CafeteriaQrScanService
         }
 
         // ── Credential → card → employee ─────────────────────────────────────
-        $card = $qrToken instanceof IdCard ? $qrToken : $this->resolveCard($qrToken);
+        $card = $qrToken instanceof IdCardRecord ? $qrToken : $this->resolveCard($qrToken);
         if ($card === null) {
             return $this->deny('invalid_token_format');
         }
@@ -143,7 +143,7 @@ class CafeteriaQrScanService
             return $this->deny($decision->reason, $employee, $card, $decision->message ?? $this->denialMessage($decision->reason));
         }
 
-        $scanRequestHash = $this->scanRequestHash($qrToken instanceof IdCard ? 'nfc:'.$card->id : $qrToken, $cafeteria, $scannedAt, $usageMode->value);
+        $scanRequestHash = $this->scanRequestHash($qrToken instanceof IdCardRecord ? 'nfc:'.$card->id : $qrToken, $cafeteria, $scannedAt, $usageMode->value);
         if (($existing = $this->existingTransaction('scan_request_hash', $scanRequestHash)) !== null) {
             return $this->existingScanResult($existing);
         }
@@ -242,11 +242,11 @@ class CafeteriaQrScanService
      * and the legacy card-id URL only while id_cards.accept_legacy_qr is on);
      * the cafeteria then loads the card it named for its own rules.
      */
-    private function resolveCard(string $qrToken): ?IdCard
+    private function resolveCard(string $qrToken): ?IdCardRecord
     {
         $credential = $this->credentials->resolveScan($qrToken, CredentialFormat::PublicReference, CredentialFormat::Token, CredentialFormat::LegacyCardId);
 
-        return $credential === null ? null : IdCard::query()
+        return $credential === null ? null : IdCardRecord::query()
             ->with('employee.currentAssignment')
             ->find($credential->cardRecordUuid);
     }
@@ -316,7 +316,7 @@ class CafeteriaQrScanService
     private function deny(
         ?string $reason,
         ?Employee $employee = null,
-        ?IdCard $card = null,
+        ?IdCardRecord $card = null,
         ?string $message = null,
     ): array {
         $reason ??= 'not_eligible';

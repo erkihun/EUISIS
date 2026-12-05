@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Controllers;
 
-use Modules\IdCards\Application\Actions\CreatePrintBatchAction;
-use Modules\IdCards\Application\Actions\MarkCardPrintedAction;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Http\Requests\CreatePrintBatchRequest;
-use Modules\IdCards\Http\Requests\MarkBatchPrintedRequest;
-use Modules\IdCards\Domain\Models\CardPrintBatch;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\IdCards\Application\Actions\CreatePrintBatchAction;
+use Modules\IdCards\Application\Actions\MarkCardPrintedAction;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\CardPrintBatch;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Http\Requests\CreatePrintBatchRequest;
+use Modules\IdCards\Http\Requests\MarkBatchPrintedRequest;
 
 class CardPrintBatchController extends Controller
 {

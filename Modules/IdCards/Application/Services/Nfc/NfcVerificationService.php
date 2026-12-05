@@ -2,13 +2,13 @@
 
 namespace Modules\IdCards\Application\Services\Nfc;
 
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use Modules\IdCards\Domain\Models\IdCard;
 use Modules\IdCards\Domain\Models\NfcCredential;
 use Modules\IdCards\Domain\Models\ServiceTerminal;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class NfcVerificationService
 {

@@ -12,11 +12,9 @@ use App\Backbone\Contracts\OrganizationHierarchy;
 use App\Backbone\Contracts\PositionDirectory;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Backbone\Contracts\UnitDirectory;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\MasterDataWriteMode;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Integration\IntegrationEvent;
 use App\Models\Organization;
 use App\Support\EthiopianCalendar;
@@ -24,6 +22,8 @@ use DateTimeImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Throwable;
 
 /**
@@ -82,7 +82,7 @@ class CoreSmoke extends Command
         });
 
         $this->check('A current active card verifies as valid', function (): bool {
-            $card = IdCard::query()->where('status', CardStatus::Active->value)->where('is_current', true)->whereNull('revoked_at')
+            $card = IdCardRecord::query()->where('status', CardStatus::Active->value)->where('is_current', true)->whereNull('revoked_at')
                 ->whereNotNull('public_card_uuid')->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
                 ->orderBy('id')->first(['id', 'public_card_uuid']);
 

@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\EmployeeLeaveProvider;
-use App\Services\Rbac\ActiveRole;
-use Illuminate\Auth\Events\Login;
 use App\Contracts\SmsGateway;
 use App\Models\ActingAppointment;
 use App\Models\AuditLog;
 use App\Models\CodeRule;
 use App\Models\DesignImportBatch;
 use App\Models\Employee;
-use App\Models\EmployeeAssignment;
 use App\Models\EmployeeTransfer;
 use App\Models\GradeLevel;
 use App\Models\InstitutionMandate;
@@ -34,9 +31,9 @@ use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
 use App\Models\OrganizationUnitType;
 use App\Models\Permission;
-use App\Models\Position; // alias to avoid clash with Illuminate\Support\ServiceProvider
+use App\Models\Position;
 use App\Models\PositionEstablishment;
-use App\Models\PositionProfile;
+use App\Models\PositionProfile; // alias to avoid clash with Illuminate\Support\ServiceProvider
 use App\Models\PositionService;
 use App\Models\Process;
 use App\Models\PublicHoliday;
@@ -44,7 +41,6 @@ use App\Models\Role;
 use App\Models\Service;
 use App\Models\ServiceClassification;
 use App\Models\SupervisorDelegation;
-use App\Services\ReportingLines\UnitHeadSeats;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
@@ -98,9 +94,12 @@ use App\Services\Backup\Infrastructure\ReportBackupAdapter;
 use App\Services\Calendar\CalendarService;
 use App\Services\Calendar\EthiopianCalendarService;
 use App\Services\Calendar\LocalizedDateService;
+use App\Services\Employees\EmployeeGradeResolver;
 use App\Services\Employees\NullEmployeeLeaveProvider;
 use App\Services\Integration\Events\IntegrationEventContext;
 use App\Services\PublicAssistant\PublicAssistantSettings;
+use App\Services\Rbac\ActiveRole;
+use App\Services\ReportingLines\UnitHeadSeats;
 use App\Services\Security\SessionActivityService;
 use App\Services\SituationRoom\SituationMemo;
 use App\Services\Sms\BudgetedSmsGateway;
@@ -110,6 +109,7 @@ use App\Support\Rbac\ApplicantOwnedRecord;
 use App\Support\Rbac\RoleBypassExemptions;
 use App\Support\Rbac\RoleBypassRule;
 use App\Support\RichText\RichTextSanitizer;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
@@ -137,7 +137,7 @@ class AppServiceProvider extends ServiceProvider
         // Situation Room: per-request memo of shared figures, never shared across requests or viewers.
         $this->app->scoped(SituationMemo::class);
         // Recorded grades primed for a list live for the request only (ADR 0054, decision 11).
-        $this->app->scoped(\App\Services\Employees\EmployeeGradeResolver::class);
+        $this->app->scoped(EmployeeGradeResolver::class);
         // Event integration: one correlation id and suppression set per request / job.
         $this->app->scoped(IntegrationEventContext::class);
         // One instance per request / job: holds the employees whose membership sync waits for the commit.

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Requests;
 
+use Illuminate\Foundation\Http\FormRequest;
 use Modules\IdCards\Application\Actions\SuspendCardAction;
 use Modules\IdCards\Domain\Models\IdCard;
-use Illuminate\Foundation\Http\FormRequest;
 
 class SuspendCardRequest extends FormRequest
 {

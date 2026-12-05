@@ -15,7 +15,6 @@ use Modules\Transfer\Domain\Enums\TransferApprovalStatus;
 use Modules\Transfer\Domain\Enums\TransferApprovalType;
 use Modules\Transfer\Domain\Models\TransferApplication;
 use Modules\Transfer\Domain\Models\TransferApproval;
-use Modules\Transfer\Domain\Models\TransferSetting;
 
 readonly class ApproveTransferApprovalAction
 {
@@ -48,7 +47,6 @@ readonly class ApproveTransferApprovalAction
             ]);
 
             $application = $approval->transferApplication()->lockForUpdate()->firstOrFail();
-            $settings = TransferSetting::current();
 
             $auditEvent = match ($approval->approval_type) {
                 TransferApprovalType::Release => AuditEventType::TransferReleaseApproved,
@@ -65,7 +63,7 @@ readonly class ApproveTransferApprovalAction
             );
 
             // Advance application status based on what's next in the chain
-            $nextStatus = $this->resolveNextStatus($approval->approval_type, $settings);
+            $nextStatus = self::nextStatus($application);
             $application->update(['status' => $nextStatus->value]);
 
             // Approval is not implementation.  Capacity and assignment state are
@@ -79,21 +77,31 @@ readonly class ApproveTransferApprovalAction
         });
     }
 
-    private function resolveNextStatus(TransferApprovalType $type, TransferSetting $settings): TransferApplicationStatus
+    /**
+     * The next stage comes from the approval rows created when the candidate
+     * was selected, never from the settings as they are today: a settings
+     * change mid-way would otherwise send the application to a stage with no
+     * approval row (stuck for good) or skip a row that stays pending.
+     */
+    public static function nextStatus(TransferApplication $application): TransferApplicationStatus
     {
-        return match ($type) {
-            TransferApprovalType::Release => $settings->receiving_consent_required
-                ? TransferApplicationStatus::ReceivingPending
-                : ($settings->final_approval_required
-                    ? TransferApplicationStatus::FinalApprovalPending
-                    : TransferApplicationStatus::Approved),
+        $pending = TransferApproval::query()
+            ->where('transfer_application_id', $application->id)
+            ->where('status', TransferApprovalStatus::Pending->value)
+            ->pluck('approval_type')
+            ->map(fn ($type) => $type instanceof TransferApprovalType ? $type : TransferApprovalType::from($type));
 
-            TransferApprovalType::Receiving => $settings->final_approval_required
-                ? TransferApplicationStatus::FinalApprovalPending
-                : TransferApplicationStatus::Approved,
+        foreach ([
+            TransferApprovalType::Release->value => TransferApplicationStatus::ReleasePending,
+            TransferApprovalType::Receiving->value => TransferApplicationStatus::ReceivingPending,
+            TransferApprovalType::Final->value => TransferApplicationStatus::FinalApprovalPending,
+        ] as $type => $status) {
+            if ($pending->contains(fn (TransferApprovalType $p) => $p->value === $type)) {
+                return $status;
+            }
+        }
 
-            TransferApprovalType::Final => TransferApplicationStatus::Approved,
-        };
+        return TransferApplicationStatus::Approved;
     }
 
     /**

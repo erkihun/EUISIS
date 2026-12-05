@@ -5,6 +5,16 @@ declare(strict_types=1);
 namespace Modules\IdCards\Http\Controllers;
 
 use App\Actions\Audit\WriteAuditLogAction;
+use App\Enums\AuditEventType;
+use App\Http\Controllers\Controller;
+use App\Models\Organization;
+use App\Services\Employees\EmployeeGradeResolver;
+use App\Services\OrganizationScope\OrganizationScopeService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 use Modules\IdCards\Application\Actions\ActivateCardAction;
 use Modules\IdCards\Application\Actions\IssueCardAction;
 use Modules\IdCards\Application\Actions\ReinstateCardAction;
@@ -12,9 +22,10 @@ use Modules\IdCards\Application\Actions\ReplaceCardAction;
 use Modules\IdCards\Application\Actions\ReportLostOrDamagedCardAction;
 use Modules\IdCards\Application\Actions\RevokeCardAction;
 use Modules\IdCards\Application\Actions\SuspendCardAction;
-use App\Enums\AuditEventType;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\Nfc\NfcAccess;
 use Modules\IdCards\Contracts\Data\CardStatus;
-use App\Http\Controllers\Controller;
+use Modules\IdCards\Domain\Models\IdCard;
 use Modules\IdCards\Http\Requests\ActivateCardRequest;
 use Modules\IdCards\Http\Requests\IssueCardRequest;
 use Modules\IdCards\Http\Requests\ReinstateCardRequest;
@@ -24,16 +35,6 @@ use Modules\IdCards\Http\Requests\ReportLostCardRequest;
 use Modules\IdCards\Http\Requests\RevokeCardRequest;
 use Modules\IdCards\Http\Requests\SuspendCardRequest;
 use Modules\IdCards\Http\Resources\IdCardResource;
-use Modules\IdCards\Domain\Models\IdCard;
-use App\Models\Organization;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
-use Modules\IdCards\Application\Services\Nfc\NfcAccess;
-use App\Services\OrganizationScope\OrganizationScopeService;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class IdCardController extends Controller
 {
@@ -106,7 +107,7 @@ class IdCardController extends Controller
             ->get();
 
         // One pay query for the page's grades, not one per card (ADR 0054, decision 11).
-        app(\App\Services\Employees\EmployeeGradeResolver::class)->prime($cards->getCollection()->map(fn ($card) => $card->employee));
+        app(EmployeeGradeResolver::class)->prime($cards->getCollection()->map(fn ($card) => $card->employee));
 
         return Inertia::render('IdCards/Index', [
             'cards' => IdCardResource::collection($cards),

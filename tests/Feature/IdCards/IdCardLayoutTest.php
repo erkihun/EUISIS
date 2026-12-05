@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\User;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Modules\IdCards\Application\Services\IdCardLayoutElement;
@@ -10,6 +9,7 @@ use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
 use Modules\IdCards\Application\Services\IdCardSvgRenderer;
 use Modules\IdCards\Application\Services\IdCardTemplateService;
 use Modules\IdCards\Application\Services\IdCardTextStyle;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 use Spatie\Permission\Models\Permission;
 
 require_once __DIR__.'/IdCardFrontHelpers.php';

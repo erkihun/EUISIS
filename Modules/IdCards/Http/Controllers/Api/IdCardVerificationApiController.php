@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace Modules\IdCards\Http\Controllers\Api;
 
 use App\Actions\Audit\WriteAuditLogAction;
-use Modules\IdCards\Application\Adapters\IdCardCredentialStatus;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Enums\AuditEventType;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Services\Integration\EmployeePhotoLinkService;
 use App\Services\Integration\IntegrationAccessService;
 use App\Support\Api\ApiError;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Modules\IdCards\Application\Adapters\IdCardCredentialStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /**
  * Integration endpoints for approved external applications and for people

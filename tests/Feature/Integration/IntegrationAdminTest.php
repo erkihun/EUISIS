@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\RevokeCardAction;
 use App\Models\Integration\IntegrationEvent;
 use App\Models\Integration\WebhookDelivery;
 use App\Models\Integration\WebhookSubscription;
@@ -19,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\IntegrationScenario;
 

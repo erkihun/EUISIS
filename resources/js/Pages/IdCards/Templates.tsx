@@ -392,10 +392,10 @@ function TemplateForm({
         // Clearing an override must preview the current global default, not
         // the previously saved override in the template's resolved header.
         header_config: {
-            city_name_en: form.data.header_config.city_name_en.trim() || getString('id_cards.city_name_en'),
-            city_name_am: form.data.header_config.city_name_am.trim() || getString('id_cards.city_name_am'),
-            bureau_name_en: form.data.header_config.bureau_name_en.trim() || getString('id_cards.bureau_name_en'),
-            bureau_name_am: form.data.header_config.bureau_name_am.trim() || getString('id_cards.bureau_name_am'),
+            city_name_en: form.data.header_config.city_name_en.trim() || getString('general.city_name_en'),
+            city_name_am: form.data.header_config.city_name_am.trim() || getString('general.city_name_am'),
+            bureau_name_en: form.data.header_config.bureau_name_en.trim() || getString('general.bureau_name_en'),
+            bureau_name_am: form.data.header_config.bureau_name_am.trim() || getString('general.bureau_name_am'),
             show_logo: form.data.header_config.show_logo,
             show_secondary_logo: form.data.header_config.show_secondary_logo,
         },
@@ -856,7 +856,7 @@ function TemplateForm({
                     description={label('headerSectionHelp')}
                 >
                     {([
-                        'city_name_am', 'city_name_en', 'bureau_name_am', 'bureau_name_en',
+                        'city_name_am', 'city_name_en',
                     ] as const).map((field) => (
                         <label key={field} className="block text-xs font-medium">
                             {label(`header_${field}`)}
@@ -1264,7 +1264,7 @@ export default function IdCardTemplates({ templates, can, uploadLimitMb }: Props
                      * already states the same trail, so the link was a third
                      * copy of the same navigation.
                      */
-                    backHref={route('system-settings.index', { tab: 'id_cards' })}
+                    backHref={route('id-cards.settings')}
                     title={label('title')}
                     description={label('help')}
                     actions={

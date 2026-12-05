@@ -3,23 +3,23 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Models\ApiEndpointDefinition;
 use App\Models\AuditLog;
-use Modules\IdCards\Domain\Models\CardVerification;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\ExternalApplication;
 use App\Models\HierarchyVersion;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationClosurePath;
 use App\Models\OrganizationType;
 use App\Services\ApiEndpointCatalogService;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Support\Str;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\CardVerification;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /*
  * Stage 4 of the master backbone separation: assignment collection and

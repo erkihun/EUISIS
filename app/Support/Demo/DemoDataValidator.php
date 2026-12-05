@@ -9,7 +9,6 @@ use App\Enums\HierarchyVersionStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
@@ -26,6 +25,7 @@ use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\Cafeteria\Domain\Models\OrganizationCafeteriaAccess;
 use Modules\DailyWork\Domain\Models\DailyActivityLog;
 use Modules\Grievance\Domain\Models\Grievance;
+use Modules\IdCards\Domain\Models\IdCard;
 use Modules\Performance\Domain\Models\StrategicGoal;
 use Modules\Providers\Domain\Models\ProviderUser;
 

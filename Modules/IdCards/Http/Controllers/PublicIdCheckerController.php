@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Modules\IdCards\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Application\Services\PublicIdCheckerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\PublicSite\Contracts\PublicSitePages;
+use Modules\IdCards\Application\Services\PublicIdCheckerService;
+use Modules\IdCards\Contracts\CheckerPageGuidance;
 
 /**
  * Public Global ID Checker — no authentication.
@@ -27,7 +27,7 @@ class PublicIdCheckerController extends Controller
 {
     public function __construct(
         private readonly PublicIdCheckerService $checker,
-        private readonly PublicSitePages $content,
+        private readonly CheckerPageGuidance $content,
     ) {}
 
     /**
@@ -37,7 +37,7 @@ class PublicIdCheckerController extends Controller
      */
     private function guidance(): array
     {
-        return $this->content->sections(PublicSitePages::PAGE_VERIFY);
+        return $this->content->sections();
     }
 
     /** Landing page: manual token entry or QR scan. */

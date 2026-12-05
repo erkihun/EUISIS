@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Integration\IntegrationEvent;
 use App\Models\Organization;
 use App\Models\OrganizationType;
@@ -15,6 +13,8 @@ use App\Models\Position;
 use App\Models\PositionEstablishment;
 use App\Services\Core\BackboneIntegrityChecks;
 use Illuminate\Support\Str;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /*
  * Core Stages 6 and 7: the separated-employee card check, the Core section of

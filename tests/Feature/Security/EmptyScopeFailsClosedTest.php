@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\OrganizationScopeType;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
-use Modules\IdCards\Application\Services\Nfc\NfcAccess;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\IdCards\Application\Services\Nfc\NfcAccess;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\GrievanceScenario;

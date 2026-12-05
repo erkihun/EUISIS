@@ -2,12 +2,12 @@
 
 namespace Modules\IdCards\Application\Services;
 
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use App\Notifications\EmployeePortalNotification;
 use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
+use Modules\IdCards\Domain\Models\IdCard;
 
 class EmployeePortalNotifier
 {

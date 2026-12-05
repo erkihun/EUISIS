@@ -14,4 +14,10 @@ interface EmployeeTransferActivity
      * @return array{applications: list<array<string, mixed>>, open_announcements: list<array<string, mixed>>}
      */
     public function forEmployee(string $employeeId): array;
+
+    /**
+     * True when the employee has been selected for an announced transfer that
+     * is not yet implemented, so no other transfer may start for them.
+     */
+    public function hasSelectionInProgress(string $employeeId): bool;
 }

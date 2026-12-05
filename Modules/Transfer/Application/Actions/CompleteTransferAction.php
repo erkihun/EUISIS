@@ -8,11 +8,9 @@ use App\Actions\Audit\WriteAuditLogAction;
 use App\Backbone\Commands\TransferAssignment;
 use App\Enums\AssignmentStatus;
 use App\Enums\AuditEventType;
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
 use App\Enums\EstablishmentStatus;
 use App\Enums\OccupancyStatus;
 use App\Enums\TransferStatus;
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeTransfer;
@@ -20,14 +18,16 @@ use App\Models\Position;
 use App\Models\PositionEstablishment;
 use App\Models\PositionOccupancy;
 use App\Models\User;
-use Modules\IdCards\Application\Services\IdCardSnapshotComparisonService;
 use App\Services\Integration\Events\TransferEvents;
 use App\Services\OrganizationDesign\JobDescriptionService;
 use App\Services\Positions\PositionCapacityService;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Modules\Entitlements\Contracts\ServiceDeliveryRegistry;
+use Modules\IdCards\Contracts\EmployeeCards;
 use Modules\Performance\Contracts\EmployeePerformance;
 use Modules\Transfer\Contracts\Data\TransferApplicationStatus;
 use Modules\Transfer\Domain\Enums\TransferCardReprintPolicy;
@@ -44,7 +44,7 @@ readonly class CompleteTransferAction
         private ServiceDeliveryRegistry $serviceDelivery,
         private EmployeePerformance $employeePerformance,
         private PositionCapacityService $capacityService,
-        private IdCardSnapshotComparisonService $idCardSnapshotComparison,
+        private EmployeeCards $employeeCards,
         private JobDescriptionService $jobDescriptions,
         private TransferEvents $transferEvents,
         private TransferAssignment $transferAssignment,
@@ -82,11 +82,13 @@ readonly class CompleteTransferAction
                     $application->announcementPosition?->position_id ?? $announcement->position_id,
                 );
                 $establishment = $this->lockAvailableEstablishment($position, $application, $effectiveDate);
-                // The position as a whole (CON-5): people placed by
-                // registration hold slots without an occupancy row.
-                if ($this->capacityService->placementRefusal($position->id, $effectiveDate) === 'validation.position_locked') {
-                    throw ValidationException::withMessages(['position_id' => __('validation.position_locked')]);
-                }
+                // The assignment lock (ADR 0055) is checked when the candidate is
+                // selected (and when the announcement is published), not here: an
+                // opening expires after a few days while the approvals that follow
+                // a selection take weeks, so a re-check would fail every slow
+                // transfer at its last step. Seats are still counted for the
+                // position as a whole (CON-5): people placed by registration hold
+                // slots without an occupancy row.
                 if (! $this->capacityService->hasFreeSlot($position->id, $effectiveDate)) {
                     throw new DomainException('The transfer destination has no available approved capacity.');
                 }
@@ -157,7 +159,7 @@ readonly class CompleteTransferAction
 
                 $settings = TransferSetting::current();
                 $this->handleCardReprint($employee, $newAssignment, $settings, $actor);
-                $this->idCardSnapshotComparison->evaluate($employee->fresh());
+                $this->employeeCards->reviewPrintedDetails((string) $employee->getKey());
                 $this->handleEntitlementRecalculation($employee, $settings);
 
                 $this->writeAuditLogAction->execute(
@@ -188,13 +190,21 @@ readonly class CompleteTransferAction
 
     private function recordImplementationFailure(TransferApplication $application, \Throwable $exception): void
     {
-        // Preserve a non-sensitive failure reason outside the rolled-back transaction.
+        // Preserve a non-sensitive failure reason outside the rolled-back
+        // transaction. Business-rule messages are written for users; anything
+        // else (a database error carries SQL and values) goes to the log only.
+        $message = $exception instanceof DomainException || $exception instanceof ValidationException
+            ? $exception->getMessage()
+            : (string) __('transfers.implementationFailedGeneric');
+        if ($message !== $exception->getMessage()) {
+            Log::error('Transfer implementation failed', ['application_id' => $application->id, 'exception' => $exception]);
+        }
         TransferApplication::query()->whereKey($application->id)
             ->whereIn('status', [TransferApplicationStatus::Approved->value, TransferApplicationStatus::ImplementationFailed->value])
             ->update([
                 'status' => TransferApplicationStatus::ImplementationFailed->value,
                 'implementation_failed_at' => now(),
-                'implementation_failure' => mb_substr($exception->getMessage(), 0, 1000),
+                'implementation_failure' => mb_substr($message, 0, 1000),
             ]);
     }
 
@@ -247,15 +257,15 @@ readonly class CompleteTransferAction
         if ($settings->card_reprint_policy === TransferCardReprintPolicy::NoReprint) {
             return;
         }
-        CardRequest::query()->create([
-            'employee_id' => $employee->id, 'assignment_id' => $assignment->id, 'requested_by' => $actor->id,
-            'reason' => 'transfer',
-            // A requested reprint enters the card queue as submitted, the state the
-            // card-request screens and dashboard count as awaiting verification.
-            'status' => $settings->card_reprint_policy === TransferCardReprintPolicy::AutoReprint
-                ? CardRequestStatus::Approved
-                : CardRequestStatus::Submitted,
-        ]);
+        // The card office's queue belongs to the ID card module: an automatic reprint
+        // arrives approved, a requested one waits for verification.
+        $this->employeeCards->requestReprint(
+            (string) $employee->id,
+            (string) $assignment->id,
+            (string) $actor->id,
+            'transfer',
+            approved: $settings->card_reprint_policy === TransferCardReprintPolicy::AutoReprint,
+        );
     }
 
     private function handleEntitlementRecalculation(Employee $employee, TransferSetting $settings): void

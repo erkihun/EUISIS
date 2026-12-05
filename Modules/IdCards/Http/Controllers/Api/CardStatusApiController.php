@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace Modules\IdCards\Http\Controllers\Api;
 
 use App\Actions\Audit\WriteAuditLogAction;
-use Modules\IdCards\Application\Adapters\IdCardCredentialStatus;
 use App\Enums\AuditEventType;
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Domain\Models\CardVerification;
 use App\Models\ExternalApplication;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Services\Integration\IntegrationAccessService;
 use App\Support\Api\ApiError;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Modules\IdCards\Application\Adapters\IdCardCredentialStatus;
+use Modules\IdCards\Domain\Models\CardVerification;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /**
  * Card credential status and explicit verification records (master

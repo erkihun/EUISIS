@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\Position;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 use Spatie\Permission\Models\Permission;
 
 /*

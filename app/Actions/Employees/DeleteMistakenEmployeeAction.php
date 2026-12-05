@@ -6,7 +6,6 @@ namespace App\Actions\Employees;
 
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeDocument;
@@ -19,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Modules\IdCards\Contracts\Data\CardStatus;
 
 /**
  * Removes an employee record that was registered by mistake.

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\User;
-use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
-use Modules\IdCards\Application\Services\IdCardSvgRenderer;
-use Modules\IdCards\Application\Services\IdCardTemplateService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
+use Modules\IdCards\Application\Services\IdCardSvgRenderer;
+use Modules\IdCards\Application\Services\IdCardTemplateService;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 use Spatie\Permission\Models\Permission;
 
 require_once __DIR__.'/IdCardFrontHelpers.php';

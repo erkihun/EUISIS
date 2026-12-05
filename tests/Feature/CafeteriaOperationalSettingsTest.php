@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\PublicHoliday;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -18,6 +17,7 @@ use Modules\Cafeteria\Domain\Models\CafeteriaServicePolicy;
 use Modules\Cafeteria\Domain\Models\CafeteriaSpecialDay;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\Cafeteria\Domain\Models\EmployeeCafeteriaExclusion;
+use Modules\IdCards\Domain\Models\IdCard;
 use Tests\Support\CafeteriaScenario;
 
 /**

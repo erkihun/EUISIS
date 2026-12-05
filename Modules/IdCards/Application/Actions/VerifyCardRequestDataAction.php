@@ -6,10 +6,10 @@ namespace Modules\IdCards\Application\Actions;
 
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Domain\Models\CardRequest;
 
 readonly class VerifyCardRequestDataAction
 {

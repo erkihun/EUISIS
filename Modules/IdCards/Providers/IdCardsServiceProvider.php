@@ -15,8 +15,6 @@ use App\Models\Organization;
 use App\Models\Position;
 use App\Services\CodeGeneration\CodeRuleTargetRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -40,7 +38,6 @@ use Modules\IdCards\Application\Queries\QrCodeImageRenderer;
 use Modules\IdCards\Contracts\CardDesigns;
 use Modules\IdCards\Contracts\CardExports;
 use Modules\IdCards\Contracts\CardVerificationLog;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use Modules\IdCards\Contracts\EmployeeCards;
 use Modules\IdCards\Contracts\NfcCardScans;
 use Modules\IdCards\Contracts\QrCodeImages;
@@ -122,17 +119,6 @@ final class IdCardsServiceProvider extends ServiceProvider
         EmployeeAssignment::observe(EmployeeAssignmentCardImpactObserver::class);
         Organization::observe(EmployeeAssignmentCardImpactObserver::class);
         Position::observe(EmployeeAssignmentCardImpactObserver::class);
-
-        // The Core employee's card relations.
-        Employee::resolveRelationUsing('cardRequests', fn (Employee $employee): HasMany => $employee->hasMany(CardRequest::class));
-        Employee::resolveRelationUsing('activeIdCard', fn (Employee $employee): HasOne => $employee->hasOne(IdCard::class)
-            ->where('status', CardStatus::Active)
-            ->whereNull('revoked_at')
-            ->where(function ($query): void {
-                $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()->toDateString());
-            })
-            ->orderByDesc('activated_at')
-            ->orderByDesc('created_at'));
 
         // Numbers the module's records take from code rules.
         CodeRuleTargetRegistry::registerTarget(CodeRuleEntityType::IdCard, [

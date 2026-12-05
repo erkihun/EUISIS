@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
-use Modules\IdCards\Contracts\Data\IdCardTemplate;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\SystemSetting;
 use App\Models\User;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
-use Modules\IdCards\Application\Services\IdCardLayoutSettingsService;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\IdCardLayoutSettingsService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\Data\IdCardTemplate;
+use Modules\IdCards\Domain\Models\IdCard;
 use Spatie\Permission\Models\Permission;
 
 it('registers all selectable ID card templates as a public setting', function (): void {
@@ -86,7 +86,7 @@ it('persists the selected template and exposes it to both render paths', functio
         ->all();
 
     $this->actingAs($user)
-        ->patch(route('system-settings.id-cards.update'), $payload)
+        ->patch(route('id-cards.settings.update'), $payload)
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
@@ -112,7 +112,7 @@ it('rejects unsupported ID card templates', function (): void {
 
     $this->actingAs($user)
         ->from(route('system-settings.index'))
-        ->patch(route('system-settings.id-cards.update'), $payload)
+        ->patch(route('id-cards.settings.update'), $payload)
         ->assertRedirect(route('system-settings.index'))
         ->assertSessionHasErrors('template');
 });

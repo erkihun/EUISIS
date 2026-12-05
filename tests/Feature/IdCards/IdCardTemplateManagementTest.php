@@ -3,30 +3,30 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Enums\OrganizationStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\SystemSetting;
 use App\Models\User;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
-use Modules\IdCards\Application\Services\IdCardPngExporter;
-use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
-use Modules\IdCards\Application\Services\IdCardSvgRenderer;
-use Modules\IdCards\Application\Services\IdCardTemplateService;
 use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Feedback\Application\Services\EmployeeFeedbackTokenService;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\IdCardPngExporter;
+use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
+use Modules\IdCards\Application\Services\IdCardSvgRenderer;
+use Modules\IdCards\Application\Services\IdCardTemplateService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 use Spatie\Permission\Models\Permission;
 
 function templatePayload(array $overrides = []): array
@@ -87,7 +87,7 @@ it('opens the authorized template page without exposing private paths', function
         'front_background' => UploadedFile::fake()->image('front.png', 856, 540),
     ]))->assertSessionHasNoErrors();
     $this->get(route('id-card-templates.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('SystemSettings/IdCardTemplates')->has('templates', 1)
+        ->component('IdCards/Templates')->has('templates', 1)
         ->missing('templates.0.front_background_path')->missing('templates.0.back_background_path')
         ->where('can.create', true)->where('can.set_default', true));
 });
@@ -382,7 +382,7 @@ it('keeps rendering templates saved before per-template typography', function ()
 it('overrides the header text per template and inherits every blank field', function (): void {
     $card = templateCard();
     SystemSetting::query()->updateOrCreate(
-        ['group' => 'id_cards', 'key' => 'city_name_am'],
+        ['group' => 'general', 'key' => 'city_name_am'],
         ['type' => 'string', 'value' => 'የሥርዓቱ ከተማ'],
     );
     app(SystemSettingsService::class)->clearCache();

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Policies;
 
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
 use App\Models\User;
 use App\Policies\Concerns\DeniesNonAdminUsers;
 use App\Services\OrganizationScope\OrganizationScopeService;
+use Modules\IdCards\Domain\Models\CardRequest;
 
 readonly class CardRequestPolicy
 {

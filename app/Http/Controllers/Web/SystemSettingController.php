@@ -17,7 +17,6 @@ use App\Http\Requests\Settings\UpdateAssistantSettingsRequest;
 use App\Http\Requests\Settings\UpdateEmailSettingsRequest;
 use App\Http\Requests\Settings\UpdateFieldWorkGpsSettingsRequest;
 use App\Http\Requests\Settings\UpdateGeneralSettingsRequest;
-use App\Http\Requests\Settings\UpdateIdCardSettingsRequest;
 use App\Http\Requests\Settings\UpdateIntelligenceSettingsRequest;
 use App\Http\Requests\Settings\UpdateLocalizationSettingsRequest;
 use App\Http\Requests\Settings\UpdateNotificationSettingsRequest;
@@ -67,6 +66,10 @@ class SystemSettingController extends Controller
         if (isset(SystemSettingsPageNav::WORKING_DAYS_TABS[$tab])) {
             return to_route(SystemSettingsPageNav::WORKING_DAYS_TABS[$tab]);
         }
+        // ID card settings are a page of the ID Cards module (ADR 0056); old links still arrive here.
+        if ($tab === SystemSettingsRegistry::GROUP_ID_CARDS) {
+            return to_route('id-cards.settings');
+        }
         // Someone who keeps the work weeks or the holidays, but not the settings, has those tabs only.
         if (! $canViewSettings) {
             return to_route('working-days.calendar');
@@ -90,7 +93,7 @@ class SystemSettingController extends Controller
 
             $groups[$group] = [
                 'fields' => $fields,
-                // e.g. id_cards → system-settings.manageIdCards (the permission its update request checks).
+                // e.g. email → system-settings.manageEmail (the permission its update request checks).
                 'can_manage' => $user?->can('system-settings.manage'.Str::studly($group)) ?? false,
             ];
         }
@@ -124,11 +127,9 @@ class SystemSettingController extends Controller
                 'manageTelegram' => $user?->can('system-settings.manageTelegram') ?? false,
                 'manageSecurity' => $user?->can('system-settings.manageSecurity') ?? false,
                 'manageAppearance' => $user?->can('system-settings.manageAppearance') ?? false,
-                'manageIdCards' => $user?->can('system-settings.manageIdCards') ?? false,
                 'manageFieldWorkGps' => $user?->can('system-settings.manageFieldWorkGps') ?? false,
                 'manageSituationRoom' => $user?->can('system-settings.manageSituationRoom') ?? false,
                 'manageIntelligence' => $user?->can('system-settings.manageIntelligence') ?? false,
-                'viewIdCardTemplates' => $user?->can('id_card_templates.view') ?? false,
                 'clearCache' => $user?->can('system-settings.clearCache') ?? false,
                 'testChannels' => $user?->can('system-settings.testNotificationChannels') ?? false,
                 // Drives the API Management tab beside Security.
@@ -271,17 +272,6 @@ class SystemSettingController extends Controller
         );
 
         return back()->with('flash', ['message' => __('settings.messages.appearance_updated'), 'type' => 'success']);
-    }
-
-    public function updateIdCards(UpdateIdCardSettingsRequest $request): RedirectResponse
-    {
-        $this->updateGroupAction->execute(
-            SystemSettingsRegistry::GROUP_ID_CARDS,
-            $request->validated(),
-            $request->user(),
-        );
-
-        return back()->with('flash', ['message' => __('settings.messages.id_cards_updated'), 'type' => 'success']);
     }
 
     public function updateFieldWorkGps(UpdateFieldWorkGpsSettingsRequest $request): RedirectResponse

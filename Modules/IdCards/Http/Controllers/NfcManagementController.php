@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Modules\IdCards\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Domain\Models\NfcCredential;
-use Modules\IdCards\Application\Services\Nfc\NfcAccess;
-use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\IdCards\Application\Services\Nfc\NfcAccess;
+use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\NfcCredential;
 
 /**
  * Credential lifecycle actions for one ID card.

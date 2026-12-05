@@ -8,7 +8,6 @@ use App\Enums\OrganizationScopeType;
 use App\Enums\OrganizationStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\Role;
@@ -19,6 +18,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\DailyWork\Domain\Models\DailyActivityLog;
+use Modules\IdCards\Domain\Models\IdCard;
 use Modules\Performance\Application\Services\EpmsAccess;
 use Modules\Providers\Domain\Models\ProviderUser;
 

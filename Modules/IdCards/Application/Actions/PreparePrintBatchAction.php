@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Actions;
 
-use Modules\IdCards\Domain\Models\CardPrintBatch;
-use Modules\IdCards\Domain\Models\CardPrintBatchItem;
 use App\Models\User;
-use Modules\IdCards\Application\Services\IdCardPrintSnapshotService;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Application\Services\IdCardPrintSnapshotService;
+use Modules\IdCards\Domain\Models\CardPrintBatch;
+use Modules\IdCards\Domain\Models\CardPrintBatchItem;
 
 /**
  * Freezes the card faces for a batch before it prints: each pending card gets

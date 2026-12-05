@@ -6,7 +6,6 @@ namespace Modules\Cafeteria\Domain\Models;
 
 use App\Models\Concerns\HasUuidPrimaryKey;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Modules\Cafeteria\Domain\Enums\CafeteriaTransactionStatus;
 use Modules\Cafeteria\Domain\Enums\CafeteriaUsageMode;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\Providers\Contracts\ReadModels\ProviderRecord;
 
 class CafeteriaTransaction extends Model
@@ -131,7 +131,7 @@ class CafeteriaTransaction extends Model
 
     public function idCard(): BelongsTo
     {
-        return $this->belongsTo(IdCard::class, 'id_card_id');
+        return $this->belongsTo(IdCardRecord::class, 'id_card_id');
     }
 
     public function provider(): BelongsTo

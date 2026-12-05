@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Services;
 
-use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 
 final class IdCardTemplateService
 {

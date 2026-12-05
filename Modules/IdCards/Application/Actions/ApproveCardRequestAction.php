@@ -6,18 +6,18 @@ namespace Modules\IdCards\Application\Actions;
 
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
+use App\Enums\EmployeeStatus;
+use App\Models\Employee;
+use App\Models\User;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Application\Services\CardRequestEligibility;
 use Modules\IdCards\Contracts\Data\CardRequestStatus;
 use Modules\IdCards\Contracts\Data\CardRequestType;
 use Modules\IdCards\Contracts\Data\CardStatus;
-use App\Enums\EmployeeStatus;
 use Modules\IdCards\Domain\Models\CardReplacement;
 use Modules\IdCards\Domain\Models\CardRequest;
-use App\Models\Employee;
 use Modules\IdCards\Domain\Models\IdCard;
-use App\Models\User;
-use Modules\IdCards\Application\Services\CardRequestEligibility;
-use DomainException;
-use Illuminate\Support\Facades\DB;
 
 readonly class ApproveCardRequestAction
 {

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Infrastructure\Console;
 
-use Modules\IdCards\Domain\Models\CardReplacement;
-use Modules\IdCards\Domain\Models\IdCard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Domain\Models\CardReplacement;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /**
  * Reports card replacement records whose new card was never linked (before the

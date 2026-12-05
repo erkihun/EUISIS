@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Controllers;
 
-use Modules\IdCards\Application\Actions\CreatePrintBatchAction;
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Domain\Models\CardPrintBatch;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
-use Modules\IdCards\Application\Services\IdCardPrintSelection;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +15,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\IdCards\Application\Actions\CreatePrintBatchAction;
+use Modules\IdCards\Application\Services\IdCardPrintSelection;
+use Modules\IdCards\Domain\Models\CardPrintBatch;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /**
  * Bulk printing: pick many cards at once — a whole organization, one unit

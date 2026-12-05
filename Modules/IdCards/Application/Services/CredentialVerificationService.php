@@ -5,9 +5,9 @@ namespace Modules\IdCards\Application\Services;
 use App\Backbone\Contracts\CredentialLookup;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Backbone\Data\CredentialFormat;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Application\Services\Nfc\NfcVerificationService;
 use Illuminate\Http\Request;
+use Modules\IdCards\Application\Services\Nfc\NfcVerificationService;
+use Modules\IdCards\Domain\Models\IdCard;
 
 final class CredentialVerificationService
 {

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Requests;
 
-use Modules\IdCards\Domain\Models\CardRequest;
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\IdCards\Domain\Models\CardRequest;
 
 class RejectCardRequestRequest extends FormRequest
 {

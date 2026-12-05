@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\OrganizationScopeType;
-use Modules\IdCards\Domain\Models\CardPrintBatch;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\OrganizationType;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\CardPrintBatch;
+use Modules\IdCards\Domain\Models\IdCard;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\GrievanceScenario;
 

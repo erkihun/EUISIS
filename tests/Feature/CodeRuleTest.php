@@ -3,16 +3,12 @@
 declare(strict_types=1);
 
 use App\Actions\CodeRules\GenerateCodeAction;
-use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
 use App\Enums\AssignmentStatus;
 use App\Enums\AuditEventType;
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
-use Modules\IdCards\Contracts\Data\CardRequestType;
 use App\Enums\CodeRuleEntityType;
 use App\Enums\CodeRuleResetFrequency;
 use App\Enums\EmployeeStatus;
 use App\Enums\OrganizationStatus;
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\CodeRule;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
@@ -24,6 +20,10 @@ use App\Models\Position;
 use App\Models\User;
 use App\Services\CodeGeneration\CodeGeneratorService;
 use Inertia\Testing\AssertableInertia;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardRequestType;
+use Modules\IdCards\Domain\Models\CardRequest;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 

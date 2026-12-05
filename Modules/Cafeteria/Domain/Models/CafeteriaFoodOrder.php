@@ -6,10 +6,10 @@ namespace Modules\Cafeteria\Domain\Models;
 
 use App\Models\Concerns\HasUuidPrimaryKey;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 class CafeteriaFoodOrder extends Model
 {
@@ -67,7 +67,7 @@ class CafeteriaFoodOrder extends Model
 
     public function idCard(): BelongsTo
     {
-        return $this->belongsTo(IdCard::class, 'id_card_id');
+        return $this->belongsTo(IdCardRecord::class, 'id_card_id');
     }
 
     public function fulfilledTransaction(): BelongsTo

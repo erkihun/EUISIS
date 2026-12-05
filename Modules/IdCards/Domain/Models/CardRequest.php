@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Domain\Models;
 
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
-use Modules\IdCards\Contracts\Data\CardRequestType;
 use App\Models\Concerns\HasUuidPrimaryKey;
-use Illuminate\Database\Eloquent\Model;
-use App\Support\Rbac\RoleBypassRule;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\Employee;
 use App\Models\User;
+use App\Support\Rbac\RoleBypassRule;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardRequestType;
 
 class CardRequest extends Model implements RoleBypassRule
 {

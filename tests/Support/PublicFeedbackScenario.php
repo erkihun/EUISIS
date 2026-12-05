@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
@@ -19,6 +17,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Modules\Feedback\Application\Services\EmployeeFeedbackTokenService;
 use Modules\Feedback\Domain\Models\EmployeeFeedbackToken;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /**
  * One scanned-employee scenario for the public feedback tests: an active

@@ -7,11 +7,11 @@ namespace Modules\IdCards\Application\Adapters;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Backbone\Data\EligibilityDecision;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
-use Modules\IdCards\Application\Services\EmployeeServiceEligibilityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Modules\IdCards\Application\Services\EmployeeServiceEligibilityService;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /** Delegates to the existing eligibility service, so every caller gets the same rules and audit. */
 final class CardBasedServiceEligibility implements ServiceEligibility

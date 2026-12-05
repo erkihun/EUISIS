@@ -5,11 +5,11 @@ namespace Modules\IdCards\Application\Services\Nfc;
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Models\ExternalApplication;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Modules\IdCards\Domain\Models\NfcCredential;
 use Modules\IdCards\Domain\Models\NfcVerificationLog;
 use Modules\IdCards\Domain\Models\ServiceTerminal;
-use App\Models\User;
-use Illuminate\Http\Request;
 
 final class NfcAudit
 {

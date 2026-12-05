@@ -13,6 +13,21 @@ use Modules\Transfer\Domain\Models\TransferApplication;
 /** My Portal's transfer card: the employee's latest applications and the open announcements they have not applied to. */
 final class EmployeeTransferPortalSummary implements EmployeeTransferActivity
 {
+    public function hasSelectionInProgress(string $employeeId): bool
+    {
+        return TransferApplication::query()
+            ->where('employee_id', $employeeId)
+            ->whereIn('status', [
+                TransferApplicationStatus::Selected->value,
+                TransferApplicationStatus::ReleasePending->value,
+                TransferApplicationStatus::ReceivingPending->value,
+                TransferApplicationStatus::FinalApprovalPending->value,
+                TransferApplicationStatus::Approved->value,
+                TransferApplicationStatus::ImplementationFailed->value,
+            ])
+            ->exists();
+    }
+
     /**
      * @return array{applications: list<array<string, mixed>>, open_announcements: list<array<string, mixed>>}
      */

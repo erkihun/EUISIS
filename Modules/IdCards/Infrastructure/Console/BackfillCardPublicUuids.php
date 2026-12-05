@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Infrastructure\Console;
 
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Console\Command;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Domain\Models\IdCard;
 
 class BackfillCardPublicUuids extends Command
 {

@@ -2,16 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
-use Modules\IdCards\Application\Actions\ReinstateCardAction;
-use Modules\IdCards\Application\Actions\ReplaceCardAction;
-use Modules\IdCards\Application\Actions\ReportLostOrDamagedCardAction;
-use Modules\IdCards\Application\Actions\SuspendCardAction;
-use Modules\IdCards\Application\Adapters\CardBasedServiceEligibility;
 use App\Backbone\Adapters\ClosurePathOrganizationHierarchy;
 use App\Backbone\Adapters\EloquentAssignmentContextReader;
 use App\Backbone\Adapters\EloquentEmployeeDirectory;
-use Modules\IdCards\Application\Adapters\IdCardCredentialStatus;
 use App\Backbone\Commands\TransferAssignment;
 use App\Backbone\Contracts\AssignmentContextReader;
 use App\Backbone\Contracts\CardCredentialStatus;
@@ -19,13 +12,10 @@ use App\Backbone\Contracts\EmployeeDirectory;
 use App\Backbone\Contracts\OrganizationHierarchy;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
-use Modules\IdCards\Domain\Models\CardReplacement;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationClosurePath;
 use App\Models\OrganizationType;
@@ -34,6 +24,16 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\ReinstateCardAction;
+use Modules\IdCards\Application\Actions\ReplaceCardAction;
+use Modules\IdCards\Application\Actions\ReportLostOrDamagedCardAction;
+use Modules\IdCards\Application\Actions\SuspendCardAction;
+use Modules\IdCards\Application\Adapters\CardBasedServiceEligibility;
+use Modules\IdCards\Application\Adapters\IdCardCredentialStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\CardReplacement;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /*
  * Stage 1 of the master backbone separation (docs/architecture/backbone-refactor-migration.md):

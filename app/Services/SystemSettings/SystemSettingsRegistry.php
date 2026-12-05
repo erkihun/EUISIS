@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\SystemSettings;
 
-use Modules\IdCards\Contracts\Data\IdCardTemplate;
 use App\Services\Intelligence\AI\AiProviderCatalog;
+use Modules\IdCards\Contracts\Data\IdCardTemplate;
 
 class SystemSettingsRegistry
 {
@@ -172,6 +172,51 @@ class SystemSettingsRegistry
                     isRequired: true,
                     validationRules: ['required', 'string', 'max:200'],
                     sortOrder: 30,
+                ),
+                // The institution's names: sign-in page, sidebar, and the default ID card header.
+                'city_name_en' => self::field(
+                    type: 'string',
+                    default: 'Addis Ababa City Administration',
+                    labelEn: 'City Name (English)',
+                    labelAm: 'የከተማ ስም (እንግሊዝኛ)',
+                    descriptionEn: 'Name of the city administration, shown on the sign-in page, in the sidebar and as the default ID card header (English).',
+                    descriptionAm: 'በመግቢያ ገጽ፣ በጎን ምናሌ እና እንደ ነባሪ በመታወቂያ ካርድ ራስጌ ላይ የሚታይ የከተማ አስተዳደሩ ስም (እንግሊዝኛ)።',
+                    isPublic: true,
+                    validationRules: ['required', 'string', 'max:120'],
+                    sortOrder: 31,
+                ),
+                'city_name_am' => self::field(
+                    type: 'string',
+                    default: 'አዲስ አበባ ከተማ አስተዳደር',
+                    labelEn: 'City Name (Amharic)',
+                    labelAm: 'የከተማ ስም (አማርኛ)',
+                    descriptionEn: 'Name of the city administration, shown on the sign-in page, in the sidebar and as the default ID card header (Amharic).',
+                    descriptionAm: 'በመግቢያ ገጽ፣ በጎን ምናሌ እና እንደ ነባሪ በመታወቂያ ካርድ ራስጌ ላይ የሚታይ የከተማ አስተዳደሩ ስም (አማርኛ)።',
+                    isPublic: true,
+                    validationRules: ['required', 'string', 'max:120'],
+                    sortOrder: 32,
+                ),
+                'bureau_name_en' => self::field(
+                    type: 'string',
+                    default: 'Public Service & HRD Bureau',
+                    labelEn: 'Bureau Name (English)',
+                    labelAm: 'የቢሮ ስም (እንግሊዝኛ)',
+                    descriptionEn: 'Name of the bureau that runs the system, shown under the city name on the sign-in page (English).',
+                    descriptionAm: 'በመግቢያ ገጽ ላይ ከከተማው ስም ሥር የሚታይ፣ ሥርዓቱን የሚያስተዳድረው ቢሮ ስም (እንግሊዝኛ)።',
+                    isPublic: true,
+                    validationRules: ['required', 'string', 'max:120'],
+                    sortOrder: 33,
+                ),
+                'bureau_name_am' => self::field(
+                    type: 'string',
+                    default: 'ፐብሊክ ሰርቪስና የሰው ሀብት ልማት ቢሮ',
+                    labelEn: 'Bureau Name (Amharic)',
+                    labelAm: 'የቢሮ ስም (አማርኛ)',
+                    descriptionEn: 'Name of the bureau that runs the system, shown under the city name on the sign-in page (Amharic).',
+                    descriptionAm: 'በመግቢያ ገጽ ላይ ከከተማው ስም ሥር የሚታይ፣ ሥርዓቱን የሚያስተዳድረው ቢሮ ስም (አማርኛ)።',
+                    isPublic: true,
+                    validationRules: ['required', 'string', 'max:120'],
+                    sortOrder: 34,
                 ),
                 'default_dashboard_route' => self::field(
                     type: 'select',
@@ -737,51 +782,6 @@ class SystemSettingsRegistry
                     sortOrder: 60,
                     templateManaged: true,
                 ),
-                // Front card — header text
-                'city_name_en' => self::field(
-                    type: 'string',
-                    default: 'Addis Ababa City Administration',
-                    labelEn: 'City Name (English)',
-                    labelAm: 'የከተማ ስም (እንግሊዝኛ)',
-                    descriptionEn: 'City name shown in the card header (English).',
-                    descriptionAm: 'በካርድ ራስጌ ላይ የሚታይ የከተማ ስም (እንግሊዝኛ)።',
-                    isPublic: true,
-                    validationRules: ['required', 'string', 'max:120'],
-                    sortOrder: 70,
-                ),
-                'city_name_am' => self::field(
-                    type: 'string',
-                    default: 'አዲስ አበባ ከተማ አስተዳደር',
-                    labelEn: 'City Name (Amharic)',
-                    labelAm: 'የከተማ ስም (አማርኛ)',
-                    descriptionEn: 'City name shown in the card header (Amharic).',
-                    descriptionAm: 'በካርድ ራስጌ ላይ የሚታይ የከተማ ስም (አማርኛ)።',
-                    isPublic: true,
-                    validationRules: ['required', 'string', 'max:120'],
-                    sortOrder: 80,
-                ),
-                'bureau_name_en' => self::field(
-                    type: 'string',
-                    default: 'Public Service & HRD Bureau',
-                    labelEn: 'Bureau Name (English)',
-                    labelAm: 'የቢሮ ስም (እንግሊዝኛ)',
-                    descriptionEn: 'Bureau sub-title shown in the card header (English).',
-                    descriptionAm: 'በካርድ ራስጌ ላይ የሚታይ የቢሮ ስም (እንግሊዝኛ)።',
-                    isPublic: true,
-                    validationRules: ['required', 'string', 'max:120'],
-                    sortOrder: 90,
-                ),
-                'bureau_name_am' => self::field(
-                    type: 'string',
-                    default: 'ፐብሊክ ሰርቪስና የሰው ሀብት ልማት ቢሮ',
-                    labelEn: 'Bureau Name (Amharic)',
-                    labelAm: 'የቢሮ ስም (አማርኛ)',
-                    descriptionEn: 'Bureau sub-title shown in the card header (Amharic).',
-                    descriptionAm: 'በካርድ ራስጌ ላይ የሚታይ የቢሮ ስም (አማርኛ)።',
-                    isPublic: true,
-                    validationRules: ['required', 'string', 'max:120'],
-                    sortOrder: 100,
-                ),
                 /*
                  * Which employee details print, the header logos and the
                  * signature are chosen per template (ID Card Templates), so
@@ -1158,6 +1158,10 @@ class SystemSettingsRegistry
             'app.official_name_en',
             'app.official_name_am',
             'general.organization_name',
+            'general.city_name_en',
+            'general.city_name_am',
+            'general.bureau_name_en',
+            'general.bureau_name_am',
             'general.support_email',
             'general.support_phone',
             'general.system_environment_label',
@@ -1200,10 +1204,6 @@ class SystemSettingsRegistry
             'id_cards.front_text_secondary',
             'id_cards.front_name_font_size',
             'id_cards.front_label_font_size',
-            'id_cards.city_name_en',
-            'id_cards.city_name_am',
-            'id_cards.bureau_name_en',
-            'id_cards.bureau_name_am',
             'id_cards.show_photo',
             'id_cards.show_card_number',
             'id_cards.show_qr',

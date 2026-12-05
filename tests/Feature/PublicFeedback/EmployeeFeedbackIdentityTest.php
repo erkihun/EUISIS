@@ -3,10 +3,8 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Models\EmployeeAssignment;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Support\EmployeePhotoStorage;
@@ -18,6 +16,8 @@ use Modules\Feedback\Application\Services\EmployeeFeedbackTokenService;
 use Modules\Feedback\Application\Services\OrganizationFeedbackQrService;
 use Modules\Feedback\Application\Services\PublicFeedbackFormToken;
 use Modules\Feedback\Domain\Models\EmployeeServiceFeedback;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 use Tests\Support\PublicFeedbackScenario;
 
 /*

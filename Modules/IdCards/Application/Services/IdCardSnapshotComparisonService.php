@@ -7,9 +7,8 @@ namespace Modules\IdCards\Application\Services;
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Application\Services\EmployeePortalNotifier;
 use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Domain\Models\IdCard;
 
 class IdCardSnapshotComparisonService
 {

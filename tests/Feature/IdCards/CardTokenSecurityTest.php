@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\OrganizationStatus;
-use Modules\IdCards\Domain\Models\CardVerification;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\User;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
-use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
 use Modules\Entitlements\Application\Actions\Entitlements\GrantEntitlementAction;
 use Modules\Entitlements\Application\Actions\ServiceTransactions\VerifyCardForServiceAction;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceType;
+use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\CardVerification;
+use Modules\IdCards\Domain\Models\IdCard;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 

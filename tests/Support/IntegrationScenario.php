@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\EstablishmentStatus;
 use App\Enums\HierarchyVersionStatus;
@@ -14,7 +13,6 @@ use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\ExternalApplication;
 use App\Models\HierarchyVersion;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Integration\IntegrationEvent;
 use App\Models\Integration\WebhookSubscription;
 use App\Models\Organization;
@@ -25,10 +23,12 @@ use App\Models\Position;
 use App\Models\PositionEstablishment;
 use App\Models\User;
 use App\Services\ApiEndpointCatalogService;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
 use App\Services\Integration\Events\OutboxPublisher;
 use App\Services\Integration\Webhooks\SubscriptionService;
 use Illuminate\Support\Str;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /**
  * Synthetic fixtures for the event integration layer: a bureau with a woreda

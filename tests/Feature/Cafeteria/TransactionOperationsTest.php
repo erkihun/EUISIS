@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\AuditLog;
 use App\Models\User;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -17,6 +16,7 @@ use Modules\Cafeteria\Domain\Models\CafeteriaProviderAssignment;
 use Modules\Cafeteria\Domain\Models\CafeteriaProviderLedgerEntry;
 use Modules\Cafeteria\Domain\Models\CafeteriaSubsidyLedger;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\CafeteriaScenario;
 

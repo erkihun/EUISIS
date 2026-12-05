@@ -139,6 +139,7 @@ const MODULE_TABLE_READERS = [
         'app/Services/Intelligence/Business/PublicVoiceAnalysis.php' => 'reporting',
         'app/Services/Intelligence/Business/ServiceAnalysis.php' => 'reporting',
         // Situation Room panels aggregate submissions within the viewer's scope and target grants (totals only).
+        'app/Services/SituationRoom/Analytics/ComplaintsAnalytics.php' => 'reporting',
         'app/Services/SituationRoom/Analytics/CriticalAttentionAnalytics.php' => 'reporting',
         'app/Services/SituationRoom/Analytics/DataQualityAnalytics.php' => 'reporting',
         'app/Services/SituationRoom/Analytics/PublicVoiceAnalytics.php' => 'reporting',

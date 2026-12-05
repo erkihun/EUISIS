@@ -6,10 +6,10 @@ namespace Modules\Transport\Domain\Models;
 
 use App\Models\Concerns\HasUuidPrimaryKey;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\Providers\Contracts\ReadModels\ProviderRecord;
 use Modules\Providers\Contracts\ReadModels\ProviderUserRecord;
 use Modules\Transport\Domain\Enums\TransportDirection;
@@ -89,7 +89,7 @@ class TransportTransaction extends Model
 
     public function idCard(): BelongsTo
     {
-        return $this->belongsTo(IdCard::class);
+        return $this->belongsTo(IdCardRecord::class);
     }
 
     public function pass(): BelongsTo

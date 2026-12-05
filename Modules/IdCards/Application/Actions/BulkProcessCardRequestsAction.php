@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Actions;
 
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\User;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Domain\Models\CardRequest;
 
 /**
  * Verify, approve or reject every card request a list shows, one request at a

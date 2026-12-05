@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Models\Employee;
 use App\Models\HierarchyVersion;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationEdge;
 use App\Models\OrganizationType;
@@ -14,7 +12,6 @@ use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\SystemSetting;
 use App\Models\User;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
@@ -36,6 +33,9 @@ use Modules\Grievance\Contracts\Data\GrievanceStatus;
 use Modules\Grievance\Domain\Models\Grievance;
 use Modules\Grievance\Domain\Models\GrievanceCommittee;
 use Modules\Grievance\Domain\Models\GrievanceRoute;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 use Modules\Performance\Domain\Models\StrategicGoal;
 use Modules\Providers\Domain\Models\ProviderUser;
 

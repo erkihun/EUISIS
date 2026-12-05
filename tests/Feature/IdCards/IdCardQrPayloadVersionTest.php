@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
 use Modules\IdCards\Application\Services\IdCardSvgRenderer;
+use Modules\IdCards\Domain\Models\IdCard;
 
 require_once __DIR__.'/IdCardFrontHelpers.php';
 

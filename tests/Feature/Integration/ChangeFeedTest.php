@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\RevokeCardAction;
 use App\Models\Integration\IntegrationEvent;
 use App\Models\User;
 use App\Services\Integration\Events\FeedCursor;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
 use Modules\Transfer\Application\Actions\CompleteTransferAction;
 use Modules\Transfer\Contracts\Data\TransferAnnouncementStatus;
 use Modules\Transfer\Contracts\Data\TransferApplicationStatus;

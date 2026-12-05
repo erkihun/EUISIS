@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Contracts\Data\IdCardTemplate;
 use Modules\IdCards\Application\Services\IdCardLayoutSettings;
 use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
 use Modules\IdCards\Application\Services\IdCardRenderData;
 use Modules\IdCards\Application\Services\IdCardSvgRenderer;
 use Modules\IdCards\Application\Services\QrCodeVersionResolver;
 use Modules\IdCards\Application\Services\QrPayloadSecurityValidator;
+use Modules\IdCards\Contracts\Data\IdCardTemplate;
 
 it('renders distinct SVG treatments for every ID card template', function (
     IdCardTemplate $template,
@@ -138,7 +138,7 @@ it('wraps a long back notice across lines instead of cutting it off', function (
 it('keeps portrait sections independently manageable and omits removed back content', function (): void {
     $front = file_get_contents(__DIR__.'/../../resources/js/Components/IdCards/IdCardPortraitFront.tsx');
     $back = file_get_contents(__DIR__.'/../../resources/js/Components/IdCards/IdCardPortraitBack.tsx');
-    $editor = file_get_contents(__DIR__.'/../../resources/js/Pages/SystemSettings/IdCardTemplates.tsx');
+    $editor = file_get_contents(__DIR__.'/../../resources/js/Pages/IdCards/Templates.tsx');
     $layoutContext = file_get_contents(__DIR__.'/../../resources/js/Components/IdCards/IdCardTemplateContext.tsx');
     $svgRenderer = file_get_contents(__DIR__.'/../../app/Services/IdCards/IdCardSvgRenderer.php');
     $dataFactory = file_get_contents(__DIR__.'/../../app/Services/IdCards/IdCardRenderDataFactory.php');

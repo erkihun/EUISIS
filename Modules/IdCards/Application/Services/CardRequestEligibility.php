@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Services;
 
+use App\Enums\EmployeeStatus;
+use App\Models\Employee;
+use Illuminate\Support\Collection;
 use Modules\IdCards\Contracts\Data\CardRequestStatus;
 use Modules\IdCards\Contracts\Data\CardRequestType;
 use Modules\IdCards\Contracts\Data\CardStatus;
-use App\Enums\EmployeeStatus;
-use App\Models\Employee;
 use Modules\IdCards\Domain\Models\IdCard;
-use Illuminate\Support\Collection;
 
 class CardRequestEligibility
 {

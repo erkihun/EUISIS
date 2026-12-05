@@ -1,25 +1,18 @@
 <?php
 
 use App\Contracts\SmsGateway;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmploymentType;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeContactVerification;
 use App\Models\EmployeeCorrectionRequest;
 use App\Models\EmployeeDocument;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Domain\Models\IdCardPrintSnapshot;
-use Modules\IdCards\Domain\Models\IdCardTemplate;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\User;
 use App\Notifications\EmployeeContactCode;
 use App\Notifications\EmployeePortalNotification;
 use App\Services\Employees\EmployeeContactVerificationService;
-use Modules\IdCards\Application\Services\EmployeePortalNotifier;
-use Modules\IdCards\Application\Services\IdCardPrintSnapshotService;
-use Modules\IdCards\Application\Services\IdCardSnapshotComparisonService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Http\UploadedFile;
@@ -30,6 +23,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\IdCards\Application\Services\EmployeePortalNotifier;
+use Modules\IdCards\Application\Services\IdCardPrintSnapshotService;
+use Modules\IdCards\Application\Services\IdCardSnapshotComparisonService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\IdCardPrintSnapshot;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
 use Spatie\Permission\Models\Permission;
 
 function selfServiceFixture(?array $fields = null, string $orientation = 'landscape'): array

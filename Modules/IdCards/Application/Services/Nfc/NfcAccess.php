@@ -2,10 +2,10 @@
 
 namespace Modules\IdCards\Application\Services\Nfc;
 
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Support\Collection;
+use Modules\IdCards\Domain\Models\IdCard;
 
 final class NfcAccess
 {

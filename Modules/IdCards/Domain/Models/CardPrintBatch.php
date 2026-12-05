@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Modules\IdCards\Domain\Models;
 
 use App\Models\Concerns\HasUuidPrimaryKey;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use App\Models\User;
 
 class CardPrintBatch extends Model
 {

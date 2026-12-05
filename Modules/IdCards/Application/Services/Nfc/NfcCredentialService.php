@@ -2,12 +2,12 @@
 
 namespace Modules\IdCards\Application\Services\Nfc;
 
-use Modules\IdCards\Contracts\Data\CardStatus;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Domain\Models\NfcCredential;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\NfcCredential;
 
 final class NfcCredentialService
 {

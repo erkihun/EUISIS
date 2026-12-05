@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Transport;
 
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Modules\Entitlements\Domain\Models\ServiceType;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 use Modules\Providers\Domain\Models\Provider;
 use Modules\Providers\Domain\Models\ProviderType;
 use Modules\Transport\Domain\Models\TransportDevice;

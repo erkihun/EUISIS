@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\SituationRoom\Analytics;
 
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Services\SituationRoom\SituationContext;
 use App\Services\SituationRoom\SituationLabel;
 use App\Services\SituationRoom\SituationPanel;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
 
 /**
  * Employee ID cards: the requests waiting, the cards issued and in force,

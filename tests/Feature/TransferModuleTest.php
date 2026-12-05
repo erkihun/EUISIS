@@ -3,12 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\EstablishmentStatus;
 use App\Enums\OrganizationScopeType;
 use App\Enums\OrganizationStatus;
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeTransfer;
@@ -25,6 +23,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Domain\Models\CardRequest;
 use Modules\Performance\Application\Services\EmployeeAgreementService;
 use Modules\Performance\Application\Services\KpiActualService;
 use Modules\Performance\Domain\Models\EmployeePerformanceAgreement;

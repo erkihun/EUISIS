@@ -12,8 +12,8 @@ export function usePortalBranding(): { systemName: string; systemLogoUrl: string
     const { brandName: systemName } = useBranding();
 
     const orgName = locale === 'am'
-        ? getString('id_cards.city_name_am', getString('general.organization_name', 'አዲስ አበባ ከተማ አስተዳደር'))
-        : getString('id_cards.city_name_en', getString('general.organization_name', 'Addis Ababa City Administration'));
+        ? getString('general.city_name_am', getString('general.organization_name', 'አዲስ አበባ ከተማ አስተዳደር'))
+        : getString('general.city_name_en', getString('general.organization_name', 'Addis Ababa City Administration'));
 
     return { systemName, systemLogoUrl: getString('general.identity_system_logo_url', ''), orgName };
 }

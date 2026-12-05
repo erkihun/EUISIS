@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Settings;
+namespace Modules\IdCards\Http\Requests;
 
-use Modules\IdCards\Contracts\Data\IdCardTemplate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\IdCards\Contracts\Data\IdCardTemplate;
 
 class UpdateIdCardSettingsRequest extends FormRequest
 {
@@ -30,10 +30,6 @@ class UpdateIdCardSettingsRequest extends FormRequest
             'front_text_secondary' => $hex,
             'front_name_font_size' => ['sometimes', 'required', Rule::in(['xs', 'sm', 'base', 'lg'])],
             'front_label_font_size' => ['sometimes', 'required', Rule::in(['xs', 'sm'])],
-            'city_name_en' => ['required', 'string', 'max:120'],
-            'city_name_am' => ['required', 'string', 'max:120'],
-            'bureau_name_en' => ['required', 'string', 'max:120'],
-            'bureau_name_am' => ['required', 'string', 'max:120'],
             'show_photo' => ['required', 'boolean'],
             'show_card_number' => ['required', 'boolean'],
             'show_qr' => ['required', 'boolean'],

@@ -3,15 +3,15 @@
 namespace Modules\IdCards\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Http\Resources\NfcVerificationResource;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\IdCards\Application\Services\CredentialVerificationService;
 use Modules\IdCards\Application\Services\Nfc\NfcAudit;
 use Modules\IdCards\Application\Services\Nfc\NfcPayloadParser;
 use Modules\IdCards\Application\Services\Nfc\NfcVerificationService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Modules\IdCards\Contracts\Data\TerminalServiceRequest;
 use Modules\IdCards\Contracts\TerminalServices;
+use Modules\IdCards\Http\Resources\NfcVerificationResource;
 
 class NfcController extends Controller
 {

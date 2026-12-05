@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\CodeRuleEntityType;
 use App\Enums\CodeRuleResetFrequency;
 use App\Enums\CodeRuleScopeStrategy;
@@ -13,18 +12,19 @@ use App\Enums\OrganizationScopeType;
 use App\Models\CodeRule;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
-use Modules\IdCards\Domain\Models\PublicIdCheckOtp;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
 use App\Services\Api\OrganizationDataPresenter;
+use Inertia\Testing\AssertableInertia as Assert;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Modules\IdCards\Application\Services\PublicIdCheckerService;
-use Inertia\Testing\AssertableInertia as Assert;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\PublicIdCheckOtp;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 

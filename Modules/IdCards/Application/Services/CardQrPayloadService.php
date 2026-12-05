@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Services;
 
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use Illuminate\Support\Str;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /**
  * Manages the stable public QR reference printed on physical ID cards.

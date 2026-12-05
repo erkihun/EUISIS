@@ -7,7 +7,7 @@ import AiInEffect, { type AiInEffectData } from '@/Components/settings/AiInEffec
 import SettingsCard from '@/Components/settings/SettingsCard';
 import SettingsNav, { type SettingsNavGroup } from '@/Components/settings/SettingsNav';
 import { SETTINGS_SECTIONS, buildSettingsNav, type SettingsSection } from '@/Components/settings/settingsTabs';
-import { AppearancePreview, BrandingPreview, IdCardTemplatesPanel } from '@/Components/settings/SettingsPreviews';
+import { AppearancePreview, BrandingPreview } from '@/Components/settings/SettingsPreviews';
 import TestChannelButton from '@/Components/settings/TestChannelButton';
 import { cardsFor, type FieldCard } from '@/Components/settings/sections';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -29,11 +29,9 @@ type SettingsCan = {
     manageTelegram: boolean;
     manageSecurity: boolean;
     manageAppearance: boolean;
-    manageIdCards: boolean;
     manageFieldWorkGps: boolean;
     manageSituationRoom: boolean;
     manageIntelligence: boolean;
-    viewIdCardTemplates?: boolean;
     clearCache: boolean;
     testChannels: boolean;
     /** Whether the API Management module is reachable for this user. */
@@ -286,7 +284,6 @@ export default function SystemSettingsIndex({ settingGroups, roles, can, emailIn
                             readOnly={!can[current.canKey]}
                             canTest={current.id === 'intelligence' ? can.manageIntelligence : can.testChannels && current.id in CHANNEL_TESTS}
                             roles={roles ?? []}
-                            canViewTemplates={can.viewIdCardTemplates === true}
                             sidebarColor={typeof sidebarColor === 'string' ? sidebarColor : undefined}
                             emailInEffect={emailInEffect}
                             aiInEffect={aiInEffect}
@@ -310,7 +307,6 @@ function GroupFormPanel({
     readOnly,
     canTest,
     roles,
-    canViewTemplates,
     sidebarColor,
     emailInEffect,
     aiInEffect = null,
@@ -324,7 +320,6 @@ function GroupFormPanel({
     readOnly: boolean;
     canTest: boolean;
     roles: RoleOption[];
-    canViewTemplates: boolean;
     sidebarColor?: string;
     emailInEffect: EmailInEffectData | null;
     aiInEffect?: AiInEffectData | null;
@@ -427,10 +422,10 @@ function GroupFormPanel({
     };
     const cardTitle = (card: FieldCard) => (card.key === 'other'
         ? t('settings.sections.other')
-        : t(section === 'id_cards' ? `settings.idCardCleanup.${card.key}` : `settings.sections.${section}.${card.key}`));
+        : t(`settings.sections.${section}.${card.key}`));
     const cardHelp = (card: FieldCard) => (card.key === 'other'
         ? undefined
-        : optional(section === 'id_cards' ? `settings.idCardCleanup.${card.key}Help` : `settings.sections.${section}.${card.key}Help`));
+        : optional(`settings.sections.${section}.${card.key}Help`));
 
     const field = (entry: SettingsField, compact = false) => (
         <SettingField
@@ -472,7 +467,6 @@ function GroupFormPanel({
             {section === 'security' && <Alert tone="warning" title={t('settings.groups.securityWarning')}>{t('settings.fields.securityNotice')}</Alert>}
             {section === 'general' && <BrandingPreview values={form.data} fields={payload.fields} sidebarColor={sidebarColor} />}
             {section === 'appearance' && <AppearancePreview values={form.data} />}
-            {section === 'id_cards' && <IdCardTemplatesPanel canManage={canViewTemplates} />}
             {channelOff && (
                 <Alert tone="info" title={t('settings.channelOffTitle')}>
                     <p>{t(`settings.channelOffHelp.${section}`)}</p>
@@ -502,12 +496,9 @@ function GroupFormPanel({
                             onSelectedChange={(ids) => form.setData('mfa_required_role_ids', ids)} />
                     );
                 }
-                const switchGrid = section === 'id_cards' && card.key === 'visibility';
                 return (
                     <SettingsCard key={card.key} title={cardTitle(card)} description={cardHelp(card)}>
-                        {switchGrid
-                            ? <div className="grid sm:grid-cols-2">{card.fields.map((entry) => field(entry, true))}</div>
-                            : card.fields.map((entry) => field(entry))}
+                        {card.fields.map((entry) => field(entry))}
                     </SettingsCard>
                 );
             })}

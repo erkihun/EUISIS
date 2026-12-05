@@ -3,9 +3,9 @@
 namespace Modules\IdCards\Domain\Models;
 
 use App\Models\Concerns\HasUuidPrimaryKey;
+use App\Models\ExternalApplication;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\ExternalApplication;
 
 class NfcVerificationLog extends Model
 {

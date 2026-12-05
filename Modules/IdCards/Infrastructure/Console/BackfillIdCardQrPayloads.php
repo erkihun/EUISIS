@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Infrastructure\Console;
 
+use Illuminate\Console\Command;
 use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
 use Modules\IdCards\Domain\Models\IdCard;
-use Illuminate\Console\Command;
 
 class BackfillIdCardQrPayloads extends Command
 {

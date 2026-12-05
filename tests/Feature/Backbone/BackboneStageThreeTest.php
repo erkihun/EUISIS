@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
 use App\Backbone\Contracts\CredentialLookup;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Backbone\Data\CredentialFormat;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Support\Str;
+use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /*
  * Stage 3 of the master backbone separation: services resolve scanned

@@ -57,11 +57,11 @@ export default function Login({
     const inCore = entry === 'core';
     const systemName = inCore ? withBrand(t('core.title')) : brandName;
     const orgName = locale === 'am'
-        ? getString('id_cards.city_name_am', getString('general.organization_name', 'አዲስ አበባ ከተማ አስተዳደር'))
-        : getString('id_cards.city_name_en', getString('general.organization_name', 'Addis Ababa City Administration'));
+        ? getString('general.city_name_am', getString('general.organization_name', 'አዲስ አበባ ከተማ አስተዳደር'))
+        : getString('general.city_name_en', getString('general.organization_name', 'Addis Ababa City Administration'));
     const bureauName = locale === 'am'
-        ? getString('id_cards.bureau_name_am', 'ፐብሊክ ሰርቪስና የሰው ሀብት ልማት ቢሮ')
-        : getString('id_cards.bureau_name_en', 'Public Service & HRD Bureau');
+        ? getString('general.bureau_name_am', 'ፐብሊክ ሰርቪስና የሰው ሀብት ልማት ቢሮ')
+        : getString('general.bureau_name_en', 'Public Service & HRD Bureau');
     const customMsg = locale === 'am'
         ? getString('general.login_page_message_am', '')
         : getString('general.login_page_message_en', '');

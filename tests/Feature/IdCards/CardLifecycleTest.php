@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\ActivateCardAction;
-use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
-use Modules\IdCards\Application\Actions\IssueCardAction;
-use Modules\IdCards\Application\Actions\ReplaceCardAction;
-use Modules\IdCards\Application\Actions\RevokeCardAction;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
-use Modules\IdCards\Domain\Models\CardReplacement;
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Modules\Entitlements\Application\Actions\Entitlements\GrantEntitlementAction;
 use Modules\Entitlements\Application\Actions\ServiceTransactions\VerifyCardForServiceAction;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceType;
+use Modules\IdCards\Application\Actions\ActivateCardAction;
+use Modules\IdCards\Application\Actions\GenerateCardTokenAction;
+use Modules\IdCards\Application\Actions\IssueCardAction;
+use Modules\IdCards\Application\Actions\ReplaceCardAction;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\CardReplacement;
+use Modules\IdCards\Domain\Models\CardRequest;
+use Modules\IdCards\Domain\Models\IdCard;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 

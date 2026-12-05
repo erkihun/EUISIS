@@ -8,7 +8,6 @@ use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
-use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +17,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Feedback\Application\Services\EmployeeFeedbackTokenService;
 use Modules\Feedback\Domain\Models\EmployeeServiceFeedback;
+use Modules\IdCards\Contracts\QrCodeImages;
 
 /**
  * Generation, printing and retirement of employee feedback QR codes.
@@ -33,7 +33,7 @@ class EmployeeFeedbackQrController extends Controller
 {
     public function __construct(
         private readonly EmployeeFeedbackTokenService $tokens,
-        private readonly IdCardQrCodeRenderer $qrRenderer,
+        private readonly QrCodeImages $qrRenderer,
         private readonly WriteAuditLogAction $writeAuditLogAction,
     ) {}
 
@@ -114,7 +114,7 @@ class EmployeeFeedbackQrController extends Controller
 
         abort_if($token === null, 404);
 
-        $png = $this->qrRenderer->asPngBytes($token->publicUrl(), 12);
+        $png = $this->qrRenderer->pngBytes($token->publicUrl(), 12);
 
         abort_if($png === '', 500, 'QR image could not be generated.');
 
@@ -144,7 +144,7 @@ class EmployeeFeedbackQrController extends Controller
         $assignment = $employee->currentAssignment;
 
         $pdf = Pdf::loadView('pdf.feedback-qr', [
-            'qr' => $this->qrRenderer->asSvgDataUri($token->publicUrl(), 260),
+            'qr' => $this->qrRenderer->svgDataUri($token->publicUrl(), 260),
             'url' => $token->publicUrl(),
             'organization' => localized_name($assignment?->organization),
             'unit' => localized_name($assignment?->organizationUnit),
@@ -210,7 +210,7 @@ class EmployeeFeedbackQrController extends Controller
             'status' => $token->status->value,
             'url' => $token->publicUrl(),
             // Rendered for display only; the raw token is never echoed as text.
-            'qr_svg' => $this->qrRenderer->asSvgDataUri($token->publicUrl(), 220),
+            'qr_svg' => $this->qrRenderer->svgDataUri($token->publicUrl(), 220),
             'scan_count' => $token->scan_count,
             'last_scanned_at' => $token->last_scanned_at?->toIso8601String(),
             'created_at' => $token->created_at?->toIso8601String(),

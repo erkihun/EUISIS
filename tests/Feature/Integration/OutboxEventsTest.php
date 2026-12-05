@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\RevokeCardAction;
 use App\Actions\Positions\ArchivePositionAction;
 use App\Enums\AssignmentStatus;
 use App\Enums\EmployeeStatus;
@@ -13,6 +12,7 @@ use App\Services\Integration\Events\EventCatalog;
 use App\Services\Integration\Events\IntegrationEventRecorder;
 use App\Services\Integration\Events\OutboxPublisher;
 use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
 use Tests\Support\IntegrationScenario;
 
 /**

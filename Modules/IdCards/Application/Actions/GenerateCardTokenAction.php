@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Actions;
 
-use Modules\IdCards\Domain\Models\IdCard;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Domain\Models\IdCard;
 
 class GenerateCardTokenAction
 {

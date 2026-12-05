@@ -2,16 +2,12 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Adapters\CardBasedServiceEligibility;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Enums\AuditEventType;
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Models\AuditLog;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
-use Modules\IdCards\Application\Services\EmployeeServiceEligibilityService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Modules\Cafeteria\Application\Services\CafeteriaQrScanService;
 use Modules\Entitlements\Application\Actions\ServiceTransactions\RecordServiceTransactionAction;
@@ -20,6 +16,10 @@ use Modules\Entitlements\Domain\Models\Entitlement;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceTransaction;
 use Modules\Entitlements\Domain\Models\ServiceType;
+use Modules\IdCards\Application\Adapters\CardBasedServiceEligibility;
+use Modules\IdCards\Application\Services\EmployeeServiceEligibilityService;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 
 function serviceEmployee(EmployeeStatus $status = EmployeeStatus::Active): Employee
 {

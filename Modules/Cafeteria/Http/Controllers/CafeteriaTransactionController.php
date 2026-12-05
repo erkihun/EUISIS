@@ -9,7 +9,6 @@ use App\Enums\AuditEventType;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Services\Calendar\CalendarService;
-use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
 use App\Support\EmployeeScanPhoto;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +31,8 @@ use Modules\Cafeteria\Http\Requests\ProcessCafeteriaQrScanRequest;
 use Modules\Cafeteria\Http\Requests\ReverseCafeteriaTransactionRequest;
 use Modules\Cafeteria\Http\Resources\CafeteriaTransactionResource;
 use Modules\Cafeteria\Infrastructure\Exports\TransactionStatementExport;
+use Modules\IdCards\Contracts\NfcCardScans;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 class CafeteriaTransactionController extends Controller
 {
@@ -265,7 +266,7 @@ class CafeteriaTransactionController extends Controller
         ]);
     }
 
-    public function processScan(ProcessCafeteriaQrScanRequest $request, ProcessCafeteriaQrScanAction $action, NfcCredentialService $nfcCredentials): RedirectResponse
+    public function processScan(ProcessCafeteriaQrScanRequest $request, ProcessCafeteriaQrScanAction $action, NfcCardScans $nfcCredentials): RedirectResponse
     {
         $provider = CafeteriaProvider::findOrFail($request->validated('provider_id'));
 
@@ -287,18 +288,18 @@ class CafeteriaTransactionController extends Controller
         if ($credential !== null) {
             $resolved = $nfcCredentials->resolveForAttendedScan($credential);
 
-            if ($resolved['card'] === null) {
+            if ($resolved->cardId === null) {
                 return $backToScanner
                     ->with(['scan_result' => [
                         'allowed' => false,
                         'is_extra_scan' => false,
-                        'denial_reason' => $resolved['reason'],
+                        'denial_reason' => $resolved->reason,
                         'employee' => null,
                         'credential_method' => 'nfc',
                     ]]);
             }
 
-            $scanInput = $resolved['card'];
+            $scanInput = IdCardRecord::query()->findOrFail($resolved->cardId);
         }
 
         $result = $action->execute(

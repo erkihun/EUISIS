@@ -96,7 +96,7 @@ it('keeps service modules from creating or bulk-updating backbone records', func
 it('makes service modules use backbone contracts instead of the services behind them', function (): void {
     // Stage 3: credential parsing and the service gate are reached through
     // CredentialLookup and ServiceEligibility, never the concrete classes.
-    $concrete = ['App\Services\EmployeeServiceEligibilityService', 'App\Services\IdCards\CardQrPayloadService'];
+    $concrete = ['Modules\IdCards\Application\Services\EmployeeServiceEligibilityService', 'Modules\IdCards\Application\Services\CardQrPayloadService'];
     $root = dirname(__DIR__, 2);
     $found = [];
     foreach (backboneAppFiles() as $path) {
@@ -113,7 +113,7 @@ it('makes service modules use backbone contracts instead of the services behind 
 
     $allowed = [
         // Development load-test seeder, never run in production.
-        'app/Console/Commands/Transport/SeedTransportLoadTest.php -> App\Services\IdCards\CardQrPayloadService',
+        'app/Console/Commands/Transport/SeedTransportLoadTest.php -> Modules\IdCards\Application\Services\CardQrPayloadService',
     ];
 
     expect(array_values(array_diff($found, $allowed)))->toBe([], 'Use the backbone contract (App\Backbone\Contracts) instead.')

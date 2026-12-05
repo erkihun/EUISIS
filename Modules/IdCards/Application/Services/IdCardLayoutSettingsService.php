@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Services;
 
-use Modules\IdCards\Contracts\Data\IdCardTemplate;
 use App\Services\SystemSettings\SystemSettingsService;
+use Modules\IdCards\Contracts\Data\IdCardTemplate;
 
 /**
  * Reads id_cards system settings, validates and clamps every value,
@@ -44,10 +44,10 @@ final readonly class IdCardLayoutSettingsService
             backBgTo: self::SURFACE_TO,
             backTextColor: self::INK_MUTED,
 
-            cityNameEn: $this->str('id_cards', 'city_name_en', 'Addis Ababa City Administration'),
-            cityNameAm: $this->str('id_cards', 'city_name_am', 'አዲስ አበባ ከተማ አስተዳደር'),
-            bureauNameEn: $this->str('id_cards', 'bureau_name_en', 'Public Service & HRD Bureau'),
-            bureauNameAm: $this->str('id_cards', 'bureau_name_am', 'ፐብሊክ ሰርቪስና የሰው ሀብት ልማት ቢሮ'),
+            cityNameEn: $this->str('general', 'city_name_en', 'Addis Ababa City Administration'),
+            cityNameAm: $this->str('general', 'city_name_am', 'አዲስ አበባ ከተማ አስተዳደር'),
+            bureauNameEn: $this->str('general', 'bureau_name_en', 'Public Service & HRD Bureau'),
+            bureauNameAm: $this->str('general', 'bureau_name_am', 'ፐብሊክ ሰርቪስና የሰው ሀብት ልማት ቢሮ'),
             backNoticeAm: $this->str('id_cards', 'back_notice_am', 'ይህን ካርድ ያገኘ ሰው ለሰጪው ቢሮ እንዲመልስ በአክብሮት ይጠየቃል።'),
             backNoticeEn: $this->str('id_cards', 'back_notice_en', 'If found, please return to the issuing bureau.'),
             verificationUrl: $this->str('id_cards', 'verification_url', ''),

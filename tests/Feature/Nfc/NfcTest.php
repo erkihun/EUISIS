@@ -3,20 +3,20 @@
 use App\Models\ApiEndpointDefinition;
 use App\Models\Employee;
 use App\Models\ExternalApplication;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Domain\Models\NfcCredential;
-use Modules\IdCards\Domain\Models\NfcVerificationLog;
-use Modules\IdCards\Domain\Models\ServiceTerminal;
 use App\Models\User;
 use App\Services\ApiEndpointCatalogService;
-use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
-use Modules\IdCards\Application\Services\Nfc\SecureCardAdapter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Cafeteria\Application\Services\CafeteriaQrScanService;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
+use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
+use Modules\IdCards\Application\Services\Nfc\SecureCardAdapter;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\NfcCredential;
+use Modules\IdCards\Domain\Models\NfcVerificationLog;
+use Modules\IdCards\Domain\Models\ServiceTerminal;
 use Ramsey\Uuid\Uuid;
 use Tests\Support\CafeteriaScenario;
 

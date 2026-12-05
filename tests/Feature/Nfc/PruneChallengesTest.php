@@ -1,12 +1,12 @@
 <?php
 
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Domain\Models\ServiceTerminal;
 use App\Models\User;
-use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\IdCards\Application\Services\Nfc\NfcCredentialService;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\ServiceTerminal;
 
 it('prunes only challenges outside the retention window', function () {
     $actor = User::factory()->create();

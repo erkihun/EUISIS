@@ -30,6 +30,8 @@ class SystemSettingsPageNav
         SystemSettingsRegistry::GROUP_PERFORMANCE,
         SystemSettingsRegistry::GROUP_GRIEVANCES,
         SystemSettingsRegistry::GROUP_SERVICE_FEEDBACK,
+        // ID Cards > Settings (ADR 0056).
+        SystemSettingsRegistry::GROUP_ID_CARDS,
     ];
 
     /** Tab ids of the Working Days pages and the route each one opens. */

@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Adapters;
 
-use Modules\IdCards\Application\Adapters\IdCardCredentialStatus;
 use App\Backbone\Contracts\CredentialLookup;
 use App\Backbone\Data\CardCredential;
 use App\Backbone\Data\CredentialFormat;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Illuminate\Support\Str;
+use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Domain\Models\IdCard;
 
 final class IdCardCredentialLookup implements CredentialLookup
 {

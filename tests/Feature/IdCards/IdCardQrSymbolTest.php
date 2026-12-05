@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\Data\QRMatrix;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
+use Illuminate\Support\Facades\Schema;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
 use Modules\IdCards\Application\Services\IdCardQrPayloadTooLongException;
@@ -9,11 +14,6 @@ use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
 use Modules\IdCards\Application\Services\IdCardSvgRenderer;
 use Modules\IdCards\Application\Services\QrCodeVersionResolver;
 use Modules\IdCards\Application\Services\QrPayloadContainsPiiException;
-use chillerlan\QRCode\Common\EccLevel;
-use chillerlan\QRCode\Data\QRMatrix;
-use chillerlan\QRCode\QRCode;
-use chillerlan\QRCode\QROptions;
-use Illuminate\Support\Facades\Schema;
 
 require_once __DIR__.'/IdCardFrontHelpers.php';
 

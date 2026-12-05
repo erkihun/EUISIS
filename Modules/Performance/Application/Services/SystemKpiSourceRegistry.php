@@ -6,11 +6,11 @@ namespace Modules\Performance\Application\Services;
 
 use App\Enums\TransferStatus;
 use App\Models\EmployeeTransfer;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Support\Math\Dec;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Carbon;
 use Modules\Feedback\Contracts\ReadModels\ServiceFeedbackRecord;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 /**
  * KPI actuals the system already knows (docs/epms-calculation-rules.md §5):
@@ -49,7 +49,7 @@ final class SystemKpiSourceRegistry
         return match ($key) {
             'id_cards.issued' => $this->count(
                 // Issued is a historical fact: later loss/expiry does not un-issue a card.
-                IdCard::query()->whereNotNull('issued_at')->whereBetween('issued_at', [$from->copy()->startOfDay(), $end])
+                IdCardRecord::query()->whereNotNull('issued_at')->whereBetween('issued_at', [$from->copy()->startOfDay(), $end])
                     ->whereHas('employee.currentAssignment', fn ($q) => $q->where('organization_id', $organizationId))
                     ->count(),
                 'id_cards',

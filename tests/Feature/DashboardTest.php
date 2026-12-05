@@ -6,14 +6,13 @@ use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AuditLog;
-use Modules\IdCards\Domain\Models\CardRequest;
-use Modules\IdCards\Domain\Models\CardVerification;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeTransfer;
-use Modules\IdCards\Domain\Models\IdCard;
-use Modules\IdCards\Domain\Models\NfcCredential;
+use App\Models\Organization;
+use App\Models\OrganizationType;
 use App\Models\User;
+use App\Services\Dashboard\DashboardDataService;
 use App\Services\Dashboard\DashboardMetricService;
 use App\Services\Dashboard\DashboardScopeService;
 use Database\Seeders\DatabaseSeeder;
@@ -23,6 +22,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Entitlements\Domain\Models\Entitlement;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceTransaction;
+use Modules\IdCards\Domain\Models\CardRequest;
+use Modules\IdCards\Domain\Models\CardVerification;
+use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Domain\Models\NfcCredential;
 
 /**
  * A fixed global dashboard scope.
@@ -590,7 +593,7 @@ test('organization filter names follow the page language', function (): void {
 
     app()->setLocale('en');
     $english = collect($scopeService->resolve($user, [])['organization_options']);
-    $organization = \App\Models\Organization::query()->findOrFail($english->first()['id']);
+    $organization = Organization::query()->findOrFail($english->first()['id']);
     $organization->forceFill(['name_en' => 'Filter Check Bureau', 'name_am' => 'የማጣሪያ መፈተሻ ቢሮ'])->save();
 
     app()->setLocale('am');
@@ -604,11 +607,11 @@ test('organization filter names follow the page language', function (): void {
 
 test('charts named after a record follow the page language from one cached set of figures', function (): void {
     $user = User::where('email', 'super.admin@demo.local')->firstOrFail();
-    $type = \App\Models\OrganizationType::query()
-        ->whereIn('id', \App\Models\Organization::query()->select('organization_type_id'))
+    $type = OrganizationType::query()
+        ->whereIn('id', Organization::query()->select('organization_type_id'))
         ->firstOrFail();
     $type->forceFill(['name_en' => 'Chart Check Type', 'name_am' => 'የገበታ መፈተሻ ዓይነት'])->save();
-    $service = app(\App\Services\Dashboard\DashboardDataService::class);
+    $service = app(DashboardDataService::class);
 
     app()->setLocale('am');
     $amharic = collect($service->build($user, [])['charts']['organizationsByType']);

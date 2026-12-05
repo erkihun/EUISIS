@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Entitlements\Application\Services;
 
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use DomainException;
 use Illuminate\Http\Request;
@@ -15,6 +14,7 @@ use Modules\Entitlements\Contracts\Data\ServiceAuthorizationOutcome;
 use Modules\Entitlements\Domain\Models\Entitlement;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceType;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 /** Card checks for the APIs and NFC terminals (moved here from the API controllers). */
 final class CardServiceAuthorizationService implements CardServiceAuthorization
@@ -34,7 +34,7 @@ final class CardServiceAuthorizationService implements CardServiceAuthorization
 
     public function authorizeCard(string $cardId, string $serviceTypeId, string $servicePointId, bool $record, ?string $reference, ?Request $request = null): ServiceAuthorizationOutcome
     {
-        $card = IdCard::query()->with('employee.currentAssignment')->findOrFail($cardId);
+        $card = IdCardRecord::query()->with('employee.currentAssignment')->findOrFail($cardId);
         $serviceType = ServiceType::query()->findOrFail($serviceTypeId);
         $provider = ServiceProvider::query()->findOrFail($servicePointId);
 

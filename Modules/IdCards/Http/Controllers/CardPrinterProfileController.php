@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Modules\IdCards\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Domain\Models\CardPrinterProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Modules\IdCards\Domain\Models\CardPrinterProfile;
 
 /**
  * Saved printer set-ups. A profile is physical calibration for one printer,

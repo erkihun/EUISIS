@@ -8,9 +8,9 @@ use App\Enums\AuditEventType;
 use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Database\ReadOnlyModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use App\Support\Database\ReadOnlyModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 

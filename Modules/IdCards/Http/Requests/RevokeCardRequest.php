@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Requests;
 
+use Illuminate\Foundation\Http\FormRequest;
 use Modules\IdCards\Contracts\Data\CardStatus;
 use Modules\IdCards\Domain\Models\IdCard;
-use Illuminate\Foundation\Http\FormRequest;
 
 class RevokeCardRequest extends FormRequest
 {

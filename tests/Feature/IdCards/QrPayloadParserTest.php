@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use Modules\Cafeteria\Application\Services\CafeteriaQrScanService;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Modules\IdCards\Application\Services\QrPayloadParser;
-use Modules\Cafeteria\Application\Services\CafeteriaQrScanService;
 use Modules\Transport\Application\Services\Boarding\CardCredentialResolver;
 
 require_once __DIR__.'/IdCardFrontHelpers.php';

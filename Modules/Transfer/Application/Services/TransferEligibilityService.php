@@ -6,6 +6,7 @@ namespace Modules\Transfer\Application\Services;
 
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
+use App\Models\Position;
 use Modules\Transfer\Domain\Models\TransferAnnouncement;
 use Modules\Transfer\Domain\Models\TransferAnnouncementPosition;
 use Modules\Transfer\Domain\Models\TransferSetting;
@@ -47,7 +48,10 @@ readonly class TransferEligibilityService
             'reason_code' => 'cross_institution_not_allowed',
         ];
         $rules['same_position'] = [
-            'passed' => ! $settings->require_same_position || $assignment?->position_id === $destination?->id,
+            // "Same position" is the same kind of post (occupation, or the same
+            // title when either side has no occupation), never the same position
+            // record: nobody moves to the post they already hold.
+            'passed' => ! $settings->require_same_position || $this->sameKindOfPosition($sourcePosition, $destination),
             'reason_code' => 'position_mismatch',
         ];
         $rules['same_grade'] = [
@@ -106,5 +110,19 @@ readonly class TransferEligibilityService
                 'captured_at' => now()->toIso8601String(),
             ],
         ];
+    }
+
+    private function sameKindOfPosition(?Position $source, ?Position $destination): bool
+    {
+        if ($source === null || $destination === null) {
+            return false;
+        }
+        if ($source->occupation_id !== null && $destination->occupation_id !== null) {
+            return $source->occupation_id === $destination->occupation_id;
+        }
+        $title = fn (?string $value): string => mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', (string) $value)));
+
+        return ($title($source->title_en) !== '' && $title($source->title_en) === $title($destination->title_en))
+            || ($title($source->title_am) !== '' && $title($source->title_am) === $title($destination->title_am));
     }
 }

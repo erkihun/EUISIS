@@ -101,8 +101,8 @@ export default function IdCardFront({
     // Header content is per template; the server resolves each field against the
     // system setting, so a template that overrides nothing reads the same as before.
     const header = cardTemplate?.header_config ?? null;
-    const cityNameEn = header?.city_name_en || getString('id_cards.city_name_en', 'Addis Ababa City Administration');
-    const cityNameAm = header?.city_name_am || getString('id_cards.city_name_am', 'አዲስ አበባ ከተማ አስተዳደር');
+    const cityNameEn = header?.city_name_en || getString('general.city_name_en', 'Addis Ababa City Administration');
+    const cityNameAm = header?.city_name_am || getString('general.city_name_am', 'አዲስ አበባ ከተማ አስተዳደር');
     // The header's two logo slots are managed independently: each prefers the
     // template's own upload and falls back to the card's existing source.
     // Hiding a slot removes its placeholder too, so the text gets the space.

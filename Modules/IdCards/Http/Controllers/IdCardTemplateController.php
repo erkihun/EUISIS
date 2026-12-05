@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Http\Controllers;
 
-use Modules\IdCards\Application\Actions\SaveIdCardTemplateAction;
 use App\Http\Controllers\Controller;
-use Modules\IdCards\Http\Requests\SaveIdCardTemplateRequest;
-use Modules\IdCards\Domain\Models\IdCardTemplate;
-use Modules\IdCards\Application\Services\IdCardTemplateService;
 use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\IdCards\Application\Actions\SaveIdCardTemplateAction;
+use Modules\IdCards\Application\Services\IdCardTemplateService;
+use Modules\IdCards\Domain\Models\IdCardTemplate;
+use Modules\IdCards\Http\Requests\SaveIdCardTemplateRequest;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IdCardTemplateController extends Controller
@@ -23,7 +23,7 @@ class IdCardTemplateController extends Controller
     {
         $this->authorize('id_card_templates.view');
 
-        return Inertia::render('SystemSettings/IdCardTemplates', $templates->managementData(
+        return Inertia::render('IdCards/Templates', $templates->managementData(
             $request->user(), (int) $settings->get('security', 'max_upload_size_mb', 10),
         ));
     }

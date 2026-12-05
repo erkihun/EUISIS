@@ -2,13 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
-use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
 use App\Enums\AssignmentStatus;
-use Modules\IdCards\Contracts\Data\CardRequestStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\OrganizationScopeType;
-use Modules\IdCards\Domain\Models\CardRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\HierarchyVersion;
@@ -19,6 +15,10 @@ use App\Models\UserOrganizationScope;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Inertia\Testing\AssertableInertia;
+use Modules\IdCards\Application\Actions\ApproveCardRequestAction;
+use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Domain\Models\CardRequest;
 
 /*
  * Go-live UAT F3: the ID Card Officer requests a card and a different person,

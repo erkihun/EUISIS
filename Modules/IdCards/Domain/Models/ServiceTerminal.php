@@ -3,11 +3,11 @@
 namespace Modules\IdCards\Domain\Models;
 
 use App\Models\Concerns\HasUuidPrimaryKey;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\ExternalApplication;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ServiceTerminal extends Model
 {

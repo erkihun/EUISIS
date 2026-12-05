@@ -22,6 +22,9 @@ use Modules\Entitlements\Contracts\ReadModels\EntitlementRecord;
 use Modules\Feedback\Contracts\Data\FeedbackTokenStatus;
 use Modules\Feedback\Contracts\ReadModels\EmployeeFeedbackTokenRecord;
 use Modules\Feedback\Contracts\ReadModels\ServiceFeedbackRecord;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\CardRequestRecord;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\Transfer\Contracts\ReadModels\TransferApplicationRecord;
 
 class Employee extends Model
@@ -160,7 +163,23 @@ class Employee extends Model
         return $this->belongsTo(EmployeeAssignment::class, 'current_assignment_id');
     }
 
-    // cardRequests() and activeIdCard() are attached by the ID card module (IdCardsServiceProvider).
+    public function cardRequests(): HasMany
+    {
+        return $this->hasMany(CardRequestRecord::class);
+    }
+
+    /** The card that is valid today, as the ID card module publishes it (read-only). */
+    public function activeIdCard(): HasOne
+    {
+        return $this->hasOne(IdCardRecord::class)
+            ->where('status', CardStatus::Active)
+            ->whereNull('revoked_at')
+            ->where(function ($query): void {
+                $query->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()->toDateString());
+            })
+            ->orderByDesc('activated_at')
+            ->orderByDesc('created_at');
+    }
 
     public function entitlements(): HasMany
     {

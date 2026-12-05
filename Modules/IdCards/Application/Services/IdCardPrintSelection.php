@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Services;
 
-use Modules\IdCards\Application\Actions\CreatePrintBatchAction;
-use Modules\IdCards\Contracts\Data\CardStatus;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\IdCards\Application\Actions\CreatePrintBatchAction;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\IdCard;
 
 /**
  * The cards a bulk print run can pick from: current, printable cards inside

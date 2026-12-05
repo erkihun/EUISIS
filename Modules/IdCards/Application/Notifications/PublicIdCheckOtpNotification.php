@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Application\Notifications;
 
-use Modules\IdCards\Domain\Models\PublicIdCheckOtp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Modules\IdCards\Domain\Models\PublicIdCheckOtp;
 
 /**
  * Tells a card holder that someone is trying to verify their ID card, and

@@ -6,9 +6,9 @@ namespace Modules\IdCards\Application\Adapters;
 
 use App\Backbone\Contracts\CardCredentialStatus;
 use App\Backbone\Data\CardCredential;
+use Illuminate\Support\Str;
 use Modules\IdCards\Contracts\Data\CardStatus;
 use Modules\IdCards\Domain\Models\IdCard;
-use Illuminate\Support\Str;
 
 final class IdCardCredentialStatus implements CardCredentialStatus
 {

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\IdCards\Domain\Models;
 
-use Modules\IdCards\Contracts\Data\CardStatus;
 use App\Models\Concerns\HasIntegrationEvents;
-use App\Services\Integration\Events\PartnerVisibleCard;
 use App\Models\Concerns\HasUuidPrimaryKey;
+use App\Models\Employee;
+use App\Services\Integration\Events\PartnerVisibleCard;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use App\Models\Employee;
+use Modules\IdCards\Contracts\Data\CardStatus;
 
 class IdCard extends Model implements PartnerVisibleCard
 {

@@ -6,6 +6,7 @@ const navigation = {
         error: 'Notifications could not be updated.', retry: 'Retry', previous: 'Previous', next: 'Next',
     },
     reprintRequired: 'Reprint Required',
+    idCardSettings: 'ID Card Settings',
     employeeCorrections: 'Employee Corrections',
     accountMenu: 'Account menu',
     roleSwitcher: {

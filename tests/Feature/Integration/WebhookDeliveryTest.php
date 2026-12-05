@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Application\Actions\RevokeCardAction;
 use App\Models\Integration\IntegrationEvent;
 use App\Models\Integration\IntegrationReplay;
 use App\Models\Integration\WebhookDelivery;
@@ -18,6 +17,7 @@ use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Modules\IdCards\Application\Actions\RevokeCardAction;
 use Tests\Support\IntegrationScenario;
 
 /**

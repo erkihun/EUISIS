@@ -6,7 +6,7 @@ namespace Modules\Cafeteria\Application\Services;
 
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
-use Modules\IdCards\Domain\Models\IdCard;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 class CafeteriaEligibilityService
 {
@@ -15,7 +15,7 @@ class CafeteriaEligibilityService
         return $employee->status === EmployeeStatus::Active;
     }
 
-    public function isCardActive(IdCard $card): bool
+    public function isCardActive(IdCardRecord $card): bool
     {
         return in_array($card->status->value, ['active', 'issued'], true);
     }
@@ -23,7 +23,7 @@ class CafeteriaEligibilityService
     /**
      * @return array{eligible: bool, reason: string|null}
      */
-    public function check(Employee $employee, ?IdCard $card = null): array
+    public function check(Employee $employee, ?IdCardRecord $card = null): array
     {
         if (! $this->isEmployeeEligible($employee)) {
             return ['eligible' => false, 'reason' => 'cafeteria.employeeNotEligible'];

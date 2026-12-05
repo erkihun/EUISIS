@@ -14,7 +14,11 @@ use App\Models\PositionEstablishment;
 use App\Models\SupportTicket;
 use App\Services\CodeGeneration\CodeRuleTargetRegistry;
 use App\Services\Organizations\OrganizationDeletionGuard;
+use App\Services\ServiceTerminals\IdCheckerPageGuidance;
+use App\Services\ServiceTerminals\TerminalServiceRouter;
 use Illuminate\Support\ServiceProvider;
+use Modules\IdCards\Contracts\CheckerPageGuidance;
+use Modules\IdCards\Contracts\TerminalServices;
 
 /**
  * What the service modules contribute to the backbone
@@ -63,7 +67,9 @@ class ServiceModuleServiceProvider extends ServiceProvider
     {
         // The ID card module's extension point (ADR 0056): the application, which may use every
         // module's contracts, says which services a card terminal stands in front of.
-        $this->app->bind(\Modules\IdCards\Contracts\TerminalServices::class, \App\Services\ServiceTerminals\TerminalServiceRouter::class);
+        $this->app->bind(TerminalServices::class, TerminalServiceRouter::class);
+        // The wording around the public ID checker comes from Public Site Management.
+        $this->app->bind(CheckerPageGuidance::class, IdCheckerPageGuidance::class);
     }
 
     public function boot(): void

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\IdCards\Domain\Models\CardPrintBatch;
 use App\Models\User;
+use Modules\IdCards\Domain\Models\CardPrintBatch;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 

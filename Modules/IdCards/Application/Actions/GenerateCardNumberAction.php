@@ -6,9 +6,9 @@ namespace Modules\IdCards\Application\Actions;
 
 use App\Actions\CodeRules\GenerateCodeAction;
 use App\Enums\CodeRuleEntityType;
-use Modules\IdCards\Domain\Models\IdCard;
 use App\Models\User;
 use App\Services\CodeGeneration\CodeRuleResolver;
+use Modules\IdCards\Domain\Models\IdCard;
 
 class GenerateCardNumberAction
 {

@@ -55,7 +55,7 @@ it('keeps every collision check the generator had, now registered by the owning 
         'employee' => ['App\Models\Employee', 'employee_number', false],
         'position' => ['App\Models\Position', 'job_position_code', true],
         'employee_position' => ['App\Models\Position', 'job_position_code', true],
-        'id_card' => ['App\Models\IdCard', 'card_number', false],
+        'id_card' => ['Modules\IdCards\Domain\Models\IdCard', 'card_number', false],
         'service_type' => ['Modules\Entitlements\Domain\Models\ServiceType', 'code', true],
         'organization_unit' => ['App\Models\OrganizationUnit', 'code', true],
         'organization_unit_type' => ['App\Models\OrganizationUnitType', 'code', true],

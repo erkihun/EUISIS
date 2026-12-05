@@ -7,9 +7,6 @@ namespace Modules\IdCards\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\ExternalApplication;
 use App\Models\Organization;
-use Modules\IdCards\Domain\Models\ServiceTerminal;
-use Modules\IdCards\Application\Services\Nfc\NfcAccess;
-use Modules\IdCards\Application\Services\Nfc\NfcAudit;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +15,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\IdCards\Application\Services\Nfc\NfcAccess;
+use Modules\IdCards\Application\Services\Nfc\NfcAudit;
 use Modules\IdCards\Contracts\TerminalServices;
+use Modules\IdCards\Domain\Models\ServiceTerminal;
 
 /**
  * Terminal registry CRUD.
