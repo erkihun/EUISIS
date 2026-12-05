@@ -382,8 +382,19 @@ class EmployeeController extends Controller
             'organizationUnits' => $organizationUnitQuery
                 ->get(['id', 'organization_id', 'name_en', 'name_am', 'code']),
             'educationLevels' => $this->educationLevelOptions(),
+            // is_locked: approved positions stay closed until opened for a placement (ADR 0055).
             'positions' => $positionQuery
-                ->get(['id', 'job_position_code', 'old_code', 'title_en', 'title_am', 'organization_id', 'organization_unit_id']),
+                ->get(['id', 'job_position_code', 'old_code', 'title_en', 'title_am', 'organization_id', 'organization_unit_id', 'locked_at', 'unlocked_at'])
+                ->map(fn (Position $position): array => [
+                    'id' => $position->id,
+                    'job_position_code' => $position->job_position_code,
+                    'old_code' => $position->old_code,
+                    'title_en' => $position->title_en,
+                    'title_am' => $position->title_am,
+                    'organization_id' => $position->organization_id,
+                    'organization_unit_id' => $position->organization_unit_id,
+                    'is_locked' => $position->locked_at !== null || app(\App\Services\Positions\PositionLockService::class)->openingExpired($position->unlocked_at),
+                ]),
             'selectedOrganizationId' => $selectedOrganizationId,
             'selectedOrganizationUnitId' => $selectedOrganizationUnitId,
             'selectedPositionId' => $selectedPositionId,

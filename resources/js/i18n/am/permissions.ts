@@ -41,6 +41,7 @@ const permissions = {
         'institutional-reporting': 'የተቋማት ሪፖርት',
         'employee-leave': 'የሠራተኞች ፈቃድ',
         'work-experience': 'የሥራ ልምድ',
+        'pay-benefits': 'ደመወዝና ጥቅማጥቅም',
         'performance-management': 'የሥራ አፈጻጸም አስተዳደር',
         'service-management': 'የአገልግሎት አስተዳደር',
         'providers-external-applications': 'አቅራቢዎችና የውጭ መተግበሪያዎች',

@@ -41,6 +41,9 @@ return [
     // Validation errors
     'alreadyApproved' => 'This establishment has already been approved.',
     'alreadyApproved' => 'This position establishment is already approved.',
+    'approvedMany' => ':approved positions approved.',
+    'approvedManyAlready' => ':count were already approved.',
+    'approvedManySkipped' => ':count could not be approved by you.',
     'approved' => 'Position establishment approved.',
     'created' => 'Position establishment created.',
     'updated' => 'Position establishment updated.',

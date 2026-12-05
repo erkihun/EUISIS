@@ -37,6 +37,8 @@ type Option = {
     title_am?: string | null;
     job_position_code?: string;
     old_code?: string | null;
+    /** Approved positions are locked for assignment until opened (ADR 0055). */
+    is_locked?: boolean;
     code?: string | null;
     organization_id?: string | null;
     organization_unit_id?: string | null;
@@ -182,10 +184,13 @@ export default function EmployeesCreate({
                 shared && position.job_position_code ? position.job_position_code : null,
                 position.old_code ? `${t('positions.oldCode')}: ${position.old_code}` : null,
             ].filter(Boolean);
+            const base = codes.length > 0 ? `${title} (${codes.join(' · ')})` : title;
 
             return {
                 value: position.id,
-                label: codes.length > 0 ? `${title} (${codes.join(' · ')})` : title,
+                label: position.is_locked ? `${base} · 🔒 ${t('positions.locked')}` : base,
+                // A locked position stays in the list for information but cannot be chosen (ADR 0055).
+                disabled: position.is_locked === true,
                 keywords: `${position.title_en ?? ''} ${position.title_am ?? ''} ${position.old_code ?? ''}`,
             };
         });

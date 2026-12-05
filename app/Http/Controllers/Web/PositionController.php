@@ -31,6 +31,7 @@ use App\Models\User;
 use App\Services\CodeGeneration\PositionCodeContextResolver;
 use App\Services\Hierarchy\StructureTree;
 use App\Services\OrganizationScope\OrganizationScopeService;
+use App\Services\Positions\PositionLockService;
 use App\Support\Database\SqlText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -663,6 +664,7 @@ class PositionController extends Controller
             'can' => [
                 'create' => $user?->can('create', Position::class) ?? false,
                 'approve_establishment' => $user?->can('position-establishments.approve') ?? false,
+                'unlock' => $user?->can('positions.unlock') ?? false,
             ],
         ]);
     }
@@ -823,7 +825,10 @@ class PositionController extends Controller
             ->values();
 
         return Inertia::render('Positions/Show', [
-            'position' => (new PositionResource($position))->resolve(),
+            'position' => [
+                ...(new PositionResource($position))->resolve(),
+                'is_approved' => PositionEstablishment::query()->where('position_id', $position->getKey())->where('status', EstablishmentStatus::Approved->value)->exists(),
+            ],
             'movementHistory' => $movementHistory,
             'positionServices' => $canViewServices ? PositionService::query()->where('position_id', $position->getKey())
                 ->where('organization_id', $position->organization_id)->orderBy('sort_order')->orderBy('service_no')
@@ -948,24 +953,7 @@ class PositionController extends Controller
         /** @var User $actor */
         $actor = Auth::user();
 
-        $establishment = PositionEstablishment::query()
-            ->where('position_id', $position->id)
-            ->where('organization_id', $position->organization_id)
-            ->whereIn('status', [EstablishmentStatus::Draft->value, EstablishmentStatus::Approved->value])
-            ->first();
-
-        if ($establishment === null) {
-            $establishment = PositionEstablishment::create([
-                'establishment_number' => app(GenerateCodeAction::class)->execute(CodeRuleEntityType::PositionEstablishment, [], null, null, 'establishment_number'),
-                'organization_id' => $position->organization_id,
-                'organization_unit_id' => $position->organization_unit_id,
-                'position_id' => $position->id,
-                'approved_slots' => 1,
-                'effective_from' => now()->toDateString(),
-                'status' => EstablishmentStatus::Draft->value,
-            ]);
-        }
-
+        $establishment = $this->establishmentOf($position);
         if ($establishment->status->value === EstablishmentStatus::Approved->value) {
             return back()->with('flash', ['message' => __('position-establishments.alreadyApproved'), 'type' => 'info']);
         }
@@ -975,6 +963,93 @@ class PositionController extends Controller
         $action->execute($establishment, $actor);
 
         return back()->with('flash', ['message' => __('position-establishments.approved'), 'type' => 'success']);
+    }
+
+    /**
+     * Approves the establishment of several positions in one go (the registry's
+     * row selection). Each position is handled as the single action handles it:
+     * a position already approved is counted and left alone, one the actor may
+     * not approve is counted and skipped, so one refusal never undoes the rest.
+     */
+    public function approveEstablishments(Request $request, ApprovePositionEstablishmentAction $action): RedirectResponse
+    {
+        $this->authorize('create', PositionEstablishment::class);
+
+        /** @var User $actor */
+        $actor = Auth::user();
+        $data = $request->validate([
+            'position_ids' => ['required', 'array', 'min:1', 'max:500'],
+            'position_ids.*' => ['required', 'uuid', 'distinct'],
+        ]);
+
+        $approved = 0;
+        $already = 0;
+        $skipped = 0;
+        foreach (Position::query()->whereIn('id', $data['position_ids'])->get() as $position) {
+            $establishment = $this->establishmentOf($position);
+            if ($establishment->status->value === EstablishmentStatus::Approved->value) {
+                $already++;
+
+                continue;
+            }
+            if (! $actor->can('approve', $establishment)) {
+                $skipped++;
+
+                continue;
+            }
+            $action->execute($establishment, $actor);
+            $approved++;
+        }
+
+        $message = __('position-establishments.approvedMany', ['approved' => $approved]);
+        if ($already > 0) {
+            $message .= ' '.__('position-establishments.approvedManyAlready', ['count' => $already]);
+        }
+        if ($skipped > 0) {
+            $message .= ' '.__('position-establishments.approvedManySkipped', ['count' => $skipped]);
+        }
+
+        return back()->with('flash', ['message' => $message, 'type' => $approved > 0 ? 'success' : 'info']);
+    }
+
+    /** The position's open establishment (draft or approved), created as a one-slot draft when it has none. */
+    /** Opens a locked position so that one employee can be placed on it (ADR 0055). */
+    public function unlock(Request $request, Position $position, PositionLockService $locks): RedirectResponse
+    {
+        $this->authorize('unlock', $position);
+        // The reason, or the letter that asks for the placement, is required for the audit (ADR 0055).
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        $locks->unlock($position, $request->user(), trim($data['reason']));
+
+        return back()->with('flash', ['message' => __('positions.unlocked_successfully'), 'type' => 'success']);
+    }
+
+    /** Locks an opened position again without a placement. */
+    public function lock(Request $request, Position $position, PositionLockService $locks): RedirectResponse
+    {
+        $this->authorize('unlock', $position);
+        $locks->lock($position, $request->user(), 'manual');
+
+        return back()->with('flash', ['message' => __('positions.locked_successfully'), 'type' => 'success']);
+    }
+
+    private function establishmentOf(Position $position): PositionEstablishment
+    {
+        $establishment = PositionEstablishment::query()
+            ->where('position_id', $position->id)
+            ->where('organization_id', $position->organization_id)
+            ->whereIn('status', [EstablishmentStatus::Draft->value, EstablishmentStatus::Approved->value])
+            ->first();
+
+        return $establishment ?? PositionEstablishment::create([
+            'establishment_number' => app(GenerateCodeAction::class)->execute(CodeRuleEntityType::PositionEstablishment, [], null, null, 'establishment_number'),
+            'organization_id' => $position->organization_id,
+            'organization_unit_id' => $position->organization_unit_id,
+            'position_id' => $position->id,
+            'approved_slots' => 1,
+            'effective_from' => now()->toDateString(),
+            'status' => EstablishmentStatus::Draft->value,
+        ]);
     }
 
     public function restore(Request $request, string $position, RestorePositionAction $action): RedirectResponse

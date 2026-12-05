@@ -61,6 +61,8 @@ final readonly class EndAssignment
         ]);
 
         $this->capacity->releaseOccupancyForAssignment((string) $current->getKey(), $reason, Carbon::instance($endDate));
+        // The vacated position locks again (ADR 0055).
+        app(\App\Services\Positions\PositionLockService::class)->settle($current->position_id === null ? null : (string) $current->position_id);
 
         return $current;
     }

@@ -49,6 +49,12 @@ class PositionResource extends JsonResource
             'job_family' => $this->job_family,
             'is_active' => $this->is_active,
             'is_unit_head' => (bool) $this->is_unit_head,
+            // An opening past its deadline counts as locked even before the daily run closes it.
+            'is_locked' => $this->locked_at !== null || $this->openingExpired(),
+            'locked_at' => $this->locked_at?->toISOString(),
+            'unlocked_at' => $this->unlocked_at?->toISOString(),
+            'unlock_reason' => $this->unlock_reason,
+            'open_until' => $this->locked_at === null && ! $this->openingExpired() ? app(\App\Services\Positions\PositionLockService::class)->openUntil($this->unlocked_at)?->toISOString() : null,
             'effective_from' => $this->effective_from?->toDateString(),
             'effective_to' => $this->effective_to?->toDateString(),
             'assignments_count' => $this->whenCounted('assignments'),
@@ -64,12 +70,17 @@ class PositionResource extends JsonResource
      * those share the answer. A 50-row registry page asks the gate a few
      * times instead of 250 (about 2.5 ms each). Kept for the request only.
      *
-     * @return array{view: bool, update: bool, move: bool, archive: bool, restore: bool}
+     * @return array{view: bool, update: bool, move: bool, archive: bool, restore: bool, unlock: bool}
      */
+    private function openingExpired(): bool
+    {
+        return $this->locked_at === null && app(\App\Services\Positions\PositionLockService::class)->openingExpired($this->unlocked_at);
+    }
+
     private function abilities(Request $request, mixed $user): array
     {
         if ($user === null) {
-            return ['view' => false, 'update' => false, 'move' => false, 'archive' => false, 'restore' => false];
+            return ['view' => false, 'update' => false, 'move' => false, 'archive' => false, 'restore' => false, 'unlock' => false];
         }
 
         $key = implode('|', [
@@ -87,6 +98,7 @@ class PositionResource extends JsonResource
                 'move' => $user->can('move', $this->resource),
                 'archive' => $user->can('archive', $this->resource),
                 'restore' => $user->can('restore', $this->resource),
+                'unlock' => $user->can('unlock', $this->resource),
             ];
             $request->attributes->set('position_resource.abilities', $cache);
         }

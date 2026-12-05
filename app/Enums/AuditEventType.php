@@ -368,6 +368,8 @@ enum AuditEventType: string
     case PositionEstablishmentApproved = 'position_establishment_approved';
     case PositionEstablishmentArchived = 'position_establishment_archived';
     case PositionEstablishmentRestored = 'position_establishment_restored';
+    case PositionLocked = 'position_locked';
+    case PositionUnlocked = 'position_unlocked';
 
     // ── Vacancy Announcements ──────────────────────────────────────────────
     case VacancyAnnouncementCreated = 'vacancy_announcement_created';

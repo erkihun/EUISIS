@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import EmptyState from '@/Components/EmptyState';
 import PageHeader from '@/Components/PageHeader';
 import StatusBadge from '@/Components/StatusBadge';
-import { AlertTriangle, Briefcase, ClockIcon, EyeIcon, Inbox, PencilIcon, Plus, TrashIcon, UserIcon, X as XIcon } from '@/Components/Icons';
+import { AlertTriangle, Briefcase, CheckCircle, ClockIcon, LockIcon, EyeIcon, Inbox, PencilIcon, Plus, TrashIcon, UserIcon, X as XIcon } from '@/Components/Icons';
 import AppMetricCard from '@/Components/ui/AppMetricCard';
 import { useLocale } from '@/hooks/useLocale';
 import { useConfirm } from '@/hooks/useConfirm';
@@ -44,11 +44,13 @@ type PositionRow = {
     grade_level: string | null;
     job_family: string | null;
     is_active: boolean;
+    /** Approved positions are locked for assignment until a user with the unlock authority opens them (ADR 0055). */
+    is_locked: boolean;
     establishment: EstablishmentSummary;
     holder: Holder;
     /** Positions anywhere in the system with this old code (1 = unique, 0 = no old code). */
     old_code_count: number;
-    can: { view: boolean; update: boolean; move: boolean; archive: boolean; restore: boolean };
+    can: { view: boolean; update: boolean; move: boolean; archive: boolean; restore: boolean; unlock: boolean };
 };
 
 type Option = { id: string; code?: string | null; name_en: string; name_am?: string | null };
@@ -222,6 +224,26 @@ export default function PositionsIndex({
         return translated === key ? undefined : translated;
     }
 
+    // Row selection for approving several establishments at once; cleared whenever the list changes.
+    const approvable = can.approve_establishment ? positions.filter((position) => position.establishment?.status !== 'approved') : [];
+    const [selected, setSelected] = useState<string[]>([]);
+    const positionKey = positions.map((position) => position.id).join(',');
+    useEffect(() => { setSelected([]); }, [positionKey]);
+    const allSelected = approvable.length > 0 && approvable.every((position) => selected.includes(position.id));
+    const toggleAll = () => setSelected(allSelected ? [] : approvable.map((position) => position.id));
+    const toggleOne = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+
+    async function handleApproveSelected() {
+        const { confirmed } = await confirm({
+            title: t('positionEstablishments.approveSelected').replace(':count', String(selected.length)),
+            description: t('positionEstablishments.approveSelectedConfirm').replace(':count', String(selected.length)),
+            confirmLabel: t('positionEstablishments.approve'),
+            cancelLabel: t('common.cancel'),
+            variant: 'default',
+        });
+        if (confirmed) router.post(route('positions.approve-establishments'), { position_ids: selected }, { preserveScroll: true, onSuccess: () => setSelected([]) });
+    }
+
     async function handleApproveEstablishment(position: PositionRow) {
         const { confirmed } = await confirm({
             title: t('positionEstablishments.approve'),
@@ -231,6 +253,23 @@ export default function PositionsIndex({
             variant: 'default',
         });
         if (confirmed) router.post(route('positions.approve-establishment', position.id), {}, { preserveScroll: true });
+    }
+
+    async function handleUnlock(position: PositionRow) {
+        const { confirmed, reason } = await confirm({
+            title: t('positions.unlockConfirmTitle'),
+            description: t('positions.unlockConfirmBody').replace(':code', position.job_position_code),
+            confirmLabel: t('positions.unlock'),
+            cancelLabel: t('common.cancel'),
+            variant: 'default',
+            requireReason: true,
+            reasonLabel: t('positions.unlockReason'),
+        });
+        if (confirmed) router.post(route('positions.unlock', position.id), { reason }, { preserveScroll: true });
+    }
+
+    function handleLock(position: PositionRow) {
+        router.post(route('positions.lock', position.id), {}, { preserveScroll: true });
     }
 
     async function handleArchive(position: PositionRow) {
@@ -265,7 +304,13 @@ export default function PositionsIndex({
         ];
     }
 
-    const tableColumns: { label: string; align?: string }[] = [
+    const tableColumns: { label: string; align?: string; header?: ReactNode }[] = [
+        {
+            label: t('positionEstablishments.selectAll'),
+            header: can.approve_establishment
+                ? <input type="checkbox" className="h-4 w-4 rounded border-(--app-border)" checked={allSelected} disabled={approvable.length === 0} onChange={toggleAll} aria-label={t('positionEstablishments.selectAll')} />
+                : <span className="sr-only">{t('positionEstablishments.statusApproved')}</span>,
+        },
         { label: t('positions.columnPositionNumber') },
         { label: t('positions.columnOldPositionNumber') },
         { label: t('positions.standardName') },
@@ -509,7 +554,8 @@ export default function PositionsIndex({
                 </FilterPanel>
 
                 <section aria-busy={loading} className={cx(tableContainerClassName, 'min-w-0')}>
-                    <div className="border-b border-(--app-border) px-4 py-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-(--app-border) px-4 py-3">
+                        <div>
                         <h2 className="text-sm font-semibold text-(--app-foreground)">
                             {t('positions.registryTitle')}
                             {selectedUnit && (
@@ -524,6 +570,12 @@ export default function PositionsIndex({
                                 </button>
                             </span>
                         )}
+                        </div>
+                        {selected.length > 0 && (
+                            <button type="button" onClick={handleApproveSelected} className={buttonClassName({ variant: 'primary', size: 'sm' })}>
+                                {t('positionEstablishments.approveSelected').replace(':count', String(selected.length))}
+                            </button>
+                        )}
                     </div>
                     {positions.length === 0 ? (
                         <EmptyState title={t('positions.noPositionsFound')} />
@@ -536,7 +588,7 @@ export default function PositionsIndex({
                                     <tr>
                                         {tableColumns.map((column, index) => (
                                             <th key={`${column.label}-${index}`} scope="col" className={`px-4 py-2.5 text-xs font-semibold text-(--app-muted-foreground) ${column.align ?? ''}`}>
-                                                {column.label}
+                                                {column.header ?? column.label}
                                             </th>
                                         ))}
                                     </tr>
@@ -556,10 +608,30 @@ export default function PositionsIndex({
 
                                         return (
                                             <tr key={position.id} className={tableRowClassName}>
+                                                {/* First column: a checkbox on drafts for approvers, the approved sign on approved positions. */}
+                                                <td className={cx(tableCellClassName, 'w-8')}>
+                                                    {position.establishment?.status === 'approved' ? (
+                                                        <span title={t('positionEstablishments.statusApproved')} aria-label={t('positionEstablishments.statusApproved')} className="inline-flex text-green-600 dark:text-green-400">
+                                                            <CheckCircle className="h-4 w-4" />
+                                                        </span>
+                                                    ) : can.approve_establishment ? (
+                                                        <input type="checkbox" className="h-4 w-4 rounded border-(--app-border)" checked={selected.includes(position.id)} onChange={() => toggleOne(position.id)}
+                                                            aria-label={t('positionEstablishments.selectRow').replace(':code', position.job_position_code)} />
+                                                    ) : null}
+                                                </td>
                                                 <td className={cx(tableCellClassName, 'whitespace-nowrap')}>
-                                                    <Link href={route('positions.show', position.id)} className="font-mono font-medium text-primary hover:text-primary-hover dark:text-primary">
-                                                        {position.job_position_code}
-                                                    </Link>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <Link href={route('positions.show', position.id)} className="font-mono font-medium text-primary hover:text-primary-hover dark:text-primary">
+                                                            {position.job_position_code}
+                                                        </Link>
+                                                        {/* Locked at a glance, beside the code (ADR 0055). */}
+                                                        {/* The lock sign shows only while locked; an opened position carries none. */}
+                                                        {position.establishment?.status === 'approved' && position.is_locked && (
+                                                            <span title={t('positions.locked')} aria-label={t('positions.locked')} className="inline-flex text-(--app-muted-foreground)">
+                                                                <LockIcon className="h-4 w-4" />
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </td>
                                                 {/* The old (pre-BPR) position number. */}
                                                 <td className={cx(tableCellClassName, 'whitespace-nowrap font-mono text-(--app-muted-foreground)')}>
@@ -601,10 +673,21 @@ export default function PositionsIndex({
                                                 </td>
                                                 <td className={tableCellClassName}>
                                                     {position.establishment?.status === 'approved' ? (
-                                                        <span className={badgeClassName('success')}>
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-                                                            {t('positionEstablishments.statusApproved')}
-                                                        </span>
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <span className={badgeClassName('success')}>
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                                                                {t('positionEstablishments.statusApproved')}
+                                                            </span>
+                                                            {/* The assignment lock (ADR 0055): approved means locked until opened for one placement. */}
+                                                            <span className={badgeClassName(position.is_locked ? 'neutral' : 'warning')} title={t('positions.lockedHelp')}>
+                                                                {position.is_locked ? t('positions.locked') : t('positions.openForAssignment')}
+                                                            </span>
+                                                            {position.can.unlock && (position.is_locked ? (
+                                                                <button type="button" onClick={() => handleUnlock(position)} className={buttonClassName({ variant: 'outline', size: 'sm' })}>{t('positions.unlock')}</button>
+                                                            ) : (
+                                                                <button type="button" onClick={() => handleLock(position)} className={buttonClassName({ variant: 'ghost', size: 'sm' })}>{t('positions.lock')}</button>
+                                                            ))}
+                                                        </div>
                                                     ) : can.approve_establishment ? (
                                                         <button type="button" onClick={() => handleApproveEstablishment(position)} className={buttonClassName({ variant: 'outline', size: 'sm' })}>
                                                             {t('positionEstablishments.approve')}

@@ -105,6 +105,9 @@ class IdCardController extends Controller
             ->orderBy('name_en')
             ->get();
 
+        // One pay query for the page's grades, not one per card (ADR 0054, decision 11).
+        app(\App\Services\Employees\EmployeeGradeResolver::class)->prime($cards->getCollection()->map(fn ($card) => $card->employee));
+
         return Inertia::render('IdCards/Index', [
             'cards' => IdCardResource::collection($cards),
             'summary' => $summary,

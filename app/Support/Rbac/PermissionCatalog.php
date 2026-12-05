@@ -55,6 +55,8 @@ final class PermissionCatalog
         // Employee leave: requests, balances and the legal figures (ADR 0039).
         'Employee Leave' => ['leave'],
         'Work Experience' => ['work_experience'],
+        // Salary scales, pay lines, allowances and the monthly estimate (ADR 0054).
+        'Pay & Benefits' => ['pay'],
         'Performance Management' => [
             'performance_cycles', 'strategic_goals', 'performance_plans', 'kpis', 'performance_agreements', 'performance_reviews',
             'performance_calibration', 'performance_appeals', 'performance_reports', 'performance_settings',

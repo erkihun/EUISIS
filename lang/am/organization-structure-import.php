@@ -95,6 +95,7 @@ return [
         'profession_not_found' => 'ሙያ ":code" የለም።',
         'invalid_slots' => 'ብዛቱ ቢያንስ 1 የሆነ ሙሉ ቁጥር መሆን አለበት (":value" ተገኝቷል)።',
         'position_inactive' => 'የሥራ መደብ ":code" ንቁ ስላልሆነ ምደባ መቀበል አይችልም።',
+        'position_locked' => 'የሥራ መደብ ":code" ለምደባ ተቆልፏል። መጀመሪያ የመክፈት ሥልጣን ያለው ተጠቃሚ መክፈት አለበት።',
         'position_occupied' => 'የሥራ መደብ ":code" ክፍት የሥራ መደብ የለውም (:slots ቦታ(ዎች) ይገኛሉ)።',
 
         'first_name_required' => 'የመጀመሪያ ስም ያስፈልጋል።',

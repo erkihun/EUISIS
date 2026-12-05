@@ -412,7 +412,7 @@ final class DefaultRoleMatrix
                 'organization-units.viewAny', 'organization-units.view', 'organization-units.create', 'organization-units.update',
                 'organization-units.archive', 'organization-units.restore', 'organization-units.manageHierarchy',
                 'organization-units.delete', 'organization-units.viewDeleted', 'organization-units.export',
-                'positions.viewAny', 'positions.view', 'positions.create', 'positions.update', 'positions.move',
+                'positions.viewAny', 'positions.view', 'positions.create', 'positions.update', 'positions.move', 'positions.unlock',
                 'positions.archive', 'positions.restore', 'positions.delete', 'positions.viewDeleted', 'positions.export',
                 'position-establishments.viewAny', 'position-establishments.view', 'position-establishments.create',
                 'position-establishments.update', 'position-establishments.archive', 'position-establishments.restore',

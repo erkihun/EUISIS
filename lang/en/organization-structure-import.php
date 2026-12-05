@@ -95,6 +95,7 @@ return [
         'profession_not_found' => 'Profession ":code" does not exist.',
         'invalid_slots' => 'Slots must be a whole number of at least 1 (got ":value").',
         'position_inactive' => 'Position ":code" is not active and cannot receive an assignment.',
+        'position_locked' => 'Position ":code" is locked for assignment. A user with the unlock authority must open it first.',
         'position_occupied' => 'Position ":code" has no vacant slot (:slots slot(s) available).',
 
         'first_name_required' => 'First name is required.',

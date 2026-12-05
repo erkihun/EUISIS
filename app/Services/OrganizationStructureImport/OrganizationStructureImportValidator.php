@@ -1135,6 +1135,16 @@ class OrganizationStructureImportValidator
                 );
             }
 
+            // An approved position is locked for assignment until a user with the
+            // unlock authority opens it (ADR 0055).
+            if ($existingPosition !== null) {
+                app(\App\Services\Positions\PositionLockService::class)->expireIfDue($existingPosition->id);
+                $existingPosition->refresh();
+            }
+            if ($existingPosition !== null && $existingPosition->locked_at !== null) {
+                $issues[] = ImportIssue::error($sheet, $rowNumber, __('organization-structure-import.errors.position_locked', ['code' => $positionCode]), 'position_code');
+            }
+
             // An inactive existing position cannot receive a new assignment.
             if ($existingPosition !== null && ! $existingPosition->is_active) {
                 $issues[] = ImportIssue::error($sheet, $rowNumber, __('organization-structure-import.errors.position_inactive', ['code' => $positionCode]), 'position_code');

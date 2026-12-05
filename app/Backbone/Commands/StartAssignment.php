@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\Position;
 use App\Services\Positions\PositionCapacityService;
+use App\Services\Positions\PositionLockService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +30,7 @@ use LogicException;
  */
 final readonly class StartAssignment
 {
-    public function __construct(private PositionCapacityService $capacity) {}
+    public function __construct(private PositionCapacityService $capacity, private PositionLockService $locks) {}
 
     public function execute(Employee $employee, CarbonInterface $startDate, string $reason): EmployeeAssignment
     {
@@ -78,6 +79,7 @@ final readonly class StartAssignment
         ]);
         $employee->update(['current_assignment_id' => $next->getKey()]);
         $this->capacity->recordOccupancyForPlacement($next);
+        $this->locks->relockAfterPlacement($next->position_id);
 
         return $next;
     }
@@ -92,6 +94,8 @@ final readonly class StartAssignment
         if ($position === null || ! $position->is_active) {
             throw ValidationException::withMessages(['status' => __('backbone.assignment_position_inactive')]);
         }
+        // No lock check here: this returns the employee to their own last seat,
+        // which is not a new placement (ADR 0055, decision 6). The seat count still applies.
         if (! $this->capacity->hasFreeSlot($positionId)) {
             throw ValidationException::withMessages(['status' => __('backbone.assignment_position_full')]);
         }
