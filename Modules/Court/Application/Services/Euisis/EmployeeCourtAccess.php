@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Court\Application\Services\Euisis;
 
+use App\Support\Identity\NationalId;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -203,7 +204,7 @@ final class EmployeeCourtAccess
     {
         $nationalId = preg_replace('/\D+/', '', (string) ($employee['national_id'] ?? ''));
         if ($nationalId !== '') {
-            $byNationalId = Applicant::query()->where('national_id_number', $nationalId)->first();
+            $byNationalId = Applicant::query()->where('national_id_hash', NationalId::hash($nationalId))->first();
             if ($byNationalId !== null) {
                 return $byNationalId;
             }

@@ -46,7 +46,10 @@ class BackupMonitor
             return;
         }
         $issues = array_column($status['issues'], 'code');
-        $fingerprint = hash('sha256', json_encode([$status['overall_status'], $issues]));
+        // Same issues in another order (database row order is not fixed on MySQL) are the same incident.
+        $sorted = $issues;
+        sort($sorted);
+        $fingerprint = hash('sha256', json_encode([$status['overall_status'], $sorted]));
         if (Cache::get('backup.alert.last') === $fingerprint) {
             return;
         }

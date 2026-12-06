@@ -10,6 +10,7 @@ use App\Support\Api\ApiError;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -52,10 +53,12 @@ readonly class EnforceIdempotencyKey
 
         $claim = null;
         try {
-            $claim = ApiIdempotencyKey::query()->create([
+            // In its own savepoint: on PostgreSQL a refused insert inside an open
+            // transaction would otherwise abort every query that follows it.
+            $claim = DB::transaction(fn () => ApiIdempotencyKey::query()->create([
                 'principal_type' => $principalType, 'principal_id' => $principalId, 'route' => $route, 'idempotency_key' => $key,
                 'request_hash' => $hash, 'status' => ApiIdempotencyKey::STATUS_IN_PROGRESS, 'created_at' => now(), 'expires_at' => now()->addHours(self::TTL_HOURS),
-            ]);
+            ]));
         } catch (UniqueConstraintViolationException) {
             $existing = ApiIdempotencyKey::query()->where(['principal_type' => $principalType, 'principal_id' => $principalId, 'route' => $route, 'idempotency_key' => $key])->first();
             if ($existing === null) {

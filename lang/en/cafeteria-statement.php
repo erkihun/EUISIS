@@ -11,4 +11,6 @@ return [
     'claim' => 'Subsidy payment claim total', 'checked' => 'Checked by', 'approved' => 'Approved by',
     'note' => 'Payment request, not proof of payment. Totals include accepted transactions only. Reversed, rejected and pending transactions are excluded. Employee payments and carry-forward deductions are shown separately and are not added to the subsidy claim.',
     'empty' => 'No transactions match the selected filters.',
+    'row_no' => 'No.', 'scans' => 'Meals (scans)', 'days' => 'Dates used', 'custom' => 'Date range',
+    'grouped_note' => 'Each employee appears once: their accepted meals in the period are added together. Every scan keeps its own transaction number and can be seen one by one on the Transactions page.',
 ];

@@ -16,6 +16,7 @@ import { localizedName } from '@/utils/localizedName';
 import { useDisplayFormat } from '@/hooks/useDisplayFormat';
 
 import { buttonClassName } from '@/Components/ui';
+import EmployeeFileCard, { type EmployeePersonnelFileCard } from '@/modules/personnel-files/EmployeeFileCard';
 import { BasicIcon, ContactIcon, EmergencyIcon, EmploymentIcon, PersonalIcon, SystemIcon } from '@/Components/employees/EmployeeFormLayout';
 type LocalizedOrganization = { id?: string; name_en: string; name_am?: string | null };
 type LocalizedPosition = { title_en: string; title_am?: string | null };
@@ -37,6 +38,7 @@ type EmployeeDetail = {
     address?: string | null;
     nationality?: string | null;
     nationality_en?: string | null;
+    pension_number?: string | null;
     ethnicity?: string | null;
     employment_type_label?: string | null;
     marital_status?: string | null;
@@ -130,6 +132,7 @@ export default function EmployeesShow({
     evidence = null,
     reportingLine = null,
     feedbackRating = null,
+    personnelFileCard = null,
 }: {
     employee: EmployeeDetail;
     qrCodes?: QrCodesProp;
@@ -142,6 +145,8 @@ export default function EmployeesShow({
     workflow?: EmployeeWorkflow | null;
     /** Documents, photo and signature with their versions and verification, when the server manages them (the Core does). */
     evidence?: EmployeeEvidence | null;
+    /** The personnel file at a glance (ADR 0059), when the viewer may see or open it. */
+    personnelFileCard?: EmployeePersonnelFileCard | null;
 }) {
     const { t, locale } = useLocale();
     const { can } = useCan();
@@ -290,6 +295,7 @@ export default function EmployeesShow({
                                 <Field label={t('employees.gender')} value={employee.gender ? t(`employees.${employee.gender}`) : null} />
                                 <Field label={t('employees.dateOfBirth')} value={employee.date_of_birth ? <LocalizedDateDisplay value={employee.date_of_birth} /> : null} />
                                 <Field label={t('employees.nationalId')} value={employee.national_id ? formatNationalId(employee.national_id) : null} />
+                                <Field label={t('employees.pensionNumber')} value={employee.pension_number} />
                                 <Field label={t('employees.nationalityAm')} value={employee.nationality} />
                                 <Field label={t('employees.nationalityEn')} value={employee.nationality_en} />
                                 {employee.can_view_sensitive && (
@@ -496,6 +502,8 @@ export default function EmployeesShow({
                             </Link>
                         </div>
                     )}
+
+                    {personnelFileCard && <EmployeeFileCard card={personnelFileCard} employeeId={String(employee.id)} />}
 
                     {/* ── Documents ────────────────────────────────────── */}
                     {!evidence && <div className="rounded-panel border border-(--app-border) bg-(--app-surface) p-5">

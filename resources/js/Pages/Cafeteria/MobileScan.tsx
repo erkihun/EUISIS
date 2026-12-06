@@ -30,7 +30,13 @@ type Props = {
     selected_provider_id?: string | null;
     today_scan_count?: number;
     scan_result?: ScanResult | null;
+    /** Route names; the provider portal reuses this page with its own (ProviderScanController::mobile). */
+    routes?: MobileScanRoutes;
 };
+
+export type MobileScanRoutes = { process: string; back: string; full: string };
+
+const STAFF_ROUTES: MobileScanRoutes = { process: 'cafeteria.scan.process', back: 'dashboard', full: 'cafeteria.scan' };
 
 const cameraScanConfig: Html5QrcodeCameraScanConfig = {
     fps: 15,
@@ -58,7 +64,7 @@ const TONE_DOT: Record<OutcomeTone, string> = {
  * Handheld scan screen: the camera fills the screen, controls sit within thumb
  * reach, and each result takes over the viewfinder until the next scan starts.
  */
-export default function MobileScan({ providers, scanOptions, provider_locked, selected_provider_id, today_scan_count, scan_result }: Props) {
+export default function MobileScan({ providers, scanOptions, provider_locked, selected_provider_id, today_scan_count, scan_result, routes = STAFF_ROUTES }: Props) {
     const { t, locale } = useLocale();
     const { errors } = usePage().props as { errors?: Record<string, string> };
     const nfcSupported = typeof window !== 'undefined' && 'NDEFReader' in window;
@@ -79,7 +85,7 @@ export default function MobileScan({ providers, scanOptions, provider_locked, se
 
     const submitCredential = useCallback((credential: { qr_token: string } | { nfc_credential: string }, onSuccess?: () => void) => {
         setProcessing(true);
-        router.post(route('cafeteria.scan.process'), {
+        router.post(route(routes.process), {
             ...credential,
             provider_id: selection.current.providerId,
             usage_mode: selection.current.usageMode,
@@ -93,7 +99,7 @@ export default function MobileScan({ providers, scanOptions, provider_locked, se
                 nonce.current = newScanNonce();
             },
         });
-    }, []);
+    }, [routes.process]);
 
     const camera = useQrCamera(cameraScanConfig, (text) => submitCredential({ qr_token: text.trim() }));
     const { start: startCamera, stop: stopCamera, fail: cameraFail } = camera;
@@ -152,7 +158,7 @@ export default function MobileScan({ providers, scanOptions, provider_locked, se
 
             <header className="border-b border-(--app-border) bg-(--app-surface) px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
                 <div className="flex items-center gap-1">
-                    <Link href={route('dashboard')} className={iconLink} aria-label={t('common.back')} title={t('common.back')}>
+                    <Link href={route(routes.back)} className={iconLink} aria-label={t('common.back')} title={t('common.back')}>
                         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                     </Link>
                     <div className="min-w-0 flex-1 px-1">
@@ -172,7 +178,7 @@ export default function MobileScan({ providers, scanOptions, provider_locked, se
                         <p className="text-lg font-semibold tabular-nums">{(today_scan_count ?? 0).toLocaleString()}</p>
                         <p className="text-[11px] text-(--app-muted-foreground)">{t('cafeteria.todayScans')}</p>
                     </div>
-                    <Link href={route('cafeteria.scan')} onClick={() => rememberScanView('full')} className={iconLink}
+                    <Link href={route(routes.full)} onClick={() => rememberScanView('full')} className={iconLink}
                         aria-label={t('cafeteria.fullTerminal')} title={t('cafeteria.fullTerminal')}>
                         <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
                     </Link>

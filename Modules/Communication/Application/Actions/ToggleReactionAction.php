@@ -6,6 +6,7 @@ namespace Modules\Communication\Application\Actions;
 
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Modules\Communication\Application\Events\ReactionAdded;
@@ -31,7 +32,8 @@ final class ToggleReactionAction
         $query = MessageReaction::query()->where('message_id', $message->getKey())->where('user_id', $user->getKey())->where('emoji', $emoji);
         if ($add && ! $query->exists()) {
             try {
-                (new MessageReaction)->forceFill(['message_id' => $message->getKey(), 'user_id' => $user->getKey(), 'emoji' => $emoji])->save();
+                // A savepoint, so a refused duplicate leaves a surrounding transaction usable on PostgreSQL.
+                DB::transaction(fn () => (new MessageReaction)->forceFill(['message_id' => $message->getKey(), 'user_id' => $user->getKey(), 'emoji' => $emoji])->save());
             } catch (UniqueConstraintViolationException) {
                 // Added twice at once: the index kept one.
             }

@@ -6,7 +6,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { Alert, Button, FormField, Input, Select, StatusBadge } from '@euisis/ui';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useLocale } from '@/hooks/useLocale';
-import { permissionLabelKey, useLabel } from '@/Components/ProviderUsers/AccountUi';
+import { permissionLabelKey, sectionRoute, useLabel, type ProviderSection } from '@/Components/ProviderUsers/AccountUi';
 
 type Role = 'owner' | 'manager' | 'operator';
 
@@ -47,7 +47,8 @@ type FormData = {
     password: string;
 };
 
-export default function ProviderUserForm({ account, providers, services, roles, defaults }: {
+export default function ProviderUserForm({ section, account, providers, services, roles, defaults }: {
+    section: ProviderSection;
     account: Account | null;
     providers: ProviderOption[];
     services: Array<{ code: string; name_en: string | null; name_am: string | null }>;
@@ -104,15 +105,15 @@ export default function ProviderUserForm({ account, providers, services, roles, 
         e.preventDefault();
         if (editing) {
             form.transform(({ provider_id: _p, status: _s, password: _pw, ...rest }) => rest);
-            form.patch(route('provider-users.update', account.id), { preserveScroll: true });
+            form.patch(route(sectionRoute(section, 'update'), account.id), { preserveScroll: true });
         } else {
             form.transform((values) => ({ ...values, password: passwordMode === 'manual' ? values.password : '' }));
-            form.post(route('provider-users.store'), { preserveScroll: true });
+            form.post(route(sectionRoute(section, 'store')), { preserveScroll: true });
         }
     };
 
     const title = editing ? t('providerUsers.editTitle') : t('providerUsers.createTitle');
-    const backHref = editing ? route('provider-users.show', account.id) : route('provider-users.index');
+    const backHref = editing ? route(sectionRoute(section, 'show'), account.id) : route(sectionRoute(section, 'index'));
 
     return (
         <AuthenticatedLayout contentWidth="form" header={<PageHeader title={title} description={editing ? account.name : t('providerUsers.subtitle')} backHref={backHref} />}>

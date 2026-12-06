@@ -73,7 +73,7 @@ class CalendarService
         }
 
         $locale ??= app()->getLocale();
-        $timePart = $carbon->format('H:i');
+        $timePart = self::clock($carbon, $locale);
 
         if ($this->calendarSystemForLocale($locale) === CalendarSystem::Ethiopian) {
             $datePart = $this->ethiopian->formatGregorianDateAsEthiopian($carbon, $locale);
@@ -81,7 +81,44 @@ class CalendarService
             return "{$datePart} {$timePart}";
         }
 
-        return $carbon->format('F j, Y H:i');
+        return $carbon->format('F j, Y').' '.$timePart;
+    }
+
+    /**
+     * A clock time for reading, 12-hour: "7:23 PM" in English, "7:23 ማታ" in Amharic
+     * (ጠዋት 6–12, ከሰዓት 12–18, ማታ 18–24, ሌሊት 0–6). Accepts a date-time or an "HH:MM[:SS]" string;
+     * anything else is returned unchanged. Same rule as formatTime12Hour() in resources/js/lib/calendar/dateFormat.ts.
+     */
+    public static function clock(\DateTimeInterface|string|null $time, ?string $locale = null, bool $withSeconds = false): string
+    {
+        if ($time === null || $time === '') {
+            return '';
+        }
+        if (is_string($time)) {
+            if (! preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', trim($time), $m)) {
+                return $time;
+            }
+            [$hour, $minute, $second] = [(int) $m[1], $m[2], $m[3] ?? '00'];
+        } else {
+            [$hour, $minute, $second] = [(int) $time->format('G'), $time->format('i'), $time->format('s')];
+        }
+
+        $locale ??= app()->getLocale();
+        $h12 = $hour % 12 === 0 ? 12 : $hour % 12;
+        $clock = $h12.':'.$minute.($withSeconds ? ':'.$second : '');
+
+        if ($locale === 'am') {
+            $part = match (true) {
+                $hour >= 6 && $hour < 12 => 'ጠዋት',
+                $hour >= 12 && $hour < 18 => 'ከሰዓት',
+                $hour >= 18 => 'ማታ',
+                default => 'ሌሊት',
+            };
+
+            return "{$clock} {$part}";
+        }
+
+        return $clock.' '.($hour < 12 ? 'AM' : 'PM');
     }
 
     // ─── Parsing: localized input → Gregorian ────────────────────────────────

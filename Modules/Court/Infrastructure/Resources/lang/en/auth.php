@@ -155,7 +155,7 @@ return [
     'email_verified_successfully' => 'Email verified successfully.',
     'email_verified_welcome' => 'Email verified. Welcome to the applicant portal.',
     'email_not_found' => 'This email address was not found. Please check and try again.',
-    'national_id_must_be_16' => 'National ID must be exactly 16 digits.',
+    'national_id_must_be_16' => 'The national ID must be the 12-digit FIN or the 16-digit Fayda card number.',
     'lawyer_document_required' => 'Please attach a document to verify your lawyer credentials.',
     'reset_password_subtitle' => 'Enter your new password below.',
     'reset_password_title' => 'Reset Password',

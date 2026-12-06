@@ -17,8 +17,11 @@ class TransactionStatementService
     public function filters(Request $request): array
     {
         $data = $request->validate([
-            'period' => ['nullable', Rule::in(['all', 'daily', 'weekly', 'monthly', 'yearly'])],
+            'period' => ['nullable', Rule::in(['all', 'daily', 'weekly', 'monthly', 'yearly', 'custom'])],
             'date' => ['nullable', 'date_format:Y-m-d'],
+            // A billing cycle of its own length (a 10-day claim): both ends inclusive.
+            'start_date' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'required_if:period,custom', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'provider_id' => ['nullable', 'uuid', 'exists:cafeteria_providers,id'],
             'status' => ['nullable', Rule::enum(CafeteriaTransactionStatus::class)],
             'extra_only' => ['nullable', 'boolean'],
@@ -30,6 +33,7 @@ class TransactionStatementService
             'weekly' => [$date->copy()->startOfWeek(Carbon::MONDAY), $date->copy()->endOfWeek(Carbon::SUNDAY)],
             'monthly' => [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()],
             'yearly' => [$date->copy()->startOfYear(), $date->copy()->endOfYear()],
+            'custom' => [Carbon::parse($data['start_date']), Carbon::parse($data['end_date'])],
             default => [null, null],
         };
 

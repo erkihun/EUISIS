@@ -157,9 +157,11 @@ final readonly class ComplianceQuery
         $scoped = fn (): Builder => $this->base($actor, [...$filters, 'cycle_id' => null, 'timeliness' => null])->whereIn('cycle_id', $cycles->modelKeys());
 
         // One row per reporting subject: an institution, or a work unit inside one.
-        $institutions = $scoped()->whereNull('person_user_id')->select('subject_key')
-            ->selectRaw('MIN(organization_id) AS organization_id, MIN(organization_unit_id) AS organization_unit_id, MIN(organization_code) AS organization_code, MIN(organization_name_en) AS organization_name_en, MIN(organization_name_am) AS organization_name_am, MIN(unit_code) AS unit_code, MIN(unit_name_en) AS unit_name_en, MIN(unit_name_am) AS unit_name_am')
-            ->groupBy('subject_key')->orderBy('organization_code')->orderBy('unit_code')->orderBy('subject_key')->paginate(max(5, min($perPage, 100)))->withQueryString();
+        // A subject key fixes its institution and unit, so they are grouped on
+        // rather than aggregated: PostgreSQL has no MIN() over uuid columns.
+        $institutions = $scoped()->whereNull('person_user_id')->select(['subject_key', 'organization_id', 'organization_unit_id'])
+            ->selectRaw('MIN(organization_code) AS organization_code, MIN(organization_name_en) AS organization_name_en, MIN(organization_name_am) AS organization_name_am, MIN(unit_code) AS unit_code, MIN(unit_name_en) AS unit_name_en, MIN(unit_name_am) AS unit_name_am')
+            ->groupBy('subject_key', 'organization_id', 'organization_unit_id')->orderBy('organization_code')->orderBy('unit_code')->orderBy('subject_key')->paginate(max(5, min($perPage, 100)))->withQueryString();
 
         $cells = [];
         $obligations = $scoped()->whereNull('person_user_id')->whereIn('subject_key', $institutions->getCollection()->pluck('subject_key'))->get();

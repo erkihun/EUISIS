@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Services\ReportingLines\ReportingDiagnostics;
 use App\Support\Database\HeadPositionIndexes;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 /**
  * Read-only integrity report of the reporting lines (ADR 0025). Changes
@@ -34,7 +35,8 @@ class DiagnoseReportingLines extends Command
         $asOf = $this->option('as-of') ?: null;
         $filters = array_filter((array) $this->option('organization'));
         $organizations = Organization::query()
-            ->when($filters !== [], fn ($q) => $q->where(fn ($w) => $w->whereIn('code', $filters)->orWhereIn('id', $filters)))
+            // Only a value shaped like a uuid is compared with id: PostgreSQL refuses a code there.
+            ->when($filters !== [], fn ($q) => $q->where(fn ($w) => $w->whereIn('code', $filters)->orWhereIn('id', array_values(array_filter($filters, fn (string $f): bool => Str::isUuid($f))))))
             ->when($filters === [], fn ($q) => $q->where('status', 'active'))
             ->orderBy('name_en')
             ->get();

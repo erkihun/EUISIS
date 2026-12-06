@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { formatTime12Hour } from '@/lib/calendar/dateFormat';
 import { Card, EmptyState, StatusBadge, TableCard, buttonClassName } from '@euisis/ui';
 import TransportProviderLayout from '@/Layouts/TransportProviderLayout';
 import { useTransportLabels } from '@/Components/transport/labels';
@@ -12,7 +13,7 @@ type Stats = {
 };
 
 export default function Dashboard({ stats, recentTransactions, todayTrips, openExceptions }: { stats: Stats; recentTransactions: TransportTransaction[]; todayTrips: TransportTrip[]; openExceptions: number }) {
-    const { t, label, tone, name } = useTransportLabels();
+    const { t, label, tone, name, locale } = useTransportLabels();
     const can = usePage<PageProps<{ providerPortal?: { can?: Partial<TransportPortalCan> } | null }>>().props.providerPortal?.can ?? {};
     const tiles: [string, number][] = [
         [t('transport.todayBoardings'), stats.today_scans],
@@ -50,7 +51,7 @@ export default function Dashboard({ stats, recentTransactions, todayTrips, openE
                                 {todayTrips.map((trip) => (
                                     <li key={trip.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                                         <Link href={route('provider.portal.transport.trips.show', trip.id)} className="min-w-0 underline-offset-2 hover:underline">
-                                            <p className="font-medium tabular-nums">{trip.departure_time ?? '—'} · {trip.route?.route_code} — {name(trip.route)}</p>
+                                            <p className="font-medium tabular-nums">{trip.departure_time ? formatTime12Hour(trip.departure_time, locale) : '—'} · {trip.route?.route_code} — {name(trip.route)}</p>
                                             <p className="text-xs text-(--app-muted-foreground)">{label('directions', trip.direction)}{trip.vehicle ? ` · ${trip.vehicle.plate_number}` : ''} · {t('transport.boarded')} {trip.boarded_count}{trip.effective_capacity ? `/${trip.effective_capacity}` : ''}</p>
                                         </Link>
                                         <Pill value={trip.status} />

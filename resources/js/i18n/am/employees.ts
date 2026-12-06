@@ -239,7 +239,7 @@ const employees = {
         tipRows: 'ሠራተኛውን በሚይዘው የሥራ መደብ ረድፍ ላይ ይጻፉ። ሌሎቹን ረድፎች እንዳሉ ይተዉአቸው፤ ሠራተኛ ያልተጻፈባቸው ረድፎች ይዘለላሉ።',
         tipKeep: 'የመጀመሪያውን ረድፍ እንዲሁም የተቋም፣ የክፍል፣ የሥራ መደብ እና የposition_reference ዓምዶችን አይቀይሩ።',
         tipValues: 'first_name፣ father_name፣ grandfather_name እና gender (ወንድ ወይም ሴት) ይሙሉ። ስልክ፣ ኢሜይል፣ ዜግነት፣ employment_type እና የመጀመሪያ ቀን አማራጭ ናቸው፤ የመጀመሪያ ቀኑ ባዶ ከሆነ ዛሬ ይሆናል።',
-        tipDetails: 'ሌሎቹ ዓምዶች አማራጭ ናቸው፤ ከሠራተኛ መመዝገቢያ ቅጹ ጋር ይመሳሰላሉ፦ name_en፣ national_id (16 አኃዝ)፣ date_of_birth፣ marital_status፣ education_level፣ field_of_study፣ has_disability (አዎ ወይም አይ)፣ disability_type፣ service_start_date፣ address እና የአደጋ ጊዜ ተጠሪ። የExcel አብነቱ ተቀባይነት ያላቸውን እሴቶች በallowed_values ሉህ ላይ ይዘረዝራል።',
+        tipDetails: 'ሌሎቹ ዓምዶች አማራጭ ናቸው፤ ከሠራተኛ መመዝገቢያ ቅጹ ጋር ይመሳሰላሉ፦ name_en፣ national_id (ባለ 12 አኃዝ FIN ወይም ባለ 16 አኃዝ የፋይዳ ካርድ ቁጥር)፣ date_of_birth፣ marital_status፣ education_level፣ field_of_study፣ has_disability (አዎ ወይም አይ)፣ disability_type፣ service_start_date፣ address እና የአደጋ ጊዜ ተጠሪ። የExcel አብነቱ ተቀባይነት ያላቸውን እሴቶች በallowed_values ሉህ ላይ ይዘረዝራል።',
         tipNumbers: 'የሠራተኛ ቁጥሮች ሠራተኞቹ ሲመዘገቡ በራስ-ሰር ይሰጣሉ።',
 
         step2Title: 'የሞሉትን ፋይል ይጫኑ',
@@ -419,6 +419,8 @@ const employees = {
     nationalityAm: 'ዜግነት (በአማርኛ)',
     nationalityAmPlaceholder: 'ምሳሌ፦ ኢትዮጵያዊ',
     nationalityEn: 'ዜግነት (በእንግሊዝኛ)',
+    pensionNumber: 'የጡረታ ቁጥር',
+    pensionNumberPlaceholder: 'በጡረታ መታወቂያው ላይ ያለው ቁጥር',
     nationalityEnPlaceholder: 'ምሳሌ፦ Ethiopian',
     ethnicity: 'ብሔር',
     ethnicityPlaceholder: 'ሠራተኛው በሚገልጸው መሠረት',

@@ -97,6 +97,7 @@ export default function EmployeesCreate({
         address: string;
         nationality: string;
         nationality_en: string;
+        pension_number: string;
         ethnicity: string;
         employment_type: string;
         emergency_contact_name: string;
@@ -123,6 +124,7 @@ export default function EmployeesCreate({
         address: '',
         nationality: '',
         nationality_en: '',
+        pension_number: '',
         ethnicity: '',
         employment_type: '',
         emergency_contact_name: '',
@@ -587,6 +589,10 @@ export default function EmployeesCreate({
                                 onChange={(e) => handleNationalIdChange(e.target.value)}
                                 maxLength={19}
                             />
+                        </Field>
+
+                        <Field label={t('employees.pensionNumber')} error={form.errors.pension_number} htmlFor="pension_number">
+                            <input id="pension_number" className={inputCls} maxLength={50} autoComplete="off" placeholder={t('employees.pensionNumberPlaceholder')} value={form.data.pension_number} onChange={(e) => form.setData('pension_number', e.target.value)} />
                         </Field>
 
                         <Field label={t('employees.nationalityAm')} error={form.errors.nationality} htmlFor="nationality">

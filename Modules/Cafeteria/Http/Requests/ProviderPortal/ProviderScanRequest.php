@@ -21,7 +21,9 @@ class ProviderScanRequest extends FormRequest
     {
         return [
             'provider_id' => ['nullable', 'uuid', 'exists:cafeteria_providers,id'],
-            'qr_token' => ['required', 'string', 'min:10'],
+            // A QR token or an NFC tap, the same two credentials the staff scan terminal takes.
+            'qr_token' => ['required_without:nfc_credential', 'nullable', 'string', 'min:10'],
+            'nfc_credential' => ['required_without:qr_token', 'nullable', 'string', 'regex:/\Anfc_[a-f0-9]{64}\z/'],
             'scan_nonce' => ['required', 'uuid'],
             // The server sets the time: a client time could claim past days.
             'scanned_at' => ['prohibited'],

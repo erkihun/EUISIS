@@ -44,6 +44,13 @@ class DailyActivityReportService
 
     public const EXPORT_LIMIT = 20000;
 
+    /**
+     * DomPDF lays a table out in memory: measured 2026-12-06 with Amharic
+     * text, 500 rows ≈ 200 MB / 10 s, 2,000 rows ≈ 620 MB / 60 s. A PDF is for
+     * reading and printing; Excel and CSV carry the full EXPORT_LIMIT.
+     */
+    public const PDF_LIMIT = 500;
+
     /** Reports that visit every employee-day of the coverage, not just until the row limit. */
     private const FULL_WALK_TYPES = ['unit_activity', 'missing'];
 

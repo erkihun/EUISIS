@@ -149,6 +149,7 @@ const auditLogs = {
         kpi_actual_recorded: 'KPI Actual Recorded',
         kpi_actual_verified: 'KPI Actual Verified',
         performance_evidence_added: 'Performance Evidence Added',
+        performance_evidence_verified: 'Performance Evidence Verified',
         performance_review_changed: 'Performance Review Changed',
         performance_score_calculated: 'Performance Score Calculated',
         performance_score_adjusted: 'Performance Score Adjusted',
@@ -213,6 +214,8 @@ const auditLogs = {
         setting_asset_removed: 'Setting Asset Removed',
         settings_cache_cleared: 'Settings Cache Cleared',
         notification_channel_tested: 'Notification Channel Tested',
+        telegram_linked: 'Telegram Connected',
+        telegram_unlinked: 'Telegram Disconnected',
         // Positions
         position_created: 'Position Created',
         position_updated: 'Position Updated',

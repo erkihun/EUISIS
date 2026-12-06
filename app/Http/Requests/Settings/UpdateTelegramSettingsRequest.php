@@ -17,9 +17,8 @@ class UpdateTelegramSettingsRequest extends FormRequest
     {
         return [
             'telegram_bot_token' => ['nullable', 'string', 'max:255'],
-            'telegram_default_chat_id' => ['nullable', 'string', 'max:64'],
-            'telegram_webhook_url' => ['nullable', 'url', 'max:255'],
-            'telegram_notifications_channel' => ['nullable', 'string', 'max:64'],
+            // Telegram delivers webhooks to HTTPS only (ADR 0060).
+            'telegram_webhook_url' => ['nullable', 'url', 'starts_with:https://', 'max:255'],
             'telegram_timeout_seconds' => ['nullable', 'integer', 'min:1', 'max:120'],
             'telegram_test_chat_id' => ['nullable', 'string', 'max:64'],
         ];

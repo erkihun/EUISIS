@@ -35,7 +35,7 @@ return [
     'female' => 'Female',
     'date_of_birth' => 'Date of Birth',
     'national_id' => 'National ID',
-    'national_id_help' => 'Enter 16 letters or digits; spaces are added automatically.',
+    'national_id_help' => 'Enter the 12 or 16 digits; spaces are added automatically.',
     'position' => 'Position',
     'phone' => 'Phone',
     'address' => 'Address',

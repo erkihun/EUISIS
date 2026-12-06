@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios';
+import { formatClock } from '@/lib/calendar/dateFormat';
 import { router } from '@inertiajs/react';
 import { Alert, Button, Card, EmptyState, FormField, Input, Select, StatusBadge, Textarea, cx } from '@euisis/ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -47,7 +48,7 @@ function outcomeOf(result: ScanResult): Outcome {
 }
 
 function formatTime(iso: string, locale: string): string {
-    return new Date(iso).toLocaleTimeString(locale === 'am' ? 'am-ET' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return formatClock(iso, locale, true);
 }
 
 function isoToday(): string {

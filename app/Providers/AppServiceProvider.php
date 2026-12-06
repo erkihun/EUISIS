@@ -165,9 +165,15 @@ class AppServiceProvider extends ServiceProvider
 
         // Every SMS passes the spend cap (SBH-003); HttpSmsGateway does the delivery.
         $this->app->bind(SmsGateway::class, BudgetedSmsGateway::class);
+        // Fayda national ID (ADR 0058); switched on by FAYDA_ENABLED, not by code.
+        $this->app->bind(\App\Contracts\Identity\NationalIdentityProvider::class, \App\Services\Identity\FaydaEsignetProvider::class);
+        // Telegram bot (ADR 0060): off until a token is set and Telegram notices are switched on.
+        $this->app->bind(\App\Contracts\TelegramBot::class, \App\Services\Telegram\TelegramBotApi::class);
 
         // No leave module exists yet; bind the real provider here when one does.
         $this->app->bind(EmployeeLeaveProvider::class, NullEmployeeLeaveProvider::class);
+        // Part-day leave (ADR 0062): none until the Leave module binds its own.
+        $this->app->bind(\App\Contracts\EmployeePartDayLeave::class, \App\Services\Employees\NullEmployeePartDayLeave::class);
     }
 
     /**
@@ -219,6 +225,9 @@ class AppServiceProvider extends ServiceProvider
                 app(ActiveRole::class)->forget(app('request')->session());
             }
         });
+
+        // Every in-app notice also reaches a linked Telegram chat (ADR 0060).
+        Event::listen(\Illuminate\Notifications\Events\NotificationSent::class, [\App\Services\Telegram\ForwardNoticesToTelegram::class, 'handle']);
 
         Event::listen(DiagnosingHealth::class, function (): void {
             DB::connection()->select('select 1');

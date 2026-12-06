@@ -2,6 +2,8 @@
 
 namespace Modules\Court\Http\Controllers\Respondent;
 
+use App\Rules\UniqueNationalId;
+use App\Support\Identity\NationalId;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -32,7 +34,7 @@ class RespondentAuthController extends Controller
             'position' => ['required', 'string', 'max:150'],
             'organization_name' => ['required', 'string', 'max:150'],
             'address' => ['required', 'string', 'max:255'],
-            'national_id' => ['required', 'digits:16', 'unique:court_respondents,national_id'],
+            'national_id' => [...NationalId::rules(required: true), new UniqueNationalId('court_respondents')],
             'phone' => ['required', 'string', 'max:30', 'unique:court_respondents,phone'],
             'email' => ['required', 'email', 'max:255', 'unique:court_respondents,email', 'confirmed'],
             'email_confirmation' => ['required', 'email'],

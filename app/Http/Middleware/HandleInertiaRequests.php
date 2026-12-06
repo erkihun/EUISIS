@@ -162,6 +162,13 @@ class HandleInertiaRequests extends Middleware
             // Whether the account is linked to an employee record at all
             // (admin or not). Self-service links are pointless without one.
             'has_employee_record' => $user !== null && $this->resolveHasEmployeeRecord($user),
+            // The committees the employee serves on now, or is named to while the committee
+            // awaits approval (ADR 0043): the sidebar lists each under "Committee work",
+            // opening that committee's page in My Portal. Only serving seats give work rights.
+            'portal_committees' => fn (): array => $user?->employee_id === null ? [] : array_values(array_map(
+                fn (array $m): array => ['id' => $m['committee_id'], 'name_en' => $m['committee_name_en'], 'name_am' => $m['committee_name_am'], 'role' => $m['role'], 'serving' => $m['serving']],
+                array_filter(app(CommitteeSeats::class)->membershipsOf((string) $user->employee_id), fn (array $m): bool => $m['serving'] || ($m['seat_active'] && $m['committee_status'] === 'pending_approval')),
+            )),
             // Idle policy for the browser's warning/heartbeat; null when signed out.
             'session_policy' => fn (): ?array => $this->sessionPolicy($request),
             'flash' => [

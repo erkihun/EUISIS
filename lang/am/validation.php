@@ -277,6 +277,7 @@ return [
         'emergency_contact_name_en' => 'የአደጋ ጊዜ ተጠሪ ስም (በእንግሊዝኛ)',
         'nationality_en' => 'ዜግነት (በእንግሊዝኛ)',
         'ethnicity' => 'ብሔር',
+        'pension_number' => 'የጡረታ ቁጥር',
         'emergency_contact_phone' => 'የአደጋ ጊዜ ተጠሪ ስልክ ቁጥር',
         'current_password' => 'የአሁኑ የይለፍ ቃል',
         'must_change_password' => 'የይለፍ ቃል እንዲቀየር ማስገደድ',

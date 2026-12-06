@@ -245,7 +245,7 @@ const employees = {
         tipRows: 'Type the employee on the row of the position they will hold. Leave the other rows as they are: rows without an employee are skipped.',
         tipKeep: 'Do not change the first row or the organization, unit, position and position_reference columns.',
         tipValues: 'Fill in first_name, father_name, grandfather_name and gender (male or female). Phone, email, nationality, employment_type and the start date are optional; an empty start date means today.',
-        tipDetails: 'The other columns are optional and match the employee form: name_en, national_id (16 digits), date_of_birth, marital_status, education_level, field_of_study, has_disability (yes or no), disability_type, service_start_date, address and the emergency contact. The Excel template lists the accepted values on its allowed_values sheet.',
+        tipDetails: 'The other columns are optional and match the employee form: name_en, national_id (12-digit FIN or 16-digit Fayda card number), date_of_birth, marital_status, education_level, field_of_study, has_disability (yes or no), disability_type, service_start_date, address and the emergency contact. The Excel template lists the accepted values on its allowed_values sheet.',
         tipNumbers: 'Employee numbers are given automatically when the employees are imported.',
 
         step2Title: 'Upload the filled-in file',
@@ -429,6 +429,8 @@ const employees = {
     nationalityAm: 'Nationality (Amharic)',
     nationalityAmPlaceholder: 'e.g. ኢትዮጵያዊ',
     nationalityEn: 'Nationality (English)',
+    pensionNumber: 'Pension number',
+    pensionNumberPlaceholder: 'The number on the pension ID',
     nationalityEnPlaceholder: 'e.g. Ethiopian',
     ethnicity: 'Ethnicity',
     ethnicityPlaceholder: 'As the employee states it',

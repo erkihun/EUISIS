@@ -31,8 +31,10 @@ type DisciplineCase = {
  * employee sits on, and the cases now before them as a member. A case opens
  * in its workspace, where the member's seat on that case decides the work.
  */
-export default function MyCommittees({ linked, memberships, grievance_cases, discipline_cases }: {
+export default function MyCommittees({ linked, committee = null, memberships, grievance_cases, discipline_cases }: {
     linked: boolean;
+    /** Set when one committee is opened from the sidebar's "Committee work" (?committee=). */
+    committee?: CommitteeMembership | null;
     memberships: CommitteeMembership[];
     grievance_cases: GrievanceCase[];
     discipline_cases: DisciplineCase[];
@@ -57,10 +59,33 @@ export default function MyCommittees({ linked, memberships, grievance_cases, dis
     );
     const empty = (text: string) => <p className="text-sm text-(--app-muted-foreground)">{text}</p>;
 
+    const duties = committee ? t(`committeeSeats.roleDuties.${committee.role}`) : '';
+    const caseCount = grievance_cases.length + discipline_cases.length;
+
     return (
-        <PortalPage title={t('committeeSeats.title')} description={t('committeeSeats.description')}>
+        <PortalPage
+            title={committee ? name(committee.committee_name_en, committee.committee_name_am) : t('committeeSeats.title')}
+            description={committee
+                ? [label('types', committee.committee_type), name(committee.organization_name_en, committee.organization_name_am)].filter(Boolean).join(' · ')
+                : t('committeeSeats.description')}
+        >
             {!linked ? empty(t('committeeSeats.notLinked')) : (
                 <div className="space-y-6">
+                    {committee && (
+                        <Block title={t('committeeSeats.yourPart')}>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <span className={badgeClassName('info')}>{label('roles', committee.role)}</span>
+                                {committee.serving ? (
+                                    <span className="text-sm text-(--app-muted-foreground)">
+                                        {caseCount === 0 ? t('committeeSeats.noWorkNow') : t('committeeSeats.workWaiting').replace(':count', String(caseCount))}
+                                    </span>
+                                ) : <span className={badgeClassName('warning')}>{t('committeeSeats.pendingApproval')}</span>}
+                            </div>
+                            {duties !== `committeeSeats.roleDuties.${committee.role}` && <p className="mt-3 text-sm text-(--app-foreground)">{duties}</p>}
+                            {!committee.serving && <p className="mt-2 text-sm text-(--app-muted-foreground)">{t('committeeSeats.pendingApprovalHint')}</p>}
+                        </Block>
+                    )}
+                    {(!committee || committee.committee_type !== 'disciplinary' || grievance_cases.length > 0) && (
                     <Block title={t('committeeSeats.grievanceCases')} description={t('committeeSeats.grievanceCasesHint')}>
                         {grievance_cases.length === 0 ? empty(t('committeeSeats.noGrievanceCases')) : table(
                             [t('committeeSeats.caseNumber'), t('committeeSeats.committee'), t('committeeSeats.role'), t('committeeSeats.status'), t('committeeSeats.received'), t('committeeSeats.due'), ''],
@@ -79,10 +104,11 @@ export default function MyCommittees({ linked, memberships, grievance_cases, dis
                             )),
                         )}
                     </Block>
+                    )}
 
-                    {discipline_cases.length > 0 && (
+                    {(discipline_cases.length > 0 || committee?.committee_type === 'disciplinary') && (
                         <Block title={t('committeeSeats.disciplineCases')} description={t('committeeSeats.disciplineCasesHint')}>
-                            {table(
+                            {discipline_cases.length === 0 ? empty(t('committeeSeats.noDisciplineCases')) : table(
                                 [t('committeeSeats.caseNumber'), t('committeeSeats.role'), t('committeeSeats.status'), t('committeeSeats.charged'), ''],
                                 discipline_cases.map((c) => (
                                     <tr key={c.id} className={tableRowClassName}>
@@ -99,7 +125,7 @@ export default function MyCommittees({ linked, memberships, grievance_cases, dis
                         </Block>
                     )}
 
-                    <Block title={t('committeeSeats.memberships')} description={t('committeeSeats.membershipsHint')}>
+                    <Block title={t(committee ? 'committeeSeats.yourSeat' : 'committeeSeats.memberships')} description={committee ? undefined : t('committeeSeats.membershipsHint')}>
                         <CommitteeMemberships memberships={memberships} />
                     </Block>
                 </div>

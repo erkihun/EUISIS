@@ -1,4 +1,6 @@
 import { Link, router } from '@inertiajs/react';
+import { formatDateClock } from '@/lib/calendar/dateFormat';
+import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
 import { Card, EmptyState, FilterField, FilterPanel, Input, Pagination, Select, StatusBadge, TableCard, buttonClassName, tableClassName, tableHeadClassName, tableHeaderCellClassName, tableBodyClassName, tableRowClassName, tableCellClassName } from '@euisis/ui';
 import { useState } from 'react';
 import { uiMeta, useTransportLabels } from './labels';
@@ -58,8 +60,9 @@ export function TransactionsTable({ transactions, routeName, showProvider = fals
     showHref?: (transaction: TransportTransaction) => string;
 }) {
     const { t, name, label, tone, locale } = useTransportLabels();
+    const system = useCalendarSystem();
     const rows = transactions.data;
-    const time = (value: string | null) => (value ? new Date(value).toLocaleString(locale === 'am' ? 'am-ET' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+    const time = (value: string | null) => (formatDateClock(value, system, locale) || '—');
 
     return (
         <TableCard footer={<Pagination meta={uiMeta(transactions.meta)} onPageChange={(page) => router.get(route(routeName), { ...Object.fromEntries(new URLSearchParams(window.location.search)), page }, { preserveScroll: true, preserveState: true })} />}>

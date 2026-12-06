@@ -54,6 +54,7 @@ type Employee = {
     address?: string | null;
     nationality?: string | null;
     nationality_en?: string | null;
+    pension_number?: string | null;
     ethnicity?: string | null;
     employment_type?: string | null;
     emergency_contact_name?: string | null;
@@ -95,6 +96,7 @@ export default function EmployeesEdit({
         address: string;
         nationality: string;
         nationality_en: string;
+        pension_number: string;
         ethnicity: string;
         employment_type: string;
         emergency_contact_name: string;
@@ -116,6 +118,7 @@ export default function EmployeesEdit({
         address: employee.address ?? '',
         nationality: employee.nationality ?? '',
         nationality_en: employee.nationality_en ?? '',
+        pension_number: employee.pension_number ?? '',
         ethnicity: employee.ethnicity ?? '',
         employment_type: employee.employment_type ?? '',
         emergency_contact_name: employee.emergency_contact_name ?? '',
@@ -390,6 +393,18 @@ export default function EmployeesEdit({
                             {!canViewSensitive && employee.has_national_id && (
                                 <p className={helpCls}>{t('employees.nationalIdOnRecordHint')}</p>
                             )}
+                        </Field>
+
+                        <Field label={t('employees.pensionNumber')} error={form.errors.pension_number} htmlFor="pension_number">
+                            <input
+                                id="pension_number"
+                                className={inputCls}
+                                maxLength={50}
+                                autoComplete="off"
+                                placeholder={t('employees.pensionNumberPlaceholder')}
+                                value={form.data.pension_number}
+                                onChange={(e) => form.setData('pension_number', e.target.value)}
+                            />
                         </Field>
 
                         <Field label={t('employees.nationalityAm')} error={form.errors.nationality} htmlFor="nationality">

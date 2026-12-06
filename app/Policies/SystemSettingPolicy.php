@@ -31,6 +31,7 @@ class SystemSettingPolicy
             'email' => $user->can('system-settings.manageEmail'),
             'sms' => $user->can('system-settings.manageSms'),
             'telegram' => $user->can('system-settings.manageTelegram'),
+            'fayda' => $user->can('system-settings.manageFayda'),
             'security' => $user->can('system-settings.manageSecurity'),
             'appearance' => $user->can('system-settings.manageAppearance'),
             'field_work_gps' => $user->can('system-settings.manageFieldWorkGps'),

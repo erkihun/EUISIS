@@ -7,7 +7,7 @@ import { useLocale } from '@/hooks/useLocale';
 
 type Provider = { id: string; code: string; name_en: string; name_am?: string | null };
 
-const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-orange-400 focus:outline-hidden focus:ring-1 focus:ring-orange-400/20';
+const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20';
 
 function KpiCard({ label, value, icon, color }: { label: string; value: string | number; icon: string; color: string }) {
     return (
@@ -55,7 +55,7 @@ export default function ReportsIndex({ providers, selected_provider_id, filters,
                             <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.dateTo')}</label>
                             <PortalDatePicker value={dateTo} onChange={setDateTo} className={inputCls} />
                         </div>
-                        <button type="submit" className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
+                        <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-(--color-on-primary) hover:bg-primary-hover">
                             {t('common.filter')}
                         </button>
                     </form>
@@ -70,8 +70,8 @@ export default function ReportsIndex({ providers, selected_provider_id, filters,
                 </div>
 
                 {/* Period summary */}
-                <div className="rounded-card border border-orange-200 bg-orange-50 p-5 dark:border-orange-800/40 dark:bg-orange-900/10">
-                    <p className="text-xs font-semibold text-orange-700 dark:text-orange-400">{t('providerPortal.periodSummary')}</p>
+                <div className="rounded-card border border-primary/25 bg-primary/5 p-5 dark:border-primary/40 dark:bg-primary/10">
+                    <p className="text-xs font-semibold text-primary dark:text-primary">{t('providerPortal.periodSummary')}</p>
                     <div className="mt-3 flex flex-wrap gap-6 text-sm">
                         <span className="text-gray-700 dark:text-slate-300">
                             {t('providerPortal.subsidyApplied')}: <strong className="text-emerald-600">{summary.subsidy_total.toFixed(2)}</strong>
@@ -80,7 +80,7 @@ export default function ReportsIndex({ providers, selected_provider_id, filters,
                             {t('providerPortal.employeePayable')}: <strong className="text-primary">{summary.employee_payable_total.toFixed(2)}</strong>
                         </span>
                         <span className="text-gray-700 dark:text-slate-300">
-                            {t('providerPortal.scanCount')}: <strong className="text-orange-600">{summary.scan_count}</strong>
+                            {t('providerPortal.scanCount')}: <strong className="text-primary">{summary.scan_count}</strong>
                         </span>
                     </div>
                 </div>

@@ -5,6 +5,7 @@ import DashboardTabs, { useDashboardTab, type DashboardTab } from '@/Components/
 import { KeyIcon } from '@/Components/Icons';
 import { useLocale } from '@/hooks/useLocale';
 import type { PageProps } from '@/types';
+import TelegramCard, { type TelegramState } from '@/Components/telegram/TelegramCard';
 import AccountSection from './Partials/AccountSection';
 import DevicesSection from './Partials/DevicesSection';
 import SectionCard from './Partials/SectionCard';
@@ -22,8 +23,8 @@ const TAB_STORAGE_KEY = 'euisis-profile-tab-v1';
  * leaves the list on screen.
  */
 export default function Edit({
-    mustVerifyEmail, status, profile, security, devices,
-}: PageProps<{ mustVerifyEmail: boolean; status?: string; profile: Profile; security: SecurityInfo; devices: DevicesInfo }>) {
+    mustVerifyEmail, status, profile, security, devices, telegram = null,
+}: PageProps<{ mustVerifyEmail: boolean; status?: string; profile: Profile; security: SecurityInfo; devices: DevicesInfo; telegram?: TelegramState | null }>) {
     const { t } = useLocale();
 
     const deviceCount = devices.supported && devices.sessions.length > 0 ? ` (${devices.sessions.length})` : '';
@@ -49,8 +50,9 @@ export default function Edit({
                 <DashboardTabs tabs={tabs} activeId={activeTab} onChange={setActiveTab} label={t('profile.sectionsLabel')} idPrefix="profile" />
 
                 {activeTab === 'account' && (
-                    <div {...panelProps('account')}>
+                    <div {...panelProps('account')} className="space-y-6">
                         <AccountSection profile={profile} security={security} devices={devices} mustVerifyEmail={mustVerifyEmail} status={status} />
+                        <TelegramCard telegram={telegram} />
                     </div>
                 )}
 

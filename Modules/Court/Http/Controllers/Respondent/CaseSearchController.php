@@ -495,7 +495,7 @@ class CaseSearchController extends Controller
     private function applicantNationalId($applicant): ?string
     {
         // Normalize to digits-only and trim to 16 characters to respect DB column length.
-        $digits = preg_replace('/\D/', '', (string) ($applicant->getRawOriginal('national_id_number') ?? $applicant->national_id_number ?? ''));
+        $digits = preg_replace('/\D/', '', (string) ($applicant->national_id_number ?? ''));
         if ($digits === '') {
             return null;
         }

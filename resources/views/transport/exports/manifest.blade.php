@@ -47,7 +47,7 @@ tr:nth-child(even) td{background:#f8fafc;}
   <tr class="s-{{ $row['status'] }}">
     <td class="c">{{ $i + 1 }}</td><td>{{ $row['employee_number'] }}</td><td>{{ $row['full_name'] }}</td>
     @if ($staffTier)<td>{{ $locale === 'am' ? ($row['organization_am'] ?: $row['organization']) : $row['organization'] }}</td>@endif
-    <td>{{ $row['boarded_at'] ? \Illuminate\Support\Carbon::parse($row['boarded_at'])->format('H:i') : '' }}</td>
+    <td>{{ $row['boarded_at'] ? \App\Services\Calendar\CalendarService::clock(\Illuminate\Support\Carbon::parse($row['boarded_at'])) : '' }}</td>
     <td>{{ $row['stop'] ? ($locale === 'am' ? ($row['stop']['name_am'] ?: $row['stop']['name_en']) : $row['stop']['name_en']) : '—' }}</td>
     <td>{{ __('transport.methods.'.$row['verification_method']) }}</td>
     <td>{{ __('transport.statuses.'.$row['status']) }}@if ($row['status'] !== 'accepted' && $row['result_code']) — {{ __('transport.reasons.'.$row['result_code']) }}@endif</td>

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Reporting\Infrastructure\Integration;
 
+use App\Backbone\Contracts\InstitutionReportingLines;
 use App\Backbone\Contracts\OrganizationHierarchy;
 use App\Backbone\Contracts\OrganizationLookup;
 use App\Backbone\Contracts\UnitDirectory;
+use App\Backbone\Data\InstitutionReportingLineData;
 use App\Backbone\Data\OrganizationData;
 use Modules\Reporting\Application\Data\ActorContext;
 use Modules\Reporting\Application\Data\OrganizationSummary;
@@ -20,7 +22,7 @@ use Modules\Reporting\Application\Ports\OrganizationDirectory;
  */
 final readonly class CoreOrganizationDirectory implements OrganizationDirectory
 {
-    public function __construct(private OrganizationLookup $lookup, private OrganizationHierarchy $hierarchy, private UnitDirectory $unitDirectory) {}
+    public function __construct(private OrganizationLookup $lookup, private OrganizationHierarchy $hierarchy, private UnitDirectory $unitDirectory, private InstitutionReportingLines $lines) {}
 
     public function find(string $organizationId): ?OrganizationSummary
     {
@@ -51,6 +53,36 @@ final readonly class CoreOrganizationDirectory implements OrganizationDirectory
     public function subtreeIds(string $organizationId): array
     {
         return $this->hierarchy->subtreeIds($organizationId, $this->lookup->currentHierarchyVersionUuid());
+    }
+
+    /**
+     * The kinds of line that carry an institution's reports, most direct
+     * first. Geographic, service, coordination, temporary and "other" lines
+     * do not.
+     */
+    private const LINE_TYPES = ['reports_to', 'administrative_reporting', 'functional_reporting', 'structural_parent', 'oversight', 'technical_supervision', 'budget_reporting', 'dotted_line_reporting'];
+
+    public function reportingLines(array $organizationIds): array
+    {
+        $chosen = [];
+        $lines = array_filter(
+            $this->lines->crossing(array_values(array_unique($organizationIds))),
+            fn (InstitutionReportingLineData $line): bool => in_array($line->relationshipType, self::LINE_TYPES, true),
+        );
+        // A primary line first, then the most direct kind, then the source's code so the choice is stable.
+        usort($lines, fn (InstitutionReportingLineData $a, InstitutionReportingLineData $b): int => [! $a->isPrimary, array_search($a->relationshipType, self::LINE_TYPES, true), (string) $a->sourceCode]
+            <=> [! $b->isPrimary, array_search($b->relationshipType, self::LINE_TYPES, true), (string) $b->sourceCode]);
+        foreach ($lines as $line) {
+            $chosen[$line->sourceOrganizationUuid] ??= [
+                'to' => $line->targetOrganizationUuid,
+                'via' => ['code' => $line->sourceCode, 'name_en' => $line->sourceNameEn, 'name_am' => $line->sourceNameAm],
+                'target' => ['code' => $line->targetCode, 'name_en' => $line->targetNameEn, 'name_am' => $line->targetNameAm, 'is_institution' => $line->targetType === 'organization'],
+                'type' => $line->relationshipType,
+                'type_label' => $line->relationshipLabel,
+            ];
+        }
+
+        return $chosen;
     }
 
     public function search(ActorContext $actor, string $term, int $limit = 20): array

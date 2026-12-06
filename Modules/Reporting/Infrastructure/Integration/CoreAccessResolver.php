@@ -11,6 +11,7 @@ use Modules\Reporting\Application\Data\UserSummary;
 use Modules\Reporting\Application\Ports\ReportingAccessResolver;
 use Modules\Reporting\Contracts\Data\ReportingRoles;
 use Modules\Reporting\Infrastructure\Persistence\Models\MonitoringUnit;
+use Modules\Reporting\Infrastructure\Persistence\Models\ReportRoute;
 
 /** Identity, permissions and organization scope through the Core's AccessScopeReader contract. */
 final class CoreAccessResolver implements ReportingAccessResolver
@@ -59,6 +60,20 @@ final class CoreAccessResolver implements ReportingAccessResolver
         return $this->holdersFor($permission, $organizationId, $limit);
     }
 
+    public function nextStopStaff(string $unitId, string $permission, int $limit = 20): array
+    {
+        $next = ReportRoute::nextUnit($unitId);
+        if ($next === null) {
+            return [];
+        }
+        $staff = array_values(array_filter(
+            $this->reader->usersPlacedIn($next, 200),
+            fn (UserSummaryData $user): bool => $user->active && $this->reader->grantedAmong($user->userId, [$permission]) !== [],
+        ));
+
+        return array_map(self::summary(...), array_slice($staff, 0, $limit));
+    }
+
     public function searchUsers(ActorContext $actor, string $term, int $limit = 20): array
     {
         return array_map(self::summary(...), $this->reader->searchUsers($term, $actor->organizationFilter(), $limit));
@@ -81,6 +96,8 @@ final class CoreAccessResolver implements ReportingAccessResolver
             array_values(array_unique([...$scope->organizationUuids, ...$monitored])),
             $this->reader->grantedAmong($userId, ReportingRoles::ALL),
             $monitored,
+            // Staff of a unit on a report route see the reports of the units whose reports pass through it.
+            $units === [] ? [] : ReportRoute::upstreamOf($units),
         );
     }
 

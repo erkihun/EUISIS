@@ -24,15 +24,15 @@ th,td { padding: 7px 4px; border: 1px solid #d6dde6; word-wrap: break-word; vert
 {{ __('cafeteria-statement.filters') }}: {{ $statusLabel }}
 {{ $filters['extra_only'] === '1' ? ' / '.__('cafeteria-statement.extra_only') : '' }}
 </div>
-<table><thead><tr>@foreach (['number','date','employee','provider','status','meal','subsidy','employee_payable','deduction'] as $key)<th>{{ __('cafeteria-statement.'.$key) }}</th>@endforeach</tr></thead><tbody>
-@forelse ($rows as $row)
-<tr><td>{{ $row['number'] }}</td><td>{{ $row['date'] }}</td><td>{{ $row['employee_name'] }}<br>{{ $row['employee_number'] }}</td><td>{{ $row['provider'] }}</td><td>{{ $row['status'] }}</td>
+<table><thead><tr>@foreach (['row_no','employee','provider','scans','days','meal','subsidy','employee_payable','deduction'] as $key)<th>{{ __('cafeteria-statement.'.$key) }}</th>@endforeach</tr></thead><tbody>
+@forelse ($rows as $i => $row)
+<tr><td>{{ $i + 1 }}</td><td>{{ $row['employee_name'] }}<br>{{ $row['employee_number'] }}</td><td>{{ $row['provider'] }}</td><td class="amount">{{ number_format($row['scans']) }}</td><td>{{ $row['days'] }}</td>
 @foreach (['meal_amount','subsidy_amount_applied','employee_payable_amount','deduction_amount'] as $field)<td class="amount">{{ number_format((float) $row[$field], 2) }}</td>@endforeach</tr>
 @empty <tr><td colspan="9">{{ __('cafeteria-statement.empty') }}</td></tr> @endforelse
-<tr class="total"><td colspan="5">{{ __('cafeteria-statement.accepted_totals') }} ({{ $summary['accepted'] }})</td>@foreach (['meals','subsidy','employee_payable','deductions'] as $field)<td class="amount">{{ number_format((float) $summary[$field], 2) }}</td>@endforeach</tr>
+<tr class="total"><td colspan="3">{{ __('cafeteria-statement.accepted_totals') }}</td><td class="amount">{{ number_format($summary['accepted']) }}</td><td></td>@foreach (['meals','subsidy','employee_payable','deductions'] as $field)<td class="amount">{{ number_format((float) $summary[$field], 2) }}</td>@endforeach</tr>
 </tbody></table>
 <div class="claim">{{ __('cafeteria-statement.claim') }}: {{ number_format((float) $summary['subsidy'], 2) }}</div>
-<p class="note">{{ __('cafeteria-statement.note') }}</p>
+<p class="note">{{ __('cafeteria-statement.grouped_note') }}<br>{{ __('cafeteria-statement.note') }}</p>
 <table class="signatures"><tr><td>{{ __('cafeteria-statement.prepared') }}: {{ $actor }}</td><td>{{ __('cafeteria-statement.checked') }}: __________________</td><td>{{ __('cafeteria-statement.approved') }}: __________________</td></tr></table>
 <script type="text/php">if (isset($pdf)) { $pdf->page_text(740, 570, "{PAGE_NUM} / {PAGE_COUNT}", null, 8); }</script>
 </body></html>

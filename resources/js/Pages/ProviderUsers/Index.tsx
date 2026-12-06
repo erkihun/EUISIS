@@ -5,22 +5,22 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ActionMenu, Button, Card, DataTable, FilterField, FilterPanel, Input, Select, StatusBadge, type ActionItem, type ColumnDef } from '@euisis/ui';
 import { useState } from 'react';
 import { useLocale } from '@/hooks/useLocale';
-import { AccountActionDialog, AccountStatus, useLabel, type AccountAction, type AccountCan, type AccountSummary, type NamedItem } from '@/Components/ProviderUsers/AccountUi';
+import { AccountActionDialog, AccountStatus, useLabel, type AccountAction, type AccountCan, type AccountSummary, type NamedItem, type ProviderSection, sectionRoute } from '@/Components/ProviderUsers/AccountUi';
 
 type Row = AccountSummary & { can: AccountCan };
 type Meta = { currentPage: number; lastPage: number; total: number; perPage: number };
-type Filters = { search?: string; provider_id?: string; status?: string; role?: string; service?: string; trashed?: string };
+type Filters = { search?: string; provider_id?: string; status?: string; role?: string; trashed?: string };
 
 const ROLES = ['owner', 'manager', 'operator'] as const;
 const STATUSES = ['active', 'inactive', 'suspended'] as const;
 
-export default function ProviderUsersIndex({ rows, meta, filters, stats, providers, services, can }: {
+export default function ProviderUsersIndex({ section, rows, meta, filters, stats, providers, can }: {
+    section: ProviderSection;
     rows: Row[];
     meta: Meta;
     filters: Filters;
     stats: { total: number; active: number; suspended: number; inactive: number; must_change_password: number; deleted: number };
     providers: NamedItem[];
-    services: Array<{ code: string; name_en: string | null; name_am: string | null }>;
     can: { create: boolean };
 }) {
     const { t } = useLocale();
@@ -30,13 +30,12 @@ export default function ProviderUsersIndex({ rows, meta, filters, stats, provide
         provider_id: filters.provider_id ?? '',
         status: filters.status ?? '',
         role: filters.role ?? '',
-        service: filters.service ?? '',
         trashed: filters.trashed ?? '',
     });
     const [pending, setPending] = useState<{ action: AccountAction; account: Row } | null>(null);
 
     const query = (values: Filters) => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '' && v !== undefined));
-    const apply = (values: Filters = form) => router.get(route('provider-users.index'), query(values), { preserveState: true, preserveScroll: true });
+    const apply = (values: Filters = form) => router.get(route(sectionRoute(section, 'index')), query(values), { preserveState: true, preserveScroll: true });
     const deleted = form.trashed === 'only';
 
     const columns: ColumnDef<Row, unknown>[] = [
@@ -45,7 +44,7 @@ export default function ProviderUsersIndex({ rows, meta, filters, stats, provide
             header: t('providerUsers.account'),
             cell: ({ row }) => (
                 <div className="min-w-0">
-                    <Link href={route('provider-users.show', row.original.id)} className="font-medium text-primary hover:underline">{row.original.name}</Link>
+                    <Link href={route(sectionRoute(section, 'show'), row.original.id)} className="font-medium text-primary hover:underline">{row.original.name}</Link>
                     <p className="truncate text-xs text-(--app-muted-foreground)">{[row.original.email, row.original.username].filter(Boolean).join(' · ')}</p>
                     {row.original.must_change_password && !row.original.deleted_at && (
                         <StatusBadge tone="warning" className="mt-1">{t('providerUsers.statMustChange')}</StatusBadge>
@@ -77,8 +76,8 @@ export default function ProviderUsersIndex({ rows, meta, filters, stats, provide
                 const account = row.original;
                 const open = (action: AccountAction) => () => setPending({ action, account });
                 const items: ActionItem[] = [
-                    { label: t('providerUsers.view'), href: route('provider-users.show', account.id), show: account.can.view },
-                    { label: t('providerUsers.edit'), href: route('provider-users.edit', account.id), show: account.can.update },
+                    { label: t('providerUsers.view'), href: route(sectionRoute(section, 'show'), account.id), show: account.can.view },
+                    { label: t('providerUsers.edit'), href: route(sectionRoute(section, 'edit'), account.id), show: account.can.update },
                     { label: t('providerUsers.resetPassword'), onClick: open('resetPassword'), show: account.can.resetPassword },
                     { label: t('providerUsers.activate'), onClick: open('activate'), show: account.can.activate },
                     { label: t('providerUsers.suspend'), onClick: open('suspend'), show: account.can.suspend, danger: true },
@@ -100,9 +99,9 @@ export default function ProviderUsersIndex({ rows, meta, filters, stats, provide
     ];
 
     return (
-        <AuthenticatedLayout header={<PageHeader title={t('providerUsers.title')} description={t('providerUsers.subtitle')}
-            actions={can.create ? <Button as={Link} href={route('provider-users.create')} variant="primary" size="sm">{t('providerUsers.create')}</Button> : undefined} />}>
-            <Head title={t('providerUsers.title')} />
+        <AuthenticatedLayout header={<PageHeader title={t(`providerUsers.sectionTitle.${section}`)} description={t(`providerUsers.sectionSubtitle.${section}`)}
+            actions={can.create ? <Button as={Link} href={route(sectionRoute(section, 'create'))} variant="primary" size="sm">{t('providerUsers.create')}</Button> : undefined} />}>
+            <Head title={t(`providerUsers.sectionTitle.${section}`)} />
 
             <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -126,7 +125,7 @@ export default function ProviderUsersIndex({ rows, meta, filters, stats, provide
                 <FilterPanel
                     onSubmit={() => apply()}
                     hasActiveFilters={Object.values(filters).some(Boolean)}
-                    onReset={() => router.get(route('provider-users.index'))}
+                    onReset={() => router.get(route(sectionRoute(section, 'index')))}
                 >
                     <FilterField label={t('providerUsers.search')} wide>
                         <Input type="search" value={form.search} placeholder={t('providerUsers.searchPlaceholder')} onChange={(e) => setForm({ ...form, search: e.target.value })} />
@@ -149,12 +148,6 @@ export default function ProviderUsersIndex({ rows, meta, filters, stats, provide
                             {ROLES.map((r) => <option key={r} value={r}>{t(`providerUsers.roles.${r}`)}</option>)}
                         </Select>
                     </FilterField>
-                    <FilterField label={t('providerUsers.providerServices')}>
-                        <Select value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
-                            <option value="">{t('providerUsers.allServices')}</option>
-                            {services.map((s) => <option key={s.code} value={s.code}>{label(s)}</option>)}
-                        </Select>
-                    </FilterField>
                     <FilterField label={t('providerUsers.statDeleted')}>
                         <Select value={form.trashed} onChange={(e) => setForm({ ...form, trashed: e.target.value })}>
                             <option value="">{t('providerUsers.currentAccounts')}</option>
@@ -168,14 +161,14 @@ export default function ProviderUsersIndex({ rows, meta, filters, stats, provide
                     columns={columns}
                     emptyTitle={Object.values(filters).some(Boolean) || deleted ? t('providerUsers.noResults') : t('providerUsers.noAccounts')}
                     emptyAction={can.create && !Object.values(filters).some(Boolean)
-                        ? <Button as={Link} href={route('provider-users.create')} variant="primary" size="sm">{t('providerUsers.create')}</Button>
+                        ? <Button as={Link} href={route(sectionRoute(section, 'create'))} variant="primary" size="sm">{t('providerUsers.create')}</Button>
                         : undefined}
                     pagination={meta}
-                    onPageChange={(page) => router.get(route('provider-users.index'), { ...query(filters), page }, { preserveState: true, preserveScroll: true })}
+                    onPageChange={(page) => router.get(route(sectionRoute(section, 'index')), { ...query(filters), page }, { preserveState: true, preserveScroll: true })}
                 />
             </div>
 
-            <AccountActionDialog action={pending?.action ?? null} account={pending?.account ?? null} onClose={() => setPending(null)} />
+            <AccountActionDialog section={section} action={pending?.action ?? null} account={pending?.account ?? null} onClose={() => setPending(null)} />
         </AuthenticatedLayout>
     );
 }

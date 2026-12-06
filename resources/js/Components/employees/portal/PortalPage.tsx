@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import ProfileTabs, { isProfileRoute } from './ProfileTabs';
 import '../../../../css/employee-portal.css';
 
 /**
@@ -23,7 +24,10 @@ export default function PortalPage({ title, description, actions, backHref, chil
     return (
         <AuthenticatedLayout variant="portal" header={<PageHeader title={title} description={description} actions={actions} backHref={backHref} />}>
             <Head title={title} />
-            <div className="portal-content mx-auto w-full max-w-(--breakpoint-2xl) space-y-6">{children}</div>
+            <div className="portal-content mx-auto w-full max-w-(--breakpoint-2xl) space-y-6">
+                {isProfileRoute() && <ProfileTabs />}
+                {children}
+            </div>
         </AuthenticatedLayout>
     );
 }

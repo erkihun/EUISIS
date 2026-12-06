@@ -28,6 +28,14 @@ use Modules\Transport\Http\Controllers\Api\PositionController as TransportPositi
 use Modules\Transport\Http\Controllers\Api\TripController as TransportTripController;
 
 /*
+ * Telegram bot webhook (ADR 0060). Telegram proves itself with the secret
+ * header set by `telegram:webhook set`; there is no user session here.
+ */
+Route::post('/telegram/webhook', \App\Http\Controllers\TelegramWebhookController::class)
+    ->middleware('throttle:300,1')
+    ->name('telegram.webhook');
+
+/*
  * Transport scanner devices (docs/transport/device-security.md). Each device
  * authenticates with its own revocable credential; it never names a provider,
  * route or vehicle of its own — the server resolves all authority.

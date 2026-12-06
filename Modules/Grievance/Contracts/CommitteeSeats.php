@@ -36,14 +36,14 @@ interface CommitteeSeats
     /**
      * The employee's memberships, serving first, then past terms (newest first).
      *
-     * @return list<array{id: string, committee_id: string, committee_name_en: string, committee_name_am: ?string, committee_type: string, committee_status: string, organization_name_en: ?string, organization_name_am: ?string, role: string, selection_source: ?string, term_number: ?int, effective_from: ?string, effective_to: ?string, appointment_reference: ?string, approved_at: ?string, serving: bool, end_reason: ?string}>
+     * @return list<array{id: string, committee_id: string, committee_name_en: string, committee_name_am: ?string, committee_type: string, committee_status: string, organization_name_en: ?string, organization_name_am: ?string, role: string, selection_source: ?string, term_number: ?int, effective_from: ?string, effective_to: ?string, appointment_reference: ?string, approved_at: ?string, serving: bool, seat_active: bool, end_reason: ?string}>
      */
     public function membershipsOf(string $employeeId, int $limit = 50): array;
 
     /**
      * Open grievance cases now before a committee panel the user sits on.
      *
-     * @return list<array{id: string, reference_number: string, status: ?string, committee_name_en: ?string, committee_name_am: ?string, role: string, received_at: ?string, due_at: ?string}>
+     * @return list<array{id: string, reference_number: string, status: ?string, committee_id: ?string, committee_name_en: ?string, committee_name_am: ?string, role: string, received_at: ?string, due_at: ?string}>
      */
     public function openGrievanceCasesOf(User $user, int $limit = 50): array;
 

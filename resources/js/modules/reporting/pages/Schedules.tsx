@@ -1,4 +1,5 @@
 import EmptyState from '@/Components/EmptyState';
+import { formatTime12Hour } from '@/lib/calendar/dateFormat';
 import PageHeader from '@/Components/PageHeader';
 import { cx } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -32,7 +33,7 @@ interface CycleRow extends Labelled {
 
 /** Schedules, and the reporting periods already published from them. */
 export default function Schedules({ schedules, cycles, report_types }: { schedules: ScheduleRow[]; cycles: CycleRow[]; report_types: ({ id: string } & Bilingual)[] }): JSX.Element {
-    const { rt, name, label, moment } = useReporting();
+    const { rt, name, label, moment, locale } = useReporting();
 
     return (
         <AuthenticatedLayout header={<PageHeader title={rt('schedules.title')} description={rt('schedules.description')} actions={<Link href={route('reporting.schedules.create')} className={primaryBtn}>{rt('schedules.add')}</Link>} />}>
@@ -46,7 +47,7 @@ export default function Schedules({ schedules, cycles, report_types }: { schedul
                                 <div className="min-w-0">
                                     <Link href={route('reporting.schedules.edit', schedule.id)} className="text-base font-semibold text-primary hover:underline">{name(schedule)}</Link>
                                     <p className="text-sm">{name(schedule.report_type)}</p>
-                                    <p className={cx(mutedCls, 'text-xs')}>{rt(`frequency.${schedule.frequency}`)} · {rt(`calendar.basis.${schedule.calendar_basis}`)} · {rt('schedules.dueAtTime', { time: schedule.due_time })}</p>
+                                    <p className={cx(mutedCls, 'text-xs')}>{rt(`frequency.${schedule.frequency}`)} · {rt(`calendar.basis.${schedule.calendar_basis}`)} · {rt('schedules.dueAtTime', { time: schedule.due_time ? formatTime12Hour(schedule.due_time, locale) : '' })}</p>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className={badge('neutral')}>{rt('schedules.institutions', { count: schedule.targets })}</span>

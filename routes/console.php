@@ -98,6 +98,10 @@ Schedule::command('assistant:prune')->dailyAt('03:50')->withoutOverlapping()->on
 // A no-op while COURT_MS_ENABLED is false.
 Schedule::command('court-ms:poll')->everyTenMinutes()->withoutOverlapping()->onOneServer();
 
+// Telegram bot (ADR 0060): messages people send to the bot, fetched by long polling
+// when no webhook is set. A no-op while Telegram is off or a webhook is set.
+Schedule::command('telegram:poll --seconds=50')->everyMinute()->withoutOverlapping(2)->onOneServer()->runInBackground();
+
 // Event integration layer (docs/integration/transactional-outbox.md): outbox →
 // change feed every ten seconds without the queue; webhook deliveries fan out
 // one queued job per subscription; retention only when a policy is configured.

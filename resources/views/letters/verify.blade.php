@@ -43,7 +43,7 @@
                     <dt>{{ $t('institution') }}</dt><dd>{{ $name($letter->organization) }}</dd>
                     <dt>{{ $t('number') }}</dt><dd>{{ $number ?? '—' }}</dd>
                     <dt>{{ $t('date') }}</dt><dd>{{ \App\Support\EthiopianCalendar::format($letter->letter_date, 'dd/mm/yyyy') }} {{ $t('ec') }} · {{ $letter->letter_date->format('d/m/Y') }}</dd>
-                    <dt>{{ $t('dispatched') }}</dt><dd>{{ $letter->dispatched_at?->timezone('Africa/Addis_Ababa')->format('d/m/Y H:i') }}</dd>
+                    <dt>{{ $t('dispatched') }}</dt><dd>{{ $letter->dispatched_at ? $letter->dispatched_at->timezone('Africa/Addis_Ababa')->format('d/m/Y').' '.\App\Services\Calendar\CalendarService::clock($letter->dispatched_at->timezone('Africa/Addis_Ababa')) : '' }}</dd>
                     <dt>{{ $t('language') }}</dt><dd>{{ __('letters.enums.language.'.$letter->language, [], $locale) }}</dd>
                     <dt>{{ $t('code') }}</dt><dd class="code">{{ $code }}</dd>
                 </dl>

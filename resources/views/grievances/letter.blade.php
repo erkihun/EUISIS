@@ -98,9 +98,9 @@
                     @if ($signatoryPosition)<div>{{ $signatoryPosition }}</div>@endif
                     <div class="method">
                         @if ($letter->signature_method?->value === 'electronic_approval')
-                            {{ $am ? 'በኤሌክትሮኒክ ማጽደቅ የተፈረመ' : 'Signed by electronic approval' }} · {{ $letter->signed_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
+                            {{ $am ? 'በኤሌክትሮኒክ ማጽደቅ የተፈረመ' : 'Signed by electronic approval' }} · {{ $letter->signed_at?->timezone(config('app.timezone'))->format('d/m/Y').' '.\App\Services\Calendar\CalendarService::clock($letter->signed_at?->timezone(config('app.timezone')), $am ? 'am' : 'en') }}
                         @elseif ($letter->signature_method?->value === 'signature_image')
-                            {{ $am ? 'የፊርማ ምስል' : 'Signature image' }} · {{ $letter->signed_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') }}
+                            {{ $am ? 'የፊርማ ምስል' : 'Signature image' }} · {{ $letter->signed_at?->timezone(config('app.timezone'))->format('d/m/Y').' '.\App\Services\Calendar\CalendarService::clock($letter->signed_at?->timezone(config('app.timezone')), $am ? 'am' : 'en') }}
                         @endif
                     </div>
                 @endif

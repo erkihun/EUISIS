@@ -15,6 +15,7 @@ use App\Http\Requests\Settings\TestNotificationChannelRequest;
 use App\Http\Requests\Settings\UpdateAppearanceSettingsRequest;
 use App\Http\Requests\Settings\UpdateAssistantSettingsRequest;
 use App\Http\Requests\Settings\UpdateEmailSettingsRequest;
+use App\Http\Requests\Settings\UpdateFaydaSettingsRequest;
 use App\Http\Requests\Settings\UpdateFieldWorkGpsSettingsRequest;
 use App\Http\Requests\Settings\UpdateGeneralSettingsRequest;
 use App\Http\Requests\Settings\UpdateIntelligenceSettingsRequest;
@@ -25,6 +26,9 @@ use App\Http\Requests\Settings\UpdateSituationRoomSettingsRequest;
 use App\Http\Requests\Settings\UpdateSmsSettingsRequest;
 use App\Http\Requests\Settings\UpdateTelegramSettingsRequest;
 use App\Models\SystemSetting;
+use App\Services\Identity\FaydaConnectionCheck;
+use App\Services\Identity\FaydaKeyStore;
+use App\Services\Identity\FaydaSettings;
 use App\Services\Intelligence\AI\AiGateway;
 use App\Services\Intelligence\AI\AiProviderCatalog;
 use App\Services\Intelligence\AI\AiProviderFactory;
@@ -105,6 +109,8 @@ class SystemSettingController extends Controller
             'aiInEffect' => isset($groups[SystemSettingsRegistry::GROUP_INTELLIGENCE])
                 ? [...app(AiProviderFactory::class)->describe(), 'providers' => AiProviderCatalog::forUi()]
                 : null,
+            // Fayda (ADR 0058): what to register with the National ID Program, never the private key.
+            'faydaInEffect' => isset($groups[SystemSettingsRegistry::GROUP_FAYDA]) ? $this->faydaInEffect() : null,
             'roles' => Role::query()
                 ->withCount('users')
                 ->orderBy('name')
@@ -125,6 +131,7 @@ class SystemSettingController extends Controller
                 'manageEmail' => $user?->can('system-settings.manageEmail') ?? false,
                 'manageSms' => $user?->can('system-settings.manageSms') ?? false,
                 'manageTelegram' => $user?->can('system-settings.manageTelegram') ?? false,
+                'manageFayda' => $user?->can('system-settings.manageFayda') ?? false,
                 'manageSecurity' => $user?->can('system-settings.manageSecurity') ?? false,
                 'manageAppearance' => $user?->can('system-settings.manageAppearance') ?? false,
                 'manageFieldWorkGps' => $user?->can('system-settings.manageFieldWorkGps') ?? false,
@@ -229,6 +236,61 @@ class SystemSettingController extends Controller
         );
 
         return back()->with('flash', ['message' => __('settings.messages.telegram_updated'), 'type' => 'success']);
+    }
+
+    public function updateFayda(UpdateFaydaSettingsRequest $request): RedirectResponse
+    {
+        $this->updateGroupAction->execute(
+            SystemSettingsRegistry::GROUP_FAYDA,
+            $request->validated(),
+            $request->user(),
+        );
+
+        return back()->with('flash', ['message' => __('settings.messages.fayda_updated'), 'type' => 'success']);
+    }
+
+    /** Create (or replace) this system's Fayda signing key; only the public half is ever shown. */
+    public function generateFaydaKey(Request $request, FaydaKeyStore $keys): RedirectResponse
+    {
+        abort_unless($request->user()?->can('system-settings.manageFayda'), 403);
+
+        $replaced = $keys->exists();
+        $keys->generate();
+        $this->writeAuditLogAction->execute(AuditEventType::SettingUpdated, $request->user(), null, null,
+            newValues: ['group' => SystemSettingsRegistry::GROUP_FAYDA, 'signing_key' => $replaced ? 'replaced' : 'created', 'kid' => $keys->keyId()],
+            request: $request);
+
+        return back()->with('flash', ['message' => __($replaced ? 'settings.messages.fayda_key_replaced' : 'settings.messages.fayda_key_created'), 'type' => 'success']);
+    }
+
+    /** Run the Fayda connection checks; the results come back with the page. */
+    public function checkFayda(Request $request, FaydaConnectionCheck $check): RedirectResponse
+    {
+        abort_unless($request->user()?->can('system-settings.manageFayda'), 403);
+
+        $results = $check->run();
+        $failed = collect($results)->where('ok', false)->count();
+
+        return back()
+            ->with('faydaCheck', $results)
+            ->with('flash', [
+                'message' => $failed === 0 ? __('settings.messages.fayda_check_passed') : __('settings.messages.fayda_check_failed', ['count' => $failed]),
+                'type' => $failed === 0 ? 'success' : 'error',
+            ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function faydaInEffect(): array
+    {
+        $settings = app(FaydaSettings::class);
+        $keys = app(FaydaKeyStore::class);
+
+        return [
+            'enabled' => $settings->enabled(),
+            'callback_url' => $settings->redirectUri(),
+            'public_jwk' => $keys->publicJwk(),
+            'check' => session('faydaCheck'),
+        ];
     }
 
     public function updateSecurity(UpdateSecuritySettingsRequest $request): RedirectResponse
@@ -433,6 +495,16 @@ class SystemSettingController extends Controller
             $request,
             channel: 'telegram',
             target: is_string($chatId) ? $chatId : null,
+            send: function (string $to): ?string {
+                $bot = app(\App\Contracts\TelegramBot::class);
+                if (! $bot->isConfigured()) {
+                    return __('telegram.not_configured');
+                }
+
+                $result = $bot->sendMessage($to, \App\Services\Telegram\TelegramUpdateHandler::bilingual(app(\App\Services\Branding\BrandingService::class), 'test_message'));
+
+                return $result->ok ? null : Str::limit($result->description, 300);
+            },
         );
     }
 

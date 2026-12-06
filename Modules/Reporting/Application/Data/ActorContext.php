@@ -24,7 +24,15 @@ final readonly class ActorContext
         public array $permissions,
         /** @var list<string> institutions reached because the actor staffs their report follow-up unit (already part of $organizationIds) */
         public array $monitoredOrganizationIds = [],
+        /** @var list<string> work units whose reports pass through a unit the actor is placed in (unit report routes); view only */
+        public array $routedUnitIds = [],
     ) {}
+
+    /** True when the reports of this work unit reach the actor along a unit report route. */
+    public function followsRoutedUnit(?string $unitId): bool
+    {
+        return $unitId !== null && in_array($unitId, $this->routedUnitIds, true);
+    }
 
     public function can(string $permission): bool
     {

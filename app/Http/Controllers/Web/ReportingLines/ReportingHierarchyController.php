@@ -24,6 +24,7 @@ use App\Services\ReportingLines\UnitNode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -119,7 +120,10 @@ class ReportingHierarchyController extends Controller
     /** Employees of an organization in scope, for the acting and delegation forms. Name, number and position only. */
     public function lookupEmployees(Request $request): JsonResponse
     {
-        $organization = Organization::query()->findOrFail($request->string('organization_id')->toString());
+        $organizationId = $request->string('organization_id')->toString();
+        // A missing or malformed id is not found; PostgreSQL would refuse it as a uuid.
+        abort_unless(Str::isUuid($organizationId), 404);
+        $organization = Organization::query()->findOrFail($organizationId);
         $this->authorize('reportingLinesViewOrganization', $organization);
         $term = trim($request->string('q')->toString());
 
@@ -149,7 +153,10 @@ class ReportingHierarchyController extends Controller
     /** Active positions of an organization in scope, heads first, for the acting form. */
     public function lookupPositions(Request $request): JsonResponse
     {
-        $organization = Organization::query()->findOrFail($request->string('organization_id')->toString());
+        $organizationId = $request->string('organization_id')->toString();
+        // A missing or malformed id is not found; PostgreSQL would refuse it as a uuid.
+        abort_unless(Str::isUuid($organizationId), 404);
+        $organization = Organization::query()->findOrFail($organizationId);
         $this->authorize('reportingLinesViewOrganization', $organization);
 
         $rows = Position::query()

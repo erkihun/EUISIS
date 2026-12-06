@@ -133,6 +133,8 @@ return [
             'App\Models\PublicHoliday',
             'App\Models\Role',
             'App\Models\SystemSetting',
+            // Telegram notices (ADR 0060): a user's own chat with the bot.
+            'App\Models\TelegramLink',
             'App\Models\TemporaryRoleGrant',
             'App\Models\User',
             'App\Models\UserOrganizationScope',
@@ -301,6 +303,28 @@ return [
             'Modules\WorkExperience\Domain\Models\WorkExperienceOfficeSetting',
             'Modules\WorkExperience\Domain\Models\WorkExperienceRecord',
             'Modules\WorkExperience\Domain\Models\WorkExperienceRequest',
+        ],
+    ],
+    'PersonnelFiles' => [
+        'home' => 'Modules/PersonnelFiles',
+        // Personnel files: documents, movements of the paper, the central archive (ADR 0059).
+        'models' => [
+            'Modules\PersonnelFiles\Domain\Models\PersonnelFile',
+            'Modules\PersonnelFiles\Domain\Models\PersonnelFileDocument',
+            'Modules\PersonnelFiles\Domain\Models\PersonnelFileDocumentType',
+            'Modules\PersonnelFiles\Domain\Models\PersonnelFileMovement',
+            'Modules\PersonnelFiles\Domain\Models\PersonnelFileSetting',
+        ],
+    ],
+    'Attendance' => [
+        'home' => 'Modules/Attendance',
+        // Employee attendance: devices, check-ins, the calculated day, corrections and settings (ADR 0062).
+        'models' => [
+            'Modules\Attendance\Domain\Models\AttendanceCorrection',
+            'Modules\Attendance\Domain\Models\AttendanceDay',
+            'Modules\Attendance\Domain\Models\AttendanceDevice',
+            'Modules\Attendance\Domain\Models\AttendancePunch',
+            'Modules\Attendance\Domain\Models\AttendanceSetting',
         ],
     ],
     'ServiceMonitoring' => [
@@ -545,6 +569,7 @@ return [
             'Modules\Reporting\Infrastructure\Persistence\Models\Obligation',
             'Modules\Reporting\Infrastructure\Persistence\Models\ObligationEvent',
             'Modules\Reporting\Infrastructure\Persistence\Models\OutboxMessage',
+            'Modules\Reporting\Infrastructure\Persistence\Models\ReportRoute',
             'Modules\Reporting\Infrastructure\Persistence\Models\ReportType',
             'Modules\Reporting\Infrastructure\Persistence\Models\ReviewAssignment',
             'Modules\Reporting\Infrastructure\Persistence\Models\ReviewStep',

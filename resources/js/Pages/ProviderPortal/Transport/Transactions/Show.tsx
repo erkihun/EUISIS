@@ -1,4 +1,6 @@
 import { Link } from '@inertiajs/react';
+import { formatDateClock } from '@/lib/calendar/dateFormat';
+import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
 import { Card, StatusBadge, buttonClassName } from '@euisis/ui';
 import TransportProviderLayout from '@/Layouts/TransportProviderLayout';
 import { useTransportLabels } from '@/Components/transport/labels';
@@ -6,8 +8,9 @@ import type { TransportTransaction } from '@/types/transport';
 
 export default function Show({ transaction }: { transaction: TransportTransaction }) {
     const { t, name, label, tone, locale } = useTransportLabels();
+    const system = useCalendarSystem();
     const rows: [string, string][] = [
-        [t('transport.scannedAt'), transaction.scanned_at ? new Date(transaction.scanned_at).toLocaleString(locale === 'am' ? 'am-ET' : 'en-GB') : '—'],
+        [t('transport.scannedAt'), formatDateClock(transaction.scanned_at, system, locale) || '—'],
         [t('transport.employee'), transaction.employee ? `${transaction.employee.full_name} (${transaction.employee.employee_number})` : '—'],
         [t('transport.organization'), (locale === 'am' && transaction.employee?.organization_am) || transaction.employee?.organization || '—'],
         [t('transport.route'), transaction.route ? `${transaction.route.route_code} — ${name(transaction.route)}` : '—'],

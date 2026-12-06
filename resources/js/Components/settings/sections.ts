@@ -31,6 +31,11 @@ const CARDS: Record<string, CardDefinition[]> = {
         { key: 'sender', fields: ['mail_from_address', 'mail_from_name'] },
         { key: 'delivery', fields: ['email_test_recipient'] },
     ],
+    fayda: [
+        { key: 'connection', fields: ['fayda_enabled', 'fayda_client_id', 'fayda_discovery_url', 'fayda_key_id'] },
+        { key: 'addresses', fields: ['fayda_issuer', 'fayda_authorization_endpoint', 'fayda_token_endpoint', 'fayda_userinfo_endpoint', 'fayda_jwks_uri'] },
+        { key: 'request', fields: ['fayda_claims', 'fayda_acr_values'] },
+    ],
     sms: [
         { key: 'provider', fields: ['sms_provider', 'sms_api_url', 'sms_account_id', 'sms_api_key'] },
         { key: 'sender', fields: ['sms_sender_id', 'sms_default_country_code'] },
@@ -38,7 +43,7 @@ const CARDS: Record<string, CardDefinition[]> = {
     ],
     telegram: [
         { key: 'bot', fields: ['telegram_bot_token', 'telegram_webhook_url'] },
-        { key: 'chats', fields: ['telegram_default_chat_id', 'telegram_notifications_channel', 'telegram_test_chat_id'] },
+        { key: 'chats', fields: ['telegram_test_chat_id'] },
         { key: 'delivery', fields: ['telegram_timeout_seconds'] },
     ],
     security: [

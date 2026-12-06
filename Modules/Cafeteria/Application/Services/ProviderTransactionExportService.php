@@ -28,6 +28,7 @@ final readonly class ProviderTransactionExportService
         private ProviderPaymentClaimService $paymentClaimService,
         private WriteAuditLogAction $writeAuditLog,
         private CalendarService $calendar,
+        private EmployeeClaimLines $claimLines,
     ) {}
 
     /** @return Builder<CafeteriaTransaction> */
@@ -71,8 +72,8 @@ final readonly class ProviderTransactionExportService
         $locale = $this->resolveLocale($request);
         app()->setLocale($locale);
 
-        $data = $this->exportData($provider, $filters);
-        $rows = $this->localizeRows($data['rows']);
+        $data = $this->exportData($provider, $filters, $paymentClaim);
+        $rows = $paymentClaim ? $data['rows'] : $this->localizeRows($data['rows']);
         $summaryRows = $paymentClaim ? $this->paymentClaimSummaryRows($data['summary'], $actor) : [];
         $emptyMsg = __('provider-portal.no_transactions_found_for_export');
         $filename = $this->filename($paymentClaim ? 'cafeteria-payment-claim' : 'cafeteria-transactions', $provider, $data['summary']['period_start'], $data['summary']['period_end'], 'csv');
@@ -111,8 +112,8 @@ final readonly class ProviderTransactionExportService
         $locale = $this->resolveLocale($request);
         app()->setLocale($locale);
 
-        $data = $this->exportData($provider, $filters);
-        $rows = $this->localizeRows($data['rows']);
+        $data = $this->exportData($provider, $filters, $paymentClaim);
+        $rows = $paymentClaim ? $data['rows'] : $this->localizeRows($data['rows']);
         $filename = $this->filename($paymentClaim ? 'cafeteria-payment-claim' : 'cafeteria-transactions', $provider, $data['summary']['period_start'], $data['summary']['period_end'], 'xlsx');
 
         $this->audit($provider, $actor, $request, $filters, $data['summary'], $data['row_count'], $paymentClaim, 'xlsx');
@@ -129,7 +130,7 @@ final readonly class ProviderTransactionExportService
         $locale = $this->resolveLocale($request);
         app()->setLocale($locale);
 
-        $data = $this->exportData($provider, $filters);
+        $data = $this->exportData($provider, $filters, $paymentClaim);
 
         $filename = $this->filename($paymentClaim ? 'cafeteria-payment-claim' : 'cafeteria-transactions', $provider, $data['summary']['period_start'], $data['summary']['period_end'], 'pdf');
 
@@ -181,6 +182,66 @@ final readonly class ProviderTransactionExportService
             __('provider-portal.export_columns.operator'),
             __('provider-portal.export_columns.created_at'),
         ];
+    }
+
+    /** @return array<string> */
+    private function claimHeaders(): array
+    {
+        return [
+            __('provider-portal.export_columns_no'),
+            __('provider-portal.export_columns.employee_number'),
+            __('provider-portal.export_columns.employee_name'),
+            __('provider-portal.export_columns.employee_institution'),
+            __('provider-portal.export_columns.employee_organization_unit'),
+            __('provider-portal.export_columns.position'),
+            __('provider-portal.claim_columns.meals'),
+            __('provider-portal.export_columns.consumed_days_count'),
+            __('provider-portal.claim_columns.first_date'),
+            __('provider-portal.claim_columns.last_date'),
+            __('provider-portal.claim_columns.subsidy_total'),
+            __('provider-portal.claim_columns.employee_payable_total'),
+        ];
+    }
+
+    /**
+     * One row per employee, then a total row.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return array<int, array<int, mixed>>
+     */
+    private function claimRows(array $lines): array
+    {
+        $locale = app()->getLocale(); // set by resolveLocale() at export-method entry
+        $date = fn (?string $d): ?string => $d ? ($this->calendar->formatDate($d, $locale) ?? $d) : null;
+        $rows = [];
+        foreach ($lines as $i => $line) {
+            $rows[] = [
+                $i + 1,
+                $line['employee_number'],
+                $line['employee_name'],
+                $line['institution'],
+                $line['organization_unit'],
+                $line['position'],
+                $line['scans'],
+                $line['consumed_days'],
+                $date($line['first_date']),
+                $date($line['last_date']),
+                number_format($line['subsidy_amount'], 2, '.', ''),
+                number_format($line['employee_payable_amount'], 2, '.', ''),
+            ];
+        }
+        if ($lines !== []) {
+            $rows[] = [
+                __('provider-portal.claim_total'), null, null, null, null, null,
+                array_sum(array_column($lines, 'scans')),
+                array_sum(array_column($lines, 'consumed_days')),
+                null, null,
+                number_format(array_sum(array_column($lines, 'subsidy_amount')), 2, '.', ''),
+                number_format(array_sum(array_column($lines, 'employee_payable_amount')), 2, '.', ''),
+            ];
+        }
+
+        return $rows;
     }
 
     /** @return array<int, mixed> */
@@ -283,10 +344,25 @@ final readonly class ProviderTransactionExportService
     }
 
     /** @return array{summary: array<string, mixed>, headers: array<int, string>, rows: array<int, array<int, mixed>>, row_count: int} */
-    private function exportData(CafeteriaProvider $provider, array $filters): array
+    private function exportData(CafeteriaProvider $provider, array $filters, bool $paymentClaim = false): array
     {
         $query = $this->query($provider, $filters);
         $summary = $this->paymentClaimService->summary($provider, clone $query, $filters);
+
+        if ($paymentClaim) {
+            // A payment claim bills each employee once for the period: their accepted
+            // scans are summed into one line. The scans themselves, each with its own
+            // transaction number, stay on the Transactions page and in the transaction export.
+            $lines = $this->claimLines->lines($query);
+
+            return [
+                'summary' => $summary,
+                'headers' => $this->claimHeaders(),
+                'rows' => $this->claimRows($lines),
+                'row_count' => count($lines),
+            ];
+        }
+
         $transactions = $query->get();
         $rows = $transactions
             ->map(fn (CafeteriaTransaction $transaction): array => $this->row($transaction))

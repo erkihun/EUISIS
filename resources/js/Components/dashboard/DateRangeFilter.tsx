@@ -29,7 +29,7 @@ const PERIODS = [
     ['custom', 'dashboard.filters.customRange'],
 ] as const;
 
-const controlCls = 'h-9 rounded-control border-(--app-border-strong) bg-(--app-surface) text-sm text-(--app-foreground) focus:border-primary focus:ring-primary disabled:cursor-wait disabled:opacity-60';
+const controlCls = 'h-(--control-h-md) pointer-coarse:h-11 rounded-control border-(--app-border-strong) bg-(--app-surface) text-sm text-(--app-foreground) focus:border-primary focus:ring-primary disabled:cursor-wait disabled:opacity-60';
 
 /**
  * Scope controls for the dashboard: how far back, and whose data.
@@ -63,7 +63,9 @@ export default function DateRangeFilter({ filters, t }: Props) {
         const next = { ...form.data, ...patch };
         form.setData(next);
         if (next.date_range !== 'custom') {
-            apply(next);
+            // A preset counts back from today: never send the dates left over
+            // from an earlier custom range, or the server anchors on them.
+            apply({ date_range: next.date_range, organization_id: next.organization_id } as typeof form.data);
         }
     };
 
@@ -82,7 +84,7 @@ export default function DateRangeFilter({ filters, t }: Props) {
                     ))}
                 </Select>
             </div>
-            <div role="group" aria-label={t('dashboard.dateRange')} className="hidden max-w-full rounded-control border border-(--app-border) bg-(--app-surface-muted) p-0.5 sm:inline-flex">
+            <div role="group" aria-label={t('dashboard.dateRange')} className="hidden h-(--control-h-md) pointer-coarse:h-11 max-w-full items-center rounded-control border border-(--app-border) bg-(--app-surface-muted) p-0.5 sm:inline-flex">
                 {PERIODS.map(([value, labelKey]) => {
                     const active = form.data.date_range === value;
                     return (
@@ -104,7 +106,7 @@ export default function DateRangeFilter({ filters, t }: Props) {
 
             {/* Hidden entirely when the viewer is scoped to one organization — a dropdown with a single choice is not a choice. */}
             {filters.organizationOptions.length > 1 && (
-                <div className="w-full sm:w-64">
+                <div className="w-full sm:w-72">
                     <Select
                         aria-label={t('organizations.organization')}
                         value={form.data.organization_id}
@@ -119,18 +121,18 @@ export default function DateRangeFilter({ filters, t }: Props) {
                 </div>
             )}
 
-            {/* The custom period on a line of its own: from, to and the button side by side.
+            {/* The custom period: from, to and the button side by side, the same height as the controls above.
                 The picker's own wrapper is full width, so each one gets a sized box. */}
             {isCustom && (
-                <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-                    <div className="w-full sm:w-48">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-nowrap sm:items-center">
+                    <div className="w-full sm:w-44">
                         <LocalizedDatePicker value={form.data.date_from} onChange={(iso) => form.setData('date_from', iso)} disabled={applying} className={`${controlCls} gap-2 whitespace-nowrap`} />
                     </div>
                     <span aria-hidden="true" className="hidden text-sm text-(--app-muted-foreground) sm:inline">–</span>
-                    <div className="w-full sm:w-48">
+                    <div className="w-full sm:w-44">
                         <LocalizedDatePicker value={form.data.date_to} onChange={(iso) => form.setData('date_to', iso)} disabled={applying} className={`${controlCls} gap-2 whitespace-nowrap`} />
                     </div>
-                    <Button type="button" size="sm" loading={applying} disabled={applying} onClick={() => apply()} className="shrink-0">
+                    <Button type="button" size="md" loading={applying} disabled={applying} onClick={() => apply()} className="shrink-0">
                         {t('common.filter')}
                     </Button>
                 </div>

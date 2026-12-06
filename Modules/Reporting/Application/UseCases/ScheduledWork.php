@@ -94,7 +94,7 @@ final readonly class ScheduledWork
                 'period' => $cycle->period_label_en, 'period_am' => $cycle->period_label_am, 'type' => $type->name_en, 'type_am' => $type->name_am,
             ]];
         };
-        $local = fn (CarbonImmutable $at): string => $at->setTimezone('Africa/Addis_Ababa')->format('Y-m-d H:i').' EAT';
+        $local = fn (CarbonImmutable $at): string => $at->setTimezone('Africa/Addis_Ababa')->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock($at->setTimezone('Africa/Addis_Ababa'), 'en').' EAT';
 
         // Submission track.
         Obligation::query()->where('applicability', 'required')->whereNull('first_submitted_at')->where('opens_at', '<=', $now)

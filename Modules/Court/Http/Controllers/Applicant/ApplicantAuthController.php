@@ -2,6 +2,8 @@
 
 namespace Modules\Court\Http\Controllers\Applicant;
 
+use App\Rules\UniqueNationalId;
+use App\Support\Identity\NationalId;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -48,7 +50,7 @@ class ApplicantAuthController extends Controller
             'lawyer_document' => ['nullable', 'required_if:is_lawyer,1', 'file', 'mimes:pdf', 'max:1024'],
 
             // normalized (digits-only) National ID
-            'national_id_number' => ['required', 'string', 'bail', 'regex:/^\d{16}$/', 'unique:court_applicants,national_id_number'],
+            'national_id_number' => ['bail', ...NationalId::rules(required: true), new UniqueNationalId('court_applicants')],
 
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [

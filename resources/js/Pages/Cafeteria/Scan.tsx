@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { formatClock } from '@/lib/calendar/dateFormat';
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import UserAvatar from '@/Components/UserAvatar';
@@ -16,7 +17,7 @@ import { gregorianToEthiopian, ethiopianToGregorianIso, ethiopianToJdn, ethiopia
 import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
 import { localizedName } from '@/utils/localizedName';
 
-type Provider = {
+export type ScanTerminalProvider = {
     id: string;
     name_en: string;
     name_am: string;
@@ -43,7 +44,7 @@ type EmployeeInfo = {
     organization_unit?: string | null;
 };
 
-type CalendarDay = {
+export type ScanCalendarDay = {
     date: string;
     day_name: string;
     is_today: boolean;
@@ -60,7 +61,7 @@ type CalendarDay = {
     label: string;
 };
 
-type TodayScan = {
+export type ScanTodayEntry = {
     id: string;
     scanned_at: string | null;
     status: string | null;
@@ -84,7 +85,7 @@ type TodayScan = {
     } | null;
 };
 
-type ScanResult = ScanOutcome & {
+export type ScanTerminalResult = ScanOutcome & {
     card_status?: string | null;
     employee: EmployeeInfo | null;
     card_number: string | null;
@@ -98,7 +99,7 @@ type ScanResult = ScanOutcome & {
     week_start: string | null;
     week_end: string | null;
     consumed_dates?: string[];
-    calendar_days?: CalendarDay[];
+    calendar_days?: ScanCalendarDay[];
     employee_id?: string | null;
     transaction_id?: string | null;
     duplicate?: boolean;
@@ -116,8 +117,6 @@ const cameraScanConfig: Html5QrcodeCameraScanConfig = {
     aspectRatio: 1,
     disableFlip: false,
 };
-
-const SCAN_HISTORY_KEY = 'cafeteria_scan_history';
 
 const OUTCOME_BANNER: Record<OutcomeTone, string> = {
     allowed: 'bg-emerald-50 text-emerald-900 ring-emerald-600/20 dark:bg-emerald-950/40 dark:text-emerald-100 dark:ring-emerald-400/25',
@@ -170,10 +169,10 @@ function isoDate(year: number, month: number, day: number): string {
 }
 
 function formatTime(iso: string, locale: string): string {
-    return new Date(iso).toLocaleTimeString(locale === 'am' ? 'am-ET' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return formatClock(iso, locale, true);
 }
 
-function computeCoveredDates(scanDate: string, result: ScanResult): string[] {
+function computeCoveredDates(scanDate: string, result: ScanTerminalResult): string[] {
     // Extra scans only count the day they happen
     if (result.is_extra_scan) return [scanDate];
 
@@ -192,9 +191,9 @@ function computeCoveredDates(scanDate: string, result: ScanResult): string[] {
     return [scanDate];
 }
 
-function loadScanHistory(): ScanHistoryEntry[] {
+function loadScanHistory(historyKey: string): ScanHistoryEntry[] {
     try {
-        const raw = sessionStorage.getItem(SCAN_HISTORY_KEY);
+        const raw = sessionStorage.getItem(historyKey);
         if (!raw) return [];
         const parsed = JSON.parse(raw) as { ts: string; isExtra: boolean; coveredDates?: string[] }[];
         // Drop entries older than 30 days.
@@ -220,42 +219,55 @@ function PanelHeader({ id, title, aside }: { id: string; title: string; aside?: 
     );
 }
 
-// ─── Page ────────────────────────────────────────────────────────────────────
+// ─── Terminal ────────────────────────────────────────────────────────────────
 
-export default function CafeteriaScan({
+/** Where the terminal posts scans and reads today's list and the calendar. */
+export type ScanTerminalRoutes = { process: string; today: string; calendar: string };
+
+/**
+ * The cafeteria scan terminal. This page (cafeteria/scan) renders it for staff,
+ * and the provider portal's scan page (Pages/ProviderPortal/Scan) imports it
+ * from here, so both counters run the same terminal. The page supplies the
+ * layout and header; everything inside the page is here.
+ */
+export function ScanTerminal({
     providers,
     scanOptions,
     provider_locked,
+    routes,
+    historyKey,
     today_scans,
     calendar_days,
     scan_result,
 }: {
-    providers: Provider[];
+    providers: ScanTerminalProvider[];
     scanOptions?: { default_usage_mode: string; allow_upfront_weekday_usage: boolean };
     provider_locked?: boolean;
-    today_scans?: TodayScan[];
-    calendar_days?: CalendarDay[];
-    scan_result?: ScanResult | null;
+    routes: ScanTerminalRoutes;
+    historyKey: string;
+    today_scans?: ScanTodayEntry[];
+    calendar_days?: ScanCalendarDay[];
+    scan_result?: ScanTerminalResult | null;
 }) {
     const { t, locale } = useLocale();
-    const prevScanResultRef = useRef<ScanResult | null | undefined>(undefined);
+    const prevScanResultRef = useRef<ScanTerminalResult | null | undefined>(undefined);
 
     const [credentialMethod, setCredentialMethod] = useState<'qr' | 'nfc'>('qr');
     const [cameraProcessing, setCameraProcessing] = useState(false);
-    const [todayScans, setTodayScans] = useState<TodayScan[]>(today_scans ?? []);
+    const [todayScans, setTodayScans] = useState<ScanTodayEntry[]>(today_scans ?? []);
     const [historyState, setHistoryState] = useState<LoadState>('ready');
     const [calendarState, setCalendarState] = useState<LoadState>('ready');
-    const [calendarMeta, setCalendarMeta] = useState<CalendarDay[]>(scan_result?.calendar_days ?? calendar_days ?? []);
-    const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>(loadScanHistory);
+    const [calendarMeta, setCalendarMeta] = useState<ScanCalendarDay[]>(scan_result?.calendar_days ?? calendar_days ?? []);
+    const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>(() => loadScanHistory(historyKey));
 
     const now = new Date();
     const todayDateStr = isoDate(now.getFullYear(), now.getMonth(), now.getDate());
 
     useEffect(() => {
         try {
-            sessionStorage.setItem(SCAN_HISTORY_KEY, JSON.stringify(scanHistory));
+            sessionStorage.setItem(historyKey, JSON.stringify(scanHistory));
         } catch { }
-    }, [scanHistory]);
+    }, [historyKey, scanHistory]);
 
     const form = useForm({
         provider_id: providers[0]?.id ?? '',
@@ -294,7 +306,7 @@ export default function CafeteriaScan({
         const { provider_id, scan_nonce, usage_mode } = latest.current;
         setCameraProcessing(true);
         if ('qr_token' in credential) form.setData('qr_token', credential.qr_token);
-        router.post(route('cafeteria.scan.process'), { ...credential, provider_id, scan_nonce, usage_mode }, {
+        router.post(route(routes.process), { ...credential, provider_id, scan_nonce, usage_mode }, {
             preserveScroll: true,
             onFinish: () => {
                 setCameraProcessing(false);
@@ -325,17 +337,11 @@ export default function CafeteriaScan({
             return;
         }
 
-        form.post(route('cafeteria.scan.process'), {
+        form.post(route(routes.process), {
             preserveScroll: true,
             onFinish: () => form.setData('scan_nonce', newScanNonce()),
         });
     }
-
-    // Phones and tablets get the full-screen scanner. This must be a real visit so the
-    // server renders that page; a client-side replace would only rewrite the URL.
-    useEffect(() => {
-        if (shouldOpenMobileScanner()) router.visit(route('cafeteria.scan.mobile'), { replace: true });
-    }, []);
 
     const cameraBusy = camera.active || camera.starting;
     const busy = cameraProcessing || form.processing;
@@ -363,7 +369,7 @@ export default function CafeteriaScan({
         setCalendarState('loading');
 
         void window.axios
-            .get<{ calendar_days: CalendarDay[] }>(route('cafeteria.scan.calendar'), {
+            .get<{ calendar_days: ScanCalendarDay[] }>(route(routes.calendar), {
                 params: {
                     provider_id: form.data.provider_id,
                     employee_id: scan_result?.employee_id ?? undefined,
@@ -378,7 +384,7 @@ export default function CafeteriaScan({
             });
 
         void window.axios
-            .get<{ data: TodayScan[] }>(route('cafeteria.scan.today'), {
+            .get<{ data: ScanTodayEntry[] }>(route(routes.today), {
                 params: { provider_id: form.data.provider_id },
             })
             .then((response) => {
@@ -389,7 +395,7 @@ export default function CafeteriaScan({
             });
 
         return () => { cancelled = true; };
-    }, [form.data.provider_id, scan_result?.employee_id, todayDateStr]);
+    }, [form.data.provider_id, routes.calendar, routes.today, scan_result?.employee_id, todayDateStr]);
 
     async function changeMethod(method: 'qr' | 'nfc') {
         if (method === credentialMethod) return;
@@ -411,21 +417,6 @@ export default function CafeteriaScan({
             : { tone: 'neutral' as const, label: t('cafeteria.readyToScan') };
 
     return (
-        <AuthenticatedLayout
-            header={
-                <PageHeader
-                    title={t('cafeteria.scanTerminal')}
-                    description={t('cafeteria.scanTerminalDescription')}
-                    actions={
-                        <Button as={Link} href={route('cafeteria.scan.mobile')} onClick={() => rememberScanView('mobile')} variant="outline"
-                            icon={<QrCodeIcon className="h-4 w-4" />}>
-                            {t('cafeteria.mobileScanner')}
-                        </Button>
-                    }
-                />
-            }
-        >
-            <Head title={t('cafeteria.scanTerminal')} />
             <div data-cafeteria-terminal className="space-y-4 text-(--app-foreground)">
                 <Card className="p-0" aria-label={t('cafeteria.selectedProvider')}>
                     <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] xl:items-end">
@@ -549,13 +540,67 @@ export default function CafeteriaScan({
                     </section>
                 </div>
             </div>
+    );
+}
+
+// ─── Staff page (cafeteria/scan) ─────────────────────────────────────────────
+
+export default function CafeteriaScan({
+    providers,
+    scanOptions,
+    provider_locked,
+    today_scans,
+    calendar_days,
+    scan_result,
+}: {
+    providers: ScanTerminalProvider[];
+    scanOptions?: { default_usage_mode: string; allow_upfront_weekday_usage: boolean };
+    provider_locked?: boolean;
+    today_scans?: ScanTodayEntry[];
+    calendar_days?: ScanCalendarDay[];
+    scan_result?: ScanTerminalResult | null;
+}) {
+    const { t } = useLocale();
+
+    // Phones and tablets get the full-screen scanner. This must be a real visit so the
+    // server renders that page; a client-side replace would only rewrite the URL.
+    useEffect(() => {
+        if (shouldOpenMobileScanner()) router.visit(route('cafeteria.scan.mobile'), { replace: true });
+    }, []);
+
+    return (
+        <AuthenticatedLayout
+            header={
+                <PageHeader
+                    title={t('cafeteria.scanTerminal')}
+                    description={t('cafeteria.scanTerminalDescription')}
+                    actions={
+                        <Button as={Link} href={route('cafeteria.scan.mobile')} onClick={() => rememberScanView('mobile')} variant="outline"
+                            icon={<QrCodeIcon className="h-4 w-4" />}>
+                            {t('cafeteria.mobileScanner')}
+                        </Button>
+                    }
+                />
+            }
+        >
+            <Head title={t('cafeteria.scanTerminal')} />
+            <ScanTerminal
+                providers={providers}
+                scanOptions={scanOptions}
+                provider_locked={provider_locked}
+                routes={{ process: 'cafeteria.scan.process', today: 'cafeteria.scan.today', calendar: 'cafeteria.scan.calendar' }}
+                historyKey="cafeteria_scan_history"
+                today_scans={today_scans}
+                calendar_days={calendar_days}
+                scan_result={scan_result}
+            />
         </AuthenticatedLayout>
     );
 }
 
 // ─── Latest result ───────────────────────────────────────────────────────────
 
-function LatestResult({ result }: { result: ScanResult }) {
+function LatestResult({ result }: { result: ScanTerminalResult }) {
     const { t, locale } = useLocale();
     const tone = outcomeTone(result);
     const Icon = tone === 'denied' ? XCircle : tone === 'extra' ? AlertTriangle : CheckCircle;
@@ -620,7 +665,7 @@ function LatestResult({ result }: { result: ScanResult }) {
 
 // ─── Today's scans ───────────────────────────────────────────────────────────
 
-function TodayScanList({ scans, state }: { scans: TodayScan[]; state: LoadState }) {
+function TodayScanList({ scans, state }: { scans: ScanTodayEntry[]; state: LoadState }) {
     const { t, locale } = useLocale();
 
     if (state !== 'ready') {
@@ -663,7 +708,7 @@ function TodayScanList({ scans, state }: { scans: TodayScan[]; state: LoadState 
 
 // ─── Service calendar ────────────────────────────────────────────────────────
 
-function ServiceCalendar({ meta, scannedDates, today }: { meta: CalendarDay[]; scannedDates: Map<string, number>; today: string }) {
+function ServiceCalendar({ meta, scannedDates, today }: { meta: ScanCalendarDay[]; scannedDates: Map<string, number>; today: string }) {
     const { t, locale } = useLocale();
     const isEthiopian = useCalendarSystem() === 'ethiopian';
     const [view, setView] = useState(() => currentMonth(isEthiopian));

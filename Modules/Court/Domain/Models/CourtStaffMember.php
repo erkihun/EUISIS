@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Court\Domain\Models;
 
+use App\Casts\EncryptedNationalId;
 use App\Models\User as PlatformUser;
 use App\Support\Auth\ActsThroughPlatformAccount;
 use Database\Factories\Court\CourtStaffMemberFactory;
@@ -63,7 +64,7 @@ class CourtStaffMember extends Authenticatable implements ActsThroughPlatformAcc
     /**
      * Hidden attributes for arrays/JSON.
      */
-    protected $hidden = [];
+    protected $hidden = ['national_id_hash'];
 
     /**
      * Attribute casting.
@@ -71,6 +72,7 @@ class CourtStaffMember extends Authenticatable implements ActsThroughPlatformAcc
     protected function casts(): array
     {
         return [
+            'national_id' => EncryptedNationalId::class,
             'email_verified_at' => 'datetime',
             'must_change_password' => 'boolean',
             'date_of_birth' => 'date:Y-m-d',

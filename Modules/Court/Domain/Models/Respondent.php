@@ -2,6 +2,7 @@
 
 namespace Modules\Court\Domain\Models;
 
+use App\Casts\EncryptedNationalId;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -28,13 +29,14 @@ class Respondent extends Authenticatable
         'password',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'national_id_hash'];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'national_id' => EncryptedNationalId::class,
         ];
     }
 

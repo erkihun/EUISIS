@@ -1,6 +1,7 @@
 import { badgeClassName, buttonClassName, cx, inputClassName, textareaClassName } from '@/Components/ui';
 import type { Tone } from '@/Components/ui';
 import { useLocale } from '@/hooks/useLocale';
+import { formatTime12Hour } from '@/lib/calendar/dateFormat';
 import type { Bilingual, Labelled } from '@/modules/reporting/types';
 
 /* Form and surface classes, from the application's one visual system. */
@@ -102,7 +103,9 @@ export function useReporting() {
         const p = localParts(iso);
         const e = toEthiopian(p.year, p.month, p.day);
 
-        return am ? `${ETHIOPIAN_MONTHS_AM[e.month - 1]} ${e.day} ቀን ${e.year} ዓ.ም ${p.time} EAT (${p.date})` : `${p.date} ${p.time} EAT`;
+        const time = formatTime12Hour(p.time, locale);
+
+        return am ? `${ETHIOPIAN_MONTHS_AM[e.month - 1]} ${e.day} ቀን ${e.year} ዓ.ም ${time} EAT (${p.date})` : `${p.date} ${time} EAT`;
     };
     /**
      * A moment in two short lines for tables and cards: the date in the reader's calendar first,
@@ -112,7 +115,7 @@ export function useReporting() {
         if (!iso) return null;
         const p = localParts(iso);
         const e = toEthiopian(p.year, p.month, p.day);
-        const time = withTime ? `${p.time} EAT · ` : '';
+        const time = withTime ? `${formatTime12Hour(p.time, locale)} EAT · ` : '';
 
         return am
             ? { primary: `${ETHIOPIAN_MONTHS_AM[e.month - 1]} ${e.day} ቀን ${e.year}`, secondary: `${time}${p.date}` }

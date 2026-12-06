@@ -119,7 +119,7 @@ class SystemSetting extends Model implements AuditableContract
             'show_language_switcher' => true,
             'timezone' => config('app.timezone', 'Africa/Addis_Ababa'),
             'date_format' => 'Y-m-d',
-            'time_format' => 'H:i',
+            'time_format' => 'h:i A',
             'use_ethiopian_calendar' => false,
             'maintenance_mode' => false,
             'registration_open' => true,

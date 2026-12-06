@@ -112,6 +112,26 @@ readonly class TransferEligibilityService
         ];
     }
 
+    /**
+     * Whether the employee's current post has the same occupation (ሙያ) and the
+     * same grade (ደረጃ) as the announced post. This decides who is told about a
+     * published announcement (ADR 0061), whatever the transfer settings say.
+     */
+    public function matchesOccupationAndGrade(
+        Employee $employee,
+        TransferAnnouncement $announcement,
+        ?TransferAnnouncementPosition $announcementPosition = null,
+    ): bool {
+        $sourcePosition = $employee->currentAssignment?->position;
+        $destination = $announcementPosition?->position ?? $announcement->position;
+        $destinationGrade = $announcementPosition?->grade_level ?? $announcement->grade_level ?? $destination?->grade_level;
+
+        return $sourcePosition?->grade_level !== null
+            && $destinationGrade !== null
+            && (string) $sourcePosition->grade_level === (string) $destinationGrade
+            && $this->sameKindOfPosition($sourcePosition, $destination);
+    }
+
     private function sameKindOfPosition(?Position $source, ?Position $destination): bool
     {
         if ($source === null || $destination === null) {

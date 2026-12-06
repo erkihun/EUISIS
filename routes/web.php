@@ -265,6 +265,7 @@ Route::middleware(['auth:provider', 'provider.portal', 'provider.portal.context'
         Route::post('/logout', [ProviderLoginController::class, 'destroy'])->name('logout');
         Route::get('/dashboard', ProviderDashboardController::class)->name('dashboard');
         Route::get('/scan', [ProviderScanController::class, 'index'])->name('scan');
+        Route::get('/scan/mobile', [ProviderScanController::class, 'mobile'])->name('scan.mobile');
         Route::post('/scan', [ProviderScanController::class, 'store'])->middleware('throttle:60,1')->name('scan.store');
         Route::get('/scan/today', [ProviderScanController::class, 'today'])->name('scan.today');
         Route::get('/scan/calendar', [ProviderScanController::class, 'calendar'])->name('scan.calendar');
@@ -298,6 +299,7 @@ Route::middleware(['auth:provider', 'provider.portal', 'provider.portal.context'
         Route::middleware('provider.service:cafeteria')->prefix('cafeteria')->name('cafeteria.')->group(function (): void {
             Route::get('/', ProviderDashboardController::class)->name('dashboard');
             Route::get('/scan', [ProviderScanController::class, 'index'])->name('scan');
+            Route::get('/scan/mobile', [ProviderScanController::class, 'mobile'])->name('scan.mobile');
             Route::post('/scan', [ProviderScanController::class, 'store'])->middleware('throttle:60,1')->name('scan.store');
             Route::get('/scan/today', [ProviderScanController::class, 'today'])->name('scan.today');
             Route::get('/scan/calendar', [ProviderScanController::class, 'calendar'])->name('scan.calendar');
@@ -488,7 +490,10 @@ Route::middleware(['auth', 'force.password', 'admin.access'])->group(function ()
         });
     Route::get('/my-portal/profile/photo', [EmployeeSelfServiceController::class, 'photo'])->name('employee.photo');
     Route::post('/my-portal/profile', [EmployeeSelfServiceController::class, 'update'])->middleware('throttle:30,1')->name('employee.profile.update');
-    Route::post('/my-portal/profile/contact', [EmployeeSelfServiceController::class, 'requestContact'])->middleware('throttle:3,10')->name('employee.contact.request');
+    // Identity confirmed with Fayda (ADR 0058); both answer 404 while the connection is off.
+    Route::get('/my-portal/identity/fayda', [\App\Http\Controllers\Identity\FaydaVerificationController::class, 'start'])->middleware('throttle:10,10')->name('identity.fayda.start');
+    Route::get('/identity/fayda/callback', [\App\Http\Controllers\Identity\FaydaVerificationController::class, 'callback'])->middleware('throttle:20,10')->name('identity.fayda.callback');
+    Route::post('/my-portal/profile/contact',[EmployeeSelfServiceController::class, 'requestContact'])->middleware('throttle:3,10')->name('employee.contact.request');
     Route::post('/my-portal/profile/contact/confirm', [EmployeeSelfServiceController::class, 'confirmContact'])->middleware('throttle:10,10')->name('employee.contact.confirm');
     Route::post('/my-portal/requests', [EmployeeSelfServiceController::class, 'correction'])->middleware('throttle:10,60')->name('employee.corrections.store');
     Route::get('/my-portal/documents/{document}/download', [EmployeeSelfServiceController::class, 'document'])->whereUuid('document')->name('employee.documents.download');
@@ -1311,6 +1316,9 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::patch('/system-settings/email', [SystemSettingController::class, 'updateEmail'])->name('system-settings.email.update');
     Route::patch('/system-settings/sms', [SystemSettingController::class, 'updateSms'])->name('system-settings.sms.update');
     Route::patch('/system-settings/telegram', [SystemSettingController::class, 'updateTelegram'])->name('system-settings.telegram.update');
+    Route::patch('/system-settings/fayda', [SystemSettingController::class, 'updateFayda'])->name('system-settings.fayda.update');
+    Route::post('/system-settings/fayda/key', [SystemSettingController::class, 'generateFaydaKey'])->middleware('throttle:5,1')->name('system-settings.fayda.key');
+    Route::post('/system-settings/fayda/check', [SystemSettingController::class, 'checkFayda'])->middleware('throttle:10,1')->name('system-settings.fayda.check');
     Route::patch('/system-settings/security', [SystemSettingController::class, 'updateSecurity'])->name('system-settings.security.update');
     Route::patch('/system-settings/appearance', [SystemSettingController::class, 'updateAppearance'])->name('system-settings.appearance.update');
     Route::patch('/system-settings/field-work-gps', [SystemSettingController::class, 'updateFieldWorkGps'])->name('system-settings.field-work-gps.update');
@@ -1325,18 +1333,30 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::post('/system-settings/clear-cache', [SystemSettingController::class, 'clearCache'])->name('system-settings.clear-cache');
     Route::patch('/system-settings/{setting}', [SystemSettingController::class, 'update'])->name('system-settings.update');
 
-    // Provider Users — provider portal sign-in accounts (/provider/portal/login)
-    Route::get('/provider-users', [ProviderUserController::class, 'index'])->name('provider-users.index');
-    Route::get('/provider-users/create', [ProviderUserController::class, 'create'])->name('provider-users.create');
-    Route::post('/provider-users', [ProviderUserController::class, 'store'])->name('provider-users.store');
-    Route::get('/provider-users/{providerUser}', [ProviderUserController::class, 'show'])->withTrashed()->name('provider-users.show');
-    Route::get('/provider-users/{providerUser}/edit', [ProviderUserController::class, 'edit'])->name('provider-users.edit');
-    Route::patch('/provider-users/{providerUser}', [ProviderUserController::class, 'update'])->name('provider-users.update');
-    Route::delete('/provider-users/{providerUser}', [ProviderUserController::class, 'destroy'])->name('provider-users.destroy');
-    Route::post('/provider-users/{providerUser}/suspend', [ProviderUserController::class, 'suspend'])->name('provider-users.suspend');
-    Route::post('/provider-users/{providerUser}/activate', [ProviderUserController::class, 'activate'])->name('provider-users.activate');
-    Route::post('/provider-users/{providerUser}/reset-password', [ProviderUserController::class, 'resetPassword'])->middleware('throttle:20,1')->name('provider-users.reset-password');
-    Route::post('/provider-users/{providerUser}/restore', [ProviderUserController::class, 'restore'])->withTrashed()->name('provider-users.restore');
+    /*
+     * Provider portal sign-in accounts (/provider/portal/login). They are not
+     * staff users: each service keeps its suppliers' accounts in its own menu
+     * (cafeteria suppliers under Cafeteria, transport suppliers under
+     * Transport). Users holds only the bureau and institution staff who
+     * oversee those services.
+     */
+    foreach (ProviderUserController::SECTIONS as $providerSection) {
+        Route::prefix($providerSection.'/provider-users')->name($providerSection.'.provider-users.')->group(function (): void {
+            Route::get('/', [ProviderUserController::class, 'index'])->name('index');
+            Route::get('/create', [ProviderUserController::class, 'create'])->name('create');
+            Route::post('/', [ProviderUserController::class, 'store'])->name('store');
+            Route::get('/{providerUser}', [ProviderUserController::class, 'show'])->withTrashed()->name('show');
+            Route::get('/{providerUser}/edit', [ProviderUserController::class, 'edit'])->name('edit');
+            Route::patch('/{providerUser}', [ProviderUserController::class, 'update'])->name('update');
+            Route::delete('/{providerUser}', [ProviderUserController::class, 'destroy'])->name('destroy');
+            Route::post('/{providerUser}/suspend', [ProviderUserController::class, 'suspend'])->name('suspend');
+            Route::post('/{providerUser}/activate', [ProviderUserController::class, 'activate'])->name('activate');
+            Route::post('/{providerUser}/reset-password', [ProviderUserController::class, 'resetPassword'])->middleware('throttle:20,1')->name('reset-password');
+            Route::post('/{providerUser}/restore', [ProviderUserController::class, 'restore'])->withTrashed()->name('restore');
+        });
+    }
+    // The old address under Administration now opens the cafeteria list.
+    Route::redirect('/provider-users', '/cafeteria/provider-users');
 
     // Transport Provider Module
     // Admin-side transport pages are gated by the `transport-*` permission set.
@@ -1868,6 +1888,10 @@ Route::middleware(['auth', 'force.password', 'admin.access'])->group(function ()
     // Devices tab: end one of the account's own sessions, or all but this one.
     Route::delete('/profile/devices', [ProfileDeviceController::class, 'destroyOthers'])->middleware('throttle:10,1')->name('profile.devices.destroy-others');
     Route::delete('/profile/devices/{session}', [ProfileDeviceController::class, 'destroy'])->middleware('throttle:10,1')->name('profile.devices.destroy');
+    // Telegram notices (ADR 0060): the account's own link, never another person's.
+    Route::post('/profile/telegram/link', [\App\Http\Controllers\Web\TelegramLinkController::class, 'start'])->middleware('throttle:6,1')->name('profile.telegram.link');
+    Route::patch('/profile/telegram', [\App\Http\Controllers\Web\TelegramLinkController::class, 'update'])->middleware('throttle:20,1')->name('profile.telegram.update');
+    Route::delete('/profile/telegram', [\App\Http\Controllers\Web\TelegramLinkController::class, 'destroy'])->middleware('throttle:10,1')->name('profile.telegram.destroy');
 });
 
 // Typography check sheet for the PDF renderer (docs/ui-typography.md).

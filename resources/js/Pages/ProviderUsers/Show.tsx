@@ -5,7 +5,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Alert, Button, Card, CardHeader, CardTitle, StatusBadge } from '@euisis/ui';
 import { useState, type ReactNode } from 'react';
 import { useLocale } from '@/hooks/useLocale';
-import { AccountActionDialog, AccountStatus, permissionLabelKey, useLabel, type AccountAction, type AccountCan, type AccountSummary } from '@/Components/ProviderUsers/AccountUi';
+import { AccountActionDialog, AccountStatus, permissionLabelKey, useLabel, type AccountAction, type AccountCan, type AccountSummary, type ProviderSection, sectionRoute } from '@/Components/ProviderUsers/AccountUi';
 
 type Account = AccountSummary & {
     last_login_ip: string | null;
@@ -35,7 +35,7 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
 /** The portals with their own sign-in page; a provider's active services decide which apply. */
 const PORTALS = ['cafeteria', 'transport'] as const;
 
-export default function ProviderUserShow({ account, history, can }: { account: Account; history: HistoryItem[]; can: AccountCan }) {
+export default function ProviderUserShow({ section, account, history, can }: { section: ProviderSection; account: Account; history: HistoryItem[]; can: AccountCan }) {
     const { t } = useLocale();
     const portalLogins = PORTALS.filter((portal) => account.provider_services.some((service) => service.code === portal));
     const label = useLabel();
@@ -49,7 +49,7 @@ export default function ProviderUserShow({ account, history, can }: { account: A
 
     const actions = (
         <div className="flex flex-wrap gap-2">
-            {can.update && <Button as={Link} href={route('provider-users.edit', account.id)} size="sm" variant="primary">{t('providerUsers.edit')}</Button>}
+            {can.update && <Button as={Link} href={route(sectionRoute(section, 'edit'), account.id)} size="sm" variant="primary">{t('providerUsers.edit')}</Button>}
             {can.resetPassword && <Button type="button" size="sm" variant="outline" onClick={() => setPending('resetPassword')}>{t('providerUsers.resetPassword')}</Button>}
             {can.activate && <Button type="button" size="sm" variant="outline" onClick={() => setPending('activate')}>{t('providerUsers.activate')}</Button>}
             {can.suspend && <Button type="button" size="sm" variant="outline" onClick={() => setPending('suspend')}>{t('providerUsers.suspend')}</Button>}
@@ -59,7 +59,7 @@ export default function ProviderUserShow({ account, history, can }: { account: A
     );
 
     return (
-        <AuthenticatedLayout header={<PageHeader title={account.name} description={label(account.provider)} backHref={route('provider-users.index')} actions={actions} />}>
+        <AuthenticatedLayout header={<PageHeader title={account.name} description={label(account.provider)} backHref={route(sectionRoute(section, 'index'))} actions={actions} />}>
             <Head title={account.name} />
 
             <div className="space-y-4">
@@ -180,7 +180,7 @@ export default function ProviderUserShow({ account, history, can }: { account: A
                 </div>
             </div>
 
-            <AccountActionDialog action={pending} account={pending ? account : null} onClose={() => setPending(null)} />
+            <AccountActionDialog section={section} action={pending} account={pending ? account : null} onClose={() => setPending(null)} />
         </AuthenticatedLayout>
     );
 }

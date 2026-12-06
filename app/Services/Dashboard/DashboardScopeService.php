@@ -106,7 +106,10 @@ class DashboardScopeService
         }
 
         return [
-            'global_access' => $globalAccess,
+            // The queries read this as "no organization restriction". A
+            // city-wide viewer who picks an institution is restricted to it
+            // (and the institutions under it), like everyone else.
+            'global_access' => $globalAccess && $selectedOrganizationId === null,
             'provider_only' => $user->hasRole('Service Provider User'),
             'organization_ids' => $organizationIds->values()->all(),
             'selected_organization_id' => $selectedOrganizationId,

@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { formatTime12Hour } from '@/lib/calendar/dateFormat';
 import { actionLinkClassName } from '@/Components/ui';
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
@@ -24,7 +25,7 @@ export default function NetworkShow({ network, tree, access, can }: {
     access: Access[];
     can: { manage: boolean; manageAccess: boolean };
 }) {
-    const { t } = useLocale();
+    const { t, locale } = useLocale();
     const { label } = useNames();
     const hasMain = tree.some((n) => n.location_type === 'main');
     const addLocation = (type: 'main' | 'branch' | 'service_point') => route('cafeteria.providers.create', { network_id: network.id, location_type: type });
@@ -35,7 +36,7 @@ export default function NetworkShow({ network, tree, access, can }: {
                 <span aria-hidden="true" className="text-(--app-muted-foreground)">{depth === 0 ? '■' : '└'}</span>
                 <Link href={route('cafeteria.providers.show', node.id)} className="font-medium hover:underline">{label(node)}</Link>
                 <span className="text-xs text-(--app-muted-foreground)">{t(`cafeteriaPolicy.locationTypes.${node.location_type}`)} · {node.code}</span>
-                {node.opening_time && <span className="text-xs text-(--app-muted-foreground)">{node.opening_time}–{node.closing_time}</span>}
+                {node.opening_time && <span className="text-xs text-(--app-muted-foreground)">{formatTime12Hour(node.opening_time, locale)}–{node.closing_time ? formatTime12Hour(node.closing_time, locale) : ''}</span>}
                 <StatusPill status={node.is_active ? node.operational_status : 'inactive'} />
             </div>
             {node.children.length > 0 && <ul>{node.children.map((child) => <Branch key={child.id} node={child} depth={depth + 1} />)}</ul>}

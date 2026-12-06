@@ -2,6 +2,8 @@
 
 namespace Modules\Court\Http\Controllers\Applicant;
 
+use App\Rules\UniqueNationalId;
+use App\Support\Identity\NationalId;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -76,14 +78,14 @@ class ApplicantProfileController extends Controller
             'phone' => ['required', 'string', 'max:30', 'unique:court_applicants,phone,'.$user->id],
             'email' => ['required', 'email', 'max:255', 'unique:court_applicants,email,'.$user->id],
             'address' => ['required', 'string', 'max:255'],
-            'national_id_number' => ['required', 'digits:16', 'unique:court_applicants,national_id_number,'.$user->id],
+            'national_id_number' => [...NationalId::rules(required: true), new UniqueNationalId('court_applicants', ignoreId: $user->id)],
 
             'current_password' => ['nullable', 'current_password:applicant'],
             'password' => ['nullable', 'confirmed', Password::defaults()],
 
             'lawyer_document' => ['nullable', 'file', 'mimes:pdf', 'max:1024'],
         ], [
-            'national_id_number.digits' => 'National ID must be exactly 16 digits.',
+            'national_id_number.regex' => __('court::auth.national_id_must_be_16'),
         ]);
 
         // Only lawyers may upload a credential document.
@@ -190,7 +192,7 @@ class ApplicantProfileController extends Controller
             'position' => $user->position ?? '',
             'organization_name' => $user->organization_name ?? '',
             'address' => $user->address ?? '',
-            'national_id' => preg_replace('/\D/', '', (string) $user->getRawOriginal('national_id_number')),
+            'national_id' => preg_replace('/\D/', '', (string) $user->national_id_number),
             'phone' => $user->phone,
             'email' => $user->email,
         ]);

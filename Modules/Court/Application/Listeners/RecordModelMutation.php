@@ -21,7 +21,7 @@ final readonly class RecordModelMutation
 {
     private const REDACTED_FIELD_PARTS = [
         'password', 'token', 'secret', 'otp', 'signature', 'stamp', 'private_key',
-        'api_key', 'national_id', 'email', 'phone', 'address', 'date_of_birth',
+        'api_key', 'national_id', 'national_id_number', 'national_id_hash', 'email', 'phone', 'address', 'date_of_birth',
     ];
 
     /** @param array<int, mixed> $payload */

@@ -149,6 +149,7 @@ const auditLogs = {
         kpi_actual_recorded: 'የKPI ክንውን ተመዝግቧል',
         kpi_actual_verified: 'የKPI ክንውን ተረጋግጧል',
         performance_evidence_added: 'የአፈጻጸም ማስረጃ ተጨምሯል',
+        performance_evidence_verified: 'የአፈጻጸም ማስረጃ ተረጋግጧል',
         performance_review_changed: 'የአፈጻጸም ግምገማ ተቀይሯል',
         performance_score_calculated: 'የአፈጻጸም ውጤት ተሰልቷል',
         performance_score_adjusted: 'የአፈጻጸም ውጤት ተስተካክሏል',
@@ -213,6 +214,8 @@ const auditLogs = {
         setting_asset_removed: 'የቅንብር ፋይል ተወግዷል',
         settings_cache_cleared: 'የቅንብር ካሽ ተጠርጓል',
         notification_channel_tested: 'የማሳወቂያ ቻናል ተሞክሯል',
+        telegram_linked: 'ቴሌግራም ተገናኝቷል',
+        telegram_unlinked: 'ቴሌግራም ተለይቷል',
         // Positions
         position_created: 'የሥራ መደብ ተፈጥሯል',
         position_updated: 'የሥራ መደብ ተዘምኗል',

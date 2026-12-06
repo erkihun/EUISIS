@@ -100,7 +100,7 @@ return [
             'tooLong' => ':field is longer than :max characters. Shorten it.',
             'startDate' => 'assignment_start_date: ":value" is not a valid :calendar date. Write it as day/month/year, for example 05/01/2018, or leave the cell empty to start today.',
             'startDateFuture' => 'assignment_start_date: ":value" was read as :date (Gregorian), more than a year from now. Correct the date, or change the calendar chosen for this file and check it again.',
-            'nationalId' => 'national_id: ":value" is not a 16-digit number. Type all 16 digits; in Excel keep the cell as text so the digits are not rounded. Or leave the cell empty.',
+            'nationalId' => 'national_id: ":value" is not a national ID number. Type the 12-digit FIN or the 16-digit number on the Fayda card; in Excel keep the cell as text so the digits are not rounded. Or leave the cell empty.',
             'nationalIdExists' => 'national_id: an employee with this national ID is already registered. Check whether this person is already in the system.',
             'nationalIdDuplicatedInFile' => 'national_id: an earlier row of this file has the same national ID. Correct one of the two rows.',
             'date' => ':field: ":value" is not a valid :calendar date. Write it as day/month/year, for example 05/01/2018, or leave the cell empty.',

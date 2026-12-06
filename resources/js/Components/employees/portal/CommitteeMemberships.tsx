@@ -19,8 +19,24 @@ export type CommitteeMembership = {
     appointment_reference: string | null;
     approved_at: string | null;
     serving: boolean;
+    /** The seat itself is current, even while the committee awaits approval. */
+    seat_active?: boolean;
     end_reason: string | null;
 };
+
+const ETHIOPIC = /[\u1200-\u139F\u2D80-\u2DDF\uAB00-\uAB2F]/;
+
+/**
+ * A name in the reader's language, judged by its script: a name typed into
+ * the wrong field (Amharic in the English box, English in the Amharic box) is
+ * still shown in the right language. Falls back to whichever name exists.
+ */
+export function committeeName(en: string | null, am: string | null, locale: string): string {
+    const names = [en, am].filter((value): value is string => Boolean(value && value.trim()));
+    const wanted = names.find((value) => (locale === 'am') === ETHIOPIC.test(value));
+
+    return wanted ?? (locale === 'am' ? (am || en || '') : (en || am || ''));
+}
 
 /** Reads a translation, falling back to the raw value when no text exists for it. */
 export function useCommitteeText() {
@@ -31,7 +47,7 @@ export function useCommitteeText() {
         const text = t(key);
         return text === key ? value : text;
     };
-    const name = (en: string | null, am: string | null): string => (locale === 'am' ? (am || en || '') : (en || am || ''));
+    const name = (en: string | null, am: string | null): string => committeeName(en, am, locale);
 
     return { t, locale, label, name };
 }

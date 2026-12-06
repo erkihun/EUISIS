@@ -2,7 +2,8 @@ import CafeteriaProviderPortalLayout from '@/Layouts/CafeteriaProviderPortalLayo
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { Head, Link, router } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useState } from 'react';
+import PortalDatePicker from '@/Components/Calendar/PortalDatePicker';
 import { useLocale } from '@/hooks/useLocale';
 
 type Provider = { id: string; code: string; name_en: string; name_am?: string | null };
@@ -14,7 +15,7 @@ const STATUS_CLS: Record<string, string> = {
     closed:     'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
 };
 
-const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-orange-400 focus:outline-hidden focus:ring-1 focus:ring-orange-400/20';
+const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20';
 
 export default function MenusIndex({ providers, selected_provider_id, menus, filters }: {
     providers: Provider[];
@@ -23,6 +24,8 @@ export default function MenusIndex({ providers, selected_provider_id, menus, fil
     filters: Record<string, string>;
 }) {
     const { t, locale } = useLocale();
+    // The date filter uses the portal's date picker, so it follows the reader's calendar.
+    const [date, setDate] = useState(filters.date ?? '');
     const title = (menu: Menu) => locale === 'am' && menu.title_am ? menu.title_am : menu.title_en;
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -39,7 +42,7 @@ export default function MenusIndex({ providers, selected_provider_id, menus, fil
                     actions={
                         <Link
                             href={route('provider.portal.menus.create')}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-orange-600"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-(--color-on-primary) shadow-xs hover:bg-primary-hover"
                         >
                             + {t('providerPortal.newMenu')}
                         </Link>
@@ -55,7 +58,8 @@ export default function MenusIndex({ providers, selected_provider_id, menus, fil
                 <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
                     <div>
                         <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.date')}</label>
-                        <input name="date" type="date" defaultValue={filters.date ?? ''} className={inputCls} />
+                        <PortalDatePicker value={date} onChange={setDate} className={inputCls} />
+                        <input type="hidden" name="date" value={date} />
                     </div>
                     <div>
                         <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.status')}</label>
@@ -66,7 +70,7 @@ export default function MenusIndex({ providers, selected_provider_id, menus, fil
                             <option value="closed">{t('providerPortal.closed')}</option>
                         </select>
                     </div>
-                    <button type="submit" className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
+                    <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-(--color-on-primary) hover:bg-primary-hover">
                         {t('common.filter')}
                     </button>
                 </form>
@@ -82,7 +86,7 @@ export default function MenusIndex({ providers, selected_provider_id, menus, fil
                             <Link
                                 key={menu.id}
                                 href={route('provider.portal.menus.show', menu.id)}
-                                className="group rounded-card border border-gray-200 bg-white p-4 transition hover:border-orange-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-700"
+                                className="group rounded-card border border-gray-200 bg-white p-4 transition hover:border-primary/40 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary"
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">

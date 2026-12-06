@@ -1,4 +1,4 @@
-import { formatDateDisplay } from '@/lib/calendar/dateFormat';
+import { formatClock, formatDateDisplay } from '@/lib/calendar/dateFormat';
 import type { CalendarSystem } from '@/lib/calendar/calendarSystem';
 
 /** Replace :name placeholders in a translated string. */
@@ -8,9 +8,7 @@ export function tr(text: string, params: Record<string, string | number>): strin
 
 /** Clock time of a message, in the interface language. */
 export function clock(iso: string | null, locale: string): string {
-    if (!iso) return '';
-    const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(locale === 'am' ? 'am-ET' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(date);
+    return formatClock(iso, locale);
 }
 
 /** Local calendar day key (YYYY-MM-DD) used to group messages under day separators. */

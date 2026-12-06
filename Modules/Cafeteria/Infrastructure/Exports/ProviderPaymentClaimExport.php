@@ -58,9 +58,14 @@ final readonly class ProviderPaymentClaimExport implements FromArray, ShouldAuto
             'alignment' => ['wrapText' => true],
         ]);
 
-        // Right-align amount columns relative to transaction header
-        $amountCols = ['O', 'P'];
+        // Right-align the counts and amounts of the per-employee claim lines
+        // (meals, consumed days, subsidy total, employee payable total).
+        $amountCols = ['G', 'H', 'K', 'L'];
         $lastRow = $sheet->getHighestRow();
+        if ($lastRow > $transactionHeaderRow + 1) {
+            // The last row is the claim total.
+            $sheet->getStyle("A{$lastRow}:{$highestCol}{$lastRow}")->getFont()->setBold(true);
+        }
         foreach ($amountCols as $col) {
             $dataStart = $transactionHeaderRow + 1;
             if ($dataStart <= $lastRow) {

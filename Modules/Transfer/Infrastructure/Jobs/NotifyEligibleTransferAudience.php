@@ -86,9 +86,13 @@ class NotifyEligibleTransferAudience implements ShouldQueue
                 if ($user === null || ($channels === ['mail'] && ! $user->email)) {
                     continue;
                 }
+                // Told only when one announced post has the employee's own
+                // occupation and grade (ADR 0061) and the employee may apply to it.
+                $matches = fn ($position = null): bool => $eligibility->matchesOccupationAndGrade($employee, $announcement, $position)
+                    && $eligibility->evaluate($employee, $announcement, $transferSettings, $position)['eligible'];
                 $eligible = $announcement->positions->isEmpty()
-                    ? $eligibility->evaluate($employee, $announcement, $transferSettings)['eligible']
-                    : $announcement->positions->contains(fn ($position): bool => $eligibility->evaluate($employee, $announcement, $transferSettings, $position)['eligible']);
+                    ? $matches()
+                    : $announcement->positions->contains(fn ($position): bool => $matches($position));
                 if ($eligible) {
                     $userChannels = $user->email ? $channels : array_values(array_diff($channels, ['mail']));
                     Notification::send($user, new TransferAnnouncementNotification($announcement->id, $userChannels));

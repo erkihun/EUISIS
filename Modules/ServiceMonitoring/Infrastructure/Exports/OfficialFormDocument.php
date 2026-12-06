@@ -100,7 +100,7 @@ final class OfficialFormDocument
                 'from' => $this->calendar->display($report['from']),
                 'to' => $this->calendar->display($report['to']),
             ]),
-            (string) __('service-monitoring.export.generated', ['at' => $this->calendar->display(now()->toDateString()).' '.now()->setTimezone('Africa/Addis_Ababa')->format('H:i'), 'user' => $requester->name]),
+            (string) __('service-monitoring.export.generated', ['at' => $this->calendar->display(now()->toDateString()).' '.\App\Services\Calendar\CalendarService::clock(now()->setTimezone('Africa/Addis_Ababa')), 'user' => $requester->name]),
             $submission?->attested_at !== null ? (string) __('service-monitoring.export.attested', ['name' => $submission->attester_name_snapshot, 'title' => $submission->attester_title_snapshot ?? '', 'at' => $this->calendar->display($submission->attested_at->toDateString())]) : null,
             $named ? null : (string) __('service-monitoring.export.masked'),
             $report['from_snapshot'] ? (string) __('service-monitoring.export.locked_source') : null,

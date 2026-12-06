@@ -1,4 +1,5 @@
 import type { BenchNoteJudge } from '@/court/types/benchNotes';
+import { formatClock } from '@/lib/calendar/dateFormat';
 import { useInspectionPagesText } from '@/court/i18n/useInspectionPagesText';
 import { useLocale } from '@/hooks/useLocale';
 
@@ -29,8 +30,5 @@ export function JudgeSignature({ judge }: { judge: BenchNoteJudge | null }) {
 
 /** The time of day of an ISO timestamp in the viewer's language (the Blade list's "Created Time" column). */
 export function timeOfDay(iso: string | null, locale: string): string {
-    if (!iso) return '-';
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return '-';
-    return new Intl.DateTimeFormat(locale === 'am' ? 'am-ET' : 'en-US', { hour: 'numeric', minute: '2-digit' }).format(date);
+    return formatClock(iso, locale) || '-';
 }

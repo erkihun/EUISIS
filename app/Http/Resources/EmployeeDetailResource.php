@@ -26,6 +26,7 @@ class EmployeeDetailResource extends EmployeeResource
         $data['gender'] = $this->gender;
         $data['nationality'] = $this->nationality;
         $data['nationality_en'] = $this->nationality_en;
+        $data['pension_number'] = $this->pension_number;
         $data['employment_type'] = $this->employment_type?->value;
         $data['employment_type_label'] = $this->employment_type?->label();
         $data['marital_status'] = $this->marital_status?->value;

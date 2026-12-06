@@ -67,6 +67,8 @@ class ProfileController extends Controller
                 'sessions' => $sessions->forUser($user, $request->session()->getId()),
                 'recent_sign_ins' => $sessions->recentSignIns($user),
             ],
+            // Telegram notices (ADR 0060): null while Telegram is off and nothing is linked.
+            'telegram' => app(\App\Services\Telegram\TelegramLinkService::class)->state($user),
         ]);
     }
 

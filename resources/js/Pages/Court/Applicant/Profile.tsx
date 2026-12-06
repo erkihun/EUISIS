@@ -132,7 +132,7 @@ export default function ApplicantProfile({ profile, securitySuccess }: Applicant
                                             inputMode="numeric"
                                             autoComplete="off"
                                             maxLength={19}
-                                            pattern="\d{4}\s\d{4}\s\d{4}\s\d{4}"
+                                            pattern="\d{4}\s\d{4}\s\d{4}(\s\d{4})?"
                                             title={t('cm.auth.national_id_format')}
                                             placeholder={t('cm.auth.national_id_placeholder')}
                                             aria-describedby={describedBy}

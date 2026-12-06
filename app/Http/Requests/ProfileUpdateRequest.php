@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Support\Identity\NationalId;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,9 +19,8 @@ class ProfileUpdateRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // Strip spaces from national_id so XXXX XXXX XXXX XXXX → 16 raw digits
-        $rawNid = preg_replace('/\s+/', '', trim((string) ($this->input('national_id') ?? '')));
-        $nid = filled($rawNid) ? $rawNid : null;
+        // Spaces and hyphens are dropped: XXXX XXXX XXXX XXXX becomes the raw digits.
+        $nid = NationalId::normalize($this->input('national_id'));
 
         // Strip spaces/dashes from phone but keep leading +
         $rawPhone = preg_replace('/[\s\-()]/', '', trim((string) ($this->input('phone_number') ?? '')));
@@ -49,7 +49,7 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($userId),
             ],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'national_id' => ['nullable', 'string', 'regex:/^\d{16}$/'],
+            'national_id' => NationalId::rules(),
             'national_id_hash' => [
                 'nullable', 'string', 'size:64',
                 Rule::unique('users', 'national_id_hash')->ignore($userId),

@@ -52,12 +52,20 @@ class EmployeeSelfServiceController extends Controller
             'documents' => $section === 'documents' ? $employee->documents()->latest()->get()->map(fn ($doc) => ['id' => $doc->id, 'type' => $doc->document_type, 'created_at' => $doc->created_at?->toDateString()]) : [],
             'corrections' => $section === 'requests' ? EmployeeCorrectionRequest::query()->where('employee_id', $employee->id)->latest()->limit(100)->get()->map(fn ($correction) => ['id' => $correction->id, 'field' => __('employee-portal.fields.'.$correction->field), 'field_key' => $correction->field, 'status' => $correction->status, 'created_at' => $correction->created_at?->toDateString()]) : [],
             'notifications' => $section === 'notifications' ? $request->user()->notifications()->latest()->limit(100)->get()->map(fn ($notification) => NotificationPresenter::present($notification, NotificationPresenter::locale($request))) : [],
+            // Telegram notices (ADR 0060): null while Telegram is off and nothing is linked.
+            'telegram' => $section === 'notifications' ? app(\App\Services\Telegram\TelegramLinkService::class)->state($user) : null,
             // Both languages: the portal language is switched in the browser
             // without a round trip, so the page picks the set it needs.
             'labels' => ['en' => trans('employee-portal', [], 'en'), 'am' => trans('employee-portal', [], 'am')],
             'correction_fields' => EmployeeSelfServicePolicy::CORRECTIONS,
             // The committees this person sits or sat on (ADR 0043).
             'committee_memberships' => $section === 'profile' ? app(CommitteeSeats::class)->membershipsOf((string) $employee->getKey()) : [],
+            // Identity confirmed with Fayda (ADR 0058). The button shows only once the connection is on.
+            'national_identity' => $section === 'profile' ? [
+                'enabled' => app(\App\Contracts\Identity\NationalIdentityProvider::class)->isEnabled(),
+                'verified_at' => $employee->national_id_verified_at?->toIso8601String(),
+                'method' => $employee->national_id_verified_method,
+            ] : null,
             // The sign-in account, shown on My Profile. No secrets: whether
             // two-factor is on, never its secret or recovery codes.
             'account' => $section === 'profile' ? [

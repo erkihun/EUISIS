@@ -341,6 +341,10 @@ return [
         'label_en' => 'Manage Telegram Settings', 'label_am' => 'የቴሌግራም ቅንብሮችን ያስተዳድሩ',
         'description_en' => 'Allows configuring Telegram bot notification settings.',
         'description_am' => 'የቴሌግራም ቦት ማሳወቂያ ቅንብሮችን ማዋቀር ያስችላል።'],
+    ['name' => 'system-settings.manageFayda', 'group' => 'system-settings', 'sort_order' => 85, 'is_system' => true,
+        'label_en' => 'Manage Fayda Settings', 'label_am' => 'የፋይዳ ቅንብሮችን ያስተዳድሩ',
+        'description_en' => 'Allows configuring the Fayda national ID connection, its signing key and its connection check.',
+        'description_am' => 'የፋይዳ ብሔራዊ መታወቂያ ግንኙነትን፣ የመፈረሚያ ቁልፉን እና የግንኙነት ፍተሻውን ማዋቀር ያስችላል።'],
     ['name' => 'system-settings.manageSecurity', 'group' => 'system-settings', 'sort_order' => 90, 'is_system' => true,
         'label_en' => 'Manage Security Settings', 'label_am' => 'የደህንነት ቅንብሮችን ያስተዳድሩ',
         'description_en' => 'Allows configuring session timeouts, login policies, and security controls. Highly sensitive.',
@@ -1484,6 +1488,10 @@ return [
     ...require database_path('seeders/data/leave-permissions.php'),
     // Work experience (ADR 0040).
     ...require database_path('seeders/data/work-experience-permissions.php'),
+    // Personnel files (ADR 0059).
+    ...require database_path('seeders/data/personnel-file-permissions.php'),
+    // Attendance (ADR 0062).
+    ...require database_path('seeders/data/attendance-permissions.php'),
     ...require database_path('seeders/data/pay-permissions.php'),
 
     // Employee Discipline — Regulation 201/2018 (docs/employee-discipline.md).

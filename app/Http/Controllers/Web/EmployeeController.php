@@ -36,6 +36,7 @@ use App\Services\Positions\PositionLockService;
 use App\Services\ReportingLines\ReportingLinePresenter;
 use App\Services\ReportingLines\ReportingLineResolver;
 use App\Support\EmployeePhotoStorage;
+use App\Support\Features;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,7 @@ use Modules\Feedback\Contracts\EmployeeFeedbackQr;
 use Modules\Feedback\Contracts\EmployeeFeedbackRatings;
 use Modules\IdCards\Contracts\EmployeeCards;
 use Modules\IdCards\Contracts\QrCodeImages;
+use Modules\PersonnelFiles\Contracts\EmployeePersonnelFiles;
 use Throwable;
 
 class EmployeeController extends Controller
@@ -708,7 +710,25 @@ class EmployeeController extends Controller
             'reportingLine' => $reportingLine,
             // Clients' star ratings, within the viewer's feedback grants and scope; null when they hold none.
             'feedbackRating' => $feedbackRatings->summaryFor($employee->getKey(), $request->user())?->toArray(),
+            // The personnel file (ADR 0059): its number and state, or whether the viewer may open one; null when neither.
+            'personnelFileCard' => $this->personnelFileCard($request, $employee),
         ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function personnelFileCard(Request $request, Employee $employee): ?array
+    {
+        if (! Features::enabled('personnel_files')) {
+            return null;
+        }
+        $files = app(EmployeePersonnelFiles::class);
+        $userId = (int) $request->user()->getKey();
+        $summary = $files->summaryFor($userId, (string) $employee->getKey());
+        if ($summary !== null) {
+            return ['file' => $summary->toArray(), 'can_open' => false];
+        }
+
+        return $files->canOpenFor($userId, (string) $employee->getKey()) ? ['file' => null, 'can_open' => true] : null;
     }
 
     /**
@@ -868,6 +888,7 @@ class EmployeeController extends Controller
             'gender',
             'nationality',
             'nationality_en',
+            'pension_number',
             'ethnicity',
             'employment_type',
             'marital_status',

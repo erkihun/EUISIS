@@ -13,7 +13,7 @@
     $fmt = static function ($value, bool $withTime = false) use ($dash) {
         if (empty($value)) return $dash;
         $c = $value instanceof Carbon ? $value : Carbon::parse($value);
-        $greg = $withTime ? $c->format('Y-m-d H:i') : $c->toDateString();
+        $greg = $withTime ? $c->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock($c) : $c->toDateString();
         $eth = EthiopianDate::format($c, withTime: $withTime);
         return $eth ? $greg.' ('.$eth.')' : $greg;
     };
@@ -21,7 +21,7 @@
     $fmtCell = static function ($value, bool $withTime = false) use ($dash) {
         if (empty($value)) return e($dash);
         $c = $value instanceof Carbon ? $value : Carbon::parse($value);
-        $greg = $withTime ? $c->format('Y-m-d H:i') : $c->toDateString();
+        $greg = $withTime ? $c->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock($c) : $c->toDateString();
         $eth = EthiopianDate::format($c, withTime: $withTime);
         return e($greg).($eth ? '<br><span class="small muted">'.e($eth).'</span>' : '');
     };

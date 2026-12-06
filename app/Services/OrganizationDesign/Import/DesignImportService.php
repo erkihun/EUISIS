@@ -489,7 +489,7 @@ class DesignImportService
 
     private function recount(DesignImportBatch $batch): void
     {
-        $byStatus = $batch->rows()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $byStatus = $batch->rows()->reorder()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
         $mapping = (int) ($byStatus[DesignImportRow::STATUS_MAPPING_REQUIRED] ?? 0);
         $batch->forceFill([
             'valid_rows' => (int) ($byStatus[DesignImportRow::STATUS_VALID] ?? 0), 'invalid_rows' => (int) ($byStatus[DesignImportRow::STATUS_INVALID] ?? 0), 'mapping_required_rows' => $mapping,

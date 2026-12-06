@@ -7,6 +7,7 @@ use Modules\Reporting\Http\Controllers\ConsolidationController;
 use Modules\Reporting\Http\Controllers\FileController;
 use Modules\Reporting\Http\Controllers\FollowUpController;
 use Modules\Reporting\Http\Controllers\MonitoringUnitController;
+use Modules\Reporting\Http\Controllers\ReportRouteController;
 use Modules\Reporting\Http\Controllers\ObligationController;
 use Modules\Reporting\Http\Controllers\OverviewController;
 use Modules\Reporting\Http\Controllers\PrepareController;
@@ -110,4 +111,7 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
         Route::get('/follow-up-units', [MonitoringUnitController::class, 'index'])->name('monitoring-units.index');
         Route::post('/follow-up-units', [MonitoringUnitController::class, 'store'])->name('monitoring-units.store');
         Route::delete('/follow-up-units/{organization}', [MonitoringUnitController::class, 'destroy'])->whereUuid('organization')->name('monitoring-units.destroy');
+        Route::get('/routes', [ReportRouteController::class, 'index'])->name('routes.index');
+        Route::post('/routes', [ReportRouteController::class, 'store'])->name('routes.store');
+        Route::delete('/routes/{route}', [ReportRouteController::class, 'destroy'])->whereUuid('route')->name('routes.destroy');
     });

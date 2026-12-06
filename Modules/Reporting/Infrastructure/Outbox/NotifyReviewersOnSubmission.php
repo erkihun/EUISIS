@@ -6,6 +6,7 @@ namespace Modules\Reporting\Infrastructure\Outbox;
 
 use Modules\Reporting\Application\Ports\NotificationPublisher;
 use Modules\Reporting\Application\Ports\ReportingAccessResolver;
+use Modules\Reporting\Contracts\Data\ReportingRoles;
 use Modules\Reporting\Contracts\Events\ReportSubmittedV1;
 use Modules\Reporting\Infrastructure\Persistence\Models\Cycle;
 use Modules\Reporting\Infrastructure\Persistence\Models\Obligation;
@@ -32,6 +33,10 @@ final readonly class NotifyReviewersOnSubmission
             $recipients = $step->reviewer_user_id !== null
                 ? [(int) $step->reviewer_user_id]
                 : ($obligation->receiving_organization_id === null ? [] : array_map(fn ($user): int => $user->id, $this->access->receiversFor($step->required_permission, $obligation->receiving_organization_id, 10)));
+            // A work unit's report is also announced to the next unit on its report route.
+            if ($obligation->organization_unit_id !== null) {
+                $recipients = array_values(array_unique([...$recipients, ...array_map(fn ($user): int => $user->id, $this->access->nextStopStaff($obligation->organization_unit_id, ReportingRoles::VIEW, 10))]));
+            }
             $cycle = Cycle::query()->find($obligation->cycle_id);
             $type = ReportType::query()->find($obligation->report_type_id);
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\User;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -15,10 +17,26 @@ use Illuminate\Notifications\Notification;
  *
  * Employees and administrators get it in the notification bell and by email;
  * provider accounts by email (they have no bell).
+ *
+ * Queued on `notifications`: sending mail inside the request made a password
+ * change wait on the mail server, and an unreachable one held the save (and
+ * its success message) until the connection timed out. The bell entry is
+ * still written at once on the sync connection.
  */
-class PasswordSecurityNotification extends Notification
+class PasswordSecurityNotification extends Notification implements ShouldQueue
 {
-    public function __construct(public string $kind, public string $occurredAt) {}
+    use Queueable;
+
+    public function __construct(public string $kind, public string $occurredAt)
+    {
+        $this->onQueue('notifications');
+    }
+
+    /** @return array<string, string> */
+    public function viaConnections(): array
+    {
+        return ['database' => 'sync'];
+    }
 
     public function via(object $notifiable): array
     {

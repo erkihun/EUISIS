@@ -51,7 +51,7 @@ export default function MenuShow({ providers, selected_provider_id, menu }: {
                             </Link>
                             <button
                                 onClick={() => router.post(route('provider.portal.menus.publish', menu.id))}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-(--color-on-primary) hover:bg-primary-hover"
                             >
                                 {t('providerPortal.publish')}
                             </button>

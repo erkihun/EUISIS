@@ -6,7 +6,7 @@ import { ActionErrors, Notice } from '@/modules/reporting/components/Notices';
 import { OrganizationPicker } from '@/modules/reporting/components/Pickers';
 import { badge, errorCls, inputCls, labelCls, mutedCls, panelCls, primaryBtn, secondaryBtn, sectionTitleCls, textareaCls, useReporting } from '@/modules/reporting/lib/helpers';
 import type { OrganizationRef, TemplateSection } from '@/modules/reporting/types';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent, type JSX } from 'react';
 
 interface Step {
@@ -87,10 +87,21 @@ export default function TypeForm({ type, receiving, template, published, default
         [next[index], next[target]] = [next[target], next[index]];
         tpl.setData('sections', next);
     };
-    const field = (id: string, key: keyof typeof form.data, text: string, props: Record<string, unknown> = {}) => (
+    const field = (id: string, key: keyof typeof form.data, text: string, props: Record<string, unknown> = {}, help?: string) => (
+        <div>
+            <label htmlFor={id} className={labelCls}>{text}{props.required ? <span className="text-red-700 dark:text-red-400" aria-hidden> *</span> : null}</label>
+            <input id={id} type="text" className={inputCls} value={String(form.data[key] ?? '')} onChange={(e) => form.setData(key, e.target.value as never)} aria-describedby={help ? `${id}-help` : undefined} {...props} />
+            {help && <p id={`${id}-help`} className={cx(mutedCls, 'mt-1 text-xs')}>{help}</p>}
+            {error(form.errors as Record<string, string>, key)}
+        </div>
+    );
+    const select = (id: string, key: 'frequency' | 'submission_mode' | 'confidentiality', text: string, options: [string, string][], help?: string) => (
         <div>
             <label htmlFor={id} className={labelCls}>{text}</label>
-            <input id={id} type="text" className={inputCls} value={String(form.data[key] ?? '')} onChange={(e) => form.setData(key, e.target.value as never)} {...props} />
+            <select id={id} className={inputCls} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} aria-describedby={help ? `${id}-help` : undefined}>
+                {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            {help && <p id={`${id}-help`} className={cx(mutedCls, 'mt-1 text-xs')}>{help}</p>}
             {error(form.errors as Record<string, string>, key)}
         </div>
     );
@@ -102,35 +113,19 @@ export default function TypeForm({ type, receiving, template, published, default
             <div className="space-y-5 pb-4">
                 <form onSubmit={saveType} className={cx(panelCls, 'space-y-4 p-4')} aria-labelledby="tf-type">
                     <h2 id="tf-type" className={sectionTitleCls}>{rt('types.sectionType')}</h2>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid items-start gap-3 sm:grid-cols-2">
                         {field('tf-name-am', 'name_am', rt('types.nameAm'), { required: true, maxLength: 200, lang: 'am' })}
                         {field('tf-name-en', 'name_en', rt('types.nameEn'), { required: true, maxLength: 200, lang: 'en' })}
-                        {field('tf-code', 'code', rt('types.code'), { required: true, maxLength: 40, pattern: '[A-Za-z0-9][A-Za-z0-9_\\-]*', 'aria-describedby': 'tf-code-help' })}
-                        <div>
-                            <label htmlFor="tf-frequency" className={labelCls}>{rt('types.frequency')}</label>
-                            <select id="tf-frequency" className={inputCls} value={form.data.frequency} onChange={(e) => form.setData('frequency', e.target.value)}>
-                                {FREQUENCIES.map((value) => <option key={value} value={value}>{rt(`frequency.${value}`)}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label htmlFor="tf-mode" className={labelCls}>{rt('types.submissionMode')}</label>
-                            <select id="tf-mode" className={inputCls} value={form.data.submission_mode} onChange={(e) => form.setData('submission_mode', e.target.value)}>
-                                {['either', 'structured', 'upload'].map((value) => <option key={value} value={value}>{rt(`types.mode.${value}`)}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label htmlFor="tf-conf" className={labelCls}>{rt('types.confidentiality')}</label>
-                            <select id="tf-conf" className={inputCls} value={form.data.confidentiality} onChange={(e) => form.setData('confidentiality', e.target.value)} aria-describedby="tf-conf-help">
-                                <option value="internal">{rt('types.internal')}</option>
-                                <option value="confidential">{rt('types.confidential')}</option>
-                            </select>
-                            <p id="tf-conf-help" className={cx(mutedCls, 'mt-1 text-xs')}>{rt('types.confidentialityHelp')}</p>
-                        </div>
                     </div>
-                    <p id="tf-code-help" className={cx(mutedCls, 'text-xs')}>{rt('types.codeHelp')}</p>
-                    <div className="max-w-xl">
-                        <OrganizationPicker label={rt('types.receiving')} value={organization} onChange={setOrganization} help={rt('types.receivingHelp')} error={form.errors.receiving_organization_id} />
+                    <div className="grid items-start gap-3 sm:grid-cols-2">
+                        {field('tf-code', 'code', rt('types.code'), { required: true, maxLength: 40, pattern: '[A-Za-z0-9][A-Za-z0-9_\\-]*' }, rt('types.codeHelp'))}
+                        {select('tf-frequency', 'frequency', rt('types.frequency'), FREQUENCIES.map((value) => [value, rt(`frequency.${value}`)]))}
                     </div>
+                    <div className="grid items-start gap-3 sm:grid-cols-2">
+                        {select('tf-mode', 'submission_mode', rt('types.submissionMode'), ['either', 'structured', 'upload'].map((value) => [value, rt(`types.mode.${value}`)]))}
+                        {select('tf-conf', 'confidentiality', rt('types.confidentiality'), [['internal', rt('types.internal')], ['confidential', rt('types.confidential')]], rt('types.confidentialityHelp'))}
+                    </div>
+                    <OrganizationPicker label={rt('types.receiving')} value={organization} onChange={setOrganization} help={rt('types.receivingHelp')} error={form.errors.receiving_organization_id} />
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label htmlFor="tf-ins-am" className={labelCls}>{rt('types.instructionsAm')}</label>
@@ -150,10 +145,14 @@ export default function TypeForm({ type, receiving, template, published, default
                             </label>
                         ))}
                     </fieldset>
-                    <button type="submit" className={primaryBtn} disabled={form.processing}>{rt(type ? 'common.save' : 'types.createAndContinue')}</button>
+                    {!type && <Notice>{rt('types.templateAfterSave')}</Notice>}
+                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-(--app-border) pt-4">
+                        <Link href={route('reporting.types.index')} className={secondaryBtn}>{rt('common.cancel')}</Link>
+                        <button type="submit" className={primaryBtn} disabled={form.processing}>{rt(type ? 'common.save' : 'types.createAndContinue')}</button>
+                    </div>
                 </form>
 
-                {!type ? <Notice>{rt('types.templateAfterSave')}</Notice> : (
+                {type && (
                     <form onSubmit={saveTemplate} className={cx(panelCls, 'space-y-5 p-4')} aria-labelledby="tf-template">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 id="tf-template" className={sectionTitleCls}>{rt('types.sectionTemplate')}</h2>
