@@ -168,10 +168,10 @@ final readonly class ManageReportRoutes
     }
 
     /**
-     * The institutions the actor reaches, each with the reporting line that
-     * carries its reports (from the /reporting-lines page: the office or unit
-     * it starts from, its kind and where it leads) and the whole way up. Read
-     * only: the lines are kept on that page.
+     * The institutions the actor reaches, each with every line registered for
+     * it on the /reporting-lines page (inside the institution, ended and
+     * inactive lines too), the line that carries its reports marked, and the
+     * whole way up. Read only: the lines are kept on that page.
      *
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
@@ -209,7 +209,23 @@ final readonly class ManageReportRoutes
             }
             $frontier = $advanced;
         }
-        $names = $this->organizations->findMany(array_values(array_unique(array_merge([], ...array_values($chains)))));
+        // Every line registered for these institutions, the one that carries the reports marked.
+        $registered = $this->organizations->registeredLines(array_map(fn (OrganizationSummary $institution): string => $institution->id, $items));
+        $targetInstitutions = [];
+        foreach ($registered as $lines) {
+            foreach ($lines as $line) {
+                if ($line['target']['organization_id'] !== null) {
+                    $targetInstitutions[] = $line['target']['organization_id'];
+                }
+            }
+        }
+        $names = $this->organizations->findMany(array_values(array_unique(array_merge($targetInstitutions, ...array_values($chains)))));
+        $lineRows = fn (string $institutionId): array => array_map(fn (array $line): array => [
+            ...$line,
+            'institution' => $line['target']['organization_id'] === null ? null : self::organizationRef($names[$line['target']['organization_id']] ?? null, $line['target']['organization_id']),
+            'inside' => $line['target']['organization_id'] === $institutionId,
+            'carries' => ($first[$institutionId]['id'] ?? null) === $line['id'],
+        ], $registered[$institutionId] ?? []);
 
         $rows = array_map(fn (OrganizationSummary $institution): array => [
             'id' => $institution->id,
@@ -223,6 +239,7 @@ final readonly class ManageReportRoutes
                 'target' => $first[$institution->id]['target']['is_institution'] ? null : $first[$institution->id]['target'],
             ] : null,
             'path' => array_map(fn (string $id): array => self::organizationRef($names[$id] ?? null, $id), $chains[$institution->id]),
+            'lines' => $lineRows($institution->id),
         ], $items);
 
         return new Paginator($rows, $total, $perPage, $page, ['path' => Paginator::resolveCurrentPath()]);

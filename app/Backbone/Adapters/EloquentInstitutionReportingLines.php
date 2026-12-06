@@ -11,31 +11,53 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Reads institution_office_relationships and organization_unit_relationships
- * (the /reporting-lines page) and keeps the active lines in effect on the date
- * whose target lies in another institution than the source.
+ * (the /reporting-lines page): every line for the page, and for routing the
+ * active lines in effect on the date whose target lies in another institution.
  */
 final readonly class EloquentInstitutionReportingLines implements InstitutionReportingLines
 {
     public function crossing(?array $organizationUuids, ?string $onDate = null): array
     {
+        return array_values(array_filter(
+            $this->read($organizationUuids, $onDate ?? now()->toDateString()),
+            fn (InstitutionReportingLineData $line): bool => $line->crossesInstitutions(),
+        ));
+    }
+
+    public function registered(?array $organizationUuids): array
+    {
+        return $this->read($organizationUuids, null);
+    }
+
+    /**
+     * @param  list<string>|null  $organizationUuids
+     * @param  string|null  $inForceOn  keep only active lines in effect on this date; null keeps every line not deleted
+     * @return list<InstitutionReportingLineData>
+     */
+    private function read(?array $organizationUuids, ?string $inForceOn): array
+    {
         if ($organizationUuids === []) {
             return [];
         }
-        $date = $onDate ?? now()->toDateString();
-        $inForce = fn (Builder $q, string $t): Builder => $q->where("{$t}.status", 'active')->whereNull("{$t}.deleted_at")
-            ->where(fn (Builder $w) => $w->whereNull("{$t}.effective_from")->orWhere("{$t}.effective_from", '<=', $date))
-            ->where(fn (Builder $w) => $w->whereNull("{$t}.effective_to")->orWhere("{$t}.effective_to", '>=', $date));
+        $scope = function (Builder $q) use ($inForceOn): Builder {
+            $q->whereNull('r.deleted_at');
 
-        $fromUnits = $inForce(DB::table('organization_unit_relationships as r')->join('organization_units as s', 's.id', '=', 'r.source_unit_id'), 'r')
+            return $inForceOn === null ? $q : $q->where('r.status', 'active')
+                ->where(fn (Builder $w) => $w->whereNull('r.effective_from')->orWhere('r.effective_from', '<=', $inForceOn))
+                ->where(fn (Builder $w) => $w->whereNull('r.effective_to')->orWhere('r.effective_to', '>=', $inForceOn));
+        };
+        $columns = ['r.relationship_type', 'r.target_type', 'r.target_id', 'r.is_primary', 'r.status', 'r.effective_from', 'r.effective_to'];
+
+        $fromUnits = $scope(DB::table('organization_unit_relationships as r')->join('organization_units as s', 's.id', '=', 'r.source_unit_id'))
             ->when($organizationUuids !== null, fn (Builder $q) => $q->whereIn('s.organization_id', $organizationUuids))
             ->get(['r.id', 'r.source_unit_id as source_id', 's.code as source_code', 's.name_en as source_name_en', 's.name_am as source_name_am',
-                's.organization_id as source_org', 'r.relationship_type', 'r.target_type', 'r.target_id', 'r.is_primary'])
+                's.organization_id as source_org', ...$columns])
             ->map(fn (object $row): object => (object) [...(array) $row, 'source_type' => 'organization_unit']);
-        $fromOffices = $inForce(DB::table('institution_office_relationships as r')->join('institution_offices as s', 's.id', '=', 'r.source_office_id'), 'r')
+        $fromOffices = $scope(DB::table('institution_office_relationships as r')->join('institution_offices as s', 's.id', '=', 'r.source_office_id'))
             ->whereNotNull('s.structural_organization_id')
             ->when($organizationUuids !== null, fn (Builder $q) => $q->whereIn('s.structural_organization_id', $organizationUuids))
             ->get(['r.id', 'r.source_office_id as source_id', 's.office_code as source_code', 's.name_en as source_name_en', 's.name_am as source_name_am',
-                's.structural_organization_id as source_org', 'r.relationship_type', 'r.target_type', 'r.target_id', 'r.is_primary'])
+                's.structural_organization_id as source_org', ...$columns])
             ->map(fn (object $row): object => (object) [...(array) $row, 'source_type' => 'institution_office']);
         $rows = $fromUnits->concat($fromOffices);
 
@@ -44,15 +66,14 @@ final readonly class EloquentInstitutionReportingLines implements InstitutionRep
         $lines = [];
         foreach ($rows as $row) {
             $target = $targets[$row->target_type][$row->target_id] ?? null;
-            if ($target === null || $target->org === null || (string) $target->org === (string) $row->source_org) {
-                continue;
-            }
             $label = __('relationships.types.'.$row->relationship_type);
             $lines[] = new InstitutionReportingLineData(
                 (string) $row->id, $row->source_type, (string) $row->source_id, $row->source_code, $row->source_name_en, $row->source_name_am, (string) $row->source_org,
                 (string) $row->relationship_type, is_string($label) ? $label : (string) $row->relationship_type,
-                (string) $row->target_type, (string) $row->target_id, $target->code, $target->name_en, $target->name_am, (string) $target->org,
-                (bool) $row->is_primary,
+                (string) $row->target_type, (string) $row->target_id, $target?->code, $target?->name_en, $target?->name_am, (string) ($target?->org ?? ''),
+                (bool) $row->is_primary, (string) $row->status,
+                $row->effective_from === null ? null : substr((string) $row->effective_from, 0, 10),
+                $row->effective_to === null ? null : substr((string) $row->effective_to, 0, 10),
             );
         }
 

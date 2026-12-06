@@ -32,5 +32,13 @@ final readonly class InstitutionReportingLineData
         public ?string $targetNameAm,
         public string $targetOrganizationUuid,
         public bool $isPrimary,
+        public string $status = 'active',
+        public ?string $effectiveFrom = null,
+        public ?string $effectiveTo = null,
     ) {}
+
+    public function crossesInstitutions(): bool
+    {
+        return $this->targetOrganizationUuid !== '' && $this->targetOrganizationUuid !== $this->sourceOrganizationUuid;
+    }
 }

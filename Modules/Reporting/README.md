@@ -197,7 +197,10 @@ reporting kinds (`reports_to`, `administrative_reporting`, `functional_reporting
 `oversight`, `technical_supervision`, `budget_reporting`, `dotted_line_reporting`) a primary line wins,
 then the kind in that order, then the source code; geographic, service, coordination and other lines
 are ignored. The module keeps no copy and the table is read only: lines are changed on the Reporting
-lines page, which the tab links to. When a period is published (`PublishCycles::createObligations`), an institution's
+lines page, which the tab links to. The tab lists every line registered there for the institutions the
+actor reaches (`InstitutionReportingLines::registered()` → `OrganizationDirectory::registeredLines()`):
+lines inside one institution, inactive, ended and future lines too, one table row per line, with the
+line the reports follow marked. When a period is published (`PublishCycles::createObligations`), an institution's
 own report goes to:
 
 1. the receiving institution the schedule (or special report) names itself; else

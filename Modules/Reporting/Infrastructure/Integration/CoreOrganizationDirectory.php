@@ -74,6 +74,7 @@ final readonly class CoreOrganizationDirectory implements OrganizationDirectory
             <=> [! $b->isPrimary, array_search($b->relationshipType, self::LINE_TYPES, true), (string) $b->sourceCode]);
         foreach ($lines as $line) {
             $chosen[$line->sourceOrganizationUuid] ??= [
+                'id' => $line->id,
                 'to' => $line->targetOrganizationUuid,
                 'via' => ['code' => $line->sourceCode, 'name_en' => $line->sourceNameEn, 'name_am' => $line->sourceNameAm],
                 'target' => ['code' => $line->targetCode, 'name_en' => $line->targetNameEn, 'name_am' => $line->targetNameAm, 'is_institution' => $line->targetType === 'organization'],
@@ -83,6 +84,30 @@ final readonly class CoreOrganizationDirectory implements OrganizationDirectory
         }
 
         return $chosen;
+    }
+
+    public function registeredLines(array $organizationIds): array
+    {
+        $grouped = [];
+        foreach ($this->lines->registered(array_values(array_unique($organizationIds))) as $line) {
+            $grouped[$line->sourceOrganizationUuid][] = [
+                'id' => $line->id,
+                'via' => ['type' => $line->sourceType, 'code' => $line->sourceCode, 'name_en' => $line->sourceNameEn, 'name_am' => $line->sourceNameAm],
+                'target' => ['type' => $line->targetType, 'code' => $line->targetCode, 'name_en' => $line->targetNameEn, 'name_am' => $line->targetNameAm,
+                    'organization_id' => $line->targetOrganizationUuid === '' ? null : $line->targetOrganizationUuid],
+                'type' => $line->relationshipType,
+                'type_label' => $line->relationshipLabel,
+                'primary' => $line->isPrimary,
+                'status' => $line->status,
+                'from' => $line->effectiveFrom,
+                'to' => $line->effectiveTo,
+            ];
+        }
+        foreach ($grouped as &$lines) {
+            usort($lines, fn (array $a, array $b): int => [! $a['primary'], (string) $a['via']['code'], $a['type']] <=> [! $b['primary'], (string) $b['via']['code'], $b['type']]);
+        }
+
+        return $grouped;
     }
 
     public function search(ActorContext $actor, string $term, int $limit = 20): array
