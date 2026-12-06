@@ -41,9 +41,20 @@ interface OrganizationDirectory
      * unit it starts from, and its kind. Institutions without one are left out.
      *
      * @param  list<string>  $organizationIds
-     * @return array<string, array{to: string, via: array{code: ?string, name_en: ?string, name_am: ?string}, target: array{code: ?string, name_en: ?string, name_am: ?string, is_institution: bool}, type: string, type_label: string}>
+     * @return array<string, array{id: string, to: string, via: array{code: ?string, name_en: ?string, name_am: ?string}, target: array{code: ?string, name_en: ?string, name_am: ?string, is_institution: bool}, type: string, type_label: string}>
      */
     public function reportingLines(array $organizationIds): array;
+
+    /**
+     * Every line registered on the /reporting-lines page from these
+     * institutions, whatever its status, dates or target, grouped by the
+     * institution it starts in. `target.organization_id` is the institution
+     * the target belongs to (null when the target is gone).
+     *
+     * @param  list<string>  $organizationIds
+     * @return array<string, list<array{id: string, via: array{type: string, code: ?string, name_en: ?string, name_am: ?string}, target: array{type: string, code: ?string, name_en: ?string, name_am: ?string, organization_id: ?string}, type: string, type_label: string, primary: bool, status: string, from: ?string, to: ?string}>>
+     */
+    public function registeredLines(array $organizationIds): array;
 
     /**
      * Active organizations the actor reaches that match the term; bounded.

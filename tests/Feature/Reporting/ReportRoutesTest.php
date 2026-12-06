@@ -110,6 +110,28 @@ it('shows each institution with the reporting line that carries its reports and 
         ->and($rows['RPT-HQ']['path'])->toBe([]);
 });
 
+it('lists every line registered on the reporting-lines page and marks the one the reports follow', function (): void {
+    ($this->line)('A', 'B');
+    ($this->line)('A', 'A', 'oversight');
+    ($this->line)('A', 'HQ', 'geographically_under', false);
+    ($this->line)('A', 'C', 'reports_to', false, ['status' => 'inactive', 'effective_to' => now()->subDay()->toDateString()]);
+    ($this->line)('C', 'C', 'structural_parent');
+
+    $rows = collect($this->routes->institutionPage(($this->admin)())->items())->keyBy(fn (array $row): string => $row['from']['code']);
+    $a = collect($rows['RPT-A']['lines']);
+
+    expect($a)->toHaveCount(4)
+        ->and($a->where('carries', true)->pluck('institution.code')->all())->toBe(['RPT-B'])
+        ->and($a->where('inside', true)->pluck('type')->all())->toBe(['oversight'])
+        ->and($a->firstWhere('type', 'geographically_under')['institution']['code'])->toBe('RPT-HQ')
+        ->and($a->firstWhere('status', 'inactive')['to'])->toBe(now()->subDay()->toDateString())
+        // A line only inside the institution is listed, but carries nothing out of it.
+        ->and($rows['RPT-C']['lines'])->toHaveCount(1)
+        ->and($rows['RPT-C']['lines'][0]['inside'])->toBeTrue()
+        ->and($rows['RPT-C']['to'])->toBeNull()
+        ->and($rows['RPT-B']['lines'])->toBe([]);
+});
+
 it('prefers a primary line, then the more direct kind, and ignores lines inside one institution', function (): void {
     ($this->line)('A', 'C', 'oversight', false);
     ($this->line)('A', 'B', 'budget_reporting');

@@ -28,8 +28,25 @@ interface RouteRow {
     has_follow_up_unit?: boolean;
     path: (Ref & { follow_up?: boolean })[];
     set_at?: string | null;
-    /** Institution tab: the line from the reporting-lines page that carries the reports. */
-    line?: { via: Ref; type: string; type_label: string; target: Ref | null } | null;
+    /** Institution tab: every line registered for the institution on the reporting-lines page. */
+    lines?: RegisteredLine[];
+}
+
+interface RegisteredLine {
+    id: string;
+    via: Ref & { type: string };
+    target: Ref & { type: string; organization_id: string | null };
+    /** The institution the target belongs to; null when the target is gone. */
+    institution: Ref | null;
+    type_label: string;
+    primary: boolean;
+    status: string;
+    from: string | null;
+    to: string | null;
+    /** The target lies in the same institution. */
+    inside: boolean;
+    /** This is the line the institution's reports follow. */
+    carries: boolean;
 }
 
 interface Props {
@@ -122,32 +139,33 @@ export default function ReportRoutes({ routes, summary, filters, can }: Props): 
                             <table className="w-full min-w-[48rem] text-sm">
                                 <caption className="sr-only">{rt(kind === 'organization' ? 'routes.institutionRoutes' : 'routes.unitRoutes')}</caption>
                                 <thead>
+                                    {kind === 'organization' ? (
+                                    <tr className="border-b border-(--app-border) text-xs text-(--app-muted-foreground)">
+                                        <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.institution')}</th>
+                                        <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.lineFrom')}</th>
+                                        <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.line')}</th>
+                                        <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.lineTo')}</th>
+                                        <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.inEffect')}</th>
+                                        <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.carries')}</th>
+                                        <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.path')}</th>
+                                    </tr>
+                                    ) : (
                                     <tr className="border-b border-(--app-border) text-xs text-(--app-muted-foreground)">
                                         {kind === 'unit' && <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.institution')}</th>}
                                         <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.from')}</th>
-                                        {kind === 'organization' && <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.line')}</th>}
                                         <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.to')}</th>
                                         <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.path')}</th>
                                         {kind === 'unit' && <th scope="col" className="px-3 py-2.5 text-start font-medium">{rt('routes.col.setOn')}</th>}
                                         {can.manage && kind === 'unit' && <th scope="col" className="px-3 py-2.5 text-end font-medium"><span className="sr-only">{rt('routes.col.actions')}</span></th>}
                                     </tr>
+                                    )}
                                 </thead>
+                                {kind === 'organization' ? routes.data.map((row) => <InstitutionLines key={row.id} row={row} label={label} />) : (
                                 <tbody className="divide-y divide-(--app-border)">
                                     {routes.data.map((row) => (
                                         <tr key={row.id} className="align-top hover:bg-(--app-muted)">
                                             {kind === 'unit' && <td className="px-3 py-3">{row.organization ? label(row.organization as Ref) : null}</td>}
                                             <th scope="row" className="px-3 py-3 text-start font-normal">{label(row.from, row.from_active ?? true)}</th>
-                                            {kind === 'organization' && (
-                                                <td className="px-3 py-3">
-                                                    {row.line ? (
-                                                        <>
-                                                            <span className={badge('info')}>{row.line.type_label}</span>
-                                                            <span className="ms-1.5 text-(--app-muted-foreground)">{rt('routes.lineFrom', { unit: name(row.line.via) || row.line.via.code || '?' })}</span>
-                                                            {row.line.target && <span className="block text-xs text-(--app-muted-foreground)">{rt('routes.lineTo', { unit: name(row.line.target) || row.line.target.code || '?' })}</span>}
-                                                        </>
-                                                    ) : '—'}
-                                                </td>
-                                            )}
                                             <td className="px-3 py-3">{row.to ? label(row.to, row.to_active ?? true) : <span className="text-(--app-muted-foreground)">{rt('routes.noLine')}</span>}</td>
                                             <td className="px-3 py-3 text-(--app-muted-foreground)">
                                                 {kind === 'unit' && row.has_follow_up_unit === false ? <span className={badge('warning')}>{rt('routes.noFollowUpUnit')}</span> : (
@@ -175,6 +193,7 @@ export default function ReportRoutes({ routes, summary, filters, can }: Props): 
                                         </tr>
                                     ))}
                                 </tbody>
+                                )}
                             </table>
                         </div>
                         <ListPagination meta={routes} />
@@ -194,6 +213,61 @@ export default function ReportRoutes({ routes, summary, filters, can }: Props): 
                 onConfirm={() => removing && router.delete(route('reporting.routes.destroy', removing.id), { preserveScroll: true, onFinish: () => setRemoving(null) })}
             />
         </AuthenticatedLayout>
+    );
+}
+
+/** One institution on the "between institutions" tab: a table row per line registered for it. */
+function InstitutionLines({ row, label }: { row: RouteRow; label: (ref: Ref, active?: boolean) => JSX.Element }): JSX.Element {
+    const { rt, name, date } = useReporting();
+    const lines = row.lines ?? [];
+    const span = Math.max(1, lines.length);
+    const cell = 'px-3 py-3';
+    const path = (
+        <td rowSpan={span} className={cx(cell, 'text-(--app-muted-foreground)')}>
+            {row.path.length === 0 ? '—' : (
+                <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                    <li>{name(row.from)}</li>
+                    {row.path.map((stop) => <li key={stop.id} className="flex items-center gap-1"><span aria-hidden>→</span><span>{name(stop) || stop.code || '?'}</span></li>)}
+                </ol>
+            )}
+        </td>
+    );
+    const institution = <th scope="rowgroup" rowSpan={span} className={cx(cell, 'text-start font-normal')}>{label(row.from)}</th>;
+
+    return (
+        <tbody className="border-b border-(--app-border) last:border-b-0">
+            {lines.length === 0 ? (
+                <tr className="align-top">
+                    {institution}
+                    <td colSpan={5} className={cx(cell, 'text-(--app-muted-foreground)')}>{rt('routes.noLine')}</td>
+                    {path}
+                </tr>
+            ) : lines.map((line, index) => (
+                <tr key={line.id} className="align-top">
+                    {index === 0 && institution}
+                    <td className={cell}>{name(line.via) || line.via.code || '?'}{line.via.code && <span className="ms-1.5 text-xs text-(--app-muted-foreground)">{line.via.code}</span>}</td>
+                    <td className={cell}>
+                        <span className={badge('info')}>{line.type_label}</span>
+                        {line.primary && <span className={cx(badge('neutral'), 'ms-1.5')}>{rt('routes.primary')}</span>}
+                    </td>
+                    <td className={cell}>
+                        {line.target.organization_id === null ? <span className={badge('warning')}>{rt('routes.targetGone')}</span> : (
+                            <>
+                                <span>{name(line.target) || line.target.code || '?'}</span>
+                                {line.target.type !== 'organization' && line.institution && <span className="block text-xs text-(--app-muted-foreground)">{name(line.institution)}</span>}
+                                {line.inside && <span className="block text-xs text-(--app-muted-foreground)">{rt('routes.insideInstitution')}</span>}
+                            </>
+                        )}
+                    </td>
+                    <td className={cx(cell, 'whitespace-nowrap')}>
+                        {line.status !== 'active' && <span className={cx(badge('warning'), 'me-1.5')}>{line.status === 'inactive' ? rt('routes.inactiveLine') : line.status}</span>}
+                        <span className="text-(--app-muted-foreground)">{line.from || line.to ? `${line.from ? date(line.from) : '…'} – ${line.to ? date(line.to) : '…'}` : rt('routes.noDates')}</span>
+                    </td>
+                    <td className={cell}>{line.carries ? <span className={badge('success')}>{rt('routes.carries')}</span> : <span className="text-(--app-muted-foreground)">—</span>}</td>
+                    {index === 0 && path}
+                </tr>
+            ))}
+        </tbody>
     );
 }
 

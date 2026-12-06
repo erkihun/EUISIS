@@ -295,6 +295,11 @@ it('compiles approved reports and names every institution that is missing', func
         {
             return $this->inner->reportingLines($organizationIds);
         }
+
+        public function registeredLines(array $organizationIds): array
+        {
+            return $this->inner->registeredLines($organizationIds);
+        }
     });
 
     $this->s->approve($this->s->writeAndSubmit($this->s->obligation($this->cycle, 'A'), $this->s->officer('A')));
