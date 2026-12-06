@@ -46,7 +46,7 @@ const support = {
         route: 'ገጽ',
         path: 'መንገድ',
         system: 'ሥርዓት',
-        save: 'አስቀምጥ',
+        save: 'ያስቀምጡ',
     },
 
     categories: {
@@ -99,7 +99,7 @@ const support = {
         category: 'ምድብ',
         priority: 'ቅድሚያ',
         status: 'ሁኔታ',
-        assignee: 'መድብ ለ',
+        assignee: 'ይመድቡ ለ',
         team: 'ቡድን',
         note: 'ማስታወሻ',
         noteHint: 'በጥያቄው የጊዜ መስመር ላይ ለአቅራቢው ይታያል።',

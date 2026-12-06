@@ -19,8 +19,10 @@ final class ServiceRules
 
         return [
             'code' => [$required, 'string', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/'],
-            'name_en' => [$required, 'string', 'max:255'],
-            'name_am' => ['nullable', 'string', 'max:255'],
+            // The Amharic name is the one every service must have; the English
+            // name is optional and takes the Amharic one when left empty.
+            'name_en' => ['nullable', 'string', 'max:255'],
+            'name_am' => [$required, 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:5000'],
             'description_am' => ['nullable', 'string', 'max:5000'],
             'service_type_id' => ['nullable', 'uuid', 'exists:service_types,id'],
@@ -47,6 +49,7 @@ final class ServiceRules
         return [
             'code' => __('organization-design.fields.code'),
             'name_en' => __('organization-design.fields.name_en'),
+            'name_am' => __('organization-design.fields.name_am'),
             'service_classification_id' => __('organization-design.fields.service_classification'),
             'cpc_classification_id' => __('organization-design.fields.cpc_classification'),
             'function_ids' => __('organization-design.fields.functions'),

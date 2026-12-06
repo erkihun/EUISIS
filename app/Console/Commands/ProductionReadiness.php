@@ -12,7 +12,6 @@ use App\Services\Audit\AuditLogSealer;
 use App\Services\Backup\BackupStatusService;
 use App\Services\Branding\BrandingService;
 use App\Services\Core\BackboneIntegrityChecks;
-use App\Services\IdCards\IdCardPngExporter;
 use App\Services\OrganizationScope\ScopeGapReport;
 use App\Support\Retention\RetentionMatrix;
 use App\Support\Security\NationalIdHash;
@@ -23,6 +22,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Modules\Feedback\Contracts\FeedbackDataQuality;
 use Modules\Feedback\Contracts\FeedbackSettings;
+use Modules\IdCards\Contracts\CardExports;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -113,7 +113,7 @@ class ProductionReadiness extends Command
         }
         $usesRedis = collect([config('cache.default'), config('queue.default'), config('session.driver')])->contains('redis');
         $this->check('redis extension (phpredis)', ! $usesRedis || config('database.redis.client') !== 'phpredis' || extension_loaded('redis'), $production, 'Cache, queue or session use Redis through phpredis.');
-        $this->check('imagick with SVG support (card PNG export)', app(IdCardPngExporter::class)->isAvailable(), false, 'Without Imagick and its SVG coder (librsvg) PNG card export is refused; SVG and PDF still work.');
+        $this->check('imagick with SVG support (card PNG export)', app(CardExports::class)->pngAvailable(), false, 'Without Imagick and its SVG coder (librsvg) PNG card export is refused; SVG and PDF still work.');
         $node = $this->nodeVersion();
         $this->check('G3 Node.js for the asset build is a supported LTS (24, or 22.12+)', $node !== null && version_compare($node, '22.12.0', '>='), false, $node === null
             ? 'node is not on this user\'s PATH: build the assets where Node 24 LTS (or 22 LTS) runs; .nvmrc names the version.'

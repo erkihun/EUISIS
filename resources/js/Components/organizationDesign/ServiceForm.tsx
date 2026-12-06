@@ -45,6 +45,8 @@ export type ServiceFormLookups = {
     serviceTypes: Option[];
     beneficiaryTypes: string[];
     deliveryChannels: string[];
+    /** The institution's functions page, when the user may open it (offered when there are none yet). */
+    functionsHref?: string | null;
 };
 
 /**
@@ -117,11 +119,11 @@ export default function ServiceForm({ initial, url, method, lookups, cancelHref,
                         )}
                     </FormField>
                     {lookups.classifications.length === 0 && <p className="text-xs text-(--app-muted-foreground) sm:col-span-2">{tt('services.classificationRequired')}</p>}
-                    <FormField {...field('name_en', tt('fields.nameEn'), true)}>
-                        {({ id }) => <Input id={id} value={form.data.name_en} onChange={(e) => form.setData('name_en', e.target.value)} />}
+                    <FormField {...field('name_am', tt('fields.nameAm'), true)}>
+                        {({ id }) => <Input id={id} value={form.data.name_am} maxLength={255} onChange={(e) => form.setData('name_am', e.target.value)} />}
                     </FormField>
-                    <FormField {...field('name_am', tt('fields.nameAm'))}>
-                        {({ id }) => <Input id={id} value={form.data.name_am} onChange={(e) => form.setData('name_am', e.target.value)} />}
+                    <FormField {...field('name_en', tt('fields.nameEn'))}>
+                        {({ id }) => <Input id={id} value={form.data.name_en} maxLength={255} onChange={(e) => form.setData('name_en', e.target.value)} />}
                     </FormField>
                     <FormField {...field('beneficiary_type', tt('fields.beneficiaryType'))}>
                         {({ id }) => (
@@ -190,7 +192,15 @@ export default function ServiceForm({ initial, url, method, lookups, cancelHref,
                     {!organizationKnown ? (
                         <p className="text-sm text-(--app-muted-foreground)">{tt('services.chooseOrganizationFirst')}</p>
                     ) : lookups.functions.length === 0 ? (
-                        <Alert tone="warning">{tt('services.noFunctionsAvailable')}</Alert>
+                        <Alert tone="warning">
+                            {tt('services.noFunctionsAvailable')}
+                            {lookups.functionsHref && (
+                                <>
+                                    {' '}
+                                    <Link href={lookups.functionsHref} className="font-medium underline underline-offset-2">{tt('services.openFunctions')}</Link>
+                                </>
+                            )}
+                        </Alert>
                     ) : (
                         <ul className="max-h-72 space-y-1 overflow-y-auto rounded-control border border-(--app-border) p-2">
                             {lookups.functions.map((f) => (

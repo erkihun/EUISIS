@@ -709,6 +709,7 @@ const navGroups: NavGroup[] = [
             { routeName: 'nfc-management.credentials.index', labelKey: 'nav.nfcCredentials', icon: CardTransferIcon, permission: 'nfc_credentials.view' },
             { routeName: 'nfc-management.terminals.index', labelKey: 'nav.nfcTerminals', icon: WifiRouterIcon,     permission: 'nfc_terminals.view' },
             { routeName: 'nfc-management.logs.index', labelKey: 'nav.nfcVerificationLogs', icon: CardSearchIcon,     permission: 'nfc_logs.view' },
+            { routeName: 'id-cards.settings', labelKey: 'nav.idCardSettings', icon: SettingsIcon, permission: 'system-settings.manageIdCards' },
         ],
     },
     {
@@ -1144,8 +1145,8 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
 
     const { brandName: appName, shortName } = useBranding();
     const orgName = locale === 'am'
-        ? getString('id_cards.city_name_am', getString('general.organization_name', 'አዲስ አበባ ከተማ አስተዳደር'))
-        : getString('id_cards.city_name_en', getString('general.organization_name', 'Addis Ababa City Administration'));
+        ? getString('general.city_name_am', getString('general.organization_name', 'አዲስ አበባ ከተማ አስተዳደር'))
+        : getString('general.city_name_en', getString('general.organization_name', 'Addis Ababa City Administration'));
     const environmentLabel = getString('general.system_environment_label');
     const logoCentered = getString('appearance.logo_position', 'start') === 'center';
 

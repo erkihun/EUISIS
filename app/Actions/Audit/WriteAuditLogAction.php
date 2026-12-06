@@ -8,7 +8,9 @@ use App\Enums\AuditEventType;
 use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Database\ReadOnlyModel;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -57,6 +59,20 @@ class WriteAuditLogAction
         'token',
     ];
 
+    /**
+     * The class an audit row names. A published read model (ADR 0017) stands for
+     * its owner's record, so the row names that record's model, as the owner's
+     * own audit rows do.
+     */
+    private function auditableType(Model $auditable): string
+    {
+        if ($auditable instanceof ReadOnlyModel) {
+            return Relation::getMorphedModel($auditable->getMorphClass()) ?? $auditable::class;
+        }
+
+        return $auditable::class;
+    }
+
     public function execute(
         AuditEventType $eventType,
         ?User $actor,
@@ -78,7 +94,7 @@ class WriteAuditLogAction
             'actor_user_id' => $actor?->getKey(),
             'actor_type' => $actor ? $actor::class : null,
             'event_type' => $eventType,
-            'auditable_type' => $auditable ? $auditable::class : null,
+            'auditable_type' => $auditable ? $this->auditableType($auditable) : null,
             'auditable_id' => $auditable?->getKey(),
             'organization_id' => $organizationId,
             'old_values' => $this->redact($oldValues),

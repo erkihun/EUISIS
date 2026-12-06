@@ -13,6 +13,6 @@ return [
         'appointed' => 'አሁን የ:committee :role ነዎት። የኮሚቴ ሥራዎ «የእኔ ኮሚቴዎች» ገጽ ላይ ይገኛል።',
         'committee_approved' => ':committee ጸድቋል። በኮሚቴው ውስጥ :role ሆነው ያገለግላሉ፤ የኮሚቴ ሥራዎ «የእኔ ኮሚቴዎች» ገጽ ላይ ይገኛል።',
         'term_ended' => 'የ:committee :role ሆነው ያገለገሉበት የሥራ ዘመን አብቅቷል።',
-        'open' => 'የእኔ ኮሚቴዎችን ክፈት',
+        'open' => 'የእኔ ኮሚቴዎችን ይክፈቱ',
     ],
 ];

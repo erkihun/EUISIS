@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web\Intelligence;
 
-use App\Enums\OrganizationStatus;
+use App\Backbone\Contracts\OrganizationDirectory;
+use App\Backbone\Data\OrganizationData;
 use App\Http\Controllers\Controller;
 use App\Models\IntelligenceKnowledgeDocument;
 use App\Models\IntelligenceKnowledgeQuestion;
-use App\Models\Organization;
 use App\Models\User;
 use App\Services\Intelligence\AI\Contracts\LLMGateway;
 use App\Services\Intelligence\IntelligenceLabels;
@@ -45,6 +45,7 @@ final class KnowledgeController extends Controller
         private readonly IntelligenceSettings $settings,
         private readonly LLMGateway $gateway,
         private readonly OrganizationScopeService $scope,
+        private readonly OrganizationDirectory $organizationDirectory,
     ) {}
 
     public function index(Request $request): Response
@@ -214,11 +215,10 @@ final class KnowledgeController extends Controller
      */
     private function formOptions(User $user): array
     {
-        $organizations = $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')
-            ->where('status', '!=', OrganizationStatus::Archived->value)
-            ->orderBy('name_en')
-            ->get(['id', 'code', 'name_en', 'name_am'])
-            ->map(fn (Organization $o): array => ['id' => $o->id, 'code' => $o->code, 'name_en' => $o->name_en, 'name_am' => $o->name_am])
+        $organizations = collect($this->organizationDirectory->activeFor($user, 1000))
+            ->sortBy(fn (OrganizationData $o): string => (string) $o->nameEn)
+            ->map(fn (OrganizationData $o): array => ['id' => $o->organizationUuid, 'code' => $o->code, 'name_en' => $o->nameEn, 'name_am' => $o->nameAm])
+            ->values()
             ->all();
 
         return [

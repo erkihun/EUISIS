@@ -16,7 +16,7 @@ return [
         'scale_already_active' => 'ይህ ስኬል አስቀድሞ በሥራ ላይ ነው።',
         'scale_no_steps' => 'ስኬሉን በሥራ ላይ ከማዋል በፊት እርከኖቹን ያስገቡ።',
         'scale_retired' => 'ሥራውን ያቆመ ስኬል መቀየር አይችልም።',
-        'duplicate_step' => 'ደረጃ :grade እርከን :step ሁለት ጊዜ ተገብቷል።',
+        'duplicate_step' => 'ደረጃ :grade እርከን :step ሁለት ጊዜ ገብቷል።',
         'generator_grades' => 'የደረጃ መዝገቡ :count ደረጃዎች ብቻ አሉት፤ ከዚያ የማይበልጥ ቁጥር ያስገቡ።',
         'generator_step_of_previous' => 'የቀድሞው ደረጃ እርከን ቁጥር ከ:first እስከ :last መሆን አለበት።',
         'generator_segment_grade' => 'አንድ ክፍል ከደረጃ :grade ይጀምራል፤ ስኬሉ ግን :count ደረጃዎች ብቻ አሉት።',

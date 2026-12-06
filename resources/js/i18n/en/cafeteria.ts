@@ -491,6 +491,7 @@ const cafeteria = {
     legendUsed: 'Used',
     legendAvailable: 'Available',
     legendHoliday: 'Holiday',
+    legendLeave: 'On leave (no cafeteria service)',
     legendToday: 'Today',
     noCalendarData: 'No calendar data available.',
     activityUnavailable: 'Activity data unavailable.',

@@ -8,7 +8,7 @@ const access = {
         selectedCount: ':count selected',
     },
     am: {
-        removeCurrent: 'አሁን ያለውን ምስል አስወግድ',
+        removeCurrent: 'አሁን ያለውን ምስል ያስወግዱ',
         noUsersAvailable: 'ሊመደቡ የሚችሉ ተጠቃሚዎች የሉም።',
         noPermissionsDefined: 'እስካሁን የተገለጸ መብት የለም።',
         selectedCount: ':count ተመርጠዋል',

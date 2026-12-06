@@ -5,7 +5,7 @@ import { Details, Section, formatScore, inputCls, pageCls, primaryBtn, secondary
 import { RecordStatusBadge, ResponseStatus, usePick } from '@/Components/assessmentWorkspace/kit';
 import { useConfirm } from '@/Components/ConfirmProvider';
 import { useLocale } from '@/hooks/useLocale';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { TableTools } from '@/Components/ui';
@@ -15,7 +15,10 @@ type Props = { record: { id: string; status: string; percentage: string | null; 
 export default function ReviewShow({ record, responses, slots, candidates, can }: Props) {
     const { t } = useLocale();
     const { confirm } = useConfirm(); const pick = usePick(); const finalize = useForm({ comment: '' }); const reopen = useForm({ reason: '' });
+    // Every form on this page posts back here; refusals (results locked, slot counts, reasons) show in one place.
+    const pageErrors = Object.values((usePage().props.errors ?? {}) as Record<string, string>);
     return <AuthenticatedLayout header={<PageHeader title={record.employee.name || record.employee.name_en || '—'} description={t('assessmentWorkspace.review.detailDescription')} backHref={route('assessment-reviews.index')} />}><Head title={t('assessmentWorkspace.reviewsTitle')} /><div className={pageCls}>
+        {pageErrors.length > 0 && <div role="alert" className="rounded-panel border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"><ul className="list-disc ps-5">{pageErrors.map((message) => <li key={message}>{message}</li>)}</ul></div>}
         <Section title={t('assessmentWorkspace.context.title')} actions={<RecordStatusBadge value={record.status} />}><Details items={[[t('assessmentWorkspace.context.number'), record.employee.number], [t('assessmentWorkspace.context.organization'), pick(record.employee.organization, record.employee.organization_am)], [t('assessmentWorkspace.context.unit'), pick(record.employee.unit, record.employee.unit_am)], [t('assessmentWorkspace.context.position'), pick(record.employee.position, record.employee.position_am)], [t('assessmentWorkspace.context.period'), <><LocalizedDateDisplay value={record.period.start} /> – <LocalizedDateDisplay value={record.period.end} /></>], [t('assessmentWorkspace.context.cycle'), record.cycle ? pick(record.cycle.name_en, record.cycle.name_am) : '—'], [t('assessmentWorkspace.review.combined'), record.percentage === null ? '—' : `${formatScore(record.percentage)}%`], [t('assessmentWorkspace.review.contribution'), formatScore(record.contribution)], [t('assessmentWorkspace.review.band'), record.band_code ? `${record.band_code} · ${pick(record.band_label_en, record.band_label_am)}` : '—']]} /></Section>
         <Section title={t('assessmentWorkspace.review.components')}><div className="space-y-3">{responses.map((response) => <ResponseCard key={response.id} response={response} candidates={candidates} detailed={can.detailed} />)}</div></Section>
         <Section title={t('assessmentWorkspace.review.slots')}><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{slots.map((slot) => <div key={slot.type} className="rounded-card border border-(--app-border) p-3 text-sm"><p className="font-medium">{t(`assessmentWorkspace.evaluatorTypes.${slot.type}`)}</p><p className="mt-1 text-(--app-muted-foreground)">{t('assessmentWorkspace.review.submittedCount').replace(':submitted', String(slot.active)).replace(':required', String(slot.required))}</p>{slot.open > 0 && <p className="text-amber-600">{t('assessmentWorkspace.review.open').replace(':count', String(slot.open))}</p>}</div>)}</div></Section>

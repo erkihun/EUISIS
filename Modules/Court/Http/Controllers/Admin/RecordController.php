@@ -2,6 +2,7 @@
 
 namespace Modules\Court\Http\Controllers\Admin;
 
+use App\Support\Database\SqlText;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -565,7 +566,7 @@ class RecordController extends Controller
                 'm.sender_user_id',
                 'm.sender_applicant_id',
                 'u.name as user_name',
-                DB::raw("TRIM(COALESCE(a.first_name,'') || ' ' || COALESCE(a.middle_name,'') || ' ' || COALESCE(a.last_name,'')) as applicant_name")
+                DB::raw('TRIM('.SqlText::concat(["COALESCE(a.first_name,'')", "' '", "COALESCE(a.middle_name,'')", "' '", "COALESCE(a.last_name,'')"]).') as applicant_name')
             )
             ->where('m.case_id', $case->id)
             ->orderByDesc('m.created_at')

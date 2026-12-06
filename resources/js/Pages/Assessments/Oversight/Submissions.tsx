@@ -1,4 +1,4 @@
-import { ExportButtons, Filters, OversightLayout, StatusBadge, named, oversightHref, pct, type ShellProps } from '@/Components/assessmentOversight/shell';
+import { ExportButtons, Filters, OversightLayout, PageErrors, StatusBadge, named, oversightHref, pct, type ShellProps } from '@/Components/assessmentOversight/shell';
 import { Table, TablePanel, filterInputCls, smallBtn, smallPrimaryBtn, tdCls, thCls, type Paginator } from '@/Components/performance/ui';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { useLocale } from '@/hooks/useLocale';
@@ -26,6 +26,7 @@ export default function OversightSubmissions(props: Props) {
     return (
         <OversightLayout title={t('assessmentOversight.nav.submissions')} description={t('assessmentOversight.submissionsHelp')} active="submissions" shell={props}
             actions={cycle && can.export ? <ExportButtons report="submissions" cycle={cycle} /> : undefined}>
+            <PageErrors />
             <Filters routeName="assessment-oversight.submissions" cycle={cycle}>
                 <FilterField label={t('assessmentOversight.status')}>
                     <select name="status" className={filterInputCls} defaultValue={filters.status ?? ''}>

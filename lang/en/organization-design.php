@@ -469,6 +469,7 @@ return [
         'depends_on' => 'Depends on activity',
         'service' => 'Service',
         'name_en' => 'Name (English)',
+        'name_am' => 'Name (Amharic)',
         'service_classification' => 'Service classification',
         'cpc_classification' => 'CPC reference',
         'functions' => 'Functions',

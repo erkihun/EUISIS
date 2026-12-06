@@ -5,12 +5,12 @@ type Match = string[] | ((field: SettingsField) => boolean);
 /** A titled card of fields within a settings section. Titles: settings.sections.<section>.<key>(Help). */
 type CardDefinition = { key: string; fields: Match };
 
-const ID_CARD_BACK = ['show_return_notice', 'show_emergency_contact', 'show_signature', 'show_magnetic_stripe'];
+const ID_CARD_BACK = ['show_return_notice', 'show_card_number', 'show_magnetic_stripe'];
 const ID_CARD_VERIFICATION = ['show_qr', 'qr_size', 'verification_url'];
 
 const CARDS: Record<string, CardDefinition[]> = {
     general: [
-        { key: 'identity', fields: ['application_name', 'application_name_am', 'application_short_name', 'official_name_en', 'official_name_am', 'organization_name', 'system_environment_label', 'default_dashboard_route'] },
+        { key: 'identity', fields: ['application_name', 'application_name_am', 'application_short_name', 'official_name_en', 'official_name_am', 'organization_name', 'city_name_en', 'city_name_am', 'bureau_name_en', 'bureau_name_am', 'system_environment_label', 'default_dashboard_route'] },
         { key: 'branding', fields: ['identity_system_logo', 'favicon', 'seal'] },
         { key: 'support', fields: ['support_email', 'support_phone', 'help_center_url', 'privacy_policy_url', 'terms_url'] },
         { key: 'login', fields: ['login_page_message_en', 'login_page_message_am', 'login_card_photo_1', 'login_card_photo_2', 'login_card_photo_3'] },
@@ -74,9 +74,8 @@ const CARDS: Record<string, CardDefinition[]> = {
     ],
     // Global defaults only: template artwork and overrides are edited in ID Card Templates.
     id_cards: [
-        { key: 'headerDefaults', fields: (field) => /^(city|bureau)_name_/.test(field.key) },
         { key: 'visibility', fields: (field) => field.type === 'boolean' && ![...ID_CARD_BACK, ...ID_CARD_VERIFICATION].includes(field.key) },
-        { key: 'backContent', fields: (field) => /^(return_address|back_notice)_/.test(field.key) || ID_CARD_BACK.includes(field.key) },
+        { key: 'backContent', fields: (field) => /^back_notice_/.test(field.key) || ID_CARD_BACK.includes(field.key) },
         { key: 'verification', fields: ID_CARD_VERIFICATION },
     ],
 };

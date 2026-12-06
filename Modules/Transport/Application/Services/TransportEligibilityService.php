@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Modules\Transport\Application\Services;
 
 use App\Models\Employee;
-use App\Models\IdCard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\Providers\Contracts\ProviderDirectory;
 use Modules\Transport\Domain\Enums\TransportEligibilitySubject;
 use Modules\Transport\Domain\Models\TransportEligibility;
@@ -47,7 +47,7 @@ class TransportEligibilityService
     /**
      * @return array{eligible: bool, reason: string|null, pass: TransportPass|null, grant: TransportEligibility|null, basis: string|null, alternative_route: bool, snapshot: array<string, mixed>}
      */
-    public function check(Employee $employee, ?IdCard $card, string $providerId, ?TransportRoute $route = null, ?Carbon $date = null): array
+    public function check(Employee $employee, ?IdCardRecord $card, string $providerId, ?TransportRoute $route = null, ?Carbon $date = null): array
     {
         $date ??= Carbon::today();
         $day = $date->toDateString();
@@ -160,7 +160,7 @@ class TransportEligibilityService
     }
 
     /** @return array{eligible: true, reason: string|null, pass: TransportPass|null, grant: TransportEligibility|null, basis: string, alternative_route: bool, snapshot: array<string, mixed>} */
-    private function allow(string $basis, Employee $employee, ?IdCard $card, string $day, ?TransportPass $pass = null, ?TransportEligibility $grant = null, bool $alternative = false): array
+    private function allow(string $basis, Employee $employee, ?IdCardRecord $card, string $day, ?TransportPass $pass = null, ?TransportEligibility $grant = null, bool $alternative = false): array
     {
         $reason = in_array($basis, [self::BASIS_PAY_AS_YOU_GO, self::BASIS_PASS_NOT_REQUIRED], true) ? $basis : null;
 
@@ -176,7 +176,7 @@ class TransportEligibilityService
     }
 
     /** @return array{eligible: false, reason: string, pass: TransportPass|null, grant: null, basis: null, alternative_route: false, snapshot: array<string, mixed>} */
-    private function deny(string $reason, Employee $employee, ?IdCard $card, string $day, ?TransportPass $pass = null): array
+    private function deny(string $reason, Employee $employee, ?IdCardRecord $card, string $day, ?TransportPass $pass = null): array
     {
         return [
             'eligible' => false,
@@ -190,7 +190,7 @@ class TransportEligibilityService
     }
 
     /** @return array<string, mixed> */
-    private function snapshot(Employee $employee, ?IdCard $card, string $day, ?string $basis, ?TransportPass $pass, ?TransportEligibility $grant, bool $alternative): array
+    private function snapshot(Employee $employee, ?IdCardRecord $card, string $day, ?string $basis, ?TransportPass $pass, ?TransportEligibility $grant, bool $alternative): array
     {
         return [
             'checked_on' => $day,

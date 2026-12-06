@@ -22,16 +22,22 @@ class CafeteriaDayRuleSeeder extends Seeder
             ['day' => 7, 'name' => 'Sunday',    'open' => false, 'subsidy' => false],
         ];
 
+        // Adds only the days that have no rule yet. A day the administrators
+        // already set (open, subsidy, hours) is never reset, so the seeder is
+        // safe to run again on a configured server.
         foreach ($days as $d) {
-            CafeteriaDayRule::query()->updateOrCreate(
-                ['day_of_week' => $d['day']],
-                [
-                    'id' => (string) Str::uuid(),
-                    'is_open' => $d['open'],
-                    'is_subsidy_day' => $d['subsidy'],
-                    'is_active' => true,
-                ],
-            );
+            if (CafeteriaDayRule::query()->where('day_of_week', $d['day'])->exists()) {
+                continue;
+            }
+
+            $rule = new CafeteriaDayRule([
+                'day_of_week' => $d['day'],
+                'is_open' => $d['open'],
+                'is_subsidy_day' => $d['subsidy'],
+                'is_active' => true,
+            ]);
+            $rule->id = (string) Str::uuid();
+            $rule->save();
         }
     }
 }

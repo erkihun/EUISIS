@@ -56,10 +56,10 @@ class AssessmentAssignmentService
     {
         abort_unless($actor->can('assessment_assignments.generate') && $this->access->scopeFor($actor)->isCityWide(), 403);
         if (! $cycle->isEligibilityFinalized()) {
-            throw ValidationException::withMessages(['cycle' => 'Finalize the cycle eligibility before generating assignments.']);
+            throw ValidationException::withMessages(['cycle' => __('assessments.messages.finalize_eligibility_first')]);
         }
         if ($cycle->status !== 'active') {
-            throw ValidationException::withMessages(['cycle' => 'Only an active cycle generates assignments.']);
+            throw ValidationException::withMessages(['cycle' => __('assessments.messages.active_cycle_generates')]);
         }
         $cycle->update(['assignment_generation_status' => 'queued']);
         $this->audit->execute(AuditEventType::AssessmentAssignmentsGenerated, $actor, $cycle, newValues: ['action' => 'queued'], request: request());
@@ -134,17 +134,17 @@ class AssessmentAssignmentService
         DB::transaction(function () use ($actor, $record, $evaluatorType, $userIds, $reason): void {
             $record = AssessmentRecord::query()->lockForUpdate()->findOrFail($record->id);
             if ($record->isFinalized() || in_array($record->status, ['unassessed', 'cancelled'], true)) {
-                throw ValidationException::withMessages(['record' => 'This assessment can no longer change evaluators.']);
+                throw ValidationException::withMessages(['record' => __('assessments.messages.evaluators_locked')]);
             }
             $scheme = $record->version->evaluatorSchemes->first(fn ($s) => $s->evaluator_type->value === $evaluatorType);
             if ($scheme === null) {
-                throw ValidationException::withMessages(['evaluator_type' => 'This form has no such evaluator type.']);
+                throw ValidationException::withMessages(['evaluator_type' => __('assessments.messages.unknown_evaluator_type')]);
             }
             $active = $record->responses()->where('evaluator_type', $evaluatorType)->whereIn('status', AssessmentResponse::ACTIVE)->count();
             $open = $scheme->required_count - $active;
             $userIds = array_values(array_unique(array_map('intval', $userIds)));
             if ($open <= 0 || count($userIds) !== $open) {
-                throw ValidationException::withMessages(['evaluator_ids' => "Select exactly {$open} evaluator(s) for this slot."]);
+                throw ValidationException::withMessages(['evaluator_ids' => __('assessments.messages.slot_count', ['count' => max(0, $open)])]);
             }
             foreach ($userIds as $userId) {
                 $user = $this->validateEvaluator($record, $scheme, $userId);
@@ -164,14 +164,14 @@ class AssessmentAssignmentService
         $record = $response->record;
         $this->authorizeManage($actor, $record);
         if (! in_array($reasonCode, ['transferred', 'unavailable', 'left_employment', 'conflict', 'incorrect'], true) || trim($reason) === '') {
-            throw ValidationException::withMessages(['reason' => 'Choose a reason and explain the change.']);
+            throw ValidationException::withMessages(['reason' => __('assessments.messages.reassign_reason')]);
         }
 
         return DB::transaction(function () use ($actor, $response, $newUserId, $reasonCode, $reason): AssessmentResponse {
             $response = AssessmentResponse::query()->lockForUpdate()->findOrFail($response->id);
             $record = AssessmentRecord::query()->lockForUpdate()->findOrFail($response->assessment_record_id);
             if (! in_array($response->status, ['not_started', 'in_progress', 'returned', 'conflict_declared'], true) || $record->isFinalized()) {
-                throw ValidationException::withMessages(['response' => 'A submitted, cancelled or finalized evaluation cannot be reassigned.']);
+                throw ValidationException::withMessages(['response' => __('assessments.messages.cannot_reassign')]);
             }
             $scheme = $response->scheme ?? $record->version->evaluatorSchemes->first(fn ($s) => $s->evaluator_type->value === $response->evaluator_type);
             $user = $this->validateEvaluator($record, $scheme, $newUserId);
@@ -191,20 +191,27 @@ class AssessmentAssignmentService
     {
         abort_unless($response->evaluator_id === $actor->id && $actor->can('assessments.complete_assigned'), 403);
         if (! $response->isEditable() || trim($reason) === '') {
-            throw ValidationException::withMessages(['reason' => 'Explain the conflict of interest.']);
+            throw ValidationException::withMessages(['reason' => __('assessments.messages.conflict_reason')]);
         }
         $response->update(['status' => 'conflict_declared', 'conflict_declared_at' => now(), 'conflict_reason' => $reason]);
         $this->audit->execute(AuditEventType::AssessmentConflictDeclared, $actor, $response->record, $response->record->organization_id, newValues: ['response_id' => $response->id], reason: $reason, request: request());
+        // The assessment waits until someone reassigns or keeps this evaluator: tell those who can.
+        $managers = $this->managersFor($response->record)->reject(fn (User $u): bool => $u->id === $actor->id);
+        if ($managers->isNotEmpty()) {
+            Notification::send($managers, new AssessmentNotification('assessment_conflict_declared', route('assessment-reviews.show', $response->assessment_record_id, false), ['database']));
+        }
     }
 
     public function rejectConflict(User $actor, AssessmentResponse $response, string $reason): void
     {
         $this->authorizeManage($actor, $response->record);
         if ($response->status !== 'conflict_declared' || trim($reason) === '') {
-            throw ValidationException::withMessages(['reason' => 'Give the reason for keeping this evaluator.']);
+            throw ValidationException::withMessages(['reason' => __('assessments.messages.keep_reason')]);
         }
         $response->update(['status' => $response->items()->exists() ? 'in_progress' : 'not_started']);
         $this->audit->execute(AuditEventType::AssessmentConflictRejected, $actor, $response->record, $response->record->organization_id, newValues: ['response_id' => $response->id], reason: $reason, request: request());
+        $evaluator = User::query()->whereKey($response->evaluator_id)->where('status', 'active')->first();
+        $evaluator?->notify(new AssessmentNotification('assessment_conflict_rejected', route('assessment-workspace.show', $response->id, false), ['database']));
     }
 
     /** Notify evaluators of new assignments, one batch call (database channel only; no responses in the text). */
@@ -236,6 +243,26 @@ class AssessmentAssignmentService
             'type' => $s->evaluator_type->value, 'required' => $s->required_count, 'active' => (int) ($counts[$s->evaluator_type->value] ?? 0),
             'open' => max(0, $s->required_count - (int) ($counts[$s->evaluator_type->value] ?? 0)), 'selection' => $s->selection_method->value,
         ])->values();
+    }
+
+    /**
+     * Active users who may reassign evaluators on this record, checked in chunks.
+     *
+     * @return Collection<int, User>
+     */
+    private function managersFor(AssessmentRecord $record): Collection
+    {
+        $found = collect();
+        User::permission('assessment_assignments.reassign')->where('status', 'active')
+            ->chunkById(200, function ($users) use ($record, $found): void {
+                foreach ($users as $user) {
+                    if ($this->canManage($user, $record) && $user->employee_id !== $record->employee_id) {
+                        $found->push($user);
+                    }
+                }
+            });
+
+        return $found;
     }
 
     public function canManage(User $actor, AssessmentRecord $record): bool
@@ -291,22 +318,23 @@ class AssessmentAssignmentService
         $isEmployee = $user?->employee_id === $record->employee_id;
         $fail = fn (string $message) => throw ValidationException::withMessages(['evaluator_ids' => $message]);
         if ($user === null || ! $user->isActive()) {
-            $fail('Choose an active user account.');
+            $fail(__('assessments.messages.inactive_user'));
         }
         if ($type === 'self' ? ! $isEmployee : $isEmployee) {
-            $fail($type === 'self' ? 'A self-assessment is completed by the employee.' : 'An employee cannot evaluate themself.');
+            $fail($type === 'self' ? __('assessments.messages.self_by_employee') : __('assessments.messages.no_self_evaluation'));
         }
         if (AssessmentResponse::query()->where('assessment_record_id', $record->id)->where('evaluator_id', $user->id)->exists()) {
-            $fail('This person already has an evaluator assignment on this assessment.');
+            // One row per person per assessment (unique index): a removed evaluator stays in the history.
+            $fail(__('assessments.messages.already_evaluator'));
         }
         if ($type === 'peer') {
             $assignment = $user->employee ? $this->context->assignmentOn($user->employee, Carbon::parse($record->period_end)) : null;
             if ($assignment?->organization_id !== $record->organization_id) {
-                $fail('A peer must work in the same institution on the assessment period end.');
+                $fail(__('assessments.messages.peer_same_institution'));
             }
         }
         if (! $user->can('assessments.complete_assigned')) {
-            $fail('This user does not have the permission to complete assessments.');
+            $fail(__('assessments.messages.evaluator_permission'));
         }
 
         return $user;

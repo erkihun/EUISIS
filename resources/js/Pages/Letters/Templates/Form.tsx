@@ -50,7 +50,7 @@ export default function TemplateForm({ mode, template, owners, categories, built
     const errors = form.errors as Record<string, string>;
 
     return (
-        <AuthenticatedLayout header={<PageHeader title={title} description={lt('templates.description')} backHref={editing ? route('letters.templates.show', template.id) : route('letters.templates.index')} />}>
+        <AuthenticatedLayout contentWidth="form" header={<PageHeader title={title} description={lt('templates.description')} backHref={editing ? route('letters.templates.show', template.id) : route('letters.templates.index')} />}>
             <Head title={title} />
             <ActionErrors />
             <form onSubmit={save} className="space-y-5" aria-label={title}>

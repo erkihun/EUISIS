@@ -11,6 +11,7 @@ import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
 import { ethiopianMonthName } from '@/lib/calendar/dateFormat';
 import { gregorianToEthiopian } from '@/lib/calendar/ethiopianCalendar';
 import { cx } from '@euisis/ui';
+import { tableBodyClassName, tableCellClassName, tableClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName } from '@/Components/ui';
 import { Head, Link } from '@inertiajs/react';
 import { useMemo, type JSX, type ReactNode } from 'react';
 
@@ -180,22 +181,22 @@ export default function TipOffDashboard({ type, figures, byStatus, recent, insig
                     </div>
                     {recent.length === 0 ? <p className={cx(panel, 'p-4 text-sm', muted)}>{d('none')}</p> : (
                         <div className={cx(panel, 'overflow-x-auto')}>
-                            <table className="w-full text-left text-[13px]">
-                                <thead className={cx('border-b border-(--app-border) text-xs', muted)}>
+                            <table className={tableClassName}>
+                                <thead className={tableHeadClassName}>
                                     <tr>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">{x('columns.reference')}</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">{x('columns.institution')}</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">{x('columns.status')}</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">{x('columns.received')}</th>
+                                        <th scope="col" className={tableHeaderCellClassName}>{x('columns.reference')}</th>
+                                        <th scope="col" className={tableHeaderCellClassName}>{x('columns.institution')}</th>
+                                        <th scope="col" className={tableHeaderCellClassName}>{x('columns.status')}</th>
+                                        <th scope="col" className={tableHeaderCellClassName}>{x('columns.received')}</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-(--app-border)">
+                                <tbody className={tableBodyClassName}>
                                     {recent.map((row) => (
-                                        <tr key={row.id} className="hover:bg-(--app-surface-muted)">
-                                            <td className="px-4 py-2.5"><Link href={caseRoute(type, 'cases.show', { submission: row.id })} className="font-mono font-semibold text-primary hover:underline">{row.reference ?? '—'}</Link></td>
-                                            <td className="px-4 py-2.5">{row.organization ?? '—'}</td>
-                                            <td className="px-4 py-2.5">{t(statusLabelKey(row.status))}</td>
-                                            <td className={cx('px-4 py-2.5', muted)}><LocalizedDateDisplay value={row.submitted_at ?? row.created_at ?? null} /></td>
+                                        <tr key={row.id} className={tableRowClassName}>
+                                            <td className={tableCellClassName}><Link href={caseRoute(type, 'cases.show', { submission: row.id })} className="font-mono font-semibold text-primary hover:underline">{row.reference ?? '—'}</Link></td>
+                                            <td className={tableCellClassName}>{row.organization ?? '—'}</td>
+                                            <td className={tableCellClassName}>{t(statusLabelKey(row.status))}</td>
+                                            <td className={cx(tableCellClassName, muted)}><LocalizedDateDisplay value={row.submitted_at ?? row.created_at ?? null} /></td>
                                         </tr>
                                     ))}
                                 </tbody>

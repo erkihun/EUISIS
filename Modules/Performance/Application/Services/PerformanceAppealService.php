@@ -59,7 +59,7 @@ final class PerformanceAppealService
             ->where('organization_id', $result->organization_id)->where('status', 'active')
             ->orderByRaw('organization_unit_id is null')->first();
 
-        return DB::transaction(function () use ($result, $reason, $attachment, $actor, $committee): PerformanceAppeal {
+        $appeal = DB::transaction(function () use ($result, $reason, $attachment, $actor, $committee): PerformanceAppeal {
             $path = $attachment?->storeAs('performance-appeals', Str::uuid7().'.'.$attachment->extension(), 'local');
 
             $appeal = new PerformanceAppeal([
@@ -79,6 +79,11 @@ final class PerformanceAppealService
 
             return $appeal;
         });
+
+        // Those who may decide it: the committee's members, or the scoped deciders when there is none.
+        $this->notifier->toPermitted('performance_appeals.decide', fn (User $user): bool => $this->canDecide($user, $appeal), 'appeal_filed', '/performance/appeals/'.$appeal->getKey());
+
+        return $appeal;
     }
 
     public function canDecide(User $user, PerformanceAppeal $appeal): bool

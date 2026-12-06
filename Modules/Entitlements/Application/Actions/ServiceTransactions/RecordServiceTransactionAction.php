@@ -7,9 +7,7 @@ namespace Modules\Entitlements\Application\Actions\ServiceTransactions;
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Enums\AuditEventType;
-use App\Enums\CardStatus;
 use App\Models\Employee;
-use App\Models\IdCard;
 use App\Models\User;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,6 +17,8 @@ use Modules\Entitlements\Domain\Models\Entitlement;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceTransaction;
 use Modules\Entitlements\Domain\Models\ServiceType;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 readonly class RecordServiceTransactionAction
 {
@@ -30,7 +30,7 @@ readonly class RecordServiceTransactionAction
 
     public function execute(
         Employee $employee,
-        IdCard $card,
+        IdCardRecord $card,
         ServiceType $serviceType,
         ServiceProvider $provider,
         ?Entitlement $entitlement,
@@ -59,7 +59,7 @@ readonly class RecordServiceTransactionAction
             // first is refused here; a revoke arriving now waits for us.
             // Lock order is card, then entitlement, everywhere.
             if ($status === 'authorized') {
-                $lockedCard = IdCard::query()->whereKey($card->getKey())->lockForUpdate()->first();
+                $lockedCard = IdCardRecord::query()->whereKey($card->getKey())->lockForUpdate()->first();
                 $reason = $lockedCard === null ? 'no_active_id_card' : self::unusableCardReason($lockedCard);
                 if ($reason !== null) {
                     throw new DomainException($reason);
@@ -130,7 +130,7 @@ readonly class RecordServiceTransactionAction
      * uses: a QR revoked or a card replaced since the unlocked check is refused
      * here too.
      */
-    private static function unusableCardReason(IdCard $card): ?string
+    private static function unusableCardReason(IdCardRecord $card): ?string
     {
         if ($card->revoked_at !== null || $card->status === CardStatus::Revoked || $card->qr_status === 'revoked') {
             return 'id_card_revoked';

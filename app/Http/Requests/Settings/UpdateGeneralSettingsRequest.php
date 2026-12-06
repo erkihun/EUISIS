@@ -37,6 +37,10 @@ class UpdateGeneralSettingsRequest extends FormRequest
             'official_name_en' => ['required', 'string', 'max:200'],
             'official_name_am' => ['required', 'string', 'max:200'],
             'organization_name' => ['required', 'string', 'max:200'],
+            'city_name_en' => ['sometimes', 'required', 'string', 'max:120'],
+            'city_name_am' => ['sometimes', 'required', 'string', 'max:120'],
+            'bureau_name_en' => ['sometimes', 'required', 'string', 'max:120'],
+            'bureau_name_am' => ['sometimes', 'required', 'string', 'max:120'],
             'default_dashboard_route' => [
                 'required',
                 'string',

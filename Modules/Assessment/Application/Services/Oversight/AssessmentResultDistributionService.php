@@ -80,7 +80,7 @@ class AssessmentResultDistributionService
     public function saveDraft(User $actor, AssessmentResultBandPolicy $policy, array $attributes, array $bands): AssessmentResultBandPolicy
     {
         if (! $policy->isEditable()) {
-            throw ValidationException::withMessages(['policy' => 'An active or retired policy cannot change. Create a new version.']);
+            throw ValidationException::withMessages(['policy' => __('assessments.messages.policy_locked')]);
         }
 
         return DB::transaction(function () use ($actor, $policy, $attributes, $bands): AssessmentResultBandPolicy {
@@ -98,7 +98,7 @@ class AssessmentResultDistributionService
     public function activate(User $actor, AssessmentResultBandPolicy $policy): void
     {
         if (! $policy->isEditable()) {
-            throw ValidationException::withMessages(['policy' => 'Only a draft policy can be activated.']);
+            throw ValidationException::withMessages(['policy' => __('assessments.messages.activate_draft_only')]);
         }
         $problems = $this->validate($policy);
         if ($problems !== []) {

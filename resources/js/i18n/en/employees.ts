@@ -426,6 +426,18 @@ const employees = {
     sectionAdditionalHelp: 'Residence, nationality and the contact to reach in an emergency.',
     addressPlaceholder: 'Sub-city, woreda, house number',
     nationalityPlaceholder: 'e.g. Ethiopian',
+    nationalityAm: 'Nationality (Amharic)',
+    nationalityAmPlaceholder: 'e.g. ኢትዮጵያዊ',
+    nationalityEn: 'Nationality (English)',
+    nationalityEnPlaceholder: 'e.g. Ethiopian',
+    ethnicity: 'Ethnicity',
+    ethnicityPlaceholder: 'As the employee states it',
+    ethnicityHint: 'Sensitive personal data. Seen only by staff allowed to view personal identifiers.',
+    emergencyContactNameAm: 'Emergency Contact Name (Amharic)',
+    emergencyContactNameEn: 'Emergency Contact Name (English)',
+    emergencyContactNameEnPlaceholder: 'Name as written in English',
+    sectionPersonal: 'Personal Details',
+    sectionPersonalHelp: 'Gender, date of birth, national ID, nationality and ethnicity.',
     selectEmploymentStatus: 'Select Employment Status',
 
     // Create page — dependent selects
@@ -451,7 +463,7 @@ const employees = {
     selectVacantPosition: 'Select a vacant position',
     // Form sections (Create / Edit)
     sectionBasic: 'Basic Information',
-    sectionBasicHelp: 'Employee number, legal name and identification.',
+    sectionBasicHelp: 'Employee number, legal name and photo.',
     sectionContact: 'Contact Information',
     sectionContactHelp: 'How this employee is reached day to day.',
     sectionEmployment: 'Employment Information',

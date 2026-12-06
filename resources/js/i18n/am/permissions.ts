@@ -76,7 +76,7 @@ const permissions = {
     pageOf: 'ገጽ :current ከ :last — :total የመዳረሻ መብቶች',
     usedByRoles: 'ሚናዎች ይጠቀሙበታል',
     selectAllInGroup: 'ሁሉንም ይምረጡ',
-    clearGroup: 'ሁሉንም ሰርዝ',
+    clearGroup: 'ሁሉንም ይሰርዙ',
     criticalPermission: 'ወሳኝ',
     criticalPermissionWarning: 'ይህ ወሳኝ የመዳረሻ መብት ነው። መስጠቱ ከፍተኛ የሥርዓት ተደራሽነት ይሰጣል።',
     descriptionEn: 'መግለጫ (እንግሊዝኛ)',

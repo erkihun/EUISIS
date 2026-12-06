@@ -59,7 +59,7 @@ class AssessmentInstitutionSubmissionService
             ['code' => 'eligibility_finalized', 'ok' => $cycle->isEligibilityFinalized()],
             ['code' => 'has_population', 'ok' => $totals['population'] > 0],
             ['code' => 'no_blocking_issues', 'ok' => $blocking === [], 'detail' => $blocking],
-            ['code' => 'totals_reconcile', 'ok' => collect($reconciliation)->every('ok'), 'detail' => collect($reconciliation)->reject('ok')->values()->all()],
+            ['code' => 'totals_reconcile', 'ok' => collect($reconciliation)->every('ok'), 'detail' => collect($reconciliation)->reject(fn (array $row): bool => (bool) $row['ok'])->values()->all()],
             ['code' => 'no_open_submission', 'ok' => $latest === null || ! in_array($latest->status, self::OPEN, true), 'detail' => $latest?->status],
         ];
 
@@ -75,7 +75,7 @@ class AssessmentInstitutionSubmissionService
             $participation = AssessmentCycleOrganization::query()->where('assessment_cycle_id', $cycle->id)->where('organization_id', $organizationId)->lockForUpdate()->first();
             $readiness = $this->validateReadiness($cycle, $organizationId);
             if (! $readiness['ready']) {
-                throw ValidationException::withMessages(['submission' => 'The institution is not ready to submit: '.collect($readiness['checks'])->reject('ok')->pluck('code')->implode(', ').'.']);
+                throw ValidationException::withMessages(['submission' => __('assessments.messages.not_ready', ['checks' => collect($readiness['checks'])->reject(fn (array $check): bool => $check['ok'])->map(fn (array $check): string => __('assessments.messages.readiness.'.$check['code']))->implode('; ')])]);
             }
             $snapshot = $this->snapshotTotals($cycle, $organizationId);
             $submission = AssessmentInstitutionSubmission::query()->create([
@@ -203,19 +203,19 @@ class AssessmentInstitutionSubmissionService
     {
         $this->authorize($actor, $permission, $submission->organization_id);
         if ($commentRequired && trim((string) $comment) === '') {
-            throw ValidationException::withMessages(['comment' => 'A reason is required.']);
+            throw ValidationException::withMessages(['comment' => __('assessments.messages.reason_required')]);
         }
 
         // Checked (and recorded) outside the move, so the OUTDATED mark survives the refusal.
         if (in_array($to, ['under_city_review', 'verified', 'finalized'], true) && $submission->status !== 'finalized'
             && $this->detectOutdatedSubmission($submission, $actor)['changed']) {
-            throw ValidationException::withMessages(['submission' => 'The institution data changed after submission. It must be resubmitted.']);
+            throw ValidationException::withMessages(['submission' => __('assessments.messages.data_changed')]);
         }
 
         DB::transaction(function () use ($actor, $submission, $from, $to, $comment): void {
             $submission = AssessmentInstitutionSubmission::query()->lockForUpdate()->findOrFail($submission->id);
             if ($submission->status === 'finalized') {
-                throw ValidationException::withMessages(['submission' => 'A finalized submission cannot change.']);
+                throw ValidationException::withMessages(['submission' => __('assessments.messages.submission_final')]);
             }
             if (in_array($to, ['under_city_review', 'verified', 'finalized'], true)) {
                 abort_if($submission->submitted_by === $actor->id, 403, 'The person who submitted cannot verify or finalize the same submission.');
@@ -224,7 +224,7 @@ class AssessmentInstitutionSubmissionService
                 abort_if($submission->verified_by === $actor->id, 403, 'The person who verified cannot finalize the same submission.');
             }
             if (! in_array($submission->status, $from, true)) {
-                throw ValidationException::withMessages(['submission' => "A {$submission->status} submission cannot be {$to}."]);
+                throw ValidationException::withMessages(['submission' => __('assessments.messages.submission_transition', ['from' => __('assessments.oversight.submission_statuses.'.$submission->status), 'to' => __('assessments.oversight.submission_statuses.'.$to)])]);
             }
 
             $columns = match ($to) {

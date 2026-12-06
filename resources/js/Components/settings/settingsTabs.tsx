@@ -1,4 +1,4 @@
-import { BellIcon, CalendarIcon, ClockIcon, CreditCard, GlobeIcon, KeyIcon, MailIcon, MessageSquareIcon, NetworkIcon, PaletteIcon, SendIcon, SettingsIcon, ShieldCheck } from '@/Components/Icons';
+import { BellIcon, CalendarIcon, ClockIcon, GlobeIcon, KeyIcon, MailIcon, MessageSquareIcon, NetworkIcon, PaletteIcon, SendIcon, SettingsIcon, ShieldCheck } from '@/Components/Icons';
 import type { SettingsNavGroup, SettingsNavItem } from '@/Components/settings/SettingsNav';
 import type { ComponentType, SVGProps } from 'react';
 
@@ -19,7 +19,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     { id: 'general', routeName: 'system-settings.general.update', canKey: 'manageGeneral', icon: SettingsIcon, group: 'organization' },
     { id: 'localization', routeName: 'system-settings.localization.update', canKey: 'manageLocalization', icon: GlobeIcon, group: 'organization' },
     { id: 'appearance', routeName: 'system-settings.appearance.update', canKey: 'manageAppearance', icon: PaletteIcon, group: 'organization' },
-    { id: 'id_cards', routeName: 'system-settings.id-cards.update', canKey: 'manageIdCards', icon: CreditCard, group: 'organization' },
     { id: 'notifications', routeName: 'system-settings.notifications.update', canKey: 'manageNotifications', icon: BellIcon, group: 'communication' },
     { id: 'email', routeName: 'system-settings.email.update', canKey: 'manageEmail', icon: MailIcon, group: 'communication' },
     { id: 'sms', routeName: 'system-settings.sms.update', canKey: 'manageSms', icon: MessageSquareIcon, group: 'communication' },

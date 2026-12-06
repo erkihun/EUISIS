@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 return [
     'denial' => [
+        'not_assigned_here' => ':name is not assigned to this cafeteria and has no permission to use it.',
+        'assigned_cafeteria' => 'Assigned cafeteria: :cafeteria.',
+        'this_employee' => 'This employee',
         'no_employee_assignment' => 'No organization assignment covers this date for the employee.',
         'cafeteria_inactive' => 'This cafeteria is not active.',
         'provider_inactive' => 'The provider operating this cafeteria is not active.',

@@ -159,6 +159,7 @@ final class DisciplinaryCaseService
         $this->requireStatus($case, [DisciplinaryCaseStatus::Draft]);
 
         return DB::transaction(function () use ($case, $actor, $data): DisciplinaryCharge {
+            $this->lockUnchanged($case);
             $charge = new DisciplinaryCharge;
             $charge->forceFill([
                 'case_id' => $case->getKey(),
@@ -190,6 +191,7 @@ final class DisciplinaryCaseService
         $this->requireStatus($case, [DisciplinaryCaseStatus::Draft]);
 
         DB::transaction(function () use ($case, $actor, $committeeId, $investigatorEmployeeIds): void {
+            $this->lockUnchanged($case);
             $case->members()->delete();
 
             if ($case->track === DisciplinaryTrack::Formal) {
@@ -247,6 +249,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor): void {
+            $this->lockUnchanged($case);
             $now = now();
             $case->forceFill([
                 'status' => DisciplinaryCaseStatus::Charged,
@@ -288,6 +291,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $data, $servedAt, $hearingAt): void {
+            $this->lockUnchanged($case);
             $case->forceFill([
                 'summons_served_at' => $servedAt,
                 'summons_method' => $data['method'],
@@ -329,6 +333,7 @@ final class DisciplinaryCaseService
         $ground = isset($data['objection_ground']) ? DisciplinaryObjectionGround::from($data['objection_ground']) : null;
 
         return DB::transaction(function () use ($case, $actor, $data, $charges, $ground): DisciplinaryResponse {
+            $this->lockUnchanged($case);
             foreach ($data['pleas'] as $chargeId => $plea) {
                 $charges[$chargeId]->forceFill([
                     'plea' => DisciplinaryPlea::from($plea['plea']),
@@ -380,6 +385,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $reason): void {
+            $this->lockUnchanged($case);
             $case->forceFill(['in_absentia' => true])->save();
             $this->moveToInvestigation($case, $actor, $reason);
         });
@@ -426,6 +432,7 @@ final class DisciplinaryCaseService
 
         try {
             return DB::transaction(function () use ($case, $actor, $data, $file, $path, $side, $chargeId): DisciplinaryEvidence {
+                $this->lockUnchanged($case);
                 $evidence = new DisciplinaryEvidence;
                 $evidence->forceFill([
                     'case_id' => $case->getKey(),
@@ -528,6 +535,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $member, $reason, $replacementEmployeeId): void {
+            $this->lockUnchanged($case);
             $member->forceFill([
                 'is_active' => false,
                 'recused_at' => now(),
@@ -600,6 +608,7 @@ final class DisciplinaryCaseService
             : ['present' => 1, 'for' => 1, 'against' => 0, 'tie' => false, 'votes' => []];
 
         return DB::transaction(function () use ($case, $actor, $data, $finding, $penalty, $amount, $tally): DisciplinaryRecommendation {
+            $this->lockUnchanged($case);
             $case->recommendations()->where('status', 'adopted')->update(['status' => 'superseded']);
 
             $recommendation = new DisciplinaryRecommendation;
@@ -660,6 +669,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor): void {
+            $this->lockUnchanged($case);
             $case->forceFill(['additional_evidence_required' => true])->save();
             // Same start (the charge date); the one-month milestone is superseded, not edited.
             $case->deadlines()->where('rule_key', Regulation201::DISCIPLINE_INVESTIGATION)->whereNull('completed_at')
@@ -703,6 +713,7 @@ final class DisciplinaryCaseService
         }
 
         return DB::transaction(function () use ($case, $actor, $data, $recommendation, $action, $finding, $penalty, $amount): DisciplinaryDecision {
+            $this->lockUnchanged($case);
             $now = now();
             $decision = new DisciplinaryDecision;
             $decision->forceFill([
@@ -791,6 +802,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $data, $decision, $deliveredAt): void {
+            $this->lockUnchanged($case);
             $effective = match (true) {
                 $decision->penalty === null => null,
                 $decision->penalty->takesEffectOnDelivery() => $deliveredAt->toDateString(),
@@ -855,6 +867,7 @@ final class DisciplinaryCaseService
         }
 
         return DB::transaction(function () use ($case, $actor, $data, $decision, $noticeAt): DisciplinaryAppeal {
+            $this->lockUnchanged($case);
             $appeal = new DisciplinaryAppeal;
             $appeal->forceFill([
                 'case_id' => $case->getKey(),
@@ -891,6 +904,10 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $appeal, $at): void {
+            $this->lockUnchanged($case);
+            if ($appeal->refresh()->record_copy_delivered_at !== null) {
+                $this->fail('record_copy', 'record_copy_not_due');
+            }
             $appeal->forceFill(['record_copy_delivered_at' => $at, 'record_copy_certified_by' => $actor->getKey()])->save();
             $this->deadlines->complete($case, Regulation201::APPEAL_RECORD_COPY, $at);
             $this->record(AuditEventType::DisciplinaryAppealRecordCopyDelivered, $actor, $case, ['appeal_id' => $appeal->getKey(), 'delivered_at' => $at->toIso8601String()]);
@@ -908,6 +925,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $appeal, $filed, $courtCaseNumber): void {
+            $this->lockUnchanged($case);
             $appeal->forceFill(['filed_on' => $filed->toDateString(), 'court_case_number' => $courtCaseNumber === null ? null : trim($courtCaseNumber)])->save();
             $this->record(AuditEventType::DisciplinaryAppealFiled, $actor, $case, ['appeal_id' => $appeal->getKey(), 'filed_on' => $filed->toDateString()]);
         });
@@ -934,6 +952,10 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $appeal, $outcome, $decidedOn, $receivedAt, $data): void {
+            $this->lockUnchanged($case);
+            if (! $appeal->refresh()->isPending()) {
+                $this->fail('appeal', 'no_pending_appeal');
+            }
             $appeal->forceFill([
                 'outcome' => $outcome,
                 'outcome_decided_on' => $decidedOn->toDateString(),
@@ -976,6 +998,10 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $appeal, $at, $note): void {
+            $this->lockUnchanged($case);
+            if ($appeal->refresh()->implemented_at !== null) {
+                $this->fail('appeal', 'nothing_to_implement');
+            }
             $appeal->forceFill(['implemented_at' => $at, 'implementation_note' => trim($note)])->save();
             $this->deadlines->complete($case, Regulation201::APPEAL_EXECUTION, $at);
             $this->record(AuditEventType::DisciplinaryAppealImplemented, $actor, $case, ['appeal_id' => $appeal->getKey(), 'implemented_at' => $at->toIso8601String()]);
@@ -1031,6 +1057,7 @@ final class DisciplinaryCaseService
         }
 
         return DB::transaction(function () use ($case, $actor, $data, $startsOn, $endsOn, $servedAt, $withoutPay): DisciplinarySuspension {
+            $this->lockUnchanged($case);
             $suspension = new DisciplinarySuspension;
             $suspension->forceFill([
                 'case_id' => $case->getKey(),
@@ -1068,6 +1095,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $suspension, $on, $reason): void {
+            $this->lockUnchanged($case);
             $this->closeSuspension($case, $actor, $suspension, $on, trim($reason));
         });
     }
@@ -1086,6 +1114,7 @@ final class DisciplinaryCaseService
         }
 
         DB::transaction(function () use ($case, $actor, $suspension, $on, $note): void {
+            $this->lockUnchanged($case);
             $suspension->forceFill(['back_pay_status' => DisciplinarySuspension::BACK_PAY_PAID, 'back_pay_paid_on' => $on->toDateString(), 'back_pay_note' => $note === null ? null : trim($note)])->save();
             $this->record(AuditEventType::DisciplinarySuspensionBackPaid, $actor, $case, ['suspension_id' => $suspension->getKey(), 'paid_on' => $on->toDateString()]);
         });
@@ -1264,6 +1293,7 @@ final class DisciplinaryCaseService
     private function end(DisciplinaryCase $case, User $actor, DisciplinaryCaseStatus $to, array $attributes, AuditEventType $event, ?string $reason): void
     {
         DB::transaction(function () use ($case, $actor, $to, $attributes, $event, $reason): void {
+            $this->lockUnchanged($case);
             $from = $case->status;
             $this->settleSuspensions($case, $actor, $to);
             $case->forceFill(['status' => $to, ...$attributes])->save();
@@ -1303,6 +1333,20 @@ final class DisciplinaryCaseService
         }
         if ($this->committees->employeeEligibility($employeeId)['problems'] !== []) {
             $this->fail($field, 'seat_disciplined');
+        }
+    }
+
+    /**
+     * CON-7: lock the case row inside the transaction and re-read its status, so
+     * two requests racing on one case cannot both pass the check made before the
+     * transaction (two decisions, two deliveries, two appeal outcomes). The second
+     * waits for the first and is refused once the status has moved on.
+     */
+    private function lockUnchanged(DisciplinaryCase $case): void
+    {
+        $locked = DisciplinaryCase::query()->whereKey($case->getKey())->lockForUpdate()->first(['id', 'status']);
+        if ($locked === null || $locked->status !== $case->status) {
+            $this->fail('status', 'invalid_status');
         }
     }
 

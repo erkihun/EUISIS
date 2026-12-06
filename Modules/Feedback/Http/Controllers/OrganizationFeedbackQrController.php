@@ -7,7 +7,6 @@ namespace Modules\Feedback\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\User;
-use App\Services\IdCards\IdCardQrCodeRenderer;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +20,7 @@ use Modules\Feedback\Application\Services\OrganizationFeedbackQrService;
 use Modules\Feedback\Contracts\Data\ServiceFeedbackType;
 use Modules\Feedback\Domain\Models\EmployeeServiceFeedback;
 use Modules\Feedback\Domain\Models\OrganizationFeedbackQrCode;
+use Modules\IdCards\Contracts\QrCodeImages;
 
 /**
  * Management of an organization's public feedback QR (brief §69–72).
@@ -34,7 +34,7 @@ class OrganizationFeedbackQrController extends Controller
     public function __construct(
         private readonly OrganizationFeedbackQrService $codes,
         private readonly OrganizationFeedbackQrAccess $access,
-        private readonly IdCardQrCodeRenderer $qrRenderer,
+        private readonly QrCodeImages $qrRenderer,
         private readonly OrganizationScopeService $scope,
     ) {}
 
@@ -188,7 +188,7 @@ class OrganizationFeedbackQrController extends Controller
         $qr = $this->codes->activeFor($organization);
         abort_if($qr === null, 404);
 
-        $png = $this->qrRenderer->asPngBytes($qr->publicUrl(), 12);
+        $png = $this->qrRenderer->pngBytes($qr->publicUrl(), 12);
         abort_if($png === '', 500, 'QR image could not be generated.');
 
         $this->codes->recordExport($qr, 'png', $this->user(), $request);
@@ -212,7 +212,7 @@ class OrganizationFeedbackQrController extends Controller
             : null;
 
         $pdf = Pdf::loadView('pdf.organization-feedback-qr', [
-            'qr' => $this->qrRenderer->asSvgDataUri($qr->publicUrl(), 260),
+            'qr' => $this->qrRenderer->svgDataUri($qr->publicUrl(), 260),
             'url' => $qr->publicUrl(),
             'organization_en' => $organization->name_en,
             'organization_am' => $organization->name_am,
@@ -243,7 +243,7 @@ class OrganizationFeedbackQrController extends Controller
             'status' => $qr->status->value,
             'url' => $qr->publicUrl(),
             // Rendered for display only; the raw token is never echoed as text.
-            'qr_svg' => $qr->acceptsFeedback() ? $this->qrRenderer->asSvgDataUri($qr->publicUrl(), 220) : null,
+            'qr_svg' => $qr->acceptsFeedback() ? $this->qrRenderer->svgDataUri($qr->publicUrl(), 220) : null,
             'scan_count' => $qr->scan_count,
             'last_scanned_at' => $qr->last_scanned_at?->toIso8601String(),
             'enabled_at' => $qr->enabled_at?->toIso8601String(),

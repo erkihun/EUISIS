@@ -6,8 +6,8 @@ namespace Modules\Transport\Application\Services\Boarding;
 
 use App\Backbone\Contracts\CredentialLookup;
 use App\Backbone\Data\CredentialFormat;
-use App\Models\IdCard;
-use App\Services\Nfc\NfcCredentialService;
+use Modules\IdCards\Contracts\NfcCardScans;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\Transport\Domain\Enums\TransportVerificationMethod;
 
 /**
@@ -21,10 +21,10 @@ final readonly class CardCredentialResolver
 
     public function __construct(
         private CredentialLookup $credentials,
-        private NfcCredentialService $nfcCredentials,
+        private NfcCardScans $nfcCredentials,
     ) {}
 
-    /** @return array{card: IdCard|null, reason: string|null} */
+    /** @return array{card: IdCardRecord|null, reason: string|null} */
     public function resolve(TransportVerificationMethod $method, string $value): array
     {
         $value = trim($value);
@@ -34,11 +34,11 @@ final readonly class CardCredentialResolver
                 return ['card' => null, 'reason' => 'nfc_credential_not_found'];
             }
             $resolved = $this->nfcCredentials->resolveForAttendedScan($value);
-            if ($resolved['card'] === null) {
-                return ['card' => null, 'reason' => $resolved['reason'] ?? 'nfc_credential_not_found'];
+            if ($resolved->cardId === null) {
+                return ['card' => null, 'reason' => $resolved->reason ?? 'nfc_credential_not_found'];
             }
 
-            return ['card' => $this->load($resolved['card']->public_card_uuid), 'reason' => null];
+            return ['card' => $this->load($resolved->publicCardUuid), 'reason' => null];
         }
 
         // Transport accepts only the printed QR (stable card URL or UUID); the backbone parses it.
@@ -54,7 +54,7 @@ final readonly class CardCredentialResolver
         return preg_match(self::NFC_REFERENCE, trim($value)) === 1 ? TransportVerificationMethod::Nfc : TransportVerificationMethod::Qr;
     }
 
-    private function load(?string $publicUuid): ?IdCard
+    private function load(?string $publicUuid): ?IdCardRecord
     {
         if ($publicUuid === null) {
             return null;
@@ -62,7 +62,7 @@ final readonly class CardCredentialResolver
 
         // A revoked or replaced card still resolves: the engine then refuses it
         // with its own reason, and the refusal is evidence too.
-        return IdCard::query()
+        return IdCardRecord::query()
             ->with(['employee.currentAssignment.organization'])
             ->where('public_card_uuid', $publicUuid)
             ->first();

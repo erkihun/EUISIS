@@ -26,6 +26,7 @@ use App\Services\CodeGeneration\PositionCodeContextResolver;
 use App\Services\Organizations\OrganizationDuplicateNameFinder;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\Positions\PositionCapacityService;
+use App\Services\Positions\PositionLockService;
 use Illuminate\Support\Carbon;
 use Throwable;
 
@@ -1138,7 +1139,7 @@ class OrganizationStructureImportValidator
             // An approved position is locked for assignment until a user with the
             // unlock authority opens it (ADR 0055).
             if ($existingPosition !== null) {
-                app(\App\Services\Positions\PositionLockService::class)->expireIfDue($existingPosition->id);
+                app(PositionLockService::class)->expireIfDue($existingPosition->id);
                 $existingPosition->refresh();
             }
             if ($existingPosition !== null && $existingPosition->locked_at !== null) {

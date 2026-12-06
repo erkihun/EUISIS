@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Modules\ServiceMonitoring\Application\Services;
 
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
 use App\Models\EmployeeAssignment;
-use App\Models\IdCard;
 use App\Models\Position;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Cafeteria\Contracts\CafeteriaDirectory;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\ServiceMonitoring\Domain\Models\InstitutionBuilding;
 use Modules\ServiceMonitoring\Domain\Models\PrefillValue;
 use Modules\ServiceMonitoring\Domain\Models\Submission;
@@ -49,7 +49,7 @@ class PrefillService
             $employees = $this->employeesExcludingDrivers($organizationId, $drivers);
             $figures['employees_excl_drivers'] = [(clone $employees)->distinct()->count('employee_id'), 'employee_assignments', null];
             $figures['chest_badges_excl_drivers'] = [
-                IdCard::query()->whereIn('employee_id', (clone $employees)->select('employee_id'))
+                IdCardRecord::query()->whereIn('employee_id', (clone $employees)->select('employee_id'))
                     ->whereIn('status', [CardStatus::Active->value, CardStatus::Issued->value])
                     ->distinct()->count('employee_id'),
                 'id_cards', null,

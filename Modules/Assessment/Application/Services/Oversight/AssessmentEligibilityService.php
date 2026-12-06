@@ -220,15 +220,15 @@ class AssessmentEligibilityService
     private function snapshotScope(AssessmentCycle $cycle): array
     {
         if ($cycle->isEligibilityFinalized()) {
-            throw ValidationException::withMessages(['eligibility' => 'Eligibility is finalized. The denominator now changes only through approved exclusions.']);
+            throw ValidationException::withMessages(['eligibility' => __('assessments.messages.eligibility_finalized')]);
         }
         $organizationIds = $cycle->organizations()->where('status', 'included')->pluck('organization_id')->map(fn ($id): string => (string) $id)->all();
         if ($organizationIds === []) {
-            throw ValidationException::withMessages(['eligibility' => 'Add at least one participating institution first.']);
+            throw ValidationException::withMessages(['eligibility' => __('assessments.messages.add_one_institution')]);
         }
         $missing = array_diff(['employment_status', 'new_employee', 'no_applicable_form'], array_keys($this->systemReasons()));
         if ($missing !== []) {
-            throw ValidationException::withMessages(['eligibility' => 'System unassessed reasons are missing: '.implode(', ', $missing).'.']);
+            throw ValidationException::withMessages(['eligibility' => __('assessments.messages.reasons_missing', ['codes' => implode(', ', $missing)])]);
         }
 
         return [$organizationIds, Carbon::parse($cycle->reference_date)->toDateString()];
@@ -240,7 +240,7 @@ class AssessmentEligibilityService
             return;
         }
         if ($cycle->eligibility_snapshot_at === null) {
-            throw ValidationException::withMessages(['eligibility' => 'Create the eligibility snapshot first.']);
+            throw ValidationException::withMessages(['eligibility' => __('assessments.messages.snapshot_first')]);
         }
         $cycle->update(['eligibility_status' => 'finalized', 'eligibility_finalized_at' => now(), 'eligibility_finalized_by' => $actor->id]);
         $this->audit->execute(AuditEventType::AssessmentEligibilityFinalized, $actor, $cycle, newValues: ['eligible' => $cycle->eligibility()->where('eligibility_status', 'eligible')->count()], request: request());
@@ -252,16 +252,16 @@ class AssessmentEligibilityService
     {
         $cycle = $row->cycle;
         if (! $cycle->isEligibilityFinalized()) {
-            throw ValidationException::withMessages(['eligibility' => 'Exclusions are requested against the finalized eligibility snapshot.']);
+            throw ValidationException::withMessages(['eligibility' => __('assessments.messages.exclusion_needs_final')]);
         }
         if ($row->eligibility_status !== 'eligible' || $row->reason_source === 'approved_exception') {
-            throw ValidationException::withMessages(['eligibility' => 'This employee already has an approved exception or is not eligible.']);
+            throw ValidationException::withMessages(['eligibility' => __('assessments.messages.already_excepted')]);
         }
         if (! $reason->is_active || $reason->source !== 'approved_exception') {
-            throw ValidationException::withMessages(['reason_id' => 'Choose an active exception reason.']);
+            throw ValidationException::withMessages(['reason_id' => __('assessments.messages.active_reason')]);
         }
         if (AssessmentExclusionRequest::query()->where('eligibility_id', $row->id)->where('status', 'pending')->exists()) {
-            throw ValidationException::withMessages(['eligibility' => 'A request for this employee is already pending.']);
+            throw ValidationException::withMessages(['eligibility' => __('assessments.messages.request_pending')]);
         }
 
         $request = AssessmentExclusionRequest::query()->create([
@@ -281,11 +281,11 @@ class AssessmentEligibilityService
         DB::transaction(function () use ($actor, $request, $approve, $note): void {
             $request = AssessmentExclusionRequest::query()->lockForUpdate()->findOrFail($request->id);
             if ($request->status !== 'pending') {
-                throw ValidationException::withMessages(['request' => 'This request has already been decided.']);
+                throw ValidationException::withMessages(['request' => __('assessments.messages.already_decided')]);
             }
             abort_if($request->requested_by === $actor->id, 403, 'The requester cannot decide their own exclusion request.');
             if (! $approve && trim((string) $note) === '') {
-                throw ValidationException::withMessages(['note' => 'Give the reason for rejecting.']);
+                throw ValidationException::withMessages(['note' => __('assessments.messages.reject_reason')]);
             }
             $request->update(['status' => $approve ? 'approved' : 'rejected', 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_note' => $note]);
             if ($approve) {
@@ -301,7 +301,7 @@ class AssessmentEligibilityService
     {
         abort_unless($request->requested_by === $actor->id, 403);
         if ($request->status !== 'pending') {
-            throw ValidationException::withMessages(['request' => 'Only a pending request can be withdrawn.']);
+            throw ValidationException::withMessages(['request' => __('assessments.messages.withdraw_pending_only')]);
         }
         $request->update(['status' => 'withdrawn']);
         $this->audit->execute(AuditEventType::AssessmentExclusionWithdrawn, $actor, $request, $request->organization_id, request: request());
@@ -325,7 +325,7 @@ class AssessmentEligibilityService
     public function restoreEligibility(User $actor, AssessmentCycleEligibility $row, string $note): void
     {
         if ($row->reason_source !== 'approved_exception') {
-            throw ValidationException::withMessages(['eligibility' => 'Only an approved exception can be reversed here.']);
+            throw ValidationException::withMessages(['eligibility' => __('assessments.messages.reverse_approved_only')]);
         }
         $old = $row->only(['eligibility_status', 'reason_id', 'reason_source']);
         $row->update(['eligibility_status' => 'eligible', 'reason_id' => null, 'reason_source' => null]);

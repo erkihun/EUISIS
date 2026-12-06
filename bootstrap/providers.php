@@ -14,21 +14,22 @@ use Modules\Entitlements\Providers\EntitlementsServiceProvider;
 use Modules\Feedback\Providers\FeedbackServiceProvider;
 use Modules\FieldWork\Providers\FieldWorkServiceProvider;
 use Modules\Grievance\Providers\GrievanceServiceProvider;
+use Modules\IdCards\Providers\IdCardsServiceProvider;
 use Modules\Leave\Providers\LeaveServiceProvider;
 use Modules\Letters\Providers\LettersServiceProvider;
+use Modules\Pay\Providers\PayServiceProvider;
 use Modules\Performance\Providers\PerformanceServiceProvider;
 use Modules\Providers\Providers\ProvidersServiceProvider;
 use Modules\PublicComplaints\Providers\PublicComplaintsServiceProvider;
 use Modules\PublicSite\Providers\PublicSiteServiceProvider;
 use Modules\Reception\Providers\ReceptionServiceProvider;
-use Modules\Reporting\Providers\ReportingServiceProvider;
 use Modules\Recruitment\Providers\RecruitmentServiceProvider;
+use Modules\Reporting\Providers\ReportingServiceProvider;
 use Modules\ServiceFeedback\Providers\ServiceFeedbackServiceProvider;
 use Modules\ServiceMonitoring\Providers\ServiceMonitoringServiceProvider;
 use Modules\TipOffs\Providers\TipOffsServiceProvider;
 use Modules\Transfer\Providers\TransferServiceProvider;
 use Modules\Transport\Providers\TransportServiceProvider;
-use Modules\Pay\Providers\PayServiceProvider;
 use Modules\WorkExperience\Providers\WorkExperienceServiceProvider;
 
 return [
@@ -67,4 +68,6 @@ return [
     RecruitmentServiceProvider::class,
     TransferServiceProvider::class,
     CourtServiceProvider::class,
+    // ID cards, card requests, printing, the public ID checker and NFC (ADR 0056); fills the Core's credential contracts.
+    IdCardsServiceProvider::class,
 ];

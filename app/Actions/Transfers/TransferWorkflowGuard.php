@@ -13,6 +13,7 @@ use App\Models\Organization;
 use App\Models\Position;
 use DomainException;
 use Illuminate\Support\Carbon;
+use Modules\Transfer\Contracts\EmployeeTransferActivity;
 
 trait TransferWorkflowGuard
 {
@@ -36,7 +37,9 @@ trait TransferWorkflowGuard
             ])
             ->exists();
 
-        if ($hasActiveTransfer) {
+        // A candidate selected through an announcement is mid-way through a
+        // transfer too, even before its canonical record is created.
+        if ($hasActiveTransfer || app(EmployeeTransferActivity::class)->hasSelectionInProgress((string) $employee->getKey())) {
             throw new DomainException('Employee already has an active transfer.');
         }
     }
@@ -44,10 +47,6 @@ trait TransferWorkflowGuard
     private function ensureTransferTarget(Employee $employee, string $toOrganizationId, ?string $toPositionId, ?string $effectiveDate = null): void
     {
         $fromOrganizationId = $employee->currentAssignment?->organization_id;
-
-        if ($fromOrganizationId !== $employee->currentAssignment?->organization_id) {
-            throw new DomainException('Current assignment mismatch.');
-        }
 
         if ($fromOrganizationId === $toOrganizationId) {
             throw new DomainException('Transfer target organization must differ from current organization.');

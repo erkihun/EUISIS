@@ -485,7 +485,7 @@ export default function ProviderPortalScan({
                                     }
                                     <div className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${!scan_result.allowed ? 'bg-red-100 text-red-700' : scan_result.is_extra_scan ? 'bg-orange-100 text-orange-700' : 'bg-emerald-100 text-emerald-700'}`}>
                                         <CheckCircle className="h-3.5 w-3.5" />
-                                        {!scan_result.allowed ? scan_result.card_status ?? scan_result.denial_reason : scan_result.is_extra_scan ? t('cafeteria.extraScanBadge') : t('cafeteria.scanRecorded')}
+                                        {!scan_result.allowed ? t('cafeteria.scanDenied') : scan_result.is_extra_scan ? t('cafeteria.extraScanBadge') : t('cafeteria.scanRecorded')}
                                     </div>
                                     <h3 className="mt-3 text-base font-bold text-gray-900 dark:text-white">{scan_result.employee.full_name}</h3>
                                     <p className="text-sm text-gray-500">#{scan_result.employee.employee_number}</p>

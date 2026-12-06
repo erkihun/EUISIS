@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Services\Positions\PositionLockService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -54,7 +55,7 @@ class PositionResource extends JsonResource
             'locked_at' => $this->locked_at?->toISOString(),
             'unlocked_at' => $this->unlocked_at?->toISOString(),
             'unlock_reason' => $this->unlock_reason,
-            'open_until' => $this->locked_at === null && ! $this->openingExpired() ? app(\App\Services\Positions\PositionLockService::class)->openUntil($this->unlocked_at)?->toISOString() : null,
+            'open_until' => $this->locked_at === null && ! $this->openingExpired() ? app(PositionLockService::class)->openUntil($this->unlocked_at)?->toISOString() : null,
             'effective_from' => $this->effective_from?->toDateString(),
             'effective_to' => $this->effective_to?->toDateString(),
             'assignments_count' => $this->whenCounted('assignments'),
@@ -74,7 +75,7 @@ class PositionResource extends JsonResource
      */
     private function openingExpired(): bool
     {
-        return $this->locked_at === null && app(\App\Services\Positions\PositionLockService::class)->openingExpired($this->unlocked_at);
+        return $this->locked_at === null && app(PositionLockService::class)->openingExpired($this->unlocked_at);
     }
 
     private function abilities(Request $request, mixed $user): array

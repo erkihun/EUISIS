@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\CodeRuleEntityType;
-use App\Models\CardPrintBatch;
 use App\Models\DesignImportBatch;
 use App\Models\LegacyBaseline;
 use App\Models\ManpowerPlan;
@@ -15,7 +14,11 @@ use App\Models\PositionEstablishment;
 use App\Models\SupportTicket;
 use App\Services\CodeGeneration\CodeRuleTargetRegistry;
 use App\Services\Organizations\OrganizationDeletionGuard;
+use App\Services\ServiceTerminals\IdCheckerPageGuidance;
+use App\Services\ServiceTerminals\TerminalServiceRouter;
 use Illuminate\Support\ServiceProvider;
+use Modules\IdCards\Contracts\CheckerPageGuidance;
+use Modules\IdCards\Contracts\TerminalServices;
 
 /**
  * What the service modules contribute to the backbone
@@ -60,10 +63,18 @@ class ServiceModuleServiceProvider extends ServiceProvider
         'grievance_external_authorities' => ['organization_id'],
     ];
 
+    public function register(): void
+    {
+        // The ID card module's extension point (ADR 0056): the application, which may use every
+        // module's contracts, says which services a card terminal stands in front of.
+        $this->app->bind(TerminalServices::class, TerminalServiceRouter::class);
+        // The wording around the public ID checker comes from Public Site Management.
+        $this->app->bind(CheckerPageGuidance::class, IdCheckerPageGuidance::class);
+    }
+
     public function boot(): void
     {
         // Numbers its records take from code rules; a number already in use is skipped.
-        CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::CardPrintBatch, CardPrintBatch::class, 'batch_number');
         CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::PositionEstablishment, PositionEstablishment::class, 'establishment_number', withTrashed: true);
         CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::SupportTicket, SupportTicket::class, 'reference');
         CodeRuleTargetRegistry::registerCollisionCheck(CodeRuleEntityType::OrganizationalChangeRequest, OrganizationalChangeRequest::class, 'request_no', withTrashed: true);

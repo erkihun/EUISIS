@@ -32,7 +32,7 @@ class AssessmentCycleService
         if (! empty($data['result_band_policy_id'])) {
             $policy = AssessmentResultBandPolicy::query()->findOrFail($data['result_band_policy_id']);
             if ($policy->status !== 'active' && $policy->id !== $cycle?->result_band_policy_id) {
-                throw ValidationException::withMessages(['result_band_policy_id' => 'Pin an active result-band policy.']);
+                throw ValidationException::withMessages(['result_band_policy_id' => __('assessments.messages.pin_active_policy')]);
             }
         }
 
@@ -48,12 +48,12 @@ class AssessmentCycleService
             if ($cycle->isEligibilityFinalized()) {
                 $changed = collect(self::ELIGIBILITY_FIELDS)->filter(fn (string $field): bool => array_key_exists($field, $data) && $this->differs($cycle, $field, $data[$field]));
                 if ($changed->isNotEmpty()) {
-                    throw ValidationException::withMessages(['cycle' => 'Eligibility is finalized; these settings can no longer change: '.$changed->implode(', ').'.']);
+                    throw ValidationException::withMessages(['cycle' => __('assessments.messages.settings_locked', ['fields' => $changed->implode(', ')])]);
                 }
             }
             if ($cycle->result_band_policy_id !== null && ($data['result_band_policy_id'] ?? null) !== $cycle->result_band_policy_id
                 && AssessmentInstitutionSubmission::query()->where('assessment_cycle_id', $cycle->id)->where('status', 'finalized')->exists()) {
-                throw ValidationException::withMessages(['result_band_policy_id' => 'Finalized submissions use this band policy; it can no longer change.']);
+                throw ValidationException::withMessages(['result_band_policy_id' => __('assessments.messages.policy_in_use')]);
             }
             $old = $cycle->only(array_keys($data));
             $cycle->update($data);
@@ -71,10 +71,10 @@ class AssessmentCycleService
     {
         $allowed = ['draft' => ['active'], 'active' => ['closed'], 'closed' => []];
         if (! in_array($status, $allowed[$cycle->status] ?? [], true)) {
-            throw ValidationException::withMessages(['status' => "A {$cycle->status} cycle cannot become {$status}."]);
+            throw ValidationException::withMessages(['status' => __('assessments.messages.cycle_transition', ['from' => __('assessments.messages.cycle_statuses.'.$cycle->status), 'to' => __('assessments.messages.cycle_statuses.'.$status)])]);
         }
         if ($status === 'active' && $cycle->organizations()->where('status', 'included')->doesntExist()) {
-            throw ValidationException::withMessages(['status' => 'Add the participating institutions before activating.']);
+            throw ValidationException::withMessages(['status' => __('assessments.messages.add_institutions_first')]);
         }
         $old = $cycle->status;
         $cycle->update(['status' => $status]);
@@ -136,7 +136,7 @@ class AssessmentCycleService
     private function assertOpen(AssessmentCycle $cycle): void
     {
         if ($cycle->isEligibilityFinalized()) {
-            throw ValidationException::withMessages(['organizations' => 'Eligibility is finalized; participation can no longer change.']);
+            throw ValidationException::withMessages(['organizations' => __('assessments.messages.participation_locked')]);
         }
     }
 

@@ -13,10 +13,10 @@ use App\Services\Calendar\CalendarService;
 use App\Services\Core\CoreNavigation;
 use App\Services\Core\CoreWorkspace;
 use App\Services\Dashboard\DashboardDataService;
-use App\Services\IdCards\IdCardTemplateService;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\PublicAssistant\PublicAssistantSettings;
 use App\Services\Rbac\ActiveRole;
+use App\Services\ReportingLines\UnitHeadSeats;
 use App\Services\Security\SessionActivityService;
 use App\Services\SystemSettings\SystemSettingsService;
 use App\Support\Features;
@@ -24,9 +24,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 use Modules\Communication\Contracts\CommunicationTopBar;
-use App\Services\ReportingLines\UnitHeadSeats;
 use Modules\Court\Contracts\CourtWorkUnitSeats;
 use Modules\Grievance\Contracts\CommitteeSeats;
+use Modules\IdCards\Contracts\CardDesigns;
 use Modules\PublicSite\Contracts\PublicSitePages;
 use Modules\Transfer\Contracts\TransferAnnouncementListings;
 use Throwable;
@@ -127,10 +127,8 @@ class HandleInertiaRequests extends Middleware
                 if (! $this->rendersIdCards($user)) {
                     return null;
                 }
-                $templates = app(IdCardTemplateService::class);
-                $template = $templates->active();
 
-                return $template ? $templates->presentation($template) : null;
+                return app(CardDesigns::class)->activePresentation();
             },
             /*
              * One template per orientation. A template is built for its own
@@ -143,14 +141,10 @@ class HandleInertiaRequests extends Middleware
                 if (! $this->rendersIdCards($user)) {
                     return null;
                 }
-                $templates = app(IdCardTemplateService::class);
+                $designs = app(CardDesigns::class);
 
                 return collect(['landscape', 'portrait'])
-                    ->mapWithKeys(function (string $orientation) use ($templates): array {
-                        $template = $templates->active($orientation);
-
-                        return [$orientation => $template ? $templates->presentation($template) : null];
-                    })
+                    ->mapWithKeys(fn (string $orientation): array => [$orientation => $designs->activePresentation($orientation)])
                     ->all();
             },
             'registration_enabled' => (bool) config('security.registration_enabled', false),

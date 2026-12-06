@@ -45,6 +45,8 @@ async function loadFrontend() {
         "import am from './bundles/am';",
         "import courtEn from '@/court/i18n/en';",
         "import courtAm from '@/court/i18n/am';",
+        "import amBase from '@/i18n/am';",
+        'export const amBaseDictionary = amBase;',
         'export const translations = {',
         '    en: { ...en, court: courtEn.court, cm: courtEn.cm },',
         '    am: { ...am, court: courtAm.court, cm: courtAm.cm },',
@@ -73,8 +75,8 @@ async function loadFrontend() {
     const tmp = path.join(dir, `i18n-audit-${process.pid}-${Date.now()}.mjs`);
     fs.writeFileSync(tmp, out.outputFiles[0].text);
     try {
-        const { translations } = await import(pathToFileURL(tmp).href);
-        return translations;
+        const { translations, amBaseDictionary } = await import(pathToFileURL(tmp).href);
+        return { ...translations, amBase: amBaseDictionary };
     } finally {
         fs.unlinkSync(tmp);
     }
@@ -87,6 +89,30 @@ function loadPhp(locale) {
     const framework = path.join(root, 'vendor/laravel/framework/src/Illuminate/Translation/lang', locale).replace(/\\/g, '/');
     const code = `$o=[];foreach([${JSON.stringify(framework)}, ${JSON.stringify(dir)}] as $d){foreach(glob($d.'/*.php') ?: [] as $f){$n=basename($f,'.php');$o[$n]=array_replace_recursive($o[$n]??[], require $f);}}echo json_encode($o, JSON_UNESCAPED_UNICODE);`;
     return JSON.parse(execFileSync('php', ['-r', code], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+}
+
+// Module language files, keyed the way Laravel serves them ("leave::messages.x"). The namespace is the
+// one each module's service provider passes to loadTranslationsFrom().
+const MODULE_LANG = [
+    ['court', 'Modules/Court/Infrastructure/Resources/lang'], ['leave', 'Modules/Leave/Lang'], ['pay', 'Modules/Pay/Lang'],
+    ['reporting', 'Modules/Reporting/Lang'], ['work_experience', 'Modules/WorkExperience/Lang'],
+];
+// court::validation is a copy court-ms carried over; nothing reads it (the app's lang/*/validation.php serves
+// every validator), so it is not audited.
+const IGNORED_MODULE_FILES = new Set(['court::validation']);
+function loadModulePhp(locale) {
+    const out = {};
+    for (const [ns, dir] of MODULE_LANG) {
+        const d = path.join(root, dir, locale).replace(/\\/g, '/');
+        if (!fs.existsSync(d)) continue;
+        const code = `$o=[];foreach(glob(${JSON.stringify(d)}.'/*.php') ?: [] as $f){$o[basename($f,'.php')]=require $f;}echo json_encode($o, JSON_UNESCAPED_UNICODE);`;
+        const tree = JSON.parse(execFileSync('php', ['-r', code], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+        for (const [file, values] of Object.entries(tree)) {
+            if (IGNORED_MODULE_FILES.has(`${ns}::${file}`)) continue;
+            out[`${ns}::${file}`] = values;
+        }
+    }
+    return out;
 }
 
 // The permission catalogue that seeds the role pages (database/seeders/data/permissions.php and the
@@ -171,10 +197,12 @@ const ALLOWED_LATIN_VALUE_KEYS = [
     /\.(url|icon)$/, // the court's public footer links: anchors and icon class names, not text
     /^cm\.auth\.national_id_placeholder$/, /^cm\.decision_templates\.form\.placeholders_placeholder$/, // input masks and template variable names
     /^cm\.settings\.rest_api$/, // a protocol name
+    /^court::auth\.national_id_placeholder$/, /^court::decision_templates\.form\.placeholders_placeholder$/, /^court::settings\.rest_api$/, // the same court strings, server side
+    /^pay\.scales\.paste\.placeholder$/, // sample pay-scale rows (Roman-numeral grades and figures) as pasted from Excel
 ];
 
 // Hints that name configuration keys on purpose (an operator looks them up by that name).
-const CONFIG_NAME_KEYS = [/^cm\.euisis_staff\.roster\.disabled$/, /^cm\.settings\.bot_token_hint$/];
+const CONFIG_NAME_KEYS = [/^(cm\.|court::)euisis_staff\.roster\.disabled$/, /^(cm\.|court::)settings\.bot_token_hint$/];
 
 // Keys whose Amharic value names format tokens without braces (code-rule syntax users type).
 const ALLOWED_CODE_KEYS = [/^code-rules\.custom_tokens_cannot_include_sequence$/];
@@ -195,6 +223,22 @@ const SPELLING = [
     ['ሕግ', 'ህግ'], ['ሕዝብ', 'ህዝብ'], ['ዓመት', 'አመት'], ['ዓይነት', 'አይነት'], ['ሪፖርት', 'ሪፓርት'], ['ኮሚቴ', 'ኮሚቲ'], ['ቅጽ', 'ቅፅ'], ['ውሳኔ', 'ዉሳኔ'],
 ];
 
+// Instructions and buttons use the polite form (ያስቀምጡ, ይሰርዙ); the familiar form (አስቀምጥ, ሰርዝ) is not
+// government usage. Whole words only, so ይሰርዙ or ማስቀመጥ never match. መልስ (also "answer") and ቅዳ (the
+// short weekday for ቅዳሜ) are left out on purpose. Negative familiar forms (አትቀበል) are included.
+const FAMILIAR_IN_TEXT = new RegExp(`(?<![ሀ-፿])(${[
+    'ጨምር', 'አስቀምጥ', 'ሰርዝ', 'ክፈት', 'አስወግድ', 'ተመለስ', 'ላክ', 'ፍጠር', 'አሳይ', 'አስተካክል', 'ፈልግ', 'ዝጋ', 'አውርድ', 'ቀይር',
+    'አዘምን', 'አጽድቅ', 'አትም', 'ፍቀድ', 'አቅርብ', 'ተመልከት', 'አረጋግጥ', 'ምረጥ', 'ጫን', 'አስገባ', 'አንቃ', 'ተው', 'ተወው', 'መድብ',
+    'ውጣ', 'አጣራ', 'ጀምር', 'አቁም', 'ግባ', 'ደብቅ', 'ጻፍ', 'ፃፍ', 'ቀጥል', 'አቦዝን', 'አስመጣ', 'አድስ', 'ሞክር', 'ስጥ', 'አድርግ', 'ተካ',
+    'መዝግብ', 'ተጠቀም', 'ቆልፍ', 'ተቀበል', 'አሻሽል', 'ሰይም', 'ፈርም', 'ገምግም', 'አስተላልፍ', 'አዛውር', 'አንሳ', 'አቋርጥ',
+    'አያይዝ', 'አግድ', 'ገለጽ', 'ግለጽ', 'አመንጭ', 'ውሰድ', 'ሻር', 'አስተዳድር', 'አስጀምር', 'ተመዝገብ', 'ዘርዝር', 'ቃኝ',
+    'አትቀበል', 'አትፍቀድ', 'አትሰርዝ', 'አትምረጥ', 'አታሳይ', 'አትቆጥር',
+].join('|')})(?![ሀ-፿])`, 'u');
+const familiarIn = (a) => a.match(FAMILIAR_IN_TEXT)?.[1] ?? null;
+// "Cancel" dismisses a form: ይቅር. ይሰርዙ deletes a record (glossary: cancel).
+const CANCEL_EN = /^\s*cancel\s*$/i;
+const CANCEL_WRONG = /^(ይሰርዙ|ሰርዝ|ተው|ተወው|ይተዉ)$/u;
+
 // ---------------------------------------------------------------- run
 const terminology = fs.existsSync(path.join(root, 'resources/data/amharic-terminology.json'))
     ? JSON.parse(fs.readFileSync(path.join(root, 'resources/data/amharic-terminology.json'), 'utf8'))
@@ -204,6 +248,7 @@ const frontend = await loadFrontend();
 const sets = [
     { source: 'ts', en: flatten(frontend.en), am: flatten(frontend.am) },
     { source: 'php', en: flatten(loadPhp('en')), am: flatten(loadPhp('am')) },
+    { source: 'module', en: flatten(loadModulePhp('en')), am: flatten(loadModulePhp('am')) },
 ];
 
 const findings = [];
@@ -237,8 +282,8 @@ for (const { source, en, am } of sets) {
 
         if (ETHIOPIC.test(e) && !ALLOWED_AM_IN_EN.some((re) => re.test(key))) { m.flagged++; add('block', 'amharic_in_en', source, key, e); }
 
-        const pe = placeholders(e, source);
-        const pa = placeholders(a, source);
+        const pe = placeholders(e, source === 'ts' ? 'ts' : 'php');
+        const pa = placeholders(a, source === 'ts' ? 'ts' : 'php');
         if (pe.join(',') !== pa.join(',')) { m.flagged++; add('block', 'placeholder_mismatch', source, key, { en: pe, am: pa }); }
 
         if (!ALLOWED_CODE_KEYS.some((re) => re.test(key))) {
@@ -253,6 +298,10 @@ for (const { source, en, am } of sets) {
             m.flagged++; add('block', 'permission_as_leave', source, key, a);
         }
 
+        const familiar = familiarIn(a);
+        if (familiar) { m.flagged++; add('block', 'familiar_imperative', source, key, { word: familiar, am: a }); }
+        if (CANCEL_EN.test(e) && CANCEL_WRONG.test(a.trim())) { m.flagged++; add('block', 'cancel_as_delete', source, key, a); }
+
         for (const d of terminology.deprecated ?? []) {
             if (d.pattern && new RegExp(d.pattern, 'u').test(a) && !(d.allowKeys ?? []).some((k) => key.startsWith(k))) {
                 if (d.block) m.flagged++;
@@ -263,6 +312,38 @@ for (const { source, en, am } of sets) {
             if (rx.test(a)) spelling[`${x}/${y}`][0]++;
             if (ry.test(a)) spelling[`${x}/${y}`][1]++;
         }
+    }
+}
+
+// ---------------------------------------------------------------- Amharic outside the merged dictionaries
+// resources/js/i18n/am.ts is the base the bundle overrides section by section, but the ID-card components
+// import it directly, so a shadowed value can still print on a card. Amharic labels written straight
+// into PHP (settings registry labelAm/descriptionAm) never pass through a dictionary at all.
+{
+    const amharicRules = (source, key, a) => {
+        const familiar = familiarIn(a);
+        if (familiar) add('block', 'familiar_imperative', source, key, { word: familiar, am: a });
+        for (const d of terminology.deprecated ?? []) {
+            if (d.block && d.pattern && new RegExp(d.pattern, 'u').test(a) && !(d.allowKeys ?? []).some((k) => key.startsWith(k))) {
+                add('block', 'deprecated_term', source, key, { term: d.current, use: d.recommended, am: a });
+            }
+        }
+    };
+    const merged = sets.find((s) => s.source === 'ts').am;
+    for (const [key, a] of Object.entries(flatten(frontend.amBase))) {
+        if (typeof a === 'string' && merged[key] !== a) amharicRules('ts-base', key, a);
+    }
+    const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []).flatMap((e) => {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) return walk(p);
+        return e.name.endsWith('.php') ? [p] : [];
+    });
+    const LITERAL = /\b(?:labelAm|descriptionAm|label_am|description_am|name_am)['"]?\s*(?::|=>)\s*'((?:[^'\\]|\\.)*[ሀ-፿](?:[^'\\]|\\.)*)'/g;
+    for (const file of [...walk(path.join(root, 'app')), ...walk(path.join(root, 'database/seeders/data'))]) {
+        const rel = path.relative(root, file).replace(/\\/g, '/');
+        fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
+            for (const m of line.matchAll(LITERAL)) amharicRules('php-literal', `${rel}:${i + 1}`, m[1]);
+        });
     }
 }
 

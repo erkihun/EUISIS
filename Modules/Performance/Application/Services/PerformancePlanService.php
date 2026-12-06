@@ -38,7 +38,7 @@ use Modules\Performance\Domain\Models\StrategicGoal;
  */
 final class PerformancePlanService
 {
-    public function __construct(private readonly EpmsAccess $access, private readonly EpmsAudit $audit, private readonly StrategicPlanningService $strategicPlanning, private readonly PerformanceCascadeService $traceability) {}
+    public function __construct(private readonly EpmsAccess $access, private readonly EpmsAudit $audit, private readonly StrategicPlanningService $strategicPlanning, private readonly PerformanceCascadeService $traceability, private readonly PerformanceNotifier $notifier) {}
 
     public static function isEditable(PerformancePlan $plan): bool
     {
@@ -437,7 +437,22 @@ final class PerformancePlanService
             throw ValidationException::withMessages(['plan' => $errors]);
         }
 
-        return $this->move($plan, PlanStatus::UnderReview, $actor, ['submitted_by' => $actor->getKey(), 'submitted_at' => now(), 'return_reason' => null]);
+        $plan = $this->move($plan, PlanStatus::UnderReview, $actor, ['submitted_by' => $actor->getKey(), 'submitted_at' => now(), 'return_reason' => null]);
+        $this->notifyApprovers($plan, 'plan_submitted');
+
+        return $plan;
+    }
+
+    /** Everyone who may approve this plan, never the one who submitted it. */
+    public function notifyApprovers(PerformancePlan $plan, string $kind): int
+    {
+        return $this->notifier->toPermitted(
+            'performance_plans.approve',
+            fn (User $user): bool => (int) $user->getKey() !== (int) $plan->submitted_by
+                && $this->access->canPlan($user, 'performance_plans.approve', $plan->organization_id, $plan->organization_unit_id),
+            $kind,
+            '/performance/plans/'.$plan->getKey(),
+        );
     }
 
     public function returnToDraft(PerformancePlan $plan, string $reason, User $actor): PerformancePlan
@@ -445,7 +460,10 @@ final class PerformancePlanService
         $this->access->authorize($this->access->canPlan($actor, 'performance_plans.review', $plan->organization_id, $plan->organization_unit_id));
         $this->assertStatus($plan, [PlanStatus::UnderReview, PlanStatus::Approved]);
 
-        return $this->move($plan, PlanStatus::Draft, $actor, ['return_reason' => $reason, 'reviewed_by' => $actor->getKey(), 'reviewed_at' => now()], $reason);
+        $plan = $this->move($plan, PlanStatus::Draft, $actor, ['return_reason' => $reason, 'reviewed_by' => $actor->getKey(), 'reviewed_at' => now()], $reason);
+        $this->notifier->toUser(User::query()->find($plan->submitted_by), 'plan_returned', '/performance/plans/'.$plan->getKey());
+
+        return $plan;
     }
 
     public function approve(PerformancePlan $plan, User $actor): PerformancePlan
@@ -454,7 +472,10 @@ final class PerformancePlanService
         $this->assertStatus($plan, [PlanStatus::UnderReview]);
         $this->access->assertSeparated($actor, $plan->submitted_by, 'approve');
 
-        return $this->move($plan, PlanStatus::Approved, $actor, ['approved_by' => $actor->getKey(), 'approved_at' => now(), 'reviewed_by' => $plan->reviewed_by ?? $actor->getKey(), 'reviewed_at' => $plan->reviewed_at ?? now()]);
+        $plan = $this->move($plan, PlanStatus::Approved, $actor, ['approved_by' => $actor->getKey(), 'approved_at' => now(), 'reviewed_by' => $plan->reviewed_by ?? $actor->getKey(), 'reviewed_at' => $plan->reviewed_at ?? now()]);
+        $this->notifier->toUser(User::query()->find($plan->submitted_by), 'plan_approved', '/performance/plans/'.$plan->getKey());
+
+        return $plan;
     }
 
     public function publish(PerformancePlan $plan, User $actor): PerformancePlan

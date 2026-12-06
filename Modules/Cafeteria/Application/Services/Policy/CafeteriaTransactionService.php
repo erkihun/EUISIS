@@ -6,7 +6,6 @@ namespace Modules\Cafeteria\Application\Services\Policy;
 
 use App\Enums\TransactionStatus;
 use App\Models\Employee;
-use App\Models\IdCard;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -20,6 +19,7 @@ use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransactionConsumedDay;
 use Modules\Entitlements\Contracts\Data\NewServiceTransaction;
 use Modules\Entitlements\Contracts\ServiceDeliveryRegistry;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 /**
  * Persists an approved scan: the transaction with its historical snapshot,
@@ -43,7 +43,7 @@ class CafeteriaTransactionService
      */
     public function record(
         Employee $employee,
-        IdCard $card,
+        IdCardRecord $card,
         Carbon $scannedAt,
         Carbon $serviceDate,
         CafeteriaPolicyResolution $resolution,

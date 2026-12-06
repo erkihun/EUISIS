@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Backbone\Contracts;
 
 use App\Backbone\Data\CardCredential;
-use App\Models\IdCard;
 
 /**
  * The single rule for whether an issued card is a valid credential.
@@ -16,6 +15,4 @@ use App\Models\IdCard;
 interface CardCredentialStatus
 {
     public function forCardUuid(string $cardUuid): ?CardCredential;
-
-    public function evaluate(IdCard $card): CardCredential;
 }

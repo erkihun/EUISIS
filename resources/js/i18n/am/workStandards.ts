@@ -50,7 +50,7 @@ const workStandards = {
     effectiveFrom: 'የሚጸናበት ቀን',
     effectiveTo: 'የሚያበቃበት ቀን (አማራጭ)',
     approve: 'ያጽድቁ',
-    retire: 'አቋርጥ',
+    retire: 'ያቋርጡ',
     approveConfirm: 'ይህን ስሪት ያጸድቃሉ? ከሚጀምርበት ቀን ጀምሮ ሥራን ይለካል፤ ከእሱ በፊት ያለው ስሪት ከአንድ ቀን በፊት ያበቃል። የጸደቀ ስሪት ሊቀየር አይችልም።',
     retireConfirm: 'ይህን ስሪት ያቋርጣሉ? አዲስ ሥራ መለካት ያቆማል። ቀደም ብሎ የተመዘገበ ሥራ በተለካበት እሴት ይቆያል።',
     deleteDraftConfirm: 'ይህን ረቂቅ ስታንዳርድ ይሰርዛሉ?',

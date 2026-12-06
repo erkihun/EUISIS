@@ -398,7 +398,7 @@ export default function LetterheadForm({ organizations, platform, organization, 
                     <Step number={5} title={lt('letterheads.stamp')} help={lt('letterheads.stampHelp')}>
                         <div className="flex flex-wrap items-center gap-4">
                             <div className="flex size-24 shrink-0 items-center justify-center rounded-full border border-dashed border-(--app-border) bg-white dark:bg-gray-100">
-                                {stampPreview ? <img src={stampPreview} alt="" className="max-h-20 max-w-20 object-contain" /> : <span className="px-2 text-center text-xs text-gray-500">{lt('letterheads.noStamp')}</span>}
+                                {stampPreview ? <img src={stampPreview} alt="" className="max-h-20 max-w-20 object-contain" /> : <span className="px-2 text-center text-xs text-(--app-muted-foreground)">{lt('letterheads.noStamp')}</span>}
                             </div>
                             <div className="space-y-2">
                                 <label className={cx(secondaryBtn, 'inline-flex cursor-pointer items-center gap-1.5 focus-within:outline-2 focus-within:outline-[#122170]')}>
@@ -626,7 +626,7 @@ function AreaEditor({ id, area, options, bodyFont, vars, imageUrl, orgLogoKey, o
                         {block.logo && (
                             <div className="flex flex-wrap items-center gap-3 border-t border-(--app-border) px-3 py-2">
                                 <div className="flex size-14 shrink-0 items-center justify-center rounded-control border border-dashed border-(--app-border) bg-white p-1 dark:bg-gray-100">
-                                    {logoUrl ? <img src={logoUrl} alt="" className="max-h-full max-w-full object-contain" /> : <GalleryIcon className="size-6 text-gray-400" aria-hidden="true" />}
+                                    {logoUrl ? <img src={logoUrl} alt="" className="max-h-full max-w-full object-contain" /> : <GalleryIcon className="size-6 text-(--app-muted-foreground)" aria-hidden="true" />}
                                 </div>
                                 <div className="min-w-40 flex-1">
                                     <label htmlFor={`${id}-${position}-logo-size`} className="text-xs text-(--app-muted-foreground)">
@@ -788,7 +788,7 @@ function Rows({ section, rows, page, vars, language, imageUrl, onPick }: {
                                             const url = imageUrl(item.image);
                                             return url
                                                 ? <div key={i} style={{ textAlign: cell.align }}><img src={url} alt="" style={item.full ? { width: '100%', display: 'block' } : { width: `${item.width_mm}mm`, maxHeight: `${(item.width_mm ?? 22) * 1.4}mm`, display: 'inline-block' }} /></div>
-                                                : <div key={i} style={{ textAlign: cell.align }}><span className="inline-flex items-center justify-center rounded border border-dashed border-gray-300 text-gray-400" style={{ width: `${item.width_mm}mm`, height: `${item.width_mm}mm` }}><GalleryIcon className="size-6" aria-hidden="true" /></span></div>;
+                                                : <div key={i} style={{ textAlign: cell.align }}><span className="inline-flex items-center justify-center rounded border border-dashed border-(--app-border-strong) text-gray-400" style={{ width: `${item.width_mm}mm`, height: `${item.width_mm}mm` }}><GalleryIcon className="size-6" aria-hidden="true" /></span></div>;
                                         }
                                         const index = textIndex;
                                         return (

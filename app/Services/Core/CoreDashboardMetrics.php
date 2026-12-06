@@ -5,19 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Core;
 
 use App\Enums\AssignmentStatus;
-use App\Enums\CardRequestStatus;
-use App\Enums\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\HierarchyVersionStatus;
 use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationUnitStatus;
 use App\Models\AuditLog;
-use App\Models\CardRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\ExternalApplication;
 use App\Models\HierarchyVersion;
-use App\Models\IdCard;
 use App\Models\Integration\IntegrationEvent;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
@@ -28,6 +24,10 @@ use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\CardRequestRecord;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 /**
  * The figures on the Core dashboard: how many master records exist and which
@@ -196,12 +196,12 @@ final class CoreDashboardMetrics
             // A separated employee's last assignment stays their latest record but is closed (ADR 0002).
             'assignments_current' => $inOrganizations(EmployeeAssignment::query()->where('is_current', true)->where('assignment_status', AssignmentStatus::Active->value))->count(),
             'employees_unplaced' => Employee::query()->where('status', EmployeeStatus::Active->value)->whereNull('current_assignment_id')->count(),
-            'cards_active' => $ofEmployees(IdCard::query()->where('status', CardStatus::Active->value)->where('is_current', true))->count(),
-            'cards_expiring' => $ofEmployees(IdCard::query()->where('status', CardStatus::Active->value)->where('is_current', true)
+            'cards_active' => $ofEmployees(IdCardRecord::query()->where('status', CardStatus::Active->value)->where('is_current', true))->count(),
+            'cards_expiring' => $ofEmployees(IdCardRecord::query()->where('status', CardStatus::Active->value)->where('is_current', true)
                 ->whereBetween('expires_at', [$now, $now->copy()->addDays(self::EXPIRY_WINDOW_DAYS)]))->count(),
-            'card_requests_open' => $ofEmployees(CardRequest::query()->whereIn('status', [CardRequestStatus::Submitted->value, CardRequestStatus::Verified->value]))->count(),
-            'cards_suspended' => $ofEmployees(IdCard::query()->where('status', CardStatus::Suspended->value))->count(),
-            'cards_revoked' => $ofEmployees(IdCard::query()->where('status', CardStatus::Revoked->value))->count(),
+            'card_requests_open' => $ofEmployees(CardRequestRecord::query()->whereIn('status', [CardRequestStatus::Submitted->value, CardRequestStatus::Verified->value]))->count(),
+            'cards_suspended' => $ofEmployees(IdCardRecord::query()->where('status', CardStatus::Suspended->value))->count(),
+            'cards_revoked' => $ofEmployees(IdCardRecord::query()->where('status', CardStatus::Revoked->value))->count(),
             'users_active' => $this->scope->applyUserScope(User::query()->where('status', 'active'), $user)->count(),
             'applications_active' => ExternalApplication::query()->where('status', 'active')->count(),
             'integration_pending' => Schema::hasTable('integration_events') ? IntegrationEvent::query()->where('status', IntegrationEvent::STATUS_PENDING)->count() : null,

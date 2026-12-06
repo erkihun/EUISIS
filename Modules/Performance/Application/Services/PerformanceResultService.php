@@ -41,6 +41,7 @@ final class PerformanceResultService
         private readonly EpmsSettings $settings,
         private readonly EmployeeScoreCalculator $calculator,
         private readonly PerformanceNotifier $notifier,
+        private readonly AgreementActualsSync $actualsSync,
     ) {}
 
     public static function isFinal(PerformanceResult $result): bool
@@ -61,6 +62,9 @@ final class PerformanceResultService
             if ($current !== null && self::isFinal($current)) {
                 throw ValidationException::withMessages(['result' => __('performance.errors.result_final')]);
             }
+
+            // Score on today's figures: re-measure daily-activity and system items first.
+            $this->actualsSync->syncAgreement($agreement);
 
             $trace = $this->calculator->trace($agreement);
             $weights = $this->settings->componentWeights();

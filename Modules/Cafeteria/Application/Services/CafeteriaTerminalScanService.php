@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Cafeteria\Application\Services;
 
-use App\Models\IdCard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Cafeteria\Contracts\CafeteriaTerminalScan;
 use Modules\Cafeteria\Contracts\Data\CafeteriaScanOutcome;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 /** The NFC terminal path into the QR scan rules (moved from Api\V1\NfcController). */
 final class CafeteriaTerminalScanService implements CafeteriaTerminalScan
@@ -25,7 +25,7 @@ final class CafeteriaTerminalScanService implements CafeteriaTerminalScan
         bool $dryRun,
     ): ?CafeteriaScanOutcome {
         $cafeteria = CafeteriaProvider::whereKey($cafeteriaId)->where('service_provider_id', $serviceProviderId)->where('is_active', true)->first();
-        $card = IdCard::find($cardId);
+        $card = IdCardRecord::find($cardId);
         if ($cafeteria === null || $card === null) {
             return null;
         }

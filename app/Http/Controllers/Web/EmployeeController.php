@@ -24,16 +24,15 @@ use App\Models\AuditLog;
 use App\Models\EducationLevel;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use App\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\User;
 use App\Services\Hierarchy\HierarchyVersionResolver;
 use App\Services\Hierarchy\StructureTree;
-use App\Services\IdCards\IdCardQrCodeRenderer;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\Positions\PositionCapacityService;
+use App\Services\Positions\PositionLockService;
 use App\Services\ReportingLines\ReportingLinePresenter;
 use App\Services\ReportingLines\ReportingLineResolver;
 use App\Support\EmployeePhotoStorage;
@@ -47,6 +46,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Feedback\Contracts\EmployeeFeedbackQr;
 use Modules\Feedback\Contracts\EmployeeFeedbackRatings;
+use Modules\IdCards\Contracts\EmployeeCards;
+use Modules\IdCards\Contracts\QrCodeImages;
 use Throwable;
 
 class EmployeeController extends Controller
@@ -393,7 +394,7 @@ class EmployeeController extends Controller
                     'title_am' => $position->title_am,
                     'organization_id' => $position->organization_id,
                     'organization_unit_id' => $position->organization_unit_id,
-                    'is_locked' => $position->locked_at !== null || app(\App\Services\Positions\PositionLockService::class)->openingExpired($position->unlocked_at),
+                    'is_locked' => $position->locked_at !== null || app(PositionLockService::class)->openingExpired($position->unlocked_at),
                 ]),
             'selectedOrganizationId' => $selectedOrganizationId,
             'selectedOrganizationUnitId' => $selectedOrganizationUnitId,
@@ -673,7 +674,7 @@ class EmployeeController extends Controller
         Employee $employee,
         OrganizationScopeService $organizationScopeService,
         EmployeeFeedbackQr $feedbackQr,
-        IdCardQrCodeRenderer $qrRenderer,
+        QrCodeImages $qrRenderer,
         EmployeeFeedbackRatings $feedbackRatings,
     ): Response {
         $this->authorize('view', $employee);
@@ -726,7 +727,8 @@ class EmployeeController extends Controller
         $subjects = [
             Employee::class => [$employee->getKey()],
             EmployeeAssignment::class => $employee->assignments->pluck('id')->all(),
-            IdCard::class => IdCard::query()->where('employee_id', $employee->getKey())->pluck('id')->all(),
+            // The cards' audit rows, under the names the ID card module stored them with.
+            ...app(EmployeeCards::class)->auditSubjects((string) $employee->getKey()),
         ];
 
         $logs = AuditLog::query()
@@ -769,7 +771,7 @@ class EmployeeController extends Controller
         Request $request,
         Employee $employee,
         EmployeeFeedbackQr $feedbackQr,
-        IdCardQrCodeRenderer $qrRenderer,
+        QrCodeImages $qrRenderer,
     ): array {
         $user = $request->user();
 
@@ -783,7 +785,7 @@ class EmployeeController extends Controller
 
             $idCard = [
                 'url' => $url,
-                'qr_svg' => $qrRenderer->asSvgDataUri($url, 200),
+                'qr_svg' => $qrRenderer->svgDataUri($url, 200),
                 'card_number' => $employee->activeIdCard->card_number,
             ];
         }
@@ -796,7 +798,7 @@ class EmployeeController extends Controller
             if ($link !== null) {
                 $feedback = [
                     'url' => $link->url,
-                    'qr_svg' => $qrRenderer->asSvgDataUri($link->url, 200),
+                    'qr_svg' => $qrRenderer->svgDataUri($link->url, 200),
                     'status' => $link->status,
                 ];
             }
@@ -865,6 +867,8 @@ class EmployeeController extends Controller
             'date_of_birth',
             'gender',
             'nationality',
+            'nationality_en',
+            'ethnicity',
             'employment_type',
             'marital_status',
             'education_level_id',
@@ -874,6 +878,7 @@ class EmployeeController extends Controller
             'service_start_date',
             'address',
             'emergency_contact_name',
+            'emergency_contact_name_en',
             'emergency_contact_phone',
             'status',
             'national_id',
@@ -918,6 +923,10 @@ class EmployeeController extends Controller
         $this->authorize('update', $employee);
 
         $attributes = $request->safe()->except(['photo', 'remove_photo']);
+        // Ethnicity is sensitive: only an editor who may see it may change it.
+        if (! $request->user()?->can('employees.viewPii')) {
+            unset($attributes['ethnicity']);
+        }
         $attributes['full_name'] = trim(implode(' ', array_filter([
             $request->string('first_name')->toString(),
             $request->string('middle_name')->toString(),

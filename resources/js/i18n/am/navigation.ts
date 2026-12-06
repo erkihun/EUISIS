@@ -6,6 +6,7 @@ const navigation = {
         error: 'ማሳወቂያዎችን ማዘመን አልተቻለም።', retry: 'እንደገና ይሞክሩ', previous: 'ቀዳሚ', next: 'ቀጣይ',
     },
     reprintRequired: 'እንደገና ማተም ያስፈልጋል',
+    idCardSettings: 'የመታወቂያ ካርድ ቅንብሮች',
     employeeCorrections: 'የሠራተኛ ማስተካከያዎች',
     accountMenu: 'የመለያ ዝርዝር',
     roleSwitcher: {

@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Organizations;
 
 use App\Enums\AssignmentStatus;
-use App\Enums\CardStatus;
 use App\Enums\OrganizationUnitStatus;
 use App\Models\EmployeeAssignment;
-use App\Models\IdCard;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\UserOrganizationScope;
 use Illuminate\Support\Facades\DB;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 /**
  * Aggregate counters for the organization detail page.
@@ -207,7 +207,7 @@ readonly class OrganizationStatisticsService
     /** @return array<string, int> */
     private function idCardCounts(array $organizationIds): array
     {
-        $byStatus = IdCard::query()
+        $byStatus = IdCardRecord::query()
             ->join('employee_assignments', function ($join) use ($organizationIds): void {
                 $join->on('employee_assignments.employee_id', '=', 'id_cards.employee_id')
                     ->where('employee_assignments.is_current', true)

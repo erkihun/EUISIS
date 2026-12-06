@@ -1,7 +1,7 @@
 const entitlements = {
     title: 'ጥቅማ ጥቅሞች',
     entitlement: 'ጥቅማ ጥቅም',
-    grantEntitlement: 'ጥቅማ ጥቅም ስጥ',
+    grantEntitlement: 'ጥቅማ ጥቅም ይስጡ',
     revokeEntitlement: 'ጥቅማ ጥቅም ይሽሩ',
     entitlementDetails: 'የጥቅማ ጥቅም ዝርዝሮች',
     service: 'አገልግሎት',
@@ -20,7 +20,7 @@ const entitlements = {
     code: 'ኮድ',
     employee: 'ሠራተኛ',
     globalScope: 'ዓለም አቀፍ ወሰን',
-    grant: 'ጥቅማ ጥቅም ስጥ',
+    grant: 'ጥቅማ ጥቅም ይስጡ',
     grantFirst: 'ከቀጣዩ ቅጽ ጋር ለመጀመሪያ ጊዜ ጥቅማ ጥቅም ስጥ።',
     inactive: 'ንቁ አይደለም',
     location: 'ቦታ',

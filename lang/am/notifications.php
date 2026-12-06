@@ -19,7 +19,7 @@ return [
         'card_suspended' => ['title' => 'ካርድ :number ታግዷል', 'body' => 'ካርድ :number ታግዷል፤ እስኪመለስ ድረስ አያረጋግጥም።'],
         'card_revoked' => ['title' => 'ካርድ :number ተሰርዟል', 'body' => 'ካርድ :number ተሰርዟል፤ ካርዱም ሆነ የማረጋገጫ መለያው ከእንግዲህ አያረጋግጡም።'],
         'api_credential_rotated' => ['title' => 'የ:number የAPI ሚስጥር ተተክቷል', 'body' => 'የተገናኘው መተግበሪያ :number ሚስጥር ተተክቷል። የቀድሞው ሚስጥር ከእንግዲህ አይሠራም።'],
-        'api_client_revoked' => ['title' => 'የAPI ደንበኛ :number ተሰርዟል', 'body' => 'የተገናኘው መተግበሪያ :number ተሰርዟል፤ ከእንግዲህ ዋና መዝገቡን መጠየቅ አይችልም።'],
+        'api_client_revoked' => ['title' => 'የAPI ተጠቃሚ ሥርዓት :number ተሰርዟል', 'body' => 'የተገናኘው መተግበሪያ :number ተሰርዟል፤ ከእንግዲህ ዋና መዝገቡን መጠየቅ አይችልም።'],
         'webhook_suspended' => ['title' => 'ዌብሁክ :number ታግዷል', 'body' => 'ዌብሁክ :number በተደጋጋሚ መልእክት ባለመድረሱ ታግዷል። ክስተቶቹ እስኪመለስ ድረስ ይጠባበቃሉ።'],
         'break_glass_requested' => ['title' => 'የአደጋ ጊዜ መዳረሻ ተጠይቋል', 'body' => 'አንድ ሰው የአደጋ ጊዜ መዳረሻ ጠይቋል። ለማጽደቅ ወይም ውድቅ ለማድረግ የደህንነት ማዕከሉን ይክፈቱ።'],
         'break_glass_approved' => ['title' => 'የአደጋ ጊዜ መዳረሻዎ ጸድቋል', 'body' => 'የአደጋ ጊዜ መዳረሻዎ በራሱ እስኪቋረጥ ድረስ በሥራ ላይ ነው። በእሱ ስር የሚያደርጉት ሁሉ በኦዲት መዝገቡ ላይ ምልክት ይደረግበታል።'],

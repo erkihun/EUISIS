@@ -21,6 +21,12 @@ use Spatie\Permission\PermissionRegistrar;
  * The same owner instruction removes the word "settings" from the module:
  * letter_settings becomes letter_standards and letters.settings.manage
  * becomes letters.standards.manage (role grants carried over).
+ *
+ * migration-safety: reviewed (2026-12-06). The legacy letterhead columns are
+ * dropped only after every row still in the fixed shape has been converted into
+ * the page/header/footer/images JSON of its first layout, so no letterhead text,
+ * contact or logo path is lost. The letter_settings rename keeps every row. Each
+ * step checks what is already there, so a failed run on MySQL resumes on retry.
  */
 return new class extends Migration
 {

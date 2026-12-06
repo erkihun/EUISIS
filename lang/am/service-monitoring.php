@@ -22,7 +22,7 @@ return [
         'role_category' => ['appointee_leader' => 'ሹመኛ አመራር', 'merit_leader' => 'ሜሪት አመራር /ዳይሬክተር ቡድን መሪ/', 'professional' => 'ባለሙያ /ሰራተኛ/', 'customer' => 'ተገልጋይ'],
         'reason_category' => ['service_delay' => 'በአገልግሎት ማዘግየት', 'theft_corruption' => 'ሌብነት', 'malpractice' => 'ብልሹ አሰራር'],
         'final_action' => [
-            'warning' => 'የቃልና የጽሁፍ ማስጠንቀቂያ', 'salary_fine' => 'የደመወዝ ቅጣት', 'demotion' => 'ከደረጃ ዝቅ የተደረጉ',
+            'warning' => 'የቃልና የጽሑፍ ማስጠንቀቂያ', 'salary_fine' => 'የደመወዝ ቅጣት', 'demotion' => 'ከደረጃ ዝቅ የተደረጉ',
             'removal_from_responsibility' => 'ከኃላፊነት የተነሱ', 'dismissal' => 'ስንብት',
             'legal_action' => 'የህግ እርምጃ/ፍርድ የተሰጠበት', 'other' => 'ሌላ ካለ',
         ],
@@ -84,7 +84,7 @@ return [
                 'title' => 'የተጠያቂነት የቁጥር መረጃ ማጠቃለያ ቅጽ',
                 'action_column' => 'የተወሰደ እርምጃ',
                 'rows' => [
-                    'warning' => 'የቃልና የጽሁፍ ማስጠንቀቂያ', 'salary_fine' => 'የደመወዝ ቅጣት', 'demotion' => 'ከደረጃ ዝቅ የተደረጉ',
+                    'warning' => 'የቃልና የጽሑፍ ማስጠንቀቂያ', 'salary_fine' => 'የደመወዝ ቅጣት', 'demotion' => 'ከደረጃ ዝቅ የተደረጉ',
                     'removal_from_responsibility' => 'ከኃላፊነት የተነሱ', 'dismissal' => 'ስንብት',
                     'legal_action' => 'የህግ እርምጃ/ፍርድ የተሰጠበት', 'other' => 'ሌላ ካለ',
                 ],
@@ -230,7 +230,7 @@ return [
     ],
 
     'notifications' => [
-        'action' => 'ክፈት',
+        'action' => 'ይክፈቱ',
         'period_opened_subject' => 'የአገልግሎት አሰጣጥ ሪፖርት፡ :period ተከፍቷል',
         'period_opened_body' => ':organization፡ የ:period ሪፖርት ተከፍቷል። የማቅረቢያ ጊዜው :due ነው።',
         'due_in_3_days_subject' => 'የአገልግሎት አሰጣጥ ሪፖርት በ3 ቀን ውስጥ ይጠናቀቃል',

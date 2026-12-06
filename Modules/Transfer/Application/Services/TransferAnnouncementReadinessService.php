@@ -7,6 +7,7 @@ namespace Modules\Transfer\Application\Services;
 use App\Enums\EstablishmentStatus;
 use App\Models\Position;
 use App\Models\PositionEstablishment;
+use App\Services\Positions\PositionCapacityService;
 use Modules\Transfer\Domain\Models\TransferAnnouncement;
 
 /** Produces an explainable, non-mutating publish-readiness decision. */
@@ -60,6 +61,9 @@ readonly class TransferAnnouncementReadinessService
                 $issues[] = $this->issue('ORGANIZATION_MISMATCH', 'An advertised position belongs to another organization.', $line->position_id);
             } elseif ($position === null || ! $position->isSelectable()) {
                 $issues[] = $this->issue('POSITION_NOT_IN_STRUCTURE', 'An advertised position is inactive or no longer in the approved structure.', $line->position_id);
+            } elseif (app(PositionCapacityService::class)->placementRefusal($position->id) === 'validation.position_locked') {
+                // ADR 0055: a locked post cannot take anyone, so it is not advertised.
+                $issues[] = $this->issue('POSITION_LOCKED', (string) __('transfers.publishPositionLocked'), $line->position_id);
             }
             if ($available < 1) {
                 $issues[] = $this->issue('NO_AVAILABLE_CAPACITY', 'An advertised position no longer has approved capacity.', $line->position_id);

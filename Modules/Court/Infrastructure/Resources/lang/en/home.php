@@ -415,7 +415,7 @@ return [
         'recorded' => 'Recorded',
         'filed_on' => 'Filed :date',
         'no_recent_cases' => 'No recent cases are available to display yet.',
-        'footer_description' => 'Dark-blue and orange branded interface for clear public court access.',
+        'footer_description' => 'A clear and accessible public entrance to the services of the administrative court.',
     ],
 
     'public_portal' => [

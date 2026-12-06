@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Employee;
 
-use App\Enums\CardStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EmployeeSelfServiceResource;
 use App\Models\Employee;
 use App\Models\EmployeeCorrectionRequest;
-use App\Services\Employees\EmployeeGradeResolver;
-use App\Models\IdCard;
 use App\Models\User;
 use App\Services\Calendar\WorkCalendarService;
+use App\Services\Employees\EmployeeGradeResolver;
 use App\Support\NotificationPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,6 +22,7 @@ use Modules\DailyWork\Contracts\Data\DailyActivityRoles;
 use Modules\DailyWork\Contracts\EmployeeDailyWork;
 use Modules\Entitlements\Contracts\Data\EntitlementStatus;
 use Modules\Entitlements\Contracts\ReadModels\ServiceTransactionRecord;
+use Modules\IdCards\Contracts\EmployeeCards;
 use Modules\Performance\Contracts\EmployeePerformance;
 use Modules\Transfer\Contracts\EmployeeTransferActivity;
 use Modules\Transport\Contracts\EmployeeTransportActivity;
@@ -66,22 +65,19 @@ class EmployeePortalController extends Controller
         $assignment = $employee->currentAssignment;
 
         // ── ID Card ───────────────────────────────────────────────────────────
-        $idCard = IdCard::query()
-            ->where('employee_id', $employee->id)
-            ->where('is_current', true)
-            ->first();
+        $idCard = app(EmployeeCards::class)->current((string) $employee->id);
 
         $idCardData = null;
         if ($idCard) {
             $idCardData = [
-                'card_number' => $idCard->card_number,
-                'status' => $idCard->status?->value,
-                'expires_at' => $idCard->expires_at?->toDateString(),
-                'activated_at' => $idCard->activated_at?->toDateString(),
-                'is_active' => $idCard->status === CardStatus::Active,
+                'card_number' => $idCard->cardNumber,
+                'status' => $idCard->status,
+                'expires_at' => $idCard->expiresAt,
+                'activated_at' => $idCard->activatedAt,
+                'is_active' => $idCard->isActive,
                 // A reprint flag never invalidates the card; it only asks for a new print.
-                'reprint_required' => (bool) $idCard->reprint_required,
-                'issued_at' => $idCard->issued_at?->toDateString(),
+                'reprint_required' => $idCard->reprintRequired,
+                'issued_at' => $idCard->issuedAt,
             ];
         }
 

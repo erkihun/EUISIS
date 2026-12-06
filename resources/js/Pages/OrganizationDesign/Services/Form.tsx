@@ -26,6 +26,8 @@ type Props = {
     serviceTypes: Option[];
     beneficiaryTypes: string[];
     deliveryChannels: string[];
+    /** Where the institution's functions are recorded, when the user may open that page. */
+    functionsHref: string | null;
 };
 
 /**
@@ -33,7 +35,7 @@ type Props = {
  * draft edit and a new version. On a new service the institution is chosen
  * first and the page reloads that institution's units and functions.
  */
-export default function ServicesForm({ mode, service, organizationId, organizations, organizationFunctions, organizationUnits, classifications, cpcClassifications, isicOptions, serviceTypes, beneficiaryTypes, deliveryChannels }: Props) {
+export default function ServicesForm({ mode, service, organizationId, organizations, organizationFunctions, organizationUnits, classifications, cpcClassifications, isicOptions, serviceTypes, beneficiaryTypes, deliveryChannels, functionsHref }: Props) {
     const { locale, tt } = useDesignText();
 
     const fromService = (s: ServiceRecord): ServiceFormValues => ({
@@ -73,7 +75,7 @@ export default function ServicesForm({ mode, service, organizationId, organizati
                 method={target.method}
                 cancelHref={target.cancelHref}
                 lockCode={mode === 'version'}
-                lookups={{ organizations, functions: organizationFunctions, units: organizationUnits, classifications, cpcClassifications, isicOptions, serviceTypes, beneficiaryTypes, deliveryChannels }}
+                lookups={{ organizations, functions: organizationFunctions, units: organizationUnits, classifications, cpcClassifications, isicOptions, serviceTypes, beneficiaryTypes, deliveryChannels, functionsHref }}
                 onOrganizationChange={mode === 'create' ? (id) => router.get(route('organization-design.services.create'), id ? { organization_id: id } : {}, {
                     preserveState: true, preserveScroll: true, replace: true, only: ['organizationId', 'organizationFunctions', 'organizationUnits'],
                 }) : undefined}

@@ -52,7 +52,7 @@ const vacancies = {
     shortlistApplication: 'ወደ አጭር ዝርዝር ያስገቡ',
     selectApplication: 'ይምረጡ',
     rejectApplication: 'ውድቅ ያድርጉ',
-    initiateTransfer: 'ዝውውር ጀምር',
+    initiateTransfer: 'ዝውውር ይጀምሩ',
     effectiveDate: 'የሚጸናበት ቀን',
     applicationSubmitted: 'ማመልከቻ ቀርቧል።',
     applicationWithdrawn: 'ማመልከቻው ተነስቷል።',

@@ -16,6 +16,7 @@ import { localizedName } from '@/utils/localizedName';
 import { useDisplayFormat } from '@/hooks/useDisplayFormat';
 
 import { buttonClassName } from '@/Components/ui';
+import { BasicIcon, ContactIcon, EmergencyIcon, EmploymentIcon, PersonalIcon, SystemIcon } from '@/Components/employees/EmployeeFormLayout';
 type LocalizedOrganization = { id?: string; name_en: string; name_am?: string | null };
 type LocalizedPosition = { title_en: string; title_am?: string | null };
 
@@ -26,6 +27,7 @@ type EmployeeDetail = {
     middle_name?: string | null;
     last_name: string;
     full_name: string;
+    name_en?: string | null;
     national_id?: string | null;
     phone?: string | null;
     email?: string | null;
@@ -34,6 +36,8 @@ type EmployeeDetail = {
     gender?: string | null;
     address?: string | null;
     nationality?: string | null;
+    nationality_en?: string | null;
+    ethnicity?: string | null;
     employment_type_label?: string | null;
     marital_status?: string | null;
     education_level?: { id: string; name_en: string; name_am: string | null } | null;
@@ -43,6 +47,7 @@ type EmployeeDetail = {
     has_disability?: boolean | null;
     disability_type?: string | null;
     emergency_contact_name?: string | null;
+    emergency_contact_name_en?: string | null;
     emergency_contact_phone?: string | null;
     photo_url?: string | null;
     data_quality_score?: number | null;
@@ -82,16 +87,31 @@ type EmployeeDetail = {
     }>;
 };
 
-function Field({ label, value }: { label: string; value?: React.ReactNode }) {
+function Field({ label, value, wide = false }: { label: string; value?: React.ReactNode; wide?: boolean }) {
     return (
-        <div>
+        <div className={`min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
             <dt className="text-xs font-medium text-(--app-muted-foreground)">
                 {label}
             </dt>
-            <dd className="mt-1 text-sm text-(--app-foreground)">
+            <dd className="mt-1 break-words text-sm text-(--app-foreground)">
                 {value ?? <span className="text-(--app-muted-foreground)">—</span>}
             </dd>
         </div>
+    );
+}
+
+/** One titled group of details, matching a section of the employee form. */
+function DetailSection({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+    return (
+        <section className="rounded-card border border-(--app-border) bg-(--app-surface-muted)/40 p-4">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-(--app-foreground)">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-primary-50 text-primary dark:bg-primary/10" aria-hidden="true">
+                    {icon}
+                </span>
+                {title}
+            </h3>
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">{children}</dl>
+        </section>
     );
 }
 
@@ -250,52 +270,46 @@ export default function EmployeesShow({
                             </dl>
                         </div>
 
-                        {/* Identity details grid */}
-                        <dl className="grid gap-x-8 gap-y-5 border-t border-(--app-border) pt-6 sm:grid-cols-2 lg:grid-cols-4">
-                            <Field label={t('employees.employeeNumber')} value={employee.employee_number} />
-                            <Field label={t('employees.nationalId')} value={formatNationalId(employee.national_id)} />
-                            <Field label={t('employees.employmentStatus')} value={statusLabel(employee.status)} />
-                            <Field label={t('employees.firstName')} value={employee.first_name} />
-                            <Field label={t('employees.middleName')} value={employee.middle_name} />
-                            <Field label={t('employees.lastName')} value={employee.last_name} />
-                            <Field label={t('employees.phone')} value={employee.phone} />
-                            <Field label={t('employees.email')} value={employee.email} />
-                            <Field
-                                label={t('employees.gender')}
-                                value={employee.gender ? t(`employees.${employee.gender}`) : null}
-                            />
-                            <div>
-                                <dt className="text-xs font-medium text-(--app-muted-foreground)">{t('employees.dateOfBirth')}</dt>
-                                <dd className="mt-1 text-sm text-(--app-foreground)"><LocalizedDateDisplay value={employee.date_of_birth} /></dd>
-                            </div>
-                            <Field label={t('employees.dataQualityScore')} value={employee.data_quality_score ?? 0} />
-                        </dl>
-
                         {/*
-                          * Additional employee information. Rendered only on this
-                          * authenticated, organization-scoped detail page — the
-                          * public ID Checker builds its own field list and never
-                          * includes address or emergency contact.
+                          * The details follow the same sections as the create and
+                          * edit forms, so a field is found where it was typed.
+                          * Address and emergency contact appear only on this
+                          * authenticated, organization-scoped page — the public ID
+                          * Checker builds its own field list and never includes them.
                           */}
-                        <div className="mt-6 border-t border-(--app-border) pt-6">
-                            <h3 className="mb-4 text-sm font-semibold text-(--app-foreground)">
-                                {t('employees.sectionAdditional')}
-                            </h3>
-                            <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-                                <Field label={t('employees.address')} value={employee.address} />
-                                <Field label={t('employees.nationality')} value={employee.nationality} />
-                                <Field label={t('employees.employmentType')} value={employee.employment_type_label} />
-                                <Field label={t('employees.emergencyContactName')} value={employee.emergency_contact_name} />
-                                <Field label={t('employees.emergencyContactPhone')} value={employee.emergency_contact_phone} />
-                            </dl>
-                        </div>
+                        <div className="grid gap-5 border-t border-(--app-border) pt-6 xl:grid-cols-2">
+                            <DetailSection icon={<BasicIcon />} title={t('employees.sectionBasic')}>
+                                <Field label={t('employees.employeeNumber')} value={employee.employee_number} />
+                                <Field label={t('employees.firstName')} value={employee.first_name} />
+                                <Field label={t('employees.middleName')} value={employee.middle_name} />
+                                <Field label={t('employees.lastName')} value={employee.last_name} />
+                                <Field label={t('employees.fullNameEn')} value={employee.name_en} wide />
+                            </DetailSection>
 
-                        {/* Statistical information; the disability fields only for those who may see health data. */}
-                        <div className="mt-6 border-t border-(--app-border) pt-6">
-                            <h3 className="mb-4 text-sm font-semibold text-(--app-foreground)">
-                                {t('employees.sectionStatistics')}
-                            </h3>
-                            <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+                            <DetailSection icon={<PersonalIcon />} title={t('employees.sectionPersonal')}>
+                                <Field label={t('employees.gender')} value={employee.gender ? t(`employees.${employee.gender}`) : null} />
+                                <Field label={t('employees.dateOfBirth')} value={employee.date_of_birth ? <LocalizedDateDisplay value={employee.date_of_birth} /> : null} />
+                                <Field label={t('employees.nationalId')} value={employee.national_id ? formatNationalId(employee.national_id) : null} />
+                                <Field label={t('employees.nationalityAm')} value={employee.nationality} />
+                                <Field label={t('employees.nationalityEn')} value={employee.nationality_en} />
+                                {employee.can_view_sensitive && (
+                                    <Field label={t('employees.ethnicity')} value={employee.ethnicity} />
+                                )}
+                            </DetailSection>
+
+                            <DetailSection icon={<ContactIcon />} title={t('employees.sectionContact')}>
+                                <Field label={t('employees.phone')} value={employee.phone} />
+                                <Field label={t('employees.email')} value={employee.email} />
+                                <Field label={t('employees.address')} value={employee.address} wide />
+                            </DetailSection>
+
+                            <DetailSection icon={<EmploymentIcon />} title={t('employees.sectionEmployment')}>
+                                <Field label={t('employees.employmentType')} value={employee.employment_type_label} />
+                                <Field label={t('employees.employmentStatus')} value={statusLabel(employee.status)} />
+                            </DetailSection>
+
+                            {/* Statistical information; the disability fields only for those who may see health data. */}
+                            <DetailSection icon={<SystemIcon />} title={t('employees.sectionStatistics')}>
                                 <Field label={t('employees.maritalStatus')} value={employee.marital_status ? t(`employees.maritalStatus_${employee.marital_status}`) : null} />
                                 <Field label={t('employees.educationLevel')} value={employee.education_level ? localizedName(employee.education_level.name_en, employee.education_level.name_am, locale) : null} />
                                 <Field label={t('employees.fieldOfStudy')} value={employee.field_of_study} />
@@ -310,7 +324,13 @@ export default function EmployeesShow({
                                                 : t('common.no')}
                                     />
                                 )}
-                            </dl>
+                            </DetailSection>
+
+                            <DetailSection icon={<EmergencyIcon />} title={t('employees.sectionEmergency')}>
+                                <Field label={t('employees.emergencyContactNameAm')} value={employee.emergency_contact_name} />
+                                <Field label={t('employees.emergencyContactNameEn')} value={employee.emergency_contact_name_en} />
+                                <Field label={t('employees.emergencyContactPhone')} value={employee.emergency_contact_phone} />
+                            </DetailSection>
                         </div>
                     </div>
                 </div>

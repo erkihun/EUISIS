@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\CardStatus;
 use App\Enums\DisabilityType;
 use App\Enums\EmployeeStatus;
 use App\Enums\EmploymentType;
 use App\Enums\MaritalStatus;
 use App\Models\Concerns\HasIntegrationEvents;
 use App\Models\Concerns\HasUuidPrimaryKey;
-use App\Observers\EmployeeCardImpactObserver;
 use App\Observers\EmployeeDuplicateFlagObserver;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -24,6 +22,9 @@ use Modules\Entitlements\Contracts\ReadModels\EntitlementRecord;
 use Modules\Feedback\Contracts\Data\FeedbackTokenStatus;
 use Modules\Feedback\Contracts\ReadModels\EmployeeFeedbackTokenRecord;
 use Modules\Feedback\Contracts\ReadModels\ServiceFeedbackRecord;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\CardRequestRecord;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\Transfer\Contracts\ReadModels\TransferApplicationRecord;
 
 class Employee extends Model
@@ -34,7 +35,6 @@ class Employee extends Model
     protected static function booted(): void
     {
         // After the integration-event projector, as before (both run once booting is over).
-        static::whenBooted(fn () => static::observe(EmployeeCardImpactObserver::class));
         static::whenBooted(fn () => static::observe(EmployeeDuplicateFlagObserver::class));
     }
 
@@ -51,6 +51,8 @@ class Employee extends Model
         'date_of_birth',
         'gender',
         'nationality',
+        'nationality_en',
+        'ethnicity',
         'employment_type',
         'marital_status',
         'education_level_id',
@@ -62,6 +64,7 @@ class Employee extends Model
         'email',
         'address',
         'emergency_contact_name',
+        'emergency_contact_name_en',
         'emergency_contact_phone',
         'emergency_contact_relationship',
         'preferred_language',
@@ -162,12 +165,13 @@ class Employee extends Model
 
     public function cardRequests(): HasMany
     {
-        return $this->hasMany(CardRequest::class);
+        return $this->hasMany(CardRequestRecord::class);
     }
 
+    /** The card that is valid today, as the ID card module publishes it (read-only). */
     public function activeIdCard(): HasOne
     {
-        return $this->hasOne(IdCard::class)
+        return $this->hasOne(IdCardRecord::class)
             ->where('status', CardStatus::Active)
             ->whereNull('revoked_at')
             ->where(function ($query): void {

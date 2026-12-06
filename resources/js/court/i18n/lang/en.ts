@@ -723,7 +723,7 @@ const lang: Record<string, unknown> = {
         "address": "Address",
         "admin_access_label": "Administrative Access",
         "admin_login_headline": "Secure administrative access for court operations and judicial workflows.",
-        "admin_login_intro": "Manage cases, hearings, appeals, notifications, and system settings in a structured enterprise workspace designed for high-trust institutions.",
+        "admin_login_intro": "Manage the cases, hearings, appeals, notifications and system settings of the court from one workspace.",
         "admin_login_subtitle": "Use your administrator credentials to access the court management dashboard.",
         "admin_portal": "Admin Portal",
         "admin_system_label": "Court Case Management System",
@@ -2627,7 +2627,7 @@ const lang: Record<string, unknown> = {
             "recorded": "Recorded",
             "filed_on": "Filed :date",
             "no_recent_cases": "No recent cases are available to display yet.",
-            "footer_description": "Dark-blue and orange branded interface for clear public court access."
+            "footer_description": "A clear and accessible public entrance to the services of the administrative court."
         },
         "public_portal": {
             "badge": "Court public portal",

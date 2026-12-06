@@ -6,13 +6,13 @@ namespace Modules\Cafeteria\Application\Actions;
 
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
-use App\Models\IdCard;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Modules\Cafeteria\Application\Services\CafeteriaQrScanService;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\Providers\Contracts\Data\PortalActor;
 
 readonly class ProcessCafeteriaQrScanAction
@@ -31,7 +31,7 @@ readonly class ProcessCafeteriaQrScanAction
      * @return array{allowed: bool, result_code: string, transaction: CafeteriaTransaction|null, denial_reason: string|null}
      */
     public function execute(
-        string|IdCard $qrToken,
+        string|IdCardRecord $qrToken,
         CafeteriaProvider $provider,
         ?Carbon $scannedAt = null,
         User|PortalActor|null $actor = null,

@@ -9,9 +9,7 @@ use App\Backbone\Contracts\CredentialLookup;
 use App\Backbone\Contracts\ServiceEligibility;
 use App\Backbone\Data\CredentialFormat;
 use App\Enums\AuditEventType;
-use App\Models\CardVerification;
 use App\Models\ExternalApplication;
-use App\Models\IdCard;
 use App\Models\User;
 use App\Services\Integration\IntegrationAccessService;
 use Illuminate\Http\Request;
@@ -19,6 +17,9 @@ use Modules\Entitlements\Contracts\Data\EntitlementStatus;
 use Modules\Entitlements\Domain\Models\Entitlement;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceType;
+use Modules\IdCards\Contracts\CardVerificationLog;
+use Modules\IdCards\Contracts\Data\NewCardVerification;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 readonly class VerifyCardForServiceAction
 {
@@ -34,7 +35,7 @@ readonly class VerifyCardForServiceAction
         // Token format "<card id>|<raw token>" (no PII), parsed and checked against
         // the stored SHA-256 hash by the backbone credential lookup.
         $credential = $this->credentials->resolveScan($token, CredentialFormat::Token);
-        $card = $credential === null ? null : IdCard::query()
+        $card = $credential === null ? null : IdCardRecord::query()
             ->with('employee.currentAssignment')
             ->find($credential->cardRecordUuid);
 
@@ -45,7 +46,7 @@ readonly class VerifyCardForServiceAction
         return $this->verifyResolvedCard($card, $serviceType, $provider, $actor, $request);
     }
 
-    public function verifyResolvedCard(IdCard $card, ServiceType $serviceType, ?ServiceProvider $provider, ?User $actor = null, ?Request $request = null): array
+    public function verifyResolvedCard(IdCardRecord $card, ServiceType $serviceType, ?ServiceProvider $provider, ?User $actor = null, ?Request $request = null): array
     {
         $serviceEligibility = $this->serviceEligibility->checkCard(
             (string) $card->getKey(),
@@ -131,16 +132,17 @@ readonly class VerifyCardForServiceAction
             'quota_remaining' => $entitlement->quota_limit !== null ? max(0, $entitlement->quota_limit - $entitlement->quota_used) : null,
         ];
 
-        CardVerification::query()->create([
-            'id_card_id' => $card->id,
-            'service_type_id' => $serviceType->id,
-            'service_provider_id' => $provider?->id,
-            'result_code' => 'verified',
-            'allowed' => true,
-            'request_ip' => $request?->ip(),
-            'request_user_agent' => $request?->userAgent(),
-            'response_payload' => $response,
-        ]);
+        // The verification record belongs to the ID card module.
+        app(CardVerificationLog::class)->record(new NewCardVerification(
+            cardId: (string) $card->id,
+            serviceTypeId: (string) $serviceType->id,
+            servicePointId: $provider === null ? null : (string) $provider->id,
+            resultCode: 'verified',
+            allowed: true,
+            requestIp: $request?->ip(),
+            requestUserAgent: $request?->userAgent(),
+            responsePayload: $response,
+        ));
 
         $this->writeAuditLogAction->execute(
             AuditEventType::VerificationPerformed,
@@ -154,7 +156,7 @@ readonly class VerifyCardForServiceAction
         return $response;
     }
 
-    private function deny(string $resultCode, ?IdCard $card, ServiceType $serviceType, ?ServiceProvider $provider, ?User $actor, ?Request $request, bool $withholdStatus = false): array
+    private function deny(string $resultCode, ?IdCardRecord $card, ServiceType $serviceType, ?ServiceProvider $provider, ?User $actor, ?Request $request, bool $withholdStatus = false): array
     {
         $messageKey = "service-eligibility.reasons.{$resultCode}";
         $localizedMessage = __($messageKey);
@@ -169,16 +171,16 @@ readonly class VerifyCardForServiceAction
             'service_type' => $serviceType->code,
         ];
 
-        CardVerification::query()->create([
-            'id_card_id' => $card?->id,
-            'service_type_id' => $serviceType->id,
-            'service_provider_id' => $provider?->id,
-            'result_code' => $resultCode,
-            'allowed' => false,
-            'request_ip' => $request?->ip(),
-            'request_user_agent' => $request?->userAgent(),
-            'response_payload' => $response,
-        ]);
+        app(CardVerificationLog::class)->record(new NewCardVerification(
+            cardId: $card === null ? null : (string) $card->id,
+            serviceTypeId: (string) $serviceType->id,
+            servicePointId: $provider === null ? null : (string) $provider->id,
+            resultCode: $resultCode,
+            allowed: false,
+            requestIp: $request?->ip(),
+            requestUserAgent: $request?->userAgent(),
+            responsePayload: $response,
+        ));
 
         $this->writeAuditLogAction->execute(
             AuditEventType::VerificationPerformed,

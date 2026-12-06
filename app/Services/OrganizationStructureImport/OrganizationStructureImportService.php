@@ -26,6 +26,7 @@ use App\Models\OrganizationUnitRelationship;
 use App\Models\Position;
 use App\Models\User;
 use App\Services\CodeGeneration\PositionCodeContextResolver;
+use App\Services\Positions\PositionLockService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -645,7 +646,7 @@ class OrganizationStructureImportService
 
                 $employee->update(['current_assignment_id' => $assignment->id]);
                 // An opened approved position closes again once filled (ADR 0055).
-                app(\App\Services\Positions\PositionLockService::class)->relockAfterPlacement($position->id, $actor);
+                app(PositionLockService::class)->relockAfterPlacement($position->id, $actor);
 
                 EmploymentStatusHistory::query()->create([
                     'employee_id' => $employee->id,

@@ -6,7 +6,7 @@ import PageHeader from '@/Components/PageHeader';
 import AppMetricCard from '@/Components/ui/AppMetricCard';
 import { Empty, Section, filterInputCls, formatScore, pageCls, panelCls, secondaryBtn } from '@/Components/performance/ui';
 import { useLocale } from '@/hooks/useLocale';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Alert, StatusBadge as UiStatusBadge, type Tone } from '@euisis/ui';
 import { AlertTriangle } from '@/Components/Icons';
 import type { FormEvent, ReactNode } from 'react';
@@ -106,6 +106,13 @@ export function OversightLayout({ title, description, shell, actions, children, 
             </div>
         </AuthenticatedLayout>
     );
+}
+
+/** Validation and refusal messages of any form on the page (actions post back to it). */
+export function PageErrors() {
+    const messages = Object.values((usePage().props.errors ?? {}) as Record<string, string>);
+    if (messages.length === 0) return null;
+    return <div role="alert" className="rounded-panel border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"><ul className="list-disc ps-5">{messages.map((message) => <li key={message}>{message}</li>)}</ul></div>;
 }
 
 export function NeedsDecision({ items }: { items: string[] }) {

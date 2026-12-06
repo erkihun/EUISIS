@@ -324,7 +324,10 @@ final class EmployeeAgreementService
         $this->access->authorize($this->access->isOwn($actor, $agreement) && $actor->can('employee_performance_agreements.view_own'));
         $this->assertStatus($agreement, [AgreementStatus::PendingEmployeeReview]);
 
-        return $this->move($agreement, AgreementStatus::PendingManagerApproval, $actor, ['employee_acknowledged_at' => now()]);
+        $this->move($agreement, AgreementStatus::PendingManagerApproval, $actor, ['employee_acknowledged_at' => now()]);
+        $this->notifier->toUser($agreement->manager, 'agreement_acknowledged', '/performance/agreements/'.$agreement->getKey());
+
+        return $agreement;
     }
 
     public function returnAgreement(EmployeePerformanceAgreement $agreement, string $reason, User $actor): EmployeePerformanceAgreement
@@ -336,6 +339,8 @@ final class EmployeeAgreementService
         $this->move($agreement, AgreementStatus::Returned, $actor, ['return_reason' => $reason], $reason);
         if (! $byEmployee) {
             $this->notifier->toEmployee($agreement->employee, 'agreement_returned', $agreement);
+        } else {
+            $this->notifier->toUser($agreement->manager, 'agreement_returned_by_employee', '/performance/agreements/'.$agreement->getKey());
         }
 
         return $agreement;

@@ -337,7 +337,7 @@ const employees = {
     duplicates: {
         title: 'የመደጋገም ስጋት',
         description: 'የተጠቆመው እያንዳንዱ ሠራተኛ፣ የተዛመደበት መዝገብ እና አንድ ሆነው የተገኙት መረጃዎች።',
-        backToEmployees: 'ወደ ሠራተኞች ዝርዝር ተመለስ',
+        backToEmployees: 'ወደ ሠራተኞች ዝርዝር ይመለሱ',
         byFieldLabel: 'የተደጋገመው መረጃ',
         totalFlags: 'በእርስዎ ተቋማት ውስጥ :count መዝገቦች ተጠቁመዋል',
         allFields: 'ሁሉም',
@@ -395,7 +395,7 @@ const employees = {
     registryScope: 'ማግኘት የሚችሏቸው ሁሉም ተቋማት',
     registryFilters: 'የሠራተኛ መዝገብ ማጣሪያዎች',
     registryResults: 'ከ:total ሠራተኞች :from-:to በማሳየት ላይ',
-    registryApplyHint: 'ለውጦችዎን ለማስፈጸም "አጣራ" የሚለውን ይጫኑ።',
+    registryApplyHint: 'ለውጦችዎን ለማስፈጸም "ያጣሩ" የሚለውን ይጫኑ።',
     registryDependentHint: 'የክፍል እና የሥራ መደብ አማራጮች በተመረጠው ተቋም መሠረት ይቀየራሉ።',
     registryPagination: 'የሠራተኛ መዝገብ ገጽ አሰሳ',
     registryPageLimit: 'በገጽ ማሰስ የሚቻለው የመጀመሪያዎቹን 10,000 ውጤቶች ብቻ ነው። ከዚያ በኋላ ያለን ሠራተኛ ለማግኘት በስም ወይም በሠራተኛ መለያ ቁጥር ይፈልጉ፣ ወይም በተቋም ያጣሩ።',
@@ -416,6 +416,18 @@ const employees = {
     sectionAdditionalHelp: 'የመኖሪያ አድራሻ፣ ዜግነት እና በአስቸኳይ ጊዜ የሚገኝ ተጠሪ።',
     addressPlaceholder: 'ክፍለ ከተማ፣ ወረዳ፣ የቤት ቁጥር',
     nationalityPlaceholder: 'ምሳሌ፦ ኢትዮጵያዊ',
+    nationalityAm: 'ዜግነት (በአማርኛ)',
+    nationalityAmPlaceholder: 'ምሳሌ፦ ኢትዮጵያዊ',
+    nationalityEn: 'ዜግነት (በእንግሊዝኛ)',
+    nationalityEnPlaceholder: 'ምሳሌ፦ Ethiopian',
+    ethnicity: 'ብሔር',
+    ethnicityPlaceholder: 'ሠራተኛው በሚገልጸው መሠረት',
+    ethnicityHint: 'ጥንቃቄ የሚያሻው የግል መረጃ ነው። የሚያዩት የግል መለያ መረጃ እንዲያዩ የተፈቀደላቸው ብቻ ናቸው።',
+    emergencyContactNameAm: 'የአስቸኳይ ጊዜ ተጠሪ ስም (በአማርኛ)',
+    emergencyContactNameEn: 'የአስቸኳይ ጊዜ ተጠሪ ስም (በእንግሊዝኛ)',
+    emergencyContactNameEnPlaceholder: 'ስሙ በእንግሊዝኛ ፊደል',
+    sectionPersonal: 'የግል መረጃ',
+    sectionPersonalHelp: 'ጾታ፣ የትውልድ ቀን፣ ብሔራዊ መታወቂያ፣ ዜግነት እና ብሔር።',
     selectEmploymentStatus: 'የቅጥር ሁኔታ ይምረጡ',
 
     // Create page — dependent selects
@@ -440,7 +452,7 @@ const employees = {
     selectVacantPosition: 'ክፍት የሥራ መደብ ይምረጡ',
     // Form sections (Create / Edit)
     sectionBasic: 'መሠረታዊ መረጃ',
-    sectionBasicHelp: 'የሠራተኛ ቁጥር፣ ሕጋዊ ስም እና መለያ።',
+    sectionBasicHelp: 'የሠራተኛ ቁጥር፣ ሕጋዊ ስም እና ፎቶ።',
     sectionContact: 'የግንኙነት መረጃ',
     sectionContactHelp: 'ሠራተኛው በዕለት ተዕለት የሚገኝበት መንገድ።',
     sectionEmployment: 'የቅጥር መረጃ',
@@ -453,7 +465,7 @@ const employees = {
     // Actions
     updateEmployee: 'ሠራተኛ ያዘምኑ',
     updateDescription: 'የዚህን ሠራተኛ የግል፣ የግንኙነት እና የቅጥር መረጃ ያዘምኑ።',
-    saveAndView: 'አስቀምጥ እና ይመልከቱ',
+    saveAndView: 'ያስቀምጡ እና ይመልከቱ',
     requiredField: 'ያስፈልጋል',
 
     // Position context

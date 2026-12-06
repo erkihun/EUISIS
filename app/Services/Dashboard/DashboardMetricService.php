@@ -7,28 +7,19 @@ namespace App\Services\Dashboard;
 use App\Actions\Employees\RefreshDuplicateFlagsAction;
 use App\Enums\AssignmentStatus;
 use App\Enums\AuditEventType;
-use App\Enums\CardRequestStatus;
-use App\Enums\CardStatus;
 use App\Enums\EmployeeStatus;
 use App\Enums\TransferStatus;
 use App\Models\ApiEndpointDefinition;
 use App\Models\ApiRequestLog;
 use App\Models\AuditLog;
-use App\Models\CardPrintBatch;
-use App\Models\CardRequest;
-use App\Models\CardVerification;
 use App\Models\Employee;
 use App\Models\EmployeeDuplicateFlag;
 use App\Models\EmployeeTransfer;
 use App\Models\ExternalApplication;
 use App\Models\HierarchyVersion;
-use App\Models\IdCard;
-use App\Models\NfcCredential;
-use App\Models\NfcVerificationLog;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
 use App\Models\Position;
-use App\Models\ServiceTerminal;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +32,15 @@ use Modules\Entitlements\Contracts\ReadModels\ServicePointRecord;
 use Modules\Entitlements\Contracts\ReadModels\ServiceTransactionRecord;
 use Modules\Feedback\Contracts\Data\ServiceFeedbackStatus;
 use Modules\Feedback\Contracts\ReadModels\ServiceFeedbackRecord;
+use Modules\IdCards\Contracts\Data\CardRequestStatus;
+use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\CardPrintBatchRecord;
+use Modules\IdCards\Contracts\ReadModels\CardRequestRecord;
+use Modules\IdCards\Contracts\ReadModels\CardVerificationRecord;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
+use Modules\IdCards\Contracts\ReadModels\NfcCredentialRecord;
+use Modules\IdCards\Contracts\ReadModels\NfcVerificationLogRecord;
+use Modules\IdCards\Contracts\ReadModels\ServiceTerminalRecord;
 
 class DashboardMetricService
 {
@@ -320,7 +320,7 @@ class DashboardMetricService
         if ($can['cards']) {
             $cards['cards'] = [
                 'expiringSoonCount' => $this->expiringCardsCount($scope),
-                'pendingPrintBatches' => CardPrintBatch::query()->where('status', 'pending')->count(),
+                'pendingPrintBatches' => CardPrintBatchRecord::query()->where('status', 'pending')->count(),
                 'duplicateActiveCardWarnings' => $this->duplicateActiveCardWarnings($scope),
             ];
         }
@@ -434,7 +434,7 @@ class DashboardMetricService
                 'inactiveTerminals' => $this->serviceTerminalQuery($scope)->where('service_terminals.status', '!=', 'active')->count(),
                 // NFC taps are counted separately from QR card verifications:
                 // they are different credentials and must never be summed.
-                'verificationsToday' => NfcVerificationLog::query()
+                'verificationsToday' => NfcVerificationLogRecord::query()
                     ->whereBetween('nfc_verification_logs.occurred_at', $this->todayBounds())
                     ->whereIn('nfc_verification_logs.nfc_credential_id', $this->nfcCredentialQuery($scope)->select('nfc_credentials.id'))
                     ->count(),
@@ -890,7 +890,7 @@ class DashboardMetricService
         // organization scope. Joining 3.75M cards to 3M employees and their
         // assignments for a city-wide view, where nothing filters on them, cost
         // 9–18 s per card figure at 3M employees (production-readiness/database-capacity.md).
-        return IdCard::query()
+        return IdCardRecord::query()
             ->when(
                 ! $scope['global_access'] && ! $scope['provider_only'] && $scope['organization_ids'] !== [],
                 fn (Builder $query) => $query
@@ -1033,7 +1033,7 @@ class DashboardMetricService
 
     public function nfcCredentialQuery(array $scope): Builder
     {
-        return NfcCredential::query()
+        return NfcCredentialRecord::query()
             ->join('id_cards as nfc_card', 'nfc_card.id', '=', 'nfc_credentials.id_card_id')
             ->join('employees as nfc_employee', 'nfc_employee.id', '=', 'nfc_card.employee_id')
             ->leftJoin('employee_assignments as nfc_scope_assignment', 'nfc_scope_assignment.id', '=', 'nfc_employee.current_assignment_id')
@@ -1050,7 +1050,7 @@ class DashboardMetricService
     /** Terminals carry their own organization, so they scope directly. */
     public function serviceTerminalQuery(array $scope): Builder
     {
-        return ServiceTerminal::query()
+        return ServiceTerminalRecord::query()
             ->when(
                 ! $scope['global_access'] && $scope['organization_ids'] !== [],
                 fn (Builder $query) => $query->whereIn('service_terminals.organization_id', $scope['organization_ids'])
@@ -1063,7 +1063,7 @@ class DashboardMetricService
 
     public function cardRequestQuery(array $scope): Builder
     {
-        return CardRequest::query()
+        return CardRequestRecord::query()
             ->join('employees as card_request_employee', 'card_request_employee.id', '=', 'card_requests.employee_id')
             ->leftJoin('employee_assignments as card_request_scope_assignment', 'card_request_scope_assignment.id', '=', 'card_request_employee.current_assignment_id')
             ->when(
@@ -1126,7 +1126,7 @@ class DashboardMetricService
 
     public function verificationQuery(array $scope): Builder
     {
-        return CardVerification::query()
+        return CardVerificationRecord::query()
             ->leftJoin('service_providers as verification_provider', 'verification_provider.id', '=', 'card_verifications.service_provider_id')
             ->leftJoin('id_cards as verification_card', 'verification_card.id', '=', 'card_verifications.id_card_id')
             ->leftJoin('employees as verification_employee', 'verification_employee.id', '=', 'verification_card.employee_id')

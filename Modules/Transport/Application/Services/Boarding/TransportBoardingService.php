@@ -9,7 +9,6 @@ use App\Backbone\Contracts\ServiceEligibility;
 use App\Enums\AuditEventType;
 use App\Enums\EmployeeStatus;
 use App\Models\Employee;
-use App\Models\IdCard;
 use App\Models\User;
 use App\Support\Features;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -17,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\Providers\Contracts\ProviderDirectory;
 use Modules\Transport\Application\Services\TransportEligibilityService;
 use Modules\Transport\Application\Services\TransportExceptionRecorder;
@@ -348,7 +348,7 @@ final class TransportBoardingService
     }
 
     /** A refused scan is evidence too: one rejected row, outside the boarding transaction. @param array<string, mixed> $extra @param array<string, mixed>|null $eligibility */
-    private function writeRefusal(BoardingRequest $request, string $nonce, Carbon $boardedAt, Employee $employee, ?IdCard $card, ?TransportTrip $trip, ?TransportRoute $route, ?TransportRouteStop $stop, string $code, array $extra = [], ?array $eligibility = null): TransportTransaction
+    private function writeRefusal(BoardingRequest $request, string $nonce, Carbon $boardedAt, Employee $employee, ?IdCardRecord $card, ?TransportTrip $trip, ?TransportRoute $route, ?TransportRouteStop $stop, string $code, array $extra = [], ?array $eligibility = null): TransportTransaction
     {
         $row = $this->row($request, $nonce, $boardedAt, $employee, $card, $trip, $route, $stop, false, $code, $eligibility, TransportTransaction::legFor($boardedAt->toDateString(), $trip?->direction));
         $row['metadata'] = array_filter(($row['metadata'] ?? []) + $extra);
@@ -357,7 +357,7 @@ final class TransportBoardingService
     }
 
     /** @param array<string, mixed>|null $eligibility @return array<string, mixed> */
-    private function row(BoardingRequest $request, string $nonce, Carbon $boardedAt, Employee $employee, ?IdCard $card, ?TransportTrip $trip, ?TransportRoute $route, ?TransportRouteStop $stop, bool $accepted, string $resultCode, ?array $eligibility, ?string $leg): array
+    private function row(BoardingRequest $request, string $nonce, Carbon $boardedAt, Employee $employee, ?IdCardRecord $card, ?TransportTrip $trip, ?TransportRoute $route, ?TransportRouteStop $stop, bool $accepted, string $resultCode, ?array $eligibility, ?string $leg): array
     {
         return [
             'provider_id' => $request->providerId,

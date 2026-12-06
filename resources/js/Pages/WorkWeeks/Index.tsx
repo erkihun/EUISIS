@@ -201,7 +201,7 @@ function AssignmentRow({ assignment: a, name, ending, onEnding }: {
             </tr>
             {ending && (
                 <tr className="bg-(--app-surface-muted)">
-                    <td colSpan={6} className="px-4 py-3">
+                    <td colSpan={6} className={tableCellClassName}>
                         <form onSubmit={end} className="flex flex-wrap items-end gap-3">
                             <label className="space-y-1 text-sm">
                                 <span className="block font-medium text-(--app-foreground)">{t('workWeeks.endLastDay')}</span>

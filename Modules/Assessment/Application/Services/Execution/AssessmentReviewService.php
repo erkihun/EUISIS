@@ -8,11 +8,13 @@ use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Models\User;
 use App\Services\OrganizationScope\OrganizationScopeService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Modules\Assessment\Application\Notifications\AssessmentNotification;
 use Modules\Assessment\Application\Services\Oversight\AssessmentResultDistributionService;
+use Modules\Assessment\Domain\Models\AssessmentInstitutionSubmission;
 use Modules\Assessment\Domain\Models\AssessmentRecord;
 use Modules\Assessment\Domain\Models\AssessmentResponse;
 use Modules\Assessment\Domain\Models\AssessmentResultBandPolicy;
@@ -66,7 +68,7 @@ class AssessmentReviewService
         }
         $reviewers = $record->reviewer_id
             ? User::query()->whereKey($record->reviewer_id)->get()
-            : User::permission('assessments.finalize')->where('status', 'active')->limit(50)->get()->filter(fn (User $u) => $this->canFinalize($u, $record));
+            : $this->finalizersFor($record);
         if ($reviewers->isNotEmpty()) {
             Notification::send($reviewers, new AssessmentNotification('assessment_review_pending', route('assessment-reviews.index', [], false), ['database']));
         }
@@ -85,6 +87,7 @@ class AssessmentReviewService
             if ($response->status !== 'submitted' || $record->isFinalized()) {
                 throw ValidationException::withMessages(['response' => __('assessments.execution.cannot_return')]);
             }
+            $this->assertResultsOpen($record, allowClosedCycle: false);
             $response->revisions()->create([
                 'revision_no' => (int) $response->revisions()->max('revision_no') + 1,
                 'items' => $response->items()->get(['criterion_id', 'rating_option_id', 'score_snapshot', 'comment'])->toArray(),
@@ -107,6 +110,9 @@ class AssessmentReviewService
             if ($record->status !== 'submitted') {
                 throw ValidationException::withMessages(['record' => __('assessments.execution.cannot_finalize')]);
             }
+            // Outstanding reviews may still be completed after the cycle closes,
+            // but never after the city finalized the institution's results.
+            $this->assertResultsOpen($record, allowClosedCycle: true);
             $result = $this->calculator->calculate($record);
             if ($result === null) {
                 throw ValidationException::withMessages(['record' => __('assessments.execution.incomplete')]);
@@ -126,6 +132,7 @@ class AssessmentReviewService
             if (! $record->isFinalized()) {
                 throw ValidationException::withMessages(['record' => __('assessments.execution.not_finalized')]);
             }
+            $this->assertResultsOpen($record, allowClosedCycle: false);
             $old = $record->only(['status', 'percentage', 'contribution', 'band_code', 'finalized_at', 'finalized_by']);
             $record->update(['status' => 'submitted', 'reopened_at' => now(), 'reopen_reason' => $reason, 'finalized_at' => null, 'finalized_by' => null,
                 'reviewed_at' => null, 'acknowledged_at' => null, 'acknowledged_by' => null, 'band_code' => null, 'band_label_en' => null, 'band_label_am' => null, 'band_policy_id' => null]);
@@ -153,6 +160,46 @@ class AssessmentReviewService
         if ($employeeUsers->isNotEmpty()) {
             Notification::send($employeeUsers, new AssessmentNotification('assessment_result_available', route('employee.assessments.index', [], false), ['database']));
         }
+    }
+
+    /**
+     * Official results stay as the city approved them: once the institution's
+     * submission for the cycle is finalized nothing on its records may change,
+     * and a closed cycle cannot be reopened or sent back to evaluators.
+     */
+    private function assertResultsOpen(AssessmentRecord $record, bool $allowClosedCycle): void
+    {
+        if ($record->assessment_cycle_id === null) {
+            return;
+        }
+        if (AssessmentInstitutionSubmission::query()->where('assessment_cycle_id', $record->assessment_cycle_id)
+            ->where('organization_id', $record->organization_id)->where('status', 'finalized')->exists()) {
+            throw ValidationException::withMessages(['record' => __('assessments.messages.results_locked_city')]);
+        }
+        if (! $allowClosedCycle && $record->cycle?->status === 'closed') {
+            throw ValidationException::withMessages(['record' => __('assessments.messages.results_locked_closed')]);
+        }
+    }
+
+    /**
+     * Every active holder of the finalize permission who may finalize this
+     * record (scope, not a participant). Checked in chunks, never capped.
+     *
+     * @return Collection<int, User>
+     */
+    private function finalizersFor(AssessmentRecord $record): Collection
+    {
+        $found = collect();
+        User::permission('assessments.finalize')->where('status', 'active')
+            ->chunkById(200, function ($users) use ($record, $found): void {
+                foreach ($users as $user) {
+                    if ($this->canFinalize($user, $record)) {
+                        $found->push($user);
+                    }
+                }
+            });
+
+        return $found;
     }
 
     private function isParticipant(User $actor, AssessmentRecord $record): bool

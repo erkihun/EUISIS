@@ -165,7 +165,7 @@ export default {
     grantType: 'የፈቃድ ዓይነት',
     grantType_subtree: 'ተቋሙና በሥሩ ያሉት በሙሉ',
     grantType_self: 'ይህ ተቋም ብቻ',
-    addOrganizationGrant: 'ተቋም ጨምር',
+    addOrganizationGrant: 'ተቋም ይጨምሩ',
     chooseOrganization: 'ተቋም ይምረጡ…',
     accessReview: 'የተደራሽነት ግምገማ',
     accessFinding_UNREVIEWED: 'ያልተገመገመ',

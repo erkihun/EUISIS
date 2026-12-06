@@ -1,5 +1,5 @@
 const organizationStructureImport = {
-    title: 'መዋቅር አስመጣ',
+    title: 'መዋቅር ያስመጡ',
     description: 'ተቋምን፣ ክፍሎቹን፣ የሥራ መደቦችን እና (አማራጭ) ሠራተኞችን የያዘ አንድ የኤክሴል ፋይል ይጫኑ።',
     uploadExcelFile: 'የኤክሴል ፋይል ይጫኑ',
     downloadTemplate: 'አብነት ያውርዱ',
@@ -20,12 +20,12 @@ const organizationStructureImport = {
     noErrors: 'ምንም ስህተት አልተገኘም። ይህ ፋይል ለመመዝገብ ዝግጁ ነው።',
     errorsBlockImport: 'ሁሉም ስህተቶች እስኪስተካከሉ ድረስ ይህ ፋይል ሊመዘገብ አይችልም።',
     reselectFile: 'ምዝገባውን ለማረጋገጥ ፋይሉን እንደገና ይምረጡ።',
-    importEmployees: 'ሠራተኞችንና ምደባዎችንም አስመጣ',
+    importEmployees: 'ሠራተኞችንና ምደባዎችንም ያስመጡ',
     expectedSheets: 'የሚጠበቁ ሉሆችና አምዶች',
     required: 'ያስፈልጋል',
     optional: 'አማራጭ',
 
-    autoGenerateCodes: 'የጎደሉ ኮዶችን በራስ-ሰር አመንጭ',
+    autoGenerateCodes: 'የጎደሉ ኮዶችን በራስ-ሰር ያመንጩ',
     autoGenerateHint: 'ከኮድ ደንቦች በራስ-ሰር እንዲመነጩ የኮድ መስኮችን ባዶ ይተዉ።',
     generatedCodes: 'የተመነጩ ኮዶች',
     providedCode: 'የቀረበ ኮድ',

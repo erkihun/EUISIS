@@ -70,16 +70,24 @@ class AssessmentRecordService
             abort_unless($assignment && $this->manages($actor, $assignment->organization_id), 403);
             $version = $resolved['version'];
             if (! $version || $version->form_id !== $form->id) {
-                $this->invalid('form_id', 'No unique published form matches this employee on the period end date. Check target rules and conflicting forms.');
+                $this->invalid('form_id', __('assessments.messages.no_unique_form'));
             }
+            // The exact period is unique per employee and type (database index), whatever its status.
+            $samePeriod = AssessmentRecord::query()->where('employee_id', $employee->id)->where('assessment_type_id', $form->assessment_type_id)
+                ->whereDate('period_start', $data['period_start'])->whereDate('period_end', $data['period_end'])->first();
+            if ($samePeriod !== null) {
+                $this->invalid('employee_id', __('assessments.messages.period_record_exists', ['status' => __('assessments.messages.record_statuses.'.$samePeriod->status)]));
+            }
+            // Cancelled and unassessed records do not block an overlapping new period.
             if (AssessmentRecord::query()->where('employee_id', $employee->id)->where('assessment_type_id', $form->assessment_type_id)
+                ->whereNotIn('status', ['cancelled', 'unassessed'])
                 ->whereDate('period_start', '<=', $data['period_end'])->whereDate('period_end', '>=', $data['period_start'])->exists()) {
-                $this->invalid('employee_id', 'An assessment already covers this employee and period.');
+                $this->invalid('employee_id', __('assessments.messages.covered_period'));
             }
             $reviewer = User::query()->findOrFail($data['reviewer_id']);
             if (! $reviewer->isActive() || $reviewer->employee?->id === $employee->id || ! $this->scope->canAccessOrganization($reviewer, $assignment->organization_id)
                 || ! $reviewer->can('assessments.finalize') || in_array($reviewer->id, $data['evaluator_ids'] ?? [])) {
-                $this->invalid('reviewer_id', 'Select an active reviewer with the finalize permission in this organization, distinct from the employee and evaluators.');
+                $this->invalid('reviewer_id', __('assessments.messages.invalid_reviewer'));
             }
             $assignment->loadMissing(['organization', 'organizationUnit', 'position']);
             $record = AssessmentRecord::query()->create([
@@ -94,7 +102,7 @@ class AssessmentRecordService
             $peers = $version->evaluatorSchemes->first(fn ($s) => $s->evaluator_type->value === 'peer');
             if ($peers !== null) {
                 if (count($data['evaluator_ids'] ?? []) !== $peers->required_count) {
-                    $this->invalid('evaluator_ids', 'Select exactly '.$peers->required_count.' peer evaluator(s), as configured in the form.');
+                    $this->invalid('evaluator_ids', __('assessments.messages.peer_count', ['count' => $peers->required_count]));
                 }
                 $this->assignments->assignEvaluators($actor, $record->fresh(), 'peer', $data['evaluator_ids'], null, false);
             }
@@ -105,12 +113,21 @@ class AssessmentRecordService
         });
     }
 
-    /** Legacy one-shot submission: same engine, same checks, scores resolved on the server. */
-    public function submit(User $actor, AssessmentRecord $record, array $answers): void
+    /**
+     * Legacy one-shot submission: same engine, same checks, scores resolved on
+     * the server. The engine treats what it receives as the whole draft, so
+     * comments already saved in the evaluator's draft are carried over unless
+     * this request sends new text for that criterion.
+     *
+     * @param  array<string, string>  $answers
+     * @param  array<string, ?string>  $comments
+     */
+    public function submit(User $actor, AssessmentRecord $record, array $answers, array $comments = [], ?string $lateReason = null): void
     {
         $response = $record->responses()->where('evaluator_id', $actor->id)->whereIn('status', AssessmentResponse::ACTIVE)->first();
         abort_unless($response, 403);
-        $this->responses->submit($actor, $response, $answers, [], $response->lock_version);
+        $saved = $response->items()->whereNotNull('comment')->pluck('comment', 'criterion_id')->all();
+        $this->responses->submit($actor, $response, $answers, array_replace($saved, $comments), $response->lock_version, $lateReason);
     }
 
     public function transition(User $actor, AssessmentRecord $record, string $action, array $data = []): void
@@ -128,7 +145,7 @@ class AssessmentRecordService
             $record = AssessmentRecord::query()->lockForUpdate()->findOrFail($record->id);
             abort_unless($this->manages($actor, $record->organization_id), 403);
             if (! in_array($record->status, ['assigned', 'pending_assignment'], true) || $record->responses()->where('status', 'submitted')->exists()) {
-                $this->invalid('status', 'A submitted assessment cannot be marked unassessed.');
+                $this->invalid('status', __('assessments.messages.submitted_not_unassessed'));
             }
             $record->update(['status' => 'unassessed', 'unassessed_reason' => $data['reason'], 'unassessed_note' => $data['note'] ?? null]);
             // Open evaluator work stops; nothing is deleted.

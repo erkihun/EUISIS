@@ -9,21 +9,20 @@ use App\Http\Requests\Employee\UpdateSelfServiceProfileRequest;
 use App\Http\Resources\EmployeeSelfServiceResource;
 use App\Models\EmployeeCorrectionRequest;
 use App\Models\EmployeeDocument;
-use App\Models\IdCard;
 use App\Services\Employees\EmployeeContactVerificationService;
 use App\Services\Employees\EmployeeProfileUpdateService;
 use App\Services\Employees\EmployeeSelfServicePolicy;
-use App\Services\IdCards\IdCardFieldImpactService;
 use App\Support\NotificationPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Modules\Grievance\Contracts\CommitteeSeats;
+use Modules\IdCards\Contracts\EmployeeCards;
 
 class EmployeeSelfServiceController extends Controller
 {
-    public function page(Request $request, EmployeeProfileUpdateService $profiles, IdCardFieldImpactService $impact)
+    public function page(Request $request, EmployeeProfileUpdateService $profiles, EmployeeCards $cards)
     {
         $section = $request->route()->defaults['section'] ?? 'profile';
 
@@ -34,21 +33,21 @@ class EmployeeSelfServiceController extends Controller
 
         $employee = $profiles->employee($request->user());
         $employee->load('currentAssignment.organization', 'currentAssignment.organizationUnit', 'currentAssignment.position');
-        $card = IdCard::query()->where('employee_id', $employee->id)->where('is_current', true)->first();
+        $card = $cards->current((string) $employee->id);
         $user = $request->user();
 
         return Inertia::render('Employee/SelfService', [
             'section' => $section,
             'profile' => (new EmployeeSelfServiceResource($employee))->resolve($request),
-            'field_policy' => app(EmployeeSelfServicePolicy::class)->fields($employee, $card ? $impact->printedFields($card) : []),
+            'field_policy' => app(EmployeeSelfServicePolicy::class)->fields($employee, $card?->printedFields ?? []),
             'card' => $card ? [
-                'card_number' => $card->card_number, 'status' => $card->status->value,
-                'issued_at' => $card->issued_at?->toDateString(), 'expires_at' => $card->expires_at?->toDateString(),
-                'reprint_required' => $card->reprint_required,
-                'changed_fields' => array_map(fn ($field) => __('employee-portal.fields.'.$field), $card->reprint_reasons ?? []),
+                'card_number' => $card->cardNumber, 'status' => $card->status,
+                'issued_at' => $card->issuedAt, 'expires_at' => $card->expiresAt,
+                'reprint_required' => $card->reprintRequired,
+                'changed_fields' => array_map(fn ($field) => __('employee-portal.fields.'.$field), $card->reprintReasons),
                 // Keys only, so the browser can name them in its own language.
-                'changed_field_keys' => array_values($card->reprint_reasons ?? []),
-                'snapshot_available' => $impact->latest($card) !== null,
+                'changed_field_keys' => $card->reprintReasons,
+                'snapshot_available' => $card->snapshotAvailable,
             ] : null,
             'documents' => $section === 'documents' ? $employee->documents()->latest()->get()->map(fn ($doc) => ['id' => $doc->id, 'type' => $doc->document_type, 'created_at' => $doc->created_at?->toDateString()]) : [],
             'corrections' => $section === 'requests' ? EmployeeCorrectionRequest::query()->where('employee_id', $employee->id)->latest()->limit(100)->get()->map(fn ($correction) => ['id' => $correction->id, 'field' => __('employee-portal.fields.'.$correction->field), 'field_key' => $correction->field, 'status' => $correction->status, 'created_at' => $correction->created_at?->toDateString()]) : [],
