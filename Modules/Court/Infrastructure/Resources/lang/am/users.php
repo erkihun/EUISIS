@@ -35,7 +35,7 @@ return [
     'female' => 'ሴት',
     'date_of_birth' => 'የትውልድ ቀን',
     'national_id' => 'ብሔራዊ መታወቂያ',
-    'national_id_help' => '16 ፊደሎችን ወይም ቁጥሮችን ያስገቡ፤ ክፍተቶቹ በራስ-ሰር ይጨመራሉ።',
+    'national_id_help' => 'ባለ 12 ወይም ባለ 16 አኃዝ ቁጥር ያስገቡ፤ ክፍተቶቹ በራስ-ሰር ይጨመራሉ።',
     'position' => 'የሥራ መደብ',
     'phone' => 'ስልክ',
     'address' => 'አድራሻ',

@@ -37,20 +37,20 @@ class TransactionStatementExport extends DefaultValueBinder implements FromArray
             [__('cafeteria-statement.period'), $d['periodLabel']],
             [__('cafeteria-statement.prepared'), $d['actor'], $d['generatedAt']],
             [__('cafeteria-statement.filters'), $d['statusLabel'], $d['filters']['extra_only'] === '1' ? __('cafeteria-statement.extra_only') : ''],
-            [__('cafeteria-statement.note')],
+            [__('cafeteria-statement.grouped_note').' '.__('cafeteria-statement.note')],
             [__('cafeteria-statement.claim'), (float) $d['summary']['subsidy']],
             [],
-            array_map(fn ($key) => __('cafeteria-statement.'.$key), ['number', 'date', 'employee', 'provider', 'status', 'meal', 'subsidy', 'employee_payable', 'deduction']),
+            array_map(fn ($key) => __('cafeteria-statement.'.$key), ['row_no', 'employee', 'provider', 'scans', 'days', 'meal', 'subsidy', 'employee_payable', 'deduction']),
         ];
-        foreach ($d['rows'] as $row) {
-            $rows[] = [$row['number'], $row['date'],
+        foreach ($d['rows'] as $i => $row) {
+            $rows[] = [$i + 1,
                 $row['employee_number'].' / '.$row['employee_name'],
-                $row['provider'], $row['status'],
+                $row['provider'], $row['scans'], $row['days'],
                 $row['meal_amount'], $row['subsidy_amount_applied'],
                 $row['employee_payable_amount'], $row['deduction_amount']];
         }
         $s = $d['summary'];
-        $rows[] = [__('cafeteria-statement.accepted_totals'), null, null, null, $s['accepted'], (float) $s['meals'], (float) $s['subsidy'], (float) $s['employee_payable'], (float) $s['deductions']];
+        $rows[] = [__('cafeteria-statement.accepted_totals'), null, null, $s['accepted'], null, (float) $s['meals'], (float) $s['subsidy'], (float) $s['employee_payable'], (float) $s['deductions']];
 
         return $rows;
     }

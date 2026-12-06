@@ -11,7 +11,7 @@ import { TableTools } from '@/Components/ui';
 type Provider = { id: string; code: string; name_en: string; name_am?: string | null };
 type Entry = { id: string; entry_date: string; entry_type: string; debit: number; credit: number; balance_after: number; description?: string | null };
 
-const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-orange-400 focus:outline-hidden focus:ring-1 focus:ring-orange-400/20';
+const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20';
 
 function KpiCard({ label, value, color, bg }: { label: string; value: string; color: string; bg: string }) {
     return (
@@ -66,7 +66,7 @@ export default function LedgerIndex({ providers, selected_provider_id, entries, 
                         <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.dateTo')}</label>
                         <PortalDatePicker value={dateTo} onChange={setDateTo} className={inputCls} />
                     </div>
-                    <button type="submit" className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
+                    <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-(--color-on-primary) hover:bg-primary-hover">
                         {t('common.filter')}
                     </button>
                 </form>

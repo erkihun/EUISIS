@@ -12,6 +12,7 @@ use App\Http\Requests\Concerns\ValidatesEmployeeStatistics;
 use App\Http\Requests\Concerns\ValidatesEmployeeUniqueContacts;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\Positions\PositionCapacityService;
+use App\Support\Identity\NationalId;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,7 +32,7 @@ class EmployeeStoreRequest extends FormRequest
     {
         $this->normalizeEmployeeStatistics();
 
-        $nid = filled($this->input('national_id')) ? trim((string) $this->input('national_id')) : null;
+        $nid = NationalId::normalize($this->input('national_id'));
         $this->merge([
             'national_id' => $nid,
             'name_en' => filled($this->input('name_en')) ? trim((string) $this->input('name_en')) : null,
@@ -64,7 +65,7 @@ class EmployeeStoreRequest extends FormRequest
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'name_en' => ['nullable', 'string', 'max:255'],
-            'national_id' => ['nullable', 'string', 'size:16', 'regex:/^[0-9]{16}$/'],
+            'national_id' => NationalId::rules(),
             'national_id_hash' => ['nullable', 'string', 'size:64', 'unique:employees,national_id_hash'],
             'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'phone' => ['nullable', 'string', 'max:32', $this->uniqueEmployeePhone()],
@@ -72,6 +73,7 @@ class EmployeeStoreRequest extends FormRequest
             ...$this->employeeStatisticsRules(null),
             'nationality' => ['nullable', 'string', 'max:100'],
             'nationality_en' => ['nullable', 'string', 'max:100'],
+            'pension_number' => ['nullable', 'string', 'max:50', 'unique:employees,pension_number'],
             // Sensitive: a form that leaves it out keeps the stored value.
             'ethnicity' => ['sometimes', 'nullable', 'string', 'max:100'],
             'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],

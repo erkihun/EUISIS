@@ -507,3 +507,31 @@ it('moves English nationality values into the English field and leaves Amharic o
         ->and($amharic->refresh()->only(['nationality', 'nationality_en']))->toBe(['nationality' => 'ኢትዮጵያዊ', 'nationality_en' => null])
         ->and($alreadyEnglish->refresh()->only(['nationality', 'nationality_en']))->toBe(['nationality' => 'Ethiopian', 'nationality_en' => 'Typed by HR']);
 });
+
+it('records the pension number, shows it, and refuses one already used by another employee', function (): void {
+    $org = flOrg('FL-PEN');
+    $employee = flEmployeeIn($org);
+    $other = flEmployeeIn($org);
+    $other->update(['pension_number' => 'PEN-0002']);
+
+    $editor = flManager();
+    $payload = [
+        'first_name' => 'Meron',
+        'last_name' => 'Alemu',
+        'status' => EmployeeStatus::Active->value,
+        'pension_number' => 'PEN-0001',
+    ];
+
+    $this->actingAs($editor)->patch(route('employees.update', $employee), $payload)->assertRedirect()->assertSessionHasNoErrors();
+    expect($employee->refresh()->pension_number)->toBe('PEN-0001');
+
+    // Saving again with its own number is fine; another employee's number is not.
+    $this->actingAs($editor)->patch(route('employees.update', $employee), $payload)->assertSessionHasNoErrors();
+    $this->actingAs($editor)
+        ->patch(route('employees.update', $employee), [...$payload, 'pension_number' => 'PEN-0002'])
+        ->assertSessionHasErrors('pension_number');
+
+    $this->actingAs($editor)
+        ->get(route('employees.show', $employee))
+        ->assertInertia(fn (Assert $page) => $page->where('employee.pension_number', 'PEN-0001'));
+});

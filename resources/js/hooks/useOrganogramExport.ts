@@ -108,7 +108,7 @@ export function useOrganogramExport(organizationCode: string, organizationName: 
                 throw new Error('Popup blocked');
             }
 
-            const generatedAt = new Date().toLocaleString();
+            const generatedAt = new Date().toLocaleString(undefined, { hour12: true });
             const fileName = buildFileName(organizationCode, organizationName);
 
             printWindow.document.write(`<!DOCTYPE html>

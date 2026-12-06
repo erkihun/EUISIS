@@ -7,6 +7,8 @@ namespace App\Providers;
 use App\Backbone\Adapters\ApplicationAuditTrail;
 use App\Backbone\Adapters\CalendarWorkingDays;
 use App\Backbone\Adapters\ClosurePathOrganizationHierarchy;
+use App\Backbone\Adapters\EloquentInstitutionReportingLines;
+use App\Backbone\Contracts\InstitutionReportingLines;
 use App\Backbone\Adapters\DatabaseUserNotifier;
 use App\Backbone\Adapters\EloquentAccessScopeReader;
 use App\Backbone\Adapters\EloquentAssignmentContextReader;
@@ -66,6 +68,8 @@ class BackboneServiceProvider extends ServiceProvider
         // Who supervises whom (ADR 0025). The graph repository keeps one graph per organization and date for the request.
         ReportingLines::class => ReportingLineResolver::class,
         ReportingGraphRepository::class => ReportingGraphRepository::class,
+        // The reporting lines that cross from one institution to another (the /reporting-lines page).
+        InstitutionReportingLines::class => EloquentInstitutionReportingLines::class,
         // Narrow facades for modules that hold references only (no Core model): scope and users by id,
         // organizations in batches, the working calendar, the audit log and notifications.
         AccessScopeReader::class => EloquentAccessScopeReader::class,

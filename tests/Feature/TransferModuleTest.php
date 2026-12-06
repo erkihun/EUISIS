@@ -50,6 +50,7 @@ use Modules\Transfer\Domain\Models\TransferApplication;
 use Modules\Transfer\Domain\Models\TransferApplicationDocument;
 use Modules\Transfer\Domain\Models\TransferApproval;
 use Modules\Transfer\Domain\Models\TransferSetting;
+use Modules\Transfer\Application\Notifications\TransferAnnouncementNotification;
 use Modules\Transfer\Infrastructure\Jobs\NotifyEligibleTransferAudience;
 use Spatie\Permission\Models\Permission;
 
@@ -945,6 +946,43 @@ test('the announcement audience job stops after its batch budget and continues f
 
     Queue::assertPushedOn('long', NotifyEligibleTransferAudience::class,
         fn ($next) => $next->announcementId === $announcement->id && $next->afterEmployeeId !== null);
+});
+
+test('a published announcement is sent only to employees with the same occupation and grade', function (): void {
+    Notification::fake();
+    $org = makeTransferOrg('AUD-OG');
+    $accountant = \App\Models\Occupation::query()->create(['code' => '2411', 'isco_code' => '2411', 'name_en' => 'Accountants', 'is_active' => true]);
+    $clerk = \App\Models\Occupation::query()->create(['code' => '4311', 'isco_code' => '4311', 'name_en' => 'Clerks', 'is_active' => true]);
+    $post = function (\App\Models\Occupation $occupation, string $grade) use ($org): Position {
+        $position = makeTransferPos($org->id);
+        $position->update(['occupation_id' => $occupation->id, 'grade_level' => $grade]);
+
+        return $position;
+    };
+    $withAccount = function (Employee $employee): User {
+        return User::factory()->create([
+            'email' => 'aud-'.uniqid().'@example.test', 'employee_id' => $employee->id, 'status' => 'active',
+        ]);
+    };
+
+    $match = $withAccount(makeTransferEmployee($org, $post($accountant, 'IX')));
+    $otherGrade = $withAccount(makeTransferEmployee($org, $post($accountant, 'VIII')));
+    $otherOccupation = $withAccount(makeTransferEmployee($org, $post($clerk, 'IX')));
+    $announcement = TransferAnnouncement::query()->create([
+        'organization_id' => $org->id, 'position_id' => $post($accountant, 'IX')->id, 'number_of_vacancies' => 1,
+        'opening_date' => now()->subDay()->toDateString(), 'closing_date' => now()->addDays(30)->toDateString(),
+        'status' => TransferAnnouncementStatus::Published, 'created_by' => makeTransferActor()->id,
+    ]);
+
+    app()->call([new NotifyEligibleTransferAudience($announcement->id), 'handle']);
+
+    Notification::assertSentTo($match, TransferAnnouncementNotification::class,
+        fn ($notice) => $notice->announcementId === $announcement->id);
+    Notification::assertNotSentTo($otherGrade, TransferAnnouncementNotification::class);
+    Notification::assertNotSentTo($otherOccupation, TransferAnnouncementNotification::class);
+
+    $text = TransferAnnouncementNotification::render(['kind' => 'announcement_matches_profile'], 'am');
+    expect($text['message'])->toContain('ሙያ');
 });
 
 // ── UI/UX pass regressions ───────────────────────────────────────────────────

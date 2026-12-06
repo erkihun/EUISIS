@@ -37,6 +37,7 @@ return [
     'announcementCreated' => 'የዝውውር ማስታወቂያ ተፈጥሯል።',
     'announcementUpdated' => 'የዝውውር ማስታወቂያ ዘምኗል።',
     'announcementPublished' => 'የዝውውር ማስታወቂያ ጸድቋል።',
+    'announcementMatchesProfile' => 'ከሙያዎና ከደረጃዎ ጋር የሚመሳሰል የሥራ መደብ ያለው የዝውውር ማስታወቂያ ወጥቷል። ማስታወቂያውን ከፍተው ማመልከት ይችላሉ።',
     'announcementClosed' => 'የዝውውር ማስታወቂያ ተዘጋ።',
     'announcementCancelled' => 'የዝውውር ማስታወቂያ ተሰርዟል።',
     'announcementDeleted' => 'የዝውውር ማስታወቂያ ተሰርዟል።',

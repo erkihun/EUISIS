@@ -41,7 +41,7 @@ final class Present
             'is_personal' => $o->person_user_id !== null,
             'report_type' => ['id' => $o->report_type_id, 'name_en' => $type?->name_en, 'name_am' => $type?->name_am, 'confidentiality' => $type?->confidentiality],
             'period' => ['label_en' => $cycle?->period_label_en, 'label_am' => $cycle?->period_label_am, 'start' => $cycle?->period_start?->toDateString(), 'end' => $cycle?->period_end?->toDateString()],
-            'receiving' => ['id' => $o->receiving_organization_id, 'name_en' => $cycle?->receiving_name_en, 'name_am' => $cycle?->receiving_name_am],
+            'receiving' => ['id' => $o->receiving_organization_id, 'name_en' => $o->receiving_name_en ?? $cycle?->receiving_name_en, 'name_am' => $o->receiving_name_am ?? $cycle?->receiving_name_am],
             'opens_at' => $o->opens_at->toIso8601String(),
             'original_due_at' => $o->original_due_at->toIso8601String(),
             'effective_due_at' => $o->effective_due_at->toIso8601String(),

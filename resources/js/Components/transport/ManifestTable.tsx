@@ -1,4 +1,5 @@
 import { EmptyState, TableCard, tableBodyClassName, tableCellClassName, tableClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName } from '@euisis/ui';
+import { formatClock } from '@/lib/calendar/dateFormat';
 import type { ReactNode } from 'react';
 import { useTransportLabels } from './labels';
 import { ActionDialogButton, Kpi, Pill } from './TransportShared';
@@ -16,7 +17,7 @@ export default function ManifestTable({ manifest, staffTier, voidUrl, actions }:
     actions?: ReactNode;
 }) {
     const { t, label, locale } = useTransportLabels();
-    const time = (value: string | null) => (value ? new Date(value).toLocaleTimeString(locale === 'am' ? 'am-ET' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : '—');
+    const time = (value: string | null) => (formatClock(value, locale) || '—');
     const stopName = (row: ManifestRow) => (row.stop ? (locale === 'am' ? row.stop.name_am || row.stop.name_en : row.stop.name_en || row.stop.name_am) : '—');
 
     return (

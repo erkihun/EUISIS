@@ -256,9 +256,11 @@ test('the My Portal menu is categorized and leaves out pages reached another way
     $menu = portalMenuSource();
     preg_match_all("/labelKey: 'nav\\.portalSection(\\w+)'/", $menu, $sections);
 
-    expect($sections[1])->toBe(['Work', 'Records', 'Services'])
+    // "Committee work" is added per person from the committees they serve on.
+    expect($sections[1])->toBe(['Work', 'Requests', 'Cases'])
         // Removed on request: announcements (reached from My Applications) and
-        // My Profile (account menu and dashboard profile card).
+        // My Profile with its tabs (records, leave, pay, benefits), reached from
+        // the account menu and the dashboard profile card.
         ->and($menu)->not->toContain("'employee.announcements'")
         ->not->toContain("'employee.profile'");
 });

@@ -28,6 +28,10 @@ return [
     'leave' => (bool) env('FEATURE_LEAVE', true),
     // work_experience - recorded work experience and the certificate employees ask for (ADR 0040, Modules/WorkExperience/README.md).
     'work_experience' => (bool) env('FEATURE_WORK_EXPERIENCE', true),
+    // personnel_files - personnel files: scanned documents, the paper's movements and the central archive (ADR 0059, Modules/PersonnelFiles/README.md).
+    'personnel_files' => (bool) env('FEATURE_PERSONNEL_FILES', true),
+    // attendance - employee attendance: devices, check-ins, the calculated day, corrections (ADR 0062, Modules/Attendance/README.md).
+    'attendance' => (bool) env('FEATURE_ATTENDANCE', true),
     // pay - pay and benefits: the salary scale, pay lines, allowances and the rates (ADR 0054, Modules/Pay/README.md).
     'pay' => (bool) env('FEATURE_PAY', true),
 
@@ -74,6 +78,8 @@ return [
         'reporting' => ['reporting.'],
         'leave' => ['leave.', 'employee.leave.'],
         'work_experience' => ['work-experience.', 'employee.work-experience.'],
+        'personnel_files' => ['personnel-files.'],
+        'attendance' => ['attendance.', 'employee.attendance.', 'api.attendance.'],
         'pay' => ['pay.', 'employee.pay.'],
     ],
 

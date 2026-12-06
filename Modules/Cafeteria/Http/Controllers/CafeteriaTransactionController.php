@@ -24,6 +24,7 @@ use Modules\Cafeteria\Application\Actions\ReverseCafeteriaTransactionAction;
 use Modules\Cafeteria\Application\Services\CafeteriaCalendarService;
 use Modules\Cafeteria\Application\Services\CafeteriaProviderAccessService;
 use Modules\Cafeteria\Application\Services\CafeteriaSettingsService;
+use Modules\Cafeteria\Application\Services\EmployeeClaimLines;
 use Modules\Cafeteria\Application\Services\TransactionStatementService;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
@@ -94,7 +95,7 @@ class CafeteriaTransactionController extends Controller
         ]);
     }
 
-    public function exportStatement(Request $request, string $format, TransactionStatementService $statement, CalendarService $calendar): \Symfony\Component\HttpFoundation\Response
+    public function exportStatement(Request $request, string $format, TransactionStatementService $statement, CalendarService $calendar, EmployeeClaimLines $claimLines): \Symfony\Component\HttpFoundation\Response
     {
         $this->authorize('export', CafeteriaTransaction::class);
 
@@ -118,29 +119,30 @@ class CafeteriaTransactionController extends Controller
             ]);
         }
         $summary = $statement->summary($query);
-        $transactions = $query->with(['employee:id,full_name,employee_number', 'provider'])->orderBy('transaction_date')->orderBy('scanned_at')->get();
         $provider = $filters['provider_id'] ? CafeteriaProvider::find($filters['provider_id']) : null;
         if ($provider) {
             abort_unless($this->providerAccess->canAccessProvider($request->user(), $provider), 403);
         }
-        // Both renderers read the same pre-localized rows so PDF, print and XLSX
-        // never drift apart on names, dates or status labels.
-        $rows = $transactions->map(fn (CafeteriaTransaction $txn): array => [
-            'number' => $txn->transaction_number,
-            'date' => $calendar->formatDate($txn->transaction_date, $locale) ?? $txn->transaction_date?->toDateString() ?? '',
-            'employee_name' => $txn->employee?->full_name ?? '',
-            'employee_number' => $txn->employee?->employee_number ?? '',
-            'provider' => $this->localizedProviderName($txn->provider, $locale) ?? '',
-            'status' => $this->localizedStatus($txn->status?->value),
-            'meal_amount' => (float) $txn->meal_amount,
-            'subsidy_amount_applied' => (float) $txn->subsidy_amount_applied,
-            'employee_payable_amount' => (float) $txn->employee_payable_amount,
-            'deduction_amount' => (float) $txn->deduction_amount,
-        ])->all();
+        // The claim bills each employee once for the period: their accepted scans are
+        // summed into one line. Each scan keeps its transaction number on the
+        // Transactions page. Both renderers read the same pre-localized rows so PDF,
+        // print and XLSX never drift apart on names or dates.
+        $date = fn (?string $d): string => $d ? ($calendar->formatDate($d, $locale) ?? $d) : '';
+        $rows = array_map(fn (array $line): array => [
+            'employee_name' => $line['employee_name'],
+            'employee_number' => $line['employee_number'],
+            'provider' => $this->localizedProviderName($line['provider'], $locale) ?? '',
+            'scans' => $line['scans'],
+            'days' => $line['first_date'] === $line['last_date'] ? $date($line['first_date']) : $date($line['first_date']).' — '.$date($line['last_date']),
+            'meal_amount' => $line['meal_amount'],
+            'subsidy_amount_applied' => $line['subsidy_amount'],
+            'employee_payable_amount' => $line['employee_payable_amount'],
+            'deduction_amount' => $line['deduction_amount'],
+        ], $claimLines->lines($query));
         $periodLabel = $filters['start_date']
             ? ($calendar->formatDate($filters['start_date'], $locale) ?? $filters['start_date']).' — '.($calendar->formatDate($filters['end_date'], $locale) ?? $filters['end_date'])
             : __('cafeteria-statement.all_time');
-        $data = ['transactions' => $transactions, 'rows' => $rows, 'summary' => $summary, 'filters' => $filters,
+        $data = ['rows' => $rows, 'summary' => $summary, 'filters' => $filters,
             'locale' => $locale,
             'statusLabel' => $filters['status'] ? $this->localizedStatus($filters['status']) : __('cafeteria-statement.all_statuses'),
             'providerName' => $this->localizedProviderName($provider, $locale) ?? __('cafeteria-statement.all_providers'),

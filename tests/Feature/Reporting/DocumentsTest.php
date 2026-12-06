@@ -66,7 +66,7 @@ it('writes an editable Word file that preserves Amharic text, lists and tables',
             ['title' => 'የዕቅድና የክንውን ንጽጽር', 'html' => '<table><tr><th>ተግባር</th><th>ዕቅድ</th><th>ክንውን</th></tr><tr><td>ሥልጠና</td><td>10</td><td>8</td></tr><tr><td colspan="2">ድምር</td><td>8</td></tr></table><script>alert(1)</script><img src="https://attacker.example/pixel.png">'],
         ],
         summary: 'አጭር ማጠቃለያ', annexes: ['አባሪ-1.pdf'],
-        signoff: [['role' => 'ያዘጋጀው', 'name' => 'አበበ ከበደ', 'at' => 'ኅዳር 1 ቀን 2019 ዓ.ም 09:00 (EAT)'], ['role' => 'ያጸደቀው', 'name' => 'ሰላም ተስፋዬ', 'at' => null]],
+        signoff: [['role' => 'ያዘጋጀው', 'name' => 'አበበ ከበደ', 'at' => 'ኅዳር 1 ቀን 2019 ዓ.ም 9:00 ጠዋት (EAT)'], ['role' => 'ያጸደቀው', 'name' => 'ሰላም ተስፋዬ', 'at' => null]],
         generatedAt: 'ኅዳር 11 ቀን 2019 ዓ.ም',
     ), $path);
 
@@ -118,7 +118,7 @@ it('renders a submitted version from its snapshot with the recorded names and ti
         ->and($document->sections)->toHaveCount(3)
         ->and($document->signoff)->toHaveCount(3)
         ->and($document->signoff[0]['name'])->toBe($officer->name)
-        ->and($document->signoff[0]['at'])->toContain('ኅዳር 1 ቀን 2019 ዓ.ም 09:00 (EAT)')
+        ->and($document->signoff[0]['at'])->toContain('ኅዳር 1 ቀን 2019 ዓ.ም 9:00 ጠዋት (EAT)')
         ->and($roles[2])->toContain('ያጸደቀው');
 
     // The stored file is the approved one, and no PDF is attempted when no converter is configured.

@@ -5,7 +5,7 @@ import { useLocale } from '@/hooks/useLocale';
 
 interface Props {
     title: string;
-    description?: string;
+    description?: ReactNode;
     actions?: ReactNode;
     backHref?: string;
 }

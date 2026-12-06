@@ -11,7 +11,7 @@
     $fmt = static function ($value, bool $withTime = false) use ($na) {
         if (empty($value)) return $na;
         $c = $value instanceof Carbon ? $value : Carbon::parse($value);
-        $greg = $withTime ? $c->format('Y-m-d H:i') : $c->toDateString();
+        $greg = $withTime ? $c->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock($c) : $c->toDateString();
         $eth = class_exists(\Modules\Court\Application\Support\EthiopianDate::class) ? \Modules\Court\Application\Support\EthiopianDate::format($c, withTime: $withTime) : '';
         return $eth ? ($greg.' ('.$eth.')') : $greg;
     };

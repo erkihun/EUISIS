@@ -24,6 +24,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     { id: 'sms', routeName: 'system-settings.sms.update', canKey: 'manageSms', icon: MessageSquareIcon, group: 'communication' },
     { id: 'telegram', routeName: 'system-settings.telegram.update', canKey: 'manageTelegram', icon: SendIcon, group: 'communication' },
     { id: 'security', routeName: 'system-settings.security.update', canKey: 'manageSecurity', icon: ShieldCheck, group: 'security' },
+    { id: 'fayda', routeName: 'system-settings.fayda.update', canKey: 'manageFayda', icon: KeyIcon, group: 'security' },
     { id: 'field_work_gps', routeName: 'system-settings.field-work-gps.update', canKey: 'manageFieldWorkGps', icon: ShieldCheck, group: 'security' },
     { id: 'situation_room', routeName: 'system-settings.situation-room.update', canKey: 'manageSituationRoom', icon: SettingsIcon, group: 'organization' },
     { id: 'intelligence', routeName: 'system-settings.intelligence.update', canKey: 'manageIntelligence', icon: SettingsIcon, group: 'organization' },

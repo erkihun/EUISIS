@@ -43,6 +43,7 @@ final class LeaveServiceProvider extends ServiceProvider
 
         if (Features::enabled('leave')) {
             $this->app->bind(EmployeeLeaveProvider::class, ApprovedLeaveProvider::class);
+            $this->app->bind(\App\Contracts\EmployeePartDayLeave::class, \Modules\Leave\Application\Queries\ApprovedPartDayLeave::class);
         }
     }
 

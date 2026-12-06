@@ -11,6 +11,7 @@ use App\Enums\MaritalStatus;
 use App\Models\Concerns\HasIntegrationEvents;
 use App\Models\Concerns\HasUuidPrimaryKey;
 use App\Observers\EmployeeDuplicateFlagObserver;
+use App\Support\Identity\NationalId;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,39 @@ class Employee extends Model
     {
         // After the integration-event projector, as before (both run once booting is over).
         static::whenBooted(fn () => static::observe(EmployeeDuplicateFlagObserver::class));
+
+        // The employee record holds the national ID (ADR 0058): a linked user
+        // account carries a copy, kept in step here so the two never differ.
+        static::saved(function (Employee $employee): void {
+            if ($employee->wasChanged('national_id_hash') || ($employee->wasRecentlyCreated && $employee->national_id_hash !== null)) {
+                $employee->syncNationalIdToUsers();
+            }
+        });
+    }
+
+    /** Copy this employee's national ID to the user accounts linked to it, unless another account already holds it. */
+    public function syncNationalIdToUsers(): void
+    {
+        $hash = $this->national_id_hash;
+        $holder = $hash !== null
+            ? User::query()->where('national_id_hash', $hash)->where(fn ($q) => $q->whereNull('employee_id')->orWhere('employee_id', '!=', $this->getKey()))->exists()
+            : false;
+        if ($holder) {
+            return;
+        }
+
+        User::query()->where('employee_id', $this->getKey())->get()->each(function (User $user): void {
+            if ($user->national_id_hash !== $this->national_id_hash) {
+                $user->national_id = $this->national_id;
+                $user->national_id_hash = $this->national_id_hash;
+                $user->saveQuietly();
+            }
+        });
+    }
+
+    public function isNationalIdVerified(): bool
+    {
+        return $this->national_id_verified_at !== null;
     }
 
     protected $fillable = [
@@ -48,10 +82,12 @@ class Employee extends Model
         'name_en',
         'national_id',
         'national_id_hash',
+        'national_id_type',
         'date_of_birth',
         'gender',
         'nationality',
         'nationality_en',
+        'pension_number',
         'ethnicity',
         'employment_type',
         'marital_status',
@@ -80,6 +116,8 @@ class Employee extends Model
     protected $hidden = [
         'national_id',
         'national_id_hash',
+        'fayda_sub',
+        'fayda_sub_hash',
         // A declared disability is health data: shown only through
         // EmployeeDetailResource to holders of employees.viewPii.
         'has_disability',
@@ -102,6 +140,8 @@ class Employee extends Model
             'metadata' => 'array',
             'notification_preferences' => 'array',
             'is_demo' => 'bool',
+            'fayda_sub' => 'encrypted',
+            'national_id_verified_at' => 'datetime',
         ];
     }
 
@@ -119,9 +159,19 @@ class Employee extends Model
 
     public function setNationalIdAttribute(mixed $value): void
     {
-        $plain = ($value !== null && $value !== '') ? (string) $value : null;
+        $plain = NationalId::normalize($value);
+        $hash = $plain !== null ? NationalIdHash::of($plain) : null;
+
+        // A different number is no longer the one that was verified.
+        if (($this->attributes['national_id_hash'] ?? null) !== $hash && ($this->attributes['national_id_verified_at'] ?? null) !== null) {
+            $this->attributes['national_id_verified_at'] = null;
+            $this->attributes['national_id_verified_method'] = null;
+            $this->attributes['national_id_verified_by'] = null;
+        }
+
         $this->attributes['national_id'] = $plain !== null ? encrypt($plain) : null;
-        $this->attributes['national_id_hash'] = $plain !== null ? NationalIdHash::of($plain) : null;
+        $this->attributes['national_id_hash'] = $hash;
+        $this->attributes['national_id_type'] = NationalId::type($plain);
     }
 
     public function getPhotoUrlAttribute(): ?string

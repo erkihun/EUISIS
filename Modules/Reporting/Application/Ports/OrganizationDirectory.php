@@ -35,6 +35,17 @@ interface OrganizationDirectory
     public function subtreeIds(string $organizationId): array;
 
     /**
+     * For each of these institutions, the reporting line that carries its
+     * reports to another institution, taken from the Core's reporting lines
+     * (the /reporting-lines page): the institution it leads to, the office or
+     * unit it starts from, and its kind. Institutions without one are left out.
+     *
+     * @param  list<string>  $organizationIds
+     * @return array<string, array{to: string, via: array{code: ?string, name_en: ?string, name_am: ?string}, target: array{code: ?string, name_en: ?string, name_am: ?string, is_institution: bool}, type: string, type_label: string}>
+     */
+    public function reportingLines(array $organizationIds): array;
+
+    /**
      * Active organizations the actor reaches that match the term; bounded.
      *
      * @return list<OrganizationSummary>

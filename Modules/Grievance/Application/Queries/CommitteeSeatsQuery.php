@@ -104,6 +104,8 @@ final class CommitteeSeatsQuery implements CommitteeSeats
                     'appointment_reference' => $m->appointment_reference,
                     'approved_at' => $committee->approved_at?->toIso8601String(),
                     'serving' => $m->isActive() && $committee->isActive(),
+                    // The seat itself is current (the committee may still await approval).
+                    'seat_active' => $m->isActive(),
                     'end_reason' => $m->end_reason,
                 ];
             })
@@ -142,6 +144,7 @@ final class CommitteeSeatsQuery implements CommitteeSeats
                     'id' => (string) $grievance->getKey(),
                     'reference_number' => (string) $grievance->reference_number,
                     'status' => $grievance->status?->value,
+                    'committee_id' => $stage->committee_id !== null ? (string) $stage->committee_id : null,
                     'committee_name_en' => $stage->committee?->name_en,
                     'committee_name_am' => $stage->committee?->name_am,
                     'role' => $role === 'secretary' ? GrievanceCommitteeRole::Writer->value : $role,

@@ -263,7 +263,8 @@ class DailyActivityController extends Controller
         app()->setLocale($this->readerLocale($request));
         $filters = $this->filters($request, [...self::FILTER_KEYS, 'date', 'month']);
 
-        $report = $this->reports->build($type, $this->queries->reportCoverage($user), $filters, DailyActivityReportService::EXPORT_LIMIT);
+        $limit = $format === 'pdf' ? DailyActivityReportService::PDF_LIMIT : DailyActivityReportService::EXPORT_LIMIT;
+        $report = $this->reports->build($type, $this->queries->reportCoverage($user), $filters, $limit);
 
         $audit->execute(
             AuditEventType::ExportPerformed,
@@ -289,6 +290,7 @@ class DailyActivityController extends Controller
                 'generated' => __('daily-activities.reports.generated', ['at' => $dates->displayDateTime(now()), 'user' => $user->name]),
                 'note' => __('daily-activities.reports.note'),
                 'truncated' => $report['truncated'],
+                'truncatedNotice' => __('daily-activities.reports.truncated_pdf', ['count' => DailyActivityReportService::PDF_LIMIT]),
             ])->setPaper('a4', 'landscape')->download($filename.'.pdf'),
         };
     }

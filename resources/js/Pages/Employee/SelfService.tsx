@@ -6,6 +6,8 @@ import InfoList from '@/Components/employees/portal/InfoList';
 import ProfileSection from '@/Components/employees/portal/ProfileSection';
 import AccountSection, { type AccountInfo } from '@/Components/employees/portal/AccountSection';
 import CommitteeMemberships, { type CommitteeMembership } from '@/Components/employees/portal/CommitteeMemberships';
+import NationalIdentityBlock, { type NationalIdentityInfo } from '@/Components/employees/portal/NationalIdentityBlock';
+import TelegramCard, { type TelegramState } from '@/Components/telegram/TelegramCard';
 import { useLocale } from '@/hooks/useLocale';
 import { usePortalLabels, type BilingualLabels } from '@/Components/employees/portal/labels';
 import { Block, FieldErrors, inputCls, labelCls, linkBtn, panelCls, primaryBtn } from '@/Components/employees/portal/ui';
@@ -25,6 +27,8 @@ type Props = {
     correction_fields?: string[];
     account?: AccountInfo | null;
     committee_memberships?: CommitteeMembership[];
+    national_identity?: NationalIdentityInfo | null;
+    telegram?: TelegramState | null;
 };
 
 const DEFAULT_CORRECTION_FIELDS = ['full_name', 'date_of_birth', 'national_id', 'nationality', 'employee_number', 'employment_type', 'gender'];
@@ -50,7 +54,7 @@ function ProfileCommittees({ memberships }: { memberships: CommitteeMembership[]
     );
 }
 
-export default function SelfService({ section, profile, labels, field_policy, card, documents, corrections, notifications, correction_fields, account, committee_memberships = [] }: Props): JSX.Element {
+export default function SelfService({ section, profile, labels, field_policy, card, documents, corrections, notifications, correction_fields, account, committee_memberships = [], national_identity = null, telegram = null }: Props): JSX.Element {
     const { l, pick } = usePortalLabels(labels);
     const title = l(section);
     const printed = (field: string) => Boolean(field_policy[field]?.card_visible);
@@ -63,6 +67,7 @@ export default function SelfService({ section, profile, labels, field_policy, ca
                 <>
                     <ProfileSection key={JSON.stringify(profile)} profile={profile} policy={field_policy} l={l} pick={pick} />
                     {committee_memberships.length > 0 && <ProfileCommittees memberships={committee_memberships} />}
+                    {national_identity && <NationalIdentityBlock identity={national_identity} l={l} />}
                     {account && <AccountSection account={account} l={l} />}
                 </>
             );
@@ -82,7 +87,12 @@ export default function SelfService({ section, profile, labels, field_policy, ca
             content = <RequestsSection corrections={corrections} fields={correction_fields ?? DEFAULT_CORRECTION_FIELDS} l={l} />;
             break;
         case 'notifications':
-            content = <NotificationsSection notifications={notifications} l={l} />;
+            content = (
+                <div className="space-y-6">
+                    <TelegramCard telegram={telegram} />
+                    <NotificationsSection notifications={notifications} l={l} />
+                </div>
+            );
             break;
         case 'service-tasks':
             content = (

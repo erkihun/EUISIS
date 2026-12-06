@@ -130,7 +130,7 @@ final class PilotWeekProgress
             'complete' => count(array_filter($rows, static fn (array $row): bool => $row['done'] === count(self::STEPS))),
             'started' => count(array_filter($rows, static fn (array $row): bool => $row['done'] > 0)),
             'days' => $this->days($ids, $from),
-            'generatedAt' => CarbonImmutable::now()->format('H:i'),
+            'generatedAt' => \App\Services\Calendar\CalendarService::clock(CarbonImmutable::now()),
         ];
     }
 

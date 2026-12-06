@@ -358,7 +358,9 @@ class CafeteriaQrScanService
             'transaction' => null,
             'is_extra_scan' => false,
             'denial_reason' => $reason,
-            'denial_message' => $message ?? $reason,
+            // Wording only. Without any, callers word the reason code themselves
+            // (the scan pages translate it), so a raw code never reaches the desk.
+            'denial_message' => $message,
             'employee' => $employee,
             'id_card' => $card,
             'card_status' => $card?->status?->value,

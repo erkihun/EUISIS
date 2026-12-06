@@ -499,9 +499,9 @@ test('38 provider accounts get the same policy: creation, reset and their own ch
         'provider_role' => 'operator', 'portal_enabled' => true, 'status' => 'active', 'password' => $password,
     ];
 
-    $this->actingAs($admin)->post(route('provider-users.store'), $account('password'))->assertSessionHasErrors('password');
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.store'), $account('password'))->assertSessionHasErrors('password');
 
-    $this->actingAs($admin)->post(route('provider-users.store'), $account(''))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.store'), $account(''))->assertSessionHasNoErrors();
     $created = ProviderUser::query()->where('username', 'dawit_driver')->firstOrFail();
     expect(Hash::check((string) session('flash.temporary_password'), $created->password))->toBeTrue()
         ->and($created->must_change_password)->toBeTrue();

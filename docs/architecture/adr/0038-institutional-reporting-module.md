@@ -87,6 +87,24 @@ Unlike the grievance units, no members are named one by one and no signatures ar
 the unit through HR is the membership. Two read methods were added to the Core's `AccessScopeReader`
 contract for this (`unitUuidsOf`, `usersPlacedIn`).
 
+### Report routes (2026-12-07)
+
+The owner asked for the routes reports take to be recorded: institutions report to the work unit that
+compiles reports, along routes. Routes go both between institutions and between work units inside one
+institution. For routes between institutions the owner said to take them from the Reporting lines
+page (`/reporting-lines`), so the module keeps no copy: an institution's reports go to the
+institution its line there leads to (unit and office lines that cross to another institution, active
+and in effect; primary first, then the reporting kind) whenever the schedule names no receiving
+institution of its own. The lines are read through a new Backbone contract,
+`InstitutionReportingLines`, so the module still touches no Core table. A receiver named by the schedule still wins, so nothing already
+configured changes; the report type's default is the last fallback.
+
+Routes between work units are new data (`reporting_routes`), set on the module's "Report routes"
+page. Decided here, as defaults: one route leaves each unit; the path always ends at the follow-up
+unit; units further along the path may see the reports behind them and the next unit is notified,
+but no unit on the path reviews or approves — the decision stays with the receiving institution's
+reviewers, so the review workflow and its evidence are unchanged.
+
 ## Not decided here
 
 These need the owner, or people the owner names; nothing in the code invents them:

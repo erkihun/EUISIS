@@ -1,6 +1,14 @@
 const providerUsers = {
     title: 'Provider Portal Accounts',
     subtitle: 'The accounts providers use to sign in to the provider portal.',
+    sectionTitle: {
+        cafeteria: 'Cafeteria Provider Accounts',
+        transport: 'Transport Provider Accounts',
+    },
+    sectionSubtitle: {
+        cafeteria: 'The accounts cafeteria providers use to sign in to the provider portal. They are not part of Users.',
+        transport: 'The accounts transport providers use to sign in to the provider portal. They are not part of Users.',
+    },
     create: 'Create Account',
     createTitle: 'Create Provider Portal Account',
     editTitle: 'Edit Provider Portal Account',
@@ -64,11 +72,17 @@ const providerUsers = {
     },
     permissions: {
         provider_transport_scan: 'Scan passenger QR codes',
+        provider_transport_manual_exception: 'Record a boarding by hand when a card cannot be read',
+        provider_transport_dispatch: 'Dispatch trips',
         provider_transport_routes_manage: 'Manage routes',
         provider_transport_vehicles_manage: 'Manage vehicles',
         provider_transport_drivers_manage: 'Manage drivers',
         provider_transport_trips_manage: 'Manage trips',
         provider_transport_reports_view: 'View transport reports',
+        provider_transport_manifests_view: 'View passenger lists',
+        provider_transport_exceptions_view: 'View boarding exceptions',
+        provider_transport_devices_view: 'View scanning devices',
+        provider_transport_invoices_manage: 'Prepare and send invoices',
     },
 
     // Form

@@ -147,6 +147,7 @@ return [
         'emergency_contact_name_en' => 'emergency contact name (English)',
         'nationality_en' => 'nationality (English)',
         'ethnicity' => 'ethnicity',
+        'pension_number' => 'pension number',
         'emergency_contact_phone' => 'emergency contact phone',
         'current_password' => 'current password',
         'must_change_password' => 'require a password change',

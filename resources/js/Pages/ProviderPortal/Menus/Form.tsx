@@ -14,7 +14,7 @@ type Menu = {
     items?: { name_en: string; name_am?: string | null; item_type?: string | null; is_available: boolean }[];
 };
 
-const inputCls = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-orange-400 focus:outline-hidden focus:ring-1 focus:ring-orange-400/20';
+const inputCls = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20';
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
     return (
@@ -85,10 +85,10 @@ export default function MenuForm({ providers, selected_provider_id, menu }: {
                             </Field>
                             <Field label={t('providerPortal.mealType')} error={form.errors.meal_type}>
                                 <select className={inputCls} value={form.data.meal_type} onChange={e => form.setData('meal_type', e.target.value)}>
-                                    <option value="breakfast">Breakfast</option>
-                                    <option value="lunch">Lunch</option>
-                                    <option value="dinner">Dinner</option>
-                                    <option value="snack">Snack</option>
+                                    <option value="breakfast">{t('providerPortal.breakfast')}</option>
+                                    <option value="lunch">{t('providerPortal.lunch')}</option>
+                                    <option value="dinner">{t('providerPortal.dinner')}</option>
+                                    <option value="snack">{t('providerPortal.snack')}</option>
                                 </select>
                             </Field>
                             <Field label={t('providerPortal.titleEn')} error={form.errors.title_en}>
@@ -105,9 +105,9 @@ export default function MenuForm({ providers, selected_provider_id, menu }: {
                             </Field>
                             <Field label={t('providerPortal.status')} error={form.errors.status}>
                                 <select className={inputCls} value={form.data.status} onChange={e => form.setData('status', e.target.value)}>
-                                    <option value="draft">Draft</option>
-                                    <option value="published">Published</option>
-                                    <option value="closed">Closed</option>
+                                    <option value="draft">{t('providerPortal.draft')}</option>
+                                    <option value="published">{t('providerPortal.published')}</option>
+                                    <option value="closed">{t('providerPortal.closed')}</option>
                                 </select>
                             </Field>
                         </div>
@@ -144,7 +144,7 @@ export default function MenuForm({ providers, selected_provider_id, menu }: {
                             <button
                                 type="button"
                                 onClick={() => form.setData('items', [...form.data.items, { name_en: '', name_am: '', item_type: '', is_available: true }])}
-                                className="text-sm font-medium text-orange-600 hover:text-orange-700 dark:text-orange-400"
+                                className="text-sm font-medium text-primary hover:text-primary dark:text-primary"
                             >
                                 + {t('providerPortal.addItem')}
                             </button>
@@ -156,7 +156,7 @@ export default function MenuForm({ providers, selected_provider_id, menu }: {
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60"
+                            className="rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-(--color-on-primary) hover:bg-primary-hover disabled:opacity-60"
                         >
                             {t('common.save')}
                         </button>

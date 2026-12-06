@@ -4,6 +4,7 @@ import SettingField from '@/Components/settings/SettingField';
 import { REMOVE_ASSET } from '@/Components/settings/ImageSettingField';
 import EmailInEffect, { type EmailInEffectData } from '@/Components/settings/EmailInEffect';
 import AiInEffect, { type AiInEffectData } from '@/Components/settings/AiInEffect';
+import FaydaInEffect, { type FaydaInEffectData } from '@/Components/settings/FaydaInEffect';
 import SettingsCard from '@/Components/settings/SettingsCard';
 import SettingsNav, { type SettingsNavGroup } from '@/Components/settings/SettingsNav';
 import { SETTINGS_SECTIONS, buildSettingsNav, type SettingsSection } from '@/Components/settings/settingsTabs';
@@ -27,6 +28,7 @@ type SettingsCan = {
     manageEmail: boolean;
     manageSms: boolean;
     manageTelegram: boolean;
+    manageFayda?: boolean;
     manageSecurity: boolean;
     manageAppearance: boolean;
     manageFieldWorkGps: boolean;
@@ -57,6 +59,8 @@ type Props = {
     emailInEffect?: EmailInEffectData | null;
     /** The AI connection in effect after the last save (never the key). */
     aiInEffect?: AiInEffectData | null;
+    /** Fayda (ADR 0058): what to register, the signing key's public half, the last check. */
+    faydaInEffect?: FaydaInEffectData | null;
 };
 
 type FormValue = string | number | boolean | string[] | File | null;
@@ -166,7 +170,7 @@ function initialSection(available: string[]): string {
     return requested && available.includes(requested) ? requested : available[0] ?? '';
 }
 
-export default function SystemSettingsIndex({ settingGroups, roles, can, emailInEffect = null, aiInEffect = null }: Props) {
+export default function SystemSettingsIndex({ settingGroups, roles, can, emailInEffect = null, aiInEffect = null, faydaInEffect = null }: Props) {
     const { t } = useLocale();
     const { confirm } = useConfirm();
     const sections = SECTIONS.filter((section) => settingGroups[section.id] !== undefined);
@@ -287,6 +291,7 @@ export default function SystemSettingsIndex({ settingGroups, roles, can, emailIn
                             sidebarColor={typeof sidebarColor === 'string' ? sidebarColor : undefined}
                             emailInEffect={emailInEffect}
                             aiInEffect={aiInEffect}
+                            faydaInEffect={faydaInEffect}
                             channelOff={current.id in CHANNEL_SWITCHES && channelOff(current.id)}
                             onOpenNotifications={sections.some((section) => section.id === 'notifications') ? () => void select('notifications') : undefined}
                             onDirtyChange={setDirty}
@@ -310,6 +315,7 @@ function GroupFormPanel({
     sidebarColor,
     emailInEffect,
     aiInEffect = null,
+    faydaInEffect = null,
     channelOff,
     onOpenNotifications,
     onDirtyChange,
@@ -323,6 +329,7 @@ function GroupFormPanel({
     sidebarColor?: string;
     emailInEffect: EmailInEffectData | null;
     aiInEffect?: AiInEffectData | null;
+    faydaInEffect?: FaydaInEffectData | null;
     channelOff: boolean;
     onOpenNotifications?: () => void;
     onDirtyChange: (dirty: boolean) => void;
@@ -485,6 +492,8 @@ function GroupFormPanel({
                     onPickModel={(model) => change('ai_model', model)}
                 />
             )}
+
+            {section === 'fayda' && faydaInEffect && <FaydaInEffect data={faydaInEffect} canManage={editable} dirty={isDirty} />}
 
             {cards.map((card) => {
                 if (section === 'security' && card.key === 'mfa') {

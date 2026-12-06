@@ -120,6 +120,78 @@ it('lets an employee-only member work the cases of their committee', function ()
             ->where('auth.permissions', fn ($permissions) => collect($permissions)->contains('grievances.review')));
 });
 
+it('lists each serving committee under Committee work and opens its own tasks', function (): void {
+    $member = seatsEmployeeOnlyMember($this->s, $this->s->committee);
+    $g = seatsFileAndAccept($this->s);
+    $committeeId = (string) $this->s->committee->id;
+
+    $this->actingAs($member)->get(route('employee.portal'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('portal_committees.0.id', $committeeId)
+            ->where('portal_committees.0.role', 'member')
+            ->where('committee_work.committees.0.id', $committeeId)
+            ->where('committee_work.committees.0.open_cases', 1)
+            ->where('committee_work.cases.0.id', $g->id));
+
+    $this->actingAs($member)->get(route('employee.committees', ['committee' => $committeeId]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('committee.committee_id', $committeeId)
+            ->where('committee.role', 'member')
+            ->has('grievance_cases', 1)
+            ->where('grievance_cases.0.committee_id', $committeeId));
+
+    // A committee the employee does not serve on is refused.
+    $pending = GrievanceCommittee::query()->create([
+        'organization_id' => $this->s->woreda->id, 'committee_type' => CommitteeType::Grievance->value,
+        'name_en' => 'Other committee', 'status' => 'active', 'created_by' => $this->s->intake->id,
+        'effective_from' => now()->subMonth()->toDateString(),
+    ]);
+    $this->actingAs($member)->get(route('employee.committees', ['committee' => $pending->id]))->assertNotFound();
+});
+
+it('lists a committee awaiting approval under Committee work without giving its work', function (): void {
+    $pending = GrievanceCommittee::query()->create([
+        'organization_id' => $this->s->woreda->id, 'committee_type' => CommitteeType::Grievance->value,
+        'name_en' => 'Pending committee', 'status' => 'pending_approval', 'created_by' => $this->s->intake->id,
+        'effective_from' => now()->subMonth()->toDateString(),
+    ]);
+    $named = seatsEmployeeOnlyMember($this->s, $pending);
+
+    expect($named->can('grievances.review'))->toBeFalse();
+    $this->actingAs($named)->get(route('employee.portal'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('portal_committees.0.id', (string) $pending->id)
+            ->where('portal_committees.0.serving', false)
+            ->where('committee_work.committees.0.serving', false));
+    $this->actingAs($named)->get(route('employee.committees', ['committee' => $pending->id]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('committee.serving', false)->has('grievance_cases', 0));
+});
+
+it('lists every committee a member sits on, of any kind', function (): void {
+    $member = seatsEmployeeOnlyMember($this->s, $this->s->committee);
+    $disciplinary = GrievanceCommittee::query()->create([
+        'organization_id' => $this->s->woreda->id, 'committee_type' => CommitteeType::Disciplinary->value,
+        'name_en' => 'Discipline committee', 'name_am' => 'የዲሲፕሊን ኮሚቴ', 'status' => 'active', 'created_by' => $this->s->intake->id,
+        'effective_from' => now()->subMonth()->toDateString(),
+    ]);
+    GrievanceCommitteeMember::query()->create([
+        'committee_id' => $disciplinary->id, 'employee_id' => $member->employee_id, 'role' => 'chairperson',
+        'selection_source' => Source::ElectedByEmployees->value, 'effective_from' => now()->subMonth()->toDateString(),
+        'status' => 'active', 'term_number' => 1,
+    ]);
+    app(CommitteeSeats::class)->flush();
+
+    $this->actingAs($member->fresh())->get(route('employee.portal'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('portal_committees', 2)
+            ->where('portal_committees', fn ($rows) => collect($rows)->pluck('id')->sort()->values()->all()
+                === collect([(string) $this->s->committee->id, (string) $disciplinary->id])->sort()->values()->all())
+            ->has('committee_work.committees', 2));
+});
+
 it('gives a chair seat the chair work and never widens case access', function (): void {
     $chair = seatsEmployeeOnlyMember($this->s, $this->s->committee, 'chairperson');
     expect($chair->can('grievance_decisions.finalize'))->toBeTrue();

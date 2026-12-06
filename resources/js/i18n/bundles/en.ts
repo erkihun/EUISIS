@@ -12,6 +12,8 @@ import enLetters from '@/i18n/en/letters';
 import enLeave from '@/modules/leave/i18n/en';
 import enPay from '@/modules/pay/i18n/en';
 import enWorkExperience from '@/modules/work-experience/i18n/en';
+import enPersonnelFiles from '@/modules/personnel-files/i18n/en';
+import enAttendance from '@/modules/attendance/i18n/en';
 import enReporting from '@/modules/reporting/i18n/en';
 import enPerformance from '@/i18n/en/performance';
 import enCommunication from '@/i18n/en/communication';
@@ -105,6 +107,8 @@ const tree: TranslationTree = {
     leave: enLeave,
     pay: enPay,
     workExperience: enWorkExperience,
+    personnelFiles: enPersonnelFiles,
+    attendance: enAttendance,
     dailyActivities: enDailyActivities,
     performance: enPerformance,
     communication: enCommunication,

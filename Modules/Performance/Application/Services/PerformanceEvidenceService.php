@@ -79,7 +79,13 @@ final class PerformanceEvidenceService
     public function verify(PerformanceEvidence $evidence, User $actor): PerformanceEvidence
     {
         $this->access->authorize($actor->can('kpi_actuals.verify') && $this->access->canManageAgreement($actor, $evidence->agreement));
+        // Whoever added the evidence may not also vouch for it (same rule as verifying a KPI actual).
+        $this->access->assertSeparated($actor, $evidence->submitted_by, 'verify');
+        if ($evidence->verified) {
+            return $evidence; // a second click must not replace who vouched for it first
+        }
         $evidence->forceFill(['verified' => true, 'verified_by' => $actor->getKey(), 'verified_at' => now()])->save();
+        $this->audit->record(AuditEventType::PerformanceEvidenceVerified, $actor, $evidence->agreement, ['evidence' => $evidence->getKey()]);
 
         return $evidence;
     }

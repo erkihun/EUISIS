@@ -191,29 +191,45 @@ test('provider portal exports only assigned provider transactions without sensit
         ->exists())->toBeTrue();
 });
 
-test('provider portal payment claim export includes scoped payable summary', function (): void {
+test('provider portal payment claim export bills each employee once for the period', function (): void {
     [$user, $provider] = createExportPortalUserWithProvider();
     $employee = createExportEmployee('EMP-CLAIM-001', 'Katherine Johnson', '0911000003');
+    // Three scans by one employee in a 10-day claim; the rejected one is not billed.
     createExportTransaction($provider, $employee, $user, [
-        'transaction_number' => 'CLAIM-TX-001',
-        'subsidy_amount_applied' => 120,
-        'employee_payable_amount' => 30,
+        'transaction_number' => 'CLAIM-TX-001', 'transaction_date' => '2026-06-01', 'scanned_at' => '2026-06-01 08:30:00',
+        'subsidy_amount_applied' => 120, 'employee_payable_amount' => 30, 'scan_request_hash' => hash('sha256', 'claim-1'),
+    ]);
+    createExportTransaction($provider, $employee, $user, [
+        'transaction_number' => 'CLAIM-TX-002', 'transaction_date' => '2026-06-04', 'scanned_at' => '2026-06-04 08:30:00',
+        'subsidy_amount_applied' => 120, 'employee_payable_amount' => 30, 'scan_request_hash' => hash('sha256', 'claim-2'),
+    ]);
+    createExportTransaction($provider, $employee, $user, [
+        'transaction_number' => 'CLAIM-TX-003', 'transaction_date' => '2026-06-05', 'scanned_at' => '2026-06-05 08:30:00',
+        'subsidy_amount_applied' => 120, 'employee_payable_amount' => 30, 'scan_request_hash' => hash('sha256', 'claim-3'),
+        'status' => CafeteriaTransactionStatus::Rejected,
     ]);
 
     $response = $this->actingAs($user, 'provider')->get(route('provider.portal.transactions.export.payment-claim', [
         'start_date' => '2026-06-01',
-        'end_date' => '2026-06-30',
+        'end_date' => '2026-06-10',
+        'locale' => 'en',
     ]));
 
     $response->assertOk();
 
     $content = $response->streamedContent();
+    $employeeLines = array_values(array_filter(explode("\n", $content), fn (string $line): bool => str_contains($line, 'EMP-CLAIM-001')));
 
-    expect($content)
-        ->toContain('CLAIM-TX-001')
-        ->toContain('120.00')
-        ->toContain('30.00')
+    expect($employeeLines)->toHaveCount(1)
+        ->and($employeeLines[0])->toContain('Katherine Johnson')->toContain(',2,')->toContain('240.00')->toContain('60.00')
+        ->and($content)->not->toContain('CLAIM-TX-001')->not->toContain('CLAIM-TX-002')
         ->toContain($user->name);
+
+    // The scans keep their own transaction numbers in the transaction export.
+    $detail = $this->actingAs($user, 'provider')->get(route('provider.portal.transactions.export', [
+        'start_date' => '2026-06-01', 'end_date' => '2026-06-10',
+    ]))->streamedContent();
+    expect($detail)->toContain('CLAIM-TX-001')->toContain('CLAIM-TX-002')->toContain('CLAIM-TX-003');
 
     expect(AuditLog::query()
         ->where('event_type', AuditEventType::CafeteriaProviderPaymentClaimExported)

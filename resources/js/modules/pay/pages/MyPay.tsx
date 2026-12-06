@@ -1,4 +1,5 @@
 import PageHeader from '@/Components/PageHeader';
+import ProfileTabs from '@/Components/employees/portal/ProfileTabs';
 import { cx } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { AllowancesTable, EstimateCard, Notice, Period, RecordsTable } from '@/modules/pay/components/Common';
@@ -25,7 +26,8 @@ export default function MyPay({ hasEmployee, payCurrent, payEstimate, payRecords
         <AuthenticatedLayout header={<PageHeader title={pt('my.title')} description={pt('my.description')} />}>
             <Head title={pt('my.title')} />
             <div className="space-y-4 pb-4">
-                {!hasEmployee && <Notice tone="warning">{pt('my.noEmployee')}</Notice>}
+                <ProfileTabs />
+                {!hasEmployee &&<Notice tone="warning">{pt('my.noEmployee')}</Notice>}
                 {hasEmployee && !payCurrent && <Notice tone="info">{pt('my.noPay')}</Notice>}
                 {payEstimate && !payEstimate.rates_set && <Notice tone="warning">{pt('common.ratesMissing')}</Notice>}
                 {payCurrent && (

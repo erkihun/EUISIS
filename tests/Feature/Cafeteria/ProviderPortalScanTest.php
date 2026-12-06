@@ -59,6 +59,48 @@ it('records a portal scan, credits the cafeteria ledger and attributes neither t
     expect(CafeteriaProviderLedgerEntry::query()->pluck('balance_after')->map(fn ($v) => (float) $v)->sort()->values()->all())->toBe([120.0, 240.0]);
 });
 
+it('returns the same scan result and page data as the staff scan terminal', function (): void {
+    $response = ($this->scan)((string) Str::uuid())->assertSessionHasNoErrors();
+
+    $result = $response->getSession()->get('provider_scan_result');
+    expect($result)->toHaveKeys([
+        'allowed', 'employee', 'card_number', 'usage_mode', 'subsidy_applied', 'employee_payable',
+        'available_days_count', 'consumed_days_count', 'remaining_after', 'week_start', 'week_end',
+        'consumed_dates', 'transaction_id', 'employee_id', 'calendar_days',
+    ])->and($result['allowed'])->toBeTrue()
+        ->and($result['employee'])->toHaveKeys(['full_name', 'employee_number', 'position', 'organization', 'organization_unit'])
+        ->and($result['calendar_days'])->not->toBeEmpty();
+
+    $this->actingAs($this->operator, 'provider')->get(route('provider.portal.scan'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Cafeteria/Portal/Scan')
+            ->where('scan_provider.id', $this->s->main->id)
+            ->has('calendar_days')
+            ->has('today_scans', 1));
+});
+
+it('serves the staff full-screen scanner with the provider portal routes', function (): void {
+    ($this->scan)((string) Str::uuid())->assertSessionHasNoErrors();
+
+    $this->actingAs($this->operator, 'provider')->get(route('provider.portal.scan.mobile'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Cafeteria/MobileScan')
+            ->where('selected_provider_id', $this->s->main->id)
+            ->where('provider_locked', true)
+            ->where('today_scan_count', 1)
+            ->where('routes.process', 'provider.portal.scan.store')
+            ->where('routes.full', 'provider.portal.scan'));
+});
+
+it('denies an unknown NFC credential on the portal scanner without recording a meal', function (): void {
+    $this->actingAs($this->operator, 'provider')->post(route('provider.portal.scan.store'), [
+        'nfc_credential' => 'nfc_'.str_repeat('a', 64),
+        'scan_nonce' => (string) Str::uuid(), 'usage_mode' => 'single_day',
+    ])->assertSessionHasNoErrors()->assertSessionHas('provider_scan_result.allowed', false);
+
+    expect(CafeteriaTransaction::query()->count())->toBe(0);
+});
+
 it('lets a portal operator create, publish and close a menu', function (): void {
     $this->actingAs($this->operator, 'provider')->post(route('provider.portal.menus.store'), [
         'menu_date' => '2026-09-22', 'title_en' => 'Tuesday lunch', 'meal_type' => 'lunch', 'price' => '160.00',

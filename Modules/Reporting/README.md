@@ -183,6 +183,48 @@ unit beneath it (read through the Core's `AccessScopeReader`). The designation d
 It gives reach, not permissions: what a member may do is still their Reporting role. It does not take
 access away from other people whose scope covers the institution.
 
+## Report routes
+
+The "Report routes" page (`/reporting/routes`, `ReportRouteController`, `ManageReportRoutes`) has two
+tables.
+
+**Between institutions** the route is the institution's line on the Core's Reporting lines page
+(`/reporting-lines`: `organization_unit_relationships` and `institution_office_relationships`), read
+through the Backbone contract `App\Backbone\Contracts\InstitutionReportingLines::crossing()` and the
+port method `OrganizationDirectory::reportingLines()`. Only active lines in effect today that start in
+one institution (from one of its units or offices) and lead to another institution count. Of the
+reporting kinds (`reports_to`, `administrative_reporting`, `functional_reporting`, `structural_parent`,
+`oversight`, `technical_supervision`, `budget_reporting`, `dotted_line_reporting`) a primary line wins,
+then the kind in that order, then the source code; geographic, service, coordination and other lines
+are ignored. The module keeps no copy and the table is read only: lines are changed on the Reporting
+lines page, which the tab links to. When a period is published (`PublishCycles::createObligations`), an institution's
+own report goes to:
+
+1. the receiving institution the schedule (or special report) names itself; else
+2. the institution its reporting line points to; else
+3. the report type's default receiver.
+
+Work-unit and personal reports are not rerouted. Because the reports of one period can now go to
+different institutions, the obligation carries its own `receiving_name_en`/`receiving_name_am`; screens
+and Word documents prefer them to the cycle's.
+
+**Inside an institution** a work unit's route names the unit its reports pass through
+(`reporting_routes`, one row per sending unit, codes and names copied). The form takes several or all
+sending units at once (`ManageReportRoutes::setUnitRoutes()`); units that cannot take the route (the
+target itself, the follow-up unit, a loop) are skipped and counted in the message. The path ends at the
+institution's report follow-up unit; a unit without a route sends straight to it. Saving refuses a
+route to itself, from the follow-up unit, to a unit outside the institution or no longer active, and
+any route that would loop. A unit route gives two things and no decision:
+
+- **Sight.** `CoreAccessResolver` puts in `ActorContext::$routedUnitIds` every unit whose reports pass
+  through a unit the actor is placed in (or a unit above their placement); `ReportingGuard::canView()`
+  and `visible()` admit those reports. Receiving-side actions still need the receiving institution.
+- **Notice.** `NotifyReviewersOnSubmission` adds the staff of the next unit on the route who hold
+  `reporting.view` (`ReportingAccessResolver::nextStopStaff()`).
+
+Changes are audited as `settings_changed` on `reporting.route`, by holders of `reporting.settings.manage`
+who reach the institution.
+
 ## Workflow and the rules that protect the record
 
 Not started → Draft → Submitted → Under review → Approved / Returned for revision / Rejected.

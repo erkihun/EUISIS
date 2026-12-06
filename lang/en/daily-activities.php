@@ -180,5 +180,6 @@ return [
         'period' => 'Period: :from to :to',
         'note' => 'Daily activity is a work record. It is not attendance and not a performance score.',
         'truncated' => 'Only the first :count rows are included; there are more. Narrow the filters to export the rest.',
+        'truncated_pdf' => 'A PDF holds at most :count rows; there are more. Download Excel or CSV for the whole report, or narrow the filters.',
     ],
 ];

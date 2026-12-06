@@ -110,7 +110,7 @@ test('an account created on /provider-users signs in at the provider portal and 
     $admin = puAdmin();
     $provider = puProvider(['cafeteria']);
 
-    $this->actingAs($admin)->post(route('provider-users.store'), puPayload($provider))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.store'), puPayload($provider))->assertSessionHasNoErrors();
 
     $temporary = (string) session('flash.temporary_password');
     $account = ProviderUser::query()->where('email', 'meron.tesfaye@example.test')->firstOrFail();
@@ -150,12 +150,12 @@ test('a typed initial password must pass the password policy and still has to be
     $admin = puAdmin();
     $provider = puProvider(['transport']);
 
-    $this->actingAs($admin)->post(route('provider-users.store'), puPayload($provider, ['password' => 'password']))
+    $this->actingAs($admin)->post(route('transport.provider-users.store'), puPayload($provider, ['password' => 'password']))
         ->assertSessionHasErrors('password');
-    $this->actingAs($admin)->post(route('provider-users.store'), puPayload($provider, ['password' => 'Meron Tesfaye 2026 plan']))
+    $this->actingAs($admin)->post(route('transport.provider-users.store'), puPayload($provider, ['password' => 'Meron Tesfaye 2026 plan']))
         ->assertSessionHasErrors('password');
 
-    $this->actingAs($admin)->post(route('provider-users.store'), puPayload($provider, ['password' => PU_NEW_PASSWORD]))
+    $this->actingAs($admin)->post(route('transport.provider-users.store'), puPayload($provider, ['password' => PU_NEW_PASSWORD]))
         ->assertSessionHasNoErrors()
         ->assertSessionMissing('flash.temporary_password');
 
@@ -170,7 +170,7 @@ test('sign-in names are validated and stay unique, deleted accounts included', f
     $deleted = puAccount($provider, ['email' => 'taken@example.test', 'username' => 'taken_name']);
     $deleted->delete();
 
-    $store = fn (array $overrides) => $this->actingAs($admin)->post(route('provider-users.store'), puPayload($provider, $overrides));
+    $store = fn (array $overrides) => $this->actingAs($admin)->post(route('cafeteria.provider-users.store'), puPayload($provider, $overrides));
 
     $store(['email' => '', 'username' => ''])->assertSessionHasErrors(['email' => __('provider-users.email_or_username_required')]);
     $store(['email' => 'taken@example.test'])->assertSessionHasErrors('email');
@@ -192,7 +192,7 @@ test('operators get only the permissions their provider offers; owners and manag
     $transport = puProvider(['transport']);
     $cafeteria = puProvider(['cafeteria']);
 
-    $this->actingAs($admin)->post(route('provider-users.store'), puPayload($transport, [
+    $this->actingAs($admin)->post(route('transport.provider-users.store'), puPayload($transport, [
         'service_permissions' => ['provider.transport.scan', 'provider.transport.reports.view'],
     ]))->assertSessionHasNoErrors();
 
@@ -204,15 +204,15 @@ test('operators get only the permissions their provider offers; owners and manag
         ->and($operator->canUseServicePermission('provider.transport.routes.manage'))->toBeFalse();
 
     // Not offered by a cafeteria-only provider, or not a permission at all.
-    $this->actingAs($admin)->post(route('provider-users.store'), puPayload($cafeteria, [
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.store'), puPayload($cafeteria, [
         'email' => 'second@example.test', 'username' => 'second', 'service_permissions' => ['provider.transport.scan'],
     ]))->assertSessionHasErrors('service_permissions');
-    $this->actingAs($admin)->post(route('provider-users.store'), puPayload($transport, [
+    $this->actingAs($admin)->post(route('transport.provider-users.store'), puPayload($transport, [
         'email' => 'third@example.test', 'username' => 'third', 'service_permissions' => ['users.delete'],
     ]))->assertSessionHasErrors('service_permissions.0');
 
     // A manager holds everything implicitly; keys sent along are not stored.
-    $this->actingAs($admin)->post(route('provider-users.store'), puPayload($transport, [
+    $this->actingAs($admin)->post(route('transport.provider-users.store'), puPayload($transport, [
         'email' => 'manager@example.test', 'username' => 'manager', 'provider_role' => 'manager',
         'service_permissions' => ['provider.transport.scan'],
     ]))->assertSessionHasNoErrors();
@@ -227,14 +227,14 @@ test('editing keeps the provider, syncs permissions with the role and is audited
     $other = puProvider(['transport']);
     $account = puAccount($transport, ['email' => 'edit.me@example.test']);
 
-    $update = fn (array $data) => $this->actingAs($admin)->patch(route('provider-users.update', $account), [
+    $update = fn (array $data) => $this->actingAs($admin)->patch(route('transport.provider-users.update', $account), [
         'name' => 'Abebe K. Kebede', 'email' => 'edit.me@example.test', 'username' => 'abebe.k', 'phone_number' => '+251 911 000 111',
         'provider_role' => 'operator', 'portal_enabled' => true, 'service_permissions' => [], ...$data,
     ]);
 
     $update(['provider_id' => $other->id, 'service_permissions' => ['provider.transport.trips.manage']])
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('provider-users.show', $account));
+        ->assertRedirect(route('transport.provider-users.show', $account));
 
     $account->refresh();
     expect($account->provider_id)->toBe($transport->id)
@@ -260,7 +260,7 @@ test('suspending ends portal access at the next request; activating restores it'
 
     $this->actingAs($account, 'provider')->get(route('provider.portal.dashboard'))->assertOk();
 
-    $this->actingAs($admin)->post(route('provider-users.suspend', $account), ['reason' => 'Left the company'])->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.suspend', $account), ['reason' => 'Left the company'])->assertSessionHasNoErrors();
     expect($account->fresh())
         ->status->toBe('suspended')
         ->suspension_reason->toBe('Left the company')
@@ -272,7 +272,7 @@ test('suspending ends portal access at the next request; activating restores it'
     $this->post(route('provider.portal.login.store'), ['identifier' => 'suspend.me@example.test', 'password' => 'Provider start phrase 77'])
         ->assertSessionHasErrors('identifier');
 
-    $this->actingAs($admin)->post(route('provider-users.activate', $account))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.activate', $account))->assertSessionHasNoErrors();
     expect($account->fresh())->status->toBe('active')->suspended_at->toBeNull()->suspension_reason->toBeNull();
 
     $this->app['auth']->forgetGuards();
@@ -287,10 +287,10 @@ test('an administrator reset issues a one-time password, keeps history and force
     $admin = puAdmin();
     $account = puAccount(puProvider(['cafeteria']), ['email' => 'reset.me@example.test']);
 
-    $this->actingAs($admin)->post(route('provider-users.reset-password', $account), ['password' => 'password'])
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.reset-password', $account), ['password' => 'password'])
         ->assertSessionHasErrors('password');
 
-    $this->actingAs($admin)->post(route('provider-users.reset-password', $account), ['password' => ''])->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.reset-password', $account), ['password' => ''])->assertSessionHasNoErrors();
     $temporary = (string) session('flash.temporary_password');
     $account->refresh();
 
@@ -302,7 +302,7 @@ test('an administrator reset issues a one-time password, keeps history and force
         ->and(AuditLog::query()->where('event_type', AuditEventType::TemporaryPasswordAssigned)->where('auditable_id', $account->id)->exists())->toBeTrue();
 
     // The previous password cannot be typed back in.
-    $this->actingAs($admin)->post(route('provider-users.reset-password', $account), ['password' => 'Provider start phrase 77'])
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.reset-password', $account), ['password' => 'Provider start phrase 77'])
         ->assertSessionHasErrors('password');
 });
 
@@ -310,22 +310,22 @@ test('a deleted account cannot sign in, is listed separately and can be restored
     $admin = puAdmin();
     $account = puAccount(puProvider(['cafeteria']), ['email' => 'delete.me@example.test']);
 
-    $this->actingAs($admin)->delete(route('provider-users.destroy', $account))->assertRedirect(route('provider-users.index'));
+    $this->actingAs($admin)->delete(route('cafeteria.provider-users.destroy', $account))->assertRedirect(route('cafeteria.provider-users.index'));
     expect($account->fresh()->trashed())->toBeTrue();
 
     $this->app['auth']->forgetGuards();
     $this->post(route('provider.portal.login.store'), ['identifier' => 'delete.me@example.test', 'password' => 'Provider start phrase 77'])
         ->assertSessionHasErrors('identifier');
 
-    $this->actingAs($admin)->get(route('provider-users.index'))
+    $this->actingAs($admin)->get(route('cafeteria.provider-users.index'))
         ->assertInertia(fn (Assert $page) => $page->component('ProviderUsers/Index')->has('rows', 0)->where('stats.deleted', 1));
-    $this->actingAs($admin)->get(route('provider-users.index', ['trashed' => 'only']))
+    $this->actingAs($admin)->get(route('cafeteria.provider-users.index', ['trashed' => 'only']))
         ->assertInertia(fn (Assert $page) => $page->has('rows', 1)->where('rows.0.id', $account->id)->where('rows.0.can.restore', true)->where('rows.0.can.update', false));
-    $this->actingAs($admin)->get(route('provider-users.show', $account))
+    $this->actingAs($admin)->get(route('cafeteria.provider-users.show', $account))
         ->assertInertia(fn (Assert $page) => $page->component('ProviderUsers/Show')->where('account.can_sign_in', false)->where('can.restore', true));
-    $this->actingAs($admin)->get(route('provider-users.edit', $account))->assertNotFound();
+    $this->actingAs($admin)->get(route('cafeteria.provider-users.edit', $account))->assertNotFound();
 
-    $this->actingAs($admin)->post(route('provider-users.restore', $account))->assertRedirect(route('provider-users.show', $account));
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.restore', $account))->assertRedirect(route('cafeteria.provider-users.show', $account));
     expect($account->fresh()->trashed())->toBeFalse();
 
     $this->app['auth']->forgetGuards();
@@ -336,29 +336,57 @@ test('a deleted account cannot sign in, is listed separately and can be restored
         ->toContain('provider_user.deleted', 'provider_user.restored');
 });
 
-test('the list shows portal accounts with working filters', function (): void {
+test('each service lists only its own providers\' accounts, with working filters', function (): void {
     $admin = puAdmin();
     $cafeteria = puProvider(['cafeteria']);
     $transport = puProvider(['transport']);
     puAccount($cafeteria, ['name' => 'Cafeteria Owner', 'provider_role' => 'owner']);
+    puAccount($cafeteria, ['name' => 'Suspended Cashier', 'status' => 'suspended']);
     puAccount($transport, ['name' => 'Transport Operator']);
     puAccount($transport, ['name' => 'Suspended Operator', 'status' => 'suspended']);
 
-    $rows = fn (array $query) => $this->actingAs($admin)->get(route('provider-users.index', $query))->assertOk()->viewData('page')['props']['rows'];
+    $rows = fn (string $section, array $query = []) => $this->actingAs($admin)->get(route($section.'.provider-users.index', $query))->assertOk()->viewData('page')['props']['rows'];
 
-    expect(collect($rows([]))->pluck('name')->all())->toBe(['Cafeteria Owner', 'Suspended Operator', 'Transport Operator'])
-        ->and(collect($rows(['search' => $transport->provider_code]))->pluck('name')->all())->toBe(['Suspended Operator', 'Transport Operator'])
-        ->and(collect($rows(['provider_id' => $cafeteria->id]))->pluck('name')->all())->toBe(['Cafeteria Owner'])
-        ->and(collect($rows(['status' => 'suspended']))->pluck('name')->all())->toBe(['Suspended Operator'])
-        ->and(collect($rows(['role' => 'owner']))->pluck('name')->all())->toBe(['Cafeteria Owner'])
-        ->and(collect($rows(['service' => 'transport']))->pluck('name')->all())->toBe(['Suspended Operator', 'Transport Operator'])
-        ->and(collect($rows(['status' => 'nonsense']))->count())->toBe(3);
+    expect(collect($rows('cafeteria'))->pluck('name')->all())->toBe(['Cafeteria Owner', 'Suspended Cashier'])
+        ->and(collect($rows('transport'))->pluck('name')->all())->toBe(['Suspended Operator', 'Transport Operator'])
+        ->and(collect($rows('transport', ['search' => $transport->provider_code]))->pluck('name')->all())->toBe(['Suspended Operator', 'Transport Operator'])
+        ->and(collect($rows('cafeteria', ['search' => $transport->provider_code]))->count())->toBe(0)
+        ->and(collect($rows('cafeteria', ['provider_id' => $cafeteria->id]))->pluck('name')->all())->toBe(['Cafeteria Owner', 'Suspended Cashier'])
+        ->and(collect($rows('transport', ['status' => 'suspended']))->pluck('name')->all())->toBe(['Suspended Operator'])
+        ->and(collect($rows('cafeteria', ['role' => 'owner']))->pluck('name')->all())->toBe(['Cafeteria Owner'])
+        ->and(collect($rows('cafeteria', ['status' => 'nonsense']))->count())->toBe(2);
 
-    $this->actingAs($admin)->get(route('provider-users.index'))
+    $this->actingAs($admin)->get(route('cafeteria.provider-users.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stats.total', 3)->where('stats.active', 2)->where('stats.suspended', 1)
+            ->where('section', 'cafeteria')
+            ->where('stats.total', 2)->where('stats.active', 1)->where('stats.suspended', 1)
+            ->where('providers', fn ($providers) => collect($providers)->pluck('id')->all() === [$cafeteria->id])
             ->where('can.create', true)
             ->missing('rows.0.password'));
+});
+
+test('an account is kept and changed only in its own service\'s section', function (): void {
+    $admin = puAdmin();
+    $cafeteria = puProvider(['cafeteria']);
+    $transport = puProvider(['transport']);
+    $account = puAccount($transport);
+
+    // A transport provider's account is not created, shown or changed under Cafeteria.
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.store'), puPayload($transport))
+        ->assertSessionHasErrors('provider_id');
+    expect(ProviderUser::query()->count())->toBe(1);
+    $this->actingAs($admin)->get(route('cafeteria.provider-users.show', $account))->assertNotFound();
+    $this->actingAs($admin)->get(route('cafeteria.provider-users.edit', $account))->assertNotFound();
+    $this->actingAs($admin)->post(route('cafeteria.provider-users.suspend', $account))->assertNotFound();
+    $this->actingAs($admin)->get(route('transport.provider-users.show', $account))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('ProviderUsers/Show')->where('section', 'transport'));
+
+    // The form offers only the section's providers.
+    $this->actingAs($admin)->get(route('transport.provider-users.create'))
+        ->assertInertia(fn (Assert $page) => $page->where('providers', fn ($providers) => collect($providers)->pluck('id')->all() === [$transport->id]));
+
+    // The old address under Administration leads to the cafeteria list.
+    $this->actingAs($admin)->get('/provider-users')->assertRedirect('/cafeteria/provider-users');
 });
 
 test('every page and action needs its own permission', function (): void {
@@ -366,35 +394,35 @@ test('every page and action needs its own permission', function (): void {
     $nobody = puAdmin([]);
     $viewer = puAdmin(['cafeteria-provider-users.viewAny', 'cafeteria-provider-users.view']);
 
-    $this->get(route('provider-users.index'))->assertRedirect(route('login'));
+    $this->get(route('cafeteria.provider-users.index'))->assertRedirect(route('login'));
 
-    $this->actingAs($nobody)->get(route('provider-users.index'))->assertForbidden();
-    $this->actingAs($nobody)->get(route('provider-users.show', $account))->assertForbidden();
+    $this->actingAs($nobody)->get(route('cafeteria.provider-users.index'))->assertForbidden();
+    $this->actingAs($nobody)->get(route('cafeteria.provider-users.show', $account))->assertForbidden();
 
-    $this->actingAs($viewer)->get(route('provider-users.index'))
+    $this->actingAs($viewer)->get(route('cafeteria.provider-users.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('can.create', false)->where('rows.0.can.update', false)->where('rows.0.can.suspend', false));
-    $this->actingAs($viewer)->get(route('provider-users.show', $account))->assertOk();
-    $this->actingAs($viewer)->get(route('provider-users.create'))->assertForbidden();
-    $this->actingAs($viewer)->post(route('provider-users.store'), puPayload(puProvider()))->assertForbidden();
-    $this->actingAs($viewer)->get(route('provider-users.edit', $account))->assertForbidden();
-    $this->actingAs($viewer)->patch(route('provider-users.update', $account), ['name' => 'x'])->assertForbidden();
-    $this->actingAs($viewer)->post(route('provider-users.suspend', $account))->assertForbidden();
-    $this->actingAs($viewer)->post(route('provider-users.activate', $account))->assertForbidden();
-    $this->actingAs($viewer)->post(route('provider-users.reset-password', $account))->assertForbidden();
-    $this->actingAs($viewer)->delete(route('provider-users.destroy', $account))->assertForbidden();
+    $this->actingAs($viewer)->get(route('cafeteria.provider-users.show', $account))->assertOk();
+    $this->actingAs($viewer)->get(route('cafeteria.provider-users.create'))->assertForbidden();
+    $this->actingAs($viewer)->post(route('cafeteria.provider-users.store'), puPayload(puProvider()))->assertForbidden();
+    $this->actingAs($viewer)->get(route('cafeteria.provider-users.edit', $account))->assertForbidden();
+    $this->actingAs($viewer)->patch(route('cafeteria.provider-users.update', $account), ['name' => 'x'])->assertForbidden();
+    $this->actingAs($viewer)->post(route('cafeteria.provider-users.suspend', $account))->assertForbidden();
+    $this->actingAs($viewer)->post(route('cafeteria.provider-users.activate', $account))->assertForbidden();
+    $this->actingAs($viewer)->post(route('cafeteria.provider-users.reset-password', $account))->assertForbidden();
+    $this->actingAs($viewer)->delete(route('cafeteria.provider-users.destroy', $account))->assertForbidden();
 
     $account->delete();
-    $this->actingAs($viewer)->post(route('provider-users.restore', $account))->assertForbidden();
+    $this->actingAs($viewer)->post(route('cafeteria.provider-users.restore', $account))->assertForbidden();
 
     // The Cafeteria Admin role holds the full set.
     $cafeteriaAdmin = puAdmin(DefaultRoleMatrix::permissionsFor('Cafeteria Admin'));
-    $this->actingAs($cafeteriaAdmin)->post(route('provider-users.restore', $account))->assertRedirect(route('provider-users.show', $account));
+    $this->actingAs($cafeteriaAdmin)->post(route('cafeteria.provider-users.restore', $account))->assertRedirect(route('cafeteria.provider-users.show', $account));
 
     // A provider portal session never reaches the admin pages.
     $this->app['auth']->forgetGuards();
     $this->post(route('provider.portal.login.store'), ['identifier' => $account->email, 'password' => 'Provider start phrase 77'])->assertSessionHasNoErrors();
-    $this->get(route('provider-users.index'))->assertRedirect(route('login'));
+    $this->get(route('cafeteria.provider-users.index'))->assertRedirect(route('login'));
 });
 
 test('legacy service provider accounts are migrated only when their provider is unambiguous', function (): void {
@@ -443,17 +471,21 @@ test('the form pages offer each provider with its services and operator permissi
         'permission_key' => 'provider.transport.scan', 'is_allowed' => true,
     ]);
 
-    $this->actingAs($admin)->get(route('provider-users.create', ['provider_id' => $transport->id]))
+    $this->actingAs($admin)->get(route('transport.provider-users.create', ['provider_id' => $transport->id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('ProviderUsers/Form')
             ->where('account', null)
+            ->where('section', 'transport')
             ->where('defaults.provider_id', $transport->id)
             ->where('roles', ['owner', 'manager', 'operator'])
             ->where('providers', fn ($providers) => collect($providers)->firstWhere('id', $transport->id)['permissions'] === ProviderUserPermissionCatalog::KEYS_BY_SERVICE['transport']
-                && collect($providers)->firstWhere('id', $cafeteria->id)['services'] === ['cafeteria']
-                && collect($providers)->firstWhere('id', $cafeteria->id)['permissions'] === []));
+                && collect($providers)->firstWhere('id', $cafeteria->id) === null));
 
-    $this->actingAs($admin)->get(route('provider-users.edit', $account))
+    $this->actingAs($admin)->get(route('cafeteria.provider-users.create'))
+        ->assertInertia(fn (Assert $page) => $page->where('providers', fn ($providers) => collect($providers)->firstWhere('id', $cafeteria->id)['services'] === ['cafeteria']
+            && collect($providers)->firstWhere('id', $cafeteria->id)['permissions'] === []));
+
+    $this->actingAs($admin)->get(route('transport.provider-users.edit', $account))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('ProviderUsers/Form')
             ->where('account.id', $account->id)

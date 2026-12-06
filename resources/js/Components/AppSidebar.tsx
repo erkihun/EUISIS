@@ -149,6 +149,7 @@ import ApplicationLogo from '@/Components/ApplicationLogo';
 import { useCan } from '@/hooks/useCan';
 import { useCourtTranslations } from '@/hooks/useCourtTranslations';
 import { useLocale } from '@/hooks/useLocale';
+import { committeeName } from '@/Components/employees/portal/CommitteeMemberships';
 import { useSystemSettings } from '@/hooks/useSystemSettings';
 import { useBranding } from '@/hooks/useBranding';
 import type { CoreWorkspaceShared } from '@/types/core';
@@ -157,6 +158,8 @@ import type { CoreWorkspaceShared } from '@/types/core';
 type NavSubItem = {
     routeName: string;
     labelKey: string;
+    /** Text shown as is instead of t(labelKey): a record's own name, such as a committee. */
+    label?: string;
     icon: (p: SVGProps<SVGSVGElement>) => JSX.Element;
     permission?: string;
     /** Shown when the user holds any one of these (for pages that accept several). */
@@ -196,7 +199,8 @@ type NavGroup = {
  * (selfServiceNav below), so every page is defined once.
  *
  * Deliberately absent (the routes still work when linked from a page):
- * My Profile (the account menu and the dashboard's profile card open it),
+ * My Profile and its tabs: records, leave, pay and benefits (the account menu
+ * and the dashboard's profile card open it; ProfileTabs links the rest),
  * transfer announcements (reached from My Applications and the dashboard),
  * /my-portal/organization and /my-portal/position (subsets of My Employment),
  * /my-portal/service-tasks (only points to Daily Activity) and
@@ -232,25 +236,6 @@ const portalSections: { labelKey: string; groups: NavGroup[] }[] = [
                 ],
             },
             {
-                // Own leave only (ADR 0039). Deciding and registering leave is the admin "Leave" group.
-                key: 'portalLeave',
-                labelKey: 'leave.nav.group',
-                icon: CalendarIcon,
-                items: [
-                    { routeName: 'employee.leave.index', labelKey: 'leave.nav.myLeave', icon: ClockIcon, permission: 'leave.view_own', owns: ['employee.leave.show'] },
-                    { routeName: 'employee.leave.create', labelKey: 'leave.my.ask', icon: TaskIcon, permission: 'leave.request_own' },
-                ],
-            },
-            {
-                // Own pay only (ADR 0054). Recording pay is the admin "Pay" group.
-                key: 'portalPay',
-                labelKey: 'pay.nav.group',
-                icon: WalletIcon,
-                items: [
-                    { routeName: 'employee.pay.index', labelKey: 'pay.nav.myPay', icon: WalletIcon, permission: 'pay.view_own' },
-                ],
-            },
-            {
                 key: 'portalPerformance',
                 labelKey: 'nav.myPerformance',
                 icon: TrendingUpIcon,
@@ -264,52 +249,44 @@ const portalSections: { labelKey: string; groups: NavGroup[] }[] = [
         ],
     },
     {
-        // What HR holds about the employee.
-        labelKey: 'nav.portalSectionRecords',
+        // What the employee asks or applies for, and the notices sent to them.
+        labelKey: 'nav.portalSectionRequests',
         groups: [
             {
-                key: 'portalRecords',
-                labelKey: 'nav.groupMyRecords',
-                icon: UserIcon,
+                key: 'portalRequests',
+                labelKey: 'nav.myRequests',
+                icon: InboxOutIcon,
                 items: [
-                    { routeName: 'employee.employment', labelKey: 'nav.myEmployment', icon: Briefcase },
-                    // My supervisor is the employee's own record; My Team needs the supervisor permission (ADR 0025).
-                    { routeName: 'employee.reporting-line', labelKey: 'nav.myReportingLine', icon: BranchingUpIcon, employeeOnly: true },
-                    { routeName: 'employee.my-team', labelKey: 'nav.myTeam', icon: Users, permission: 'reporting-lines.view_team', employeeOnly: true },
-                    { routeName: 'employee.id-card', labelKey: 'nav.myIdCard', icon: IdCardIcon },
-                    { routeName: 'employee.documents', labelKey: 'nav.myDocuments', icon: DocumentsIcon },
-                    // My recorded work experience and my requests for a written certificate (ADR 0040).
-                    { routeName: 'employee.work-experience.index', labelKey: 'workExperience.nav.my', icon: DiplomaIcon, permission: 'work_experience.request_own', employeeOnly: true },
-                ],
-            },
-        ],
-    },
-    {
-        // What the employee can use, apply for or ask for.
-        labelKey: 'nav.portalSectionServices',
-        groups: [
-            {
-                key: 'portalServices',
-                labelKey: 'nav.myEntitlements',
-                icon: HandStarsIcon,
-                items: [
-                    { routeName: 'employee.services', labelKey: 'nav.myEntitlements', icon: HandStarsIcon },
+                    { routeName: 'employee.requests', labelKey: 'nav.myRequests', icon: InboxOutIcon },
                 ],
             },
             {
                 key: 'portalCareer',
-                labelKey: 'nav.groupCareer',
+                labelKey: 'nav.myTransferApplications',
                 icon: ArrowLeftRightIcon,
                 items: [
                     { routeName: 'employee.transfer-applications', labelKey: 'nav.myTransferApplications', icon: FileSendIcon },
                 ],
             },
             {
-                key: 'portalRequests',
-                labelKey: 'nav.groupRequestsMessages',
-                icon: MessageSquareIcon,
+                key: 'portalNotifications',
+                labelKey: 'nav.myNotifications',
+                icon: BellIcon,
                 items: [
-                    { routeName: 'employee.requests', labelKey: 'nav.myRequests', icon: InboxOutIcon },
+                    { routeName: 'employee.notifications', labelKey: 'nav.myNotifications', icon: BellIcon },
+                ],
+            },
+        ],
+    },
+    {
+        // Grievances, committee seats, tribunal and disciplinary cases.
+        labelKey: 'nav.portalSectionCases',
+        groups: [
+            {
+                key: 'portalCases',
+                labelKey: 'nav.groupMyCases',
+                icon: ScaleIcon,
+                items: [
                     { routeName: 'employee.grievances.index', labelKey: 'nav.myGrievances', icon: GrievanceIcon, permission: 'grievances.view_own', listedInAdmin: true },
                     // The grievances given to the employee as a committee, team or directorate member (not their own).
                     { routeName: 'grievances.cases.index', tab: 'assigned', labelKey: 'nav.grievanceAssigned', icon: PinListIcon, anyPermission: ['grievances.view_assigned', 'grievances.assign', 'grievances.tribunal'], listedInAdmin: true },
@@ -318,7 +295,6 @@ const portalSections: { labelKey: string; groups: NavGroup[] }[] = [
                     // court-ms Flow 4: the employee's tribunal cases; the court portal opens signed in.
                     { routeName: 'employee.court-cases', labelKey: 'courtCases.portal.nav', icon: GavelIcon, employeeOnly: true },
                     { routeName: 'employee.discipline.index', labelKey: 'nav.myDisciplinaryCases', icon: ScaleIcon, permission: 'discipline.view_own', listedInAdmin: true },
-                    { routeName: 'employee.notifications', labelKey: 'nav.myNotifications', icon: BellIcon },
                 ],
             },
         ],
@@ -433,6 +409,7 @@ const navGroups: NavGroup[] = [
             { routeName: 'reporting.types.index', labelKey: 'reporting.nav.types', icon: FileTextIcon, permission: 'reporting.templates.manage', owns: ['reporting.types.create', 'reporting.types.edit'] },
             { routeName: 'reporting.schedules.index', labelKey: 'reporting.nav.schedules', icon: CalendarDateIcon, permission: 'reporting.schedules.publish', owns: ['reporting.schedules.create', 'reporting.schedules.edit'] },
             { routeName: 'reporting.monitoring-units.index', labelKey: 'reporting.nav.units', icon: Building2, anyPermission: ['reporting.settings.manage', 'reporting.audit.view'] },
+            { routeName: 'reporting.routes.index', labelKey: 'reporting.nav.routes', icon: SignpostIcon, anyPermission: ['reporting.settings.manage', 'reporting.audit.view'] },
             { routeName: 'reporting.archive', labelKey: 'reporting.nav.archive', icon: ArchiveIcon, permission: 'reporting.view' },
             { routeName: 'reporting.settings.edit', labelKey: 'reporting.nav.settings', icon: SettingsIcon, anyPermission: ['reporting.settings.manage', 'reporting.audit.view'] },
         ],
@@ -604,6 +581,33 @@ const navGroups: NavGroup[] = [
             { routeName: 'work-experience.records.index', labelKey: 'workExperience.nav.records', icon: FileCheckIcon, permission: 'work_experience.view' },
             { routeName: 'work-experience.requests.index', labelKey: 'workExperience.nav.requests', icon: InboxInIcon, permission: 'work_experience.view' },
             { routeName: 'work-experience.settings', labelKey: 'workExperience.nav.settings', icon: TuningIcon, permission: 'work_experience.settings.manage' },
+        ],
+    },
+    {
+        /*
+         * Personnel file management (ADR 0059): its own menu, apart from
+         * Employee management. Each page re-checks permission and scope.
+         */
+        key: 'personnelFiles',
+        labelKey: 'personnelFiles.nav.group',
+        icon: FolderOpenIcon,
+        items: [
+            { routeName: 'personnel-files.index', labelKey: 'personnelFiles.nav.files', icon: FolderFilesIcon, anyPermission: ['personnel_files.view', 'personnel_files.view_all'] },
+            { routeName: 'personnel-files.movements.index', labelKey: 'personnelFiles.nav.movements', icon: InboxOutIcon, anyPermission: ['personnel_files.view', 'personnel_files.view_all'] },
+            { routeName: 'personnel-files.settings', labelKey: 'personnelFiles.nav.settings', icon: SettingsIcon, permission: 'personnel_files.settings.manage' },
+        ],
+    },
+    {
+        // Employee attendance (ADR 0062): fingerprint, face and ID-card check-ins.
+        key: 'attendance',
+        labelKey: 'attendance.nav.group',
+        icon: ClockIcon,
+        items: [
+            { routeName: 'attendance.index', labelKey: 'attendance.nav.register', icon: ClockIcon, anyPermission: ['attendance.view_org', 'attendance.view_team'], owns: ['attendance.employees.show'] },
+            { routeName: 'attendance.corrections.index', labelKey: 'attendance.nav.corrections', icon: ClipboardClockIcon, anyPermission: ['attendance.manage', 'attendance.approve_correction'] },
+            { routeName: 'attendance.report', labelKey: 'attendance.nav.report', icon: FileChartIcon, permission: 'attendance.reports.view' },
+            { routeName: 'attendance.devices.index', labelKey: 'attendance.nav.devices', icon: EyeScanIcon, permission: 'attendance.devices.manage', owns: ['attendance.devices.create', 'attendance.devices.show', 'attendance.devices.edit'] },
+            { routeName: 'attendance.settings', labelKey: 'attendance.nav.settings', icon: SettingsIcon, permission: 'attendance.settings.manage', owns: ['attendance.settings.edit'] },
         ],
     },
     {
@@ -959,6 +963,9 @@ const navGroups: NavGroup[] = [
         icon: HandshakeIcon,
         items: [
             { routeName: 'service-providers.index', labelKey: 'nav.providers',              icon: HandshakeIcon, permission: 'service-providers.viewAny' },
+            // Supplier portal accounts, one list per service, never under Users.
+            { routeName: 'cafeteria.provider-users.index', labelKey: 'nav.cafeteriaProviderUsers', icon: ChefHatIcon, permission: 'cafeteria-provider-users.viewAny' },
+            { routeName: 'transport.provider-users.index', labelKey: 'nav.transportProviderUsers', icon: BusIcon, permission: 'cafeteria-provider-users.viewAny' },
             { routeName: 'api-management.index', labelKey: 'nav.apiManagement', icon: CodeIcon, permission: 'api_management.view' },
         ],
     },
@@ -1024,7 +1031,6 @@ const adminGroups: { labelKey: string; items: NavItem[] }[] = [
         labelKey: 'nav.adminAccess',
         items: [
             { routeName: 'users.index', labelKey: 'nav.users', icon: UserCircleIcon,   permission: 'users.viewAny' },
-            { routeName: 'provider-users.index', labelKey: 'nav.cafeteriaProviderUsers', icon: ChefHatIcon, permission: 'cafeteria-provider-users.viewAny' },
             { routeName: 'roles.index', labelKey: 'nav.roles', icon: ShieldUserIcon,   permission: 'roles.viewAny' },
             { routeName: 'permissions.index', labelKey: 'nav.permissions', icon: LockIcon,       permission: 'permissions.viewAny' },
         ],
@@ -1056,7 +1062,7 @@ const SIDEBAR_GROUPS_STORAGE_KEY = 'euisis-sidebar-open-groups';
  * button with its submenu.
  */
 const sections: { labelKey?: string; keys: string[] }[] = [
-    { labelKey: 'nav.sidebarPeople', keys: ['organization', 'hrMasterData', 'employeeManagement', 'identity', 'transferManagement', 'leave', 'pay', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'] },
+    { labelKey: 'nav.sidebarPeople', keys: ['organization', 'hrMasterData', 'employeeManagement', 'personnelFiles', 'attendance', 'identity', 'transferManagement', 'leave', 'pay', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'] },
     { labelKey: 'nav.sidebarOperations', keys: ['situationRoom', 'intelligence', 'letters', 'reporting', 'serviceMonitoring', 'institutionServices', 'serviceManagement', 'reception', 'providers', 'cafeteria', 'transport'] },
     // What the public sends in: feedback, Tip-offs and complaints — three separate modules, nothing shared.
     { labelKey: 'nav.sidebarPublicVoice', keys: ['serviceFeedback', 'serviceSuggestions', 'serviceComplaints'] },
@@ -1159,6 +1165,8 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
         || (!features.reporting && routeName.startsWith('reporting.'))
         || (!features.leave && (routeName.startsWith('leave.') || routeName.startsWith('employee.leave.')))
         || (!features.work_experience && (routeName.startsWith('work-experience.') || routeName.startsWith('employee.work-experience.')))
+        || (!features.personnel_files && routeName.startsWith('personnel-files.'))
+        || (!features.attendance && (routeName.startsWith('attendance.') || routeName.startsWith('employee.attendance.')))
         || (!features.court_portal && routeName.startsWith('employee.court-cases'))
     );
     // Keep the existing permission contract, including independently permitted child links.
@@ -1198,6 +1206,33 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
     // ADR 0049: an employee assigned in the court's work unit does the court's work from
     // My Portal, so the Tribunal Court menu follows their own (permission-filtered as ever).
     const portalCourtGroups = visibleGroups.filter((group) => group.key === 'tribunalCourt');
+    // ADR 0043: every committee the employee is a member of, by name, under "Committee work"
+    // (My Portal and the staff sidebar alike); each opens that committee's own tasks, so the
+    // general My Committees link steps aside.
+    const portalCommittees = ((pageProps as { portal_committees?: { id: string; name_en: string; name_am: string | null }[] }).portal_committees ?? [])
+        .filter((committee, index, all) => all.findIndex((other) => other.id === committee.id) === index);
+    const committeeSection: { labelKey: string; groups: NavGroup[] } | null = hasEmployeeRecord && portalCommittees.length > 0 ? {
+        labelKey: 'nav.portalSectionCommitteeWork',
+        groups: portalCommittees.map((committee): NavGroup => ({
+            key: `portalCommittee-${committee.id}`,
+            labelKey: 'committeeSeats.nav',
+            icon: UsersTwoIcon,
+            items: [{
+                routeName: 'employee.committees',
+                query: { committee: committee.id },
+                labelKey: 'committeeSeats.nav',
+                label: committeeName(committee.name_en, committee.name_am, locale),
+                icon: UsersTwoIcon,
+            }],
+        })),
+    } : null;
+    if (isEmployeeUser && committeeSection) {
+        const withoutOverview = visiblePortalSections
+            .map((section) => ({ ...section, groups: section.groups.map((group) => ({ ...group, items: group.items.filter((item) => item.routeName !== 'employee.committees') })).filter((group) => group.items.length > 0) }))
+            .filter((section) => section.groups.length > 0);
+        visiblePortalSections.splice(0, visiblePortalSections.length, ...withoutOverview);
+        visiblePortalSections.splice(Math.min(1, visiblePortalSections.length), 0, committeeSection);
+    }
     if (isEmployeeUser && portalCourtGroups.length > 0) {
         visiblePortalSections.push({ labelKey: 'nav.groupTribunalCourt', groups: portalCourtGroups });
     }
@@ -1218,7 +1253,7 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
         ? coreSections.flatMap((section) => section.groups)
         : isEmployeeUser
             ? visiblePortalSections.flatMap((section) => section.groups)
-            : [...visibleGroups, ...(visibleAdminNav.length ? [adminGroup] : [])];
+            : [...(committeeSection?.groups ?? []), ...visibleGroups, ...(visibleAdminNav.length ? [adminGroup] : [])];
     const homeNav = coreSections
         ? (workspace?.home ? { ...coreHomeNav, routeName: workspace.home, labelKey: 'nav.dashboard' } : coreHomeNav)
         : isEmployeeUser || !canViewDashboard ? portalDashboard : dashboardNav;
@@ -1272,7 +1307,7 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
         }
     }, [collapsed]);
 
-    const matches = (item: NavSubItem) => t(item.labelKey).toLocaleLowerCase().includes(normalizedQuery);
+    const matches = (item: NavSubItem) => (item.label ?? t(item.labelKey)).toLocaleLowerCase().includes(normalizedQuery);
     const matchingItems = (group: NavGroup) => !normalizedQuery || t(group.labelKey).toLocaleLowerCase().includes(normalizedQuery)
         ? group.items : group.items.filter(matches);
     const matchingGroups = allGroups.filter((group) => matchingItems(group).length > 0);
@@ -1311,7 +1346,7 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
     function renderLink(item: NavSubItem, { nested = false, compact = collapsed, onNavigate }: { nested?: boolean; compact?: boolean; onNavigate?: () => void } = {}) {
         const selected = currentItem === item.routeName && queryMatches(item, new URLSearchParams(pageUrl.split('?')[1] ?? ''));
         const Icon = item.icon;
-        const label = t(item.labelKey);
+        const label = item.label ?? t(item.labelKey);
         return (
             <li key={itemHref(item)}>
                 <Link
@@ -1513,12 +1548,12 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
                     ? coreSections.map((section) => renderSection(section.labelKey, section.groups))
                     : isEmployeeUser
                     ? visiblePortalSections.map((section) => renderSection(section.labelKey, section.groups))
-                    : sections.map((section) => {
+                    : [...(committeeSection ? [renderSection(committeeSection.labelKey, committeeSection.groups)] : []), ...sections.map((section) => {
                         const groups = section.keys.flatMap((key) => visibleGroups.filter((group) => group.key === key));
                         if (section.labelKey === undefined) return groups[0] ? renderSection(groups[0].labelKey, groups) : null;
                         if (section.labelKey === 'nav.sidebarGovernance' && visibleAdminNav.length) groups.push(adminGroup);
                         return renderSection(section.labelKey, groups);
-                    })}
+                    })]}
                 {normalizedQuery && !matchingGroups.length && !matches(homeNav) && (
                     <p role="status" className="px-3 py-5 text-sm leading-relaxed text-(--sidebar-muted)">{t('nav.noResults')}</p>
                 )}

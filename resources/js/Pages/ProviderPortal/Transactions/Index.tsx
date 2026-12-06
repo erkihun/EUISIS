@@ -1,4 +1,5 @@
 import CafeteriaProviderPortalLayout from '@/Layouts/CafeteriaProviderPortalLayout';
+import { formatClock } from '@/lib/calendar/dateFormat';
 import PageHeader from '@/Components/PageHeader';
 import PortalDatePicker from '@/Components/Calendar/PortalDatePicker';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
@@ -36,18 +37,19 @@ type PageCan = { exportTransactions?: boolean; exportXlsx?: boolean; exportPdf?:
 const money = (v: number) => Number(v ?? 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const STATUS_META: Record<string, { cls: string; dot: string; label: string }> = {
-    accepted: { cls: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:ring-emerald-800', dot: 'bg-emerald-500', label: 'Accepted' },
-    reversed: { cls: 'bg-red-50 text-red-700 ring-1 ring-red-200 dark:bg-red-900/20 dark:text-red-400 dark:ring-red-800', dot: 'bg-red-500', label: 'Reversed' },
-    rejected: { cls: 'bg-gray-100 text-gray-600 ring-1 ring-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700', dot: 'bg-gray-400', label: 'Rejected' },
-    extra_scan: { cls: 'bg-orange-50 text-orange-700 ring-1 ring-orange-200 dark:bg-orange-900/20 dark:text-orange-400 dark:ring-orange-800', dot: 'bg-orange-500', label: 'Extra Scan' },
+    accepted: { cls: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:ring-emerald-800', dot: 'bg-emerald-500', label: 'providerPortal.accepted' },
+    reversed: { cls: 'bg-red-50 text-red-700 ring-1 ring-red-200 dark:bg-red-900/20 dark:text-red-400 dark:ring-red-800', dot: 'bg-red-500', label: 'providerPortal.reversed' },
+    rejected: { cls: 'bg-gray-100 text-gray-600 ring-1 ring-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700', dot: 'bg-gray-400', label: 'providerPortal.rejected' },
+    extra_scan: { cls: 'bg-orange-50 text-orange-700 ring-1 ring-orange-200 dark:bg-orange-900/20 dark:text-orange-400 dark:ring-orange-800', dot: 'bg-orange-500', label: 'providerPortal.extraScan' },
 };
 
 function StatusPill({ status }: { status: string }) {
+    const { t } = useLocale();
     const m = STATUS_META[status] ?? STATUS_META.rejected;
     return (
         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${m.cls}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${m.dot}`} />
-            {m.label}
+            {t(m.label)}
         </span>
     );
 }
@@ -79,7 +81,7 @@ function ExportMenu({
             className={[
                 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors',
                 variant === 'primary'
-                    ? 'bg-orange-500/8 text-orange-700 hover:bg-orange-500/15 dark:text-orange-400'
+                    ? 'bg-primary/8 text-primary hover:bg-primary/15 dark:text-primary'
                     : 'text-gray-700 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800',
             ].join(' ')}
         >
@@ -134,25 +136,26 @@ function ExportMenu({
 
 // ── KPI summary strip ─────────────────────────────────────────────────────────
 function SummaryStrip({ summary }: { summary: PaymentSummary }) {
+    const { t } = useLocale();
     const cards = [
         {
-            label: 'Total Scans', value: String(summary.total_transactions),
-            sub: `${summary.accepted_transactions} accepted`, icon: '⚡',
+            label: t('providerPortal.totalScans'), value: String(summary.total_transactions),
+            sub: t('providerPortal.acceptedCount').replace(':count', String(summary.accepted_transactions)), icon: '⚡',
             cls: 'bg-violet-50 dark:bg-violet-950/20', icon_cls: 'bg-violet-100 dark:bg-violet-900/30',
         },
         {
-            label: 'Subsidy Payable', value: money(summary.total_subsidy_payable),
-            sub: summary.reversal_amount > 0 ? `−${money(summary.reversal_amount)} reversed` : 'No reversals',
+            label: t('providerPortal.subsidyPayable'), value: money(summary.total_subsidy_payable),
+            sub: summary.reversal_amount > 0 ? t('providerPortal.reversedAmount').replace(':amount', `−${money(summary.reversal_amount)}`) : t('providerPortal.noReversals'),
             icon: '💰', cls: 'bg-emerald-50 dark:bg-emerald-950/20', icon_cls: 'bg-emerald-100 dark:bg-emerald-900/30',
         },
         {
-            label: 'Employee Payable', value: money(summary.total_employee_payable),
-            sub: 'Collected from employees', icon: '👤',
+            label: t('providerPortal.employeePayable'), value: money(summary.total_employee_payable),
+            sub: t('providerPortal.collectedFromEmployees'), icon: '👤',
             cls: 'bg-blue-50 dark:bg-blue-950/20', icon_cls: 'bg-blue-100 dark:bg-blue-900/30',
         },
         {
-            label: 'Net Payable', value: money(summary.net_payable_amount),
-            sub: `${summary.period_start} → ${summary.period_end}`, icon: '🧾',
+            label: t('providerPortal.netPayable'), value: money(summary.net_payable_amount),
+            sub: null, icon: '🧾',
             cls: 'bg-orange-50 dark:bg-orange-950/20', icon_cls: 'bg-orange-100 dark:bg-orange-900/30',
         },
     ];
@@ -165,7 +168,13 @@ function SummaryStrip({ summary }: { summary: PaymentSummary }) {
                     <div className="min-w-0">
                         <p className="text-[11px] font-semibold text-gray-500 dark:text-slate-500">{c.label}</p>
                         <p className="mt-0.5 text-xl font-bold tabular-nums text-gray-900 dark:text-slate-100">{c.value}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-gray-500 dark:text-slate-500">{c.sub}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-gray-500 dark:text-slate-500">
+                            {c.sub ?? (
+                                <>
+                                    <LocalizedDateDisplay value={summary.period_start} /> → <LocalizedDateDisplay value={summary.period_end} />
+                                </>
+                            )}
+                        </p>
                     </div>
                 </div>
             ))}
@@ -173,8 +182,15 @@ function SummaryStrip({ summary }: { summary: PaymentSummary }) {
     );
 }
 
+// Up to seven page numbers around the current page, so every page can be reached.
+function pageWindow(current: number, last: number): number[] {
+    const start = Math.max(1, Math.min(current - 3, last - 6));
+    const end = Math.min(last, start + 6);
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+}
+
 // ── Main page ─────────────────────────────────────────────────────────────────
-const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-orange-400 focus:outline-hidden focus:ring-1 focus:ring-orange-400/20';
+const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20';
 
 export default function TransactionsIndex({
     providers, selected_provider_id, transactions, meta, filters, paymentSummary, can,
@@ -187,7 +203,7 @@ export default function TransactionsIndex({
     paymentSummary: PaymentSummary;
     can: PageCan;
 }) {
-    const { t } = useLocale();
+    const { t, locale } = useLocale();
     const [exportToast, setExportToast] = useState<string | null>(null);
     const [startDate, setStartDate] = useState(filters.start_date ?? '');
     const [endDate, setEndDate] = useState(filters.end_date ?? '');
@@ -199,6 +215,10 @@ export default function TransactionsIndex({
         params.start_date = startDate;
         params.end_date = endDate;
         router.get(route('provider.portal.transactions.index'), params, { preserveState: true });
+    }
+
+    function goToPage(page: number) {
+        router.get(route('provider.portal.transactions.index'), { ...filters, page: String(page) }, { preserveState: true });
     }
 
     function handleExport(label: string, url: string) {
@@ -213,7 +233,11 @@ export default function TransactionsIndex({
             header={
                 <PageHeader
                     title={t('providerPortal.transactions')}
-                    description={`${paymentSummary.period_start} — ${paymentSummary.period_end}`}
+                    description={
+                        <>
+                            <LocalizedDateDisplay value={paymentSummary.period_start} /> — <LocalizedDateDisplay value={paymentSummary.period_end} />
+                        </>
+                    }
                     actions={
                         can.exportTransactions
                             ? <ExportMenu filters={filters} can={can} onExport={handleExport} />
@@ -231,7 +255,7 @@ export default function TransactionsIndex({
                     <svg className="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
-                    Downloading: {exportToast}
+                    {t('providerPortal.downloading').replace(':name', exportToast)}
                 </div>
             )}
 
@@ -243,36 +267,36 @@ export default function TransactionsIndex({
                 <div className="rounded-card border border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                     <form onSubmit={submit} className="flex flex-wrap items-end gap-3 p-4">
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">From</label>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">{t('providerPortal.from')}</label>
                             <PortalDatePicker value={startDate} onChange={setStartDate} className={inputCls} />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">To</label>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">{t('providerPortal.to')}</label>
                             <PortalDatePicker value={endDate} onChange={setEndDate} className={inputCls} />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Status</label>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">{t('providerPortal.status')}</label>
                             <select name="status" defaultValue={filters.status ?? ''} className={inputCls}>
-                                <option value="">All Statuses</option>
-                                <option value="accepted">Accepted</option>
-                                <option value="reversed">Reversed</option>
-                                <option value="rejected">Rejected</option>
+                                <option value="">{t('providerPortal.allStatuses')}</option>
+                                <option value="accepted">{t('providerPortal.accepted')}</option>
+                                <option value="reversed">{t('providerPortal.reversed')}</option>
+                                <option value="rejected">{t('providerPortal.rejected')}</option>
                             </select>
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Employee</label>
-                            <input name="employee_search" type="text" placeholder="Search name / ID…"
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">{t('providerPortal.employee')}</label>
+                            <input name="employee_search" type="text" placeholder={t('providerPortal.employeeSearchPlaceholder')}
                                 defaultValue={filters.employee_search ?? ''} className={inputCls} />
                         </div>
                         <button type="submit"
-                            className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-orange-600">
-                            Apply
+                            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-(--color-on-primary) shadow-xs hover:bg-primary-hover">
+                            {t('providerPortal.apply')}
                         </button>
                         {Object.values(filters).some(v => v && v !== 'false') && (
                             <button type="button"
                                 onClick={() => router.get(route('provider.portal.transactions.index'), {})}
                                 className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:text-slate-400">
-                                Clear
+                                {t('providerPortal.clear')}
                             </button>
                         )}
                     </form>
@@ -284,13 +308,13 @@ export default function TransactionsIndex({
                     <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3.5 dark:border-slate-800">
                         <div>
                             <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{meta.total.toLocaleString()}</span>
-                            <span className="ml-1.5 text-sm text-gray-500 dark:text-slate-400">transactions</span>
+                            <span className="ml-1.5 text-sm text-gray-500 dark:text-slate-400">{t('providerPortal.transactionsCount')}</span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-slate-500">
                             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            Export applies current filters
+                            {t('providerPortal.exportAppliesFilters')}
                         </div>
                     </div>
 
@@ -298,12 +322,12 @@ export default function TransactionsIndex({
                         <TableTools id="provider-portal-transactions-index"><table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-gray-100 bg-gray-50/80 dark:border-slate-800 dark:bg-slate-800/40">
-                                    <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-500">Txn #</th>
-                                    <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-500">Employee</th>
-                                    <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-500">Date & Time</th>
-                                    <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 dark:text-slate-500">Subsidy</th>
-                                    <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 dark:text-slate-500">Emp. Pays</th>
-                                    <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-500">Status</th>
+                                    <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-500">{t('providerPortal.txnNumberShort')}</th>
+                                    <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-500">{t('providerPortal.employee')}</th>
+                                    <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-500">{t('providerPortal.dateTime')}</th>
+                                    <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 dark:text-slate-500">{t('providerPortal.subsidy')}</th>
+                                    <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 dark:text-slate-500">{t('providerPortal.employeePays')}</th>
+                                    <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 dark:text-slate-500">{t('providerPortal.status')}</th>
                                     <th className="px-4 py-3 w-16" />
                                 </tr>
                             </thead>
@@ -313,18 +337,18 @@ export default function TransactionsIndex({
                                         <td colSpan={7} className="px-5 py-16 text-center">
                                             <div className="flex flex-col items-center gap-2">
                                                 <span className="text-3xl">📋</span>
-                                                <p className="text-sm font-medium text-gray-500 dark:text-slate-400">No transactions found</p>
-                                                <p className="text-xs text-gray-400 dark:text-slate-500">Try adjusting your filters</p>
+                                                <p className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('providerPortal.noTransactions')}</p>
+                                                <p className="text-xs text-gray-400 dark:text-slate-500">{t('providerPortal.tryAdjustFilters')}</p>
                                             </div>
                                         </td>
                                     </tr>
                                 ) : transactions.map(tx => (
-                                    <tr key={tx.id} className="group transition-colors hover:bg-orange-50/40 dark:hover:bg-orange-950/10">
+                                    <tr key={tx.id} className="group transition-colors hover:bg-primary/40 dark:hover:bg-primary/10">
                                         <td className="px-5 py-3.5">
                                             <div className="flex items-center gap-2">
                                                 <span className="font-mono text-[11px] font-medium text-gray-700 dark:text-slate-300">{tx.transaction_number}</span>
                                                 {tx.is_extra_scan && (
-                                                    <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-600 dark:bg-orange-900/30 dark:text-orange-400">EXTRA</span>
+                                                    <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-600 dark:bg-orange-900/30 dark:text-orange-400">{t('providerPortal.extraBadge')}</span>
                                                 )}
                                             </div>
                                         </td>
@@ -341,7 +365,7 @@ export default function TransactionsIndex({
                                                 <div>
                                                     <LocalizedDateDisplay value={tx.scanned_at} className="text-[13px] text-gray-700 dark:text-slate-300" />
                                                     <p className="text-[11px] text-gray-400 dark:text-slate-500">
-                                                        {new Date(tx.scanned_at).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}
+                                                        {formatClock(tx.scanned_at, locale)}
                                                     </p>
                                                 </div>
                                             ) : '—'}
@@ -362,9 +386,9 @@ export default function TransactionsIndex({
                                         <td className="px-4 py-3.5 text-right">
                                             <Link
                                                 href={route('provider.portal.transactions.show', tx.id)}
-                                                className="rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-semibold text-orange-600 transition hover:border-orange-200 hover:bg-orange-50 dark:text-orange-400 dark:hover:border-orange-900 dark:hover:bg-orange-950/30"
+                                                className="rounded-lg border border-transparent px-2.5 py-1 text-[11px] font-semibold text-primary transition hover:border-primary/25 hover:bg-primary/5 dark:text-primary dark:hover:border-primary dark:hover:bg-primary/30"
                                             >
-                                                View →
+                                                {t('providerPortal.view')} →
                                             </Link>
                                         </td>
                                     </tr>
@@ -377,24 +401,41 @@ export default function TransactionsIndex({
                     {meta.last_page > 1 && (
                         <div className="flex items-center justify-between border-t border-gray-100 px-5 py-3 dark:border-slate-800">
                             <p className="text-xs text-gray-500 dark:text-slate-400">
-                                Page {meta.current_page} of {meta.last_page}
+                                {t('providerPortal.pageOf').replace(':page', String(meta.current_page)).replace(':last', String(meta.last_page))}
                             </p>
                             <div className="flex items-center gap-1">
-                                {Array.from({ length: Math.min(meta.last_page, 10) }, (_, i) => i + 1).map(p => (
+                                <button
+                                    type="button"
+                                    disabled={meta.current_page <= 1}
+                                    onClick={() => goToPage(meta.current_page - 1)}
+                                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800"
+                                >
+                                    {t('providerPortal.previous')}
+                                </button>
+                                {pageWindow(meta.current_page, meta.last_page).map(p => (
                                     <button
+                                        type="button"
                                         key={p}
-                                        onClick={() => router.get(route('provider.portal.transactions.index'), { ...filters, page: String(p) })}
+                                        aria-current={meta.current_page === p ? 'page' : undefined}
+                                        onClick={() => goToPage(p)}
                                         className={[
                                             'min-w-[32px] rounded-lg px-2.5 py-1.5 text-xs font-medium transition',
                                             meta.current_page === p
-                                                ? 'bg-orange-500 text-white shadow-xs'
+                                                ? 'bg-primary text-(--color-on-primary) shadow-xs'
                                                 : 'text-gray-600 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800',
                                         ].join(' ')}
                                     >
                                         {p}
                                     </button>
                                 ))}
-                                {meta.last_page > 10 && <span className="px-1 text-xs text-gray-400">…{meta.last_page}</span>}
+                                <button
+                                    type="button"
+                                    disabled={meta.current_page >= meta.last_page}
+                                    onClick={() => goToPage(meta.current_page + 1)}
+                                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800"
+                                >
+                                    {t('providerPortal.next')}
+                                </button>
                             </div>
                         </div>
                     )}

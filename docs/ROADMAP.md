@@ -39,7 +39,7 @@ justification, not into a branch. The person proposing it writes the line.
 
 | # | Item | Why | Decision needed |
 |---|---|---|---|
-| 1 | **Fayda national ID integration** (identity verification at registration and card issuance) | Removes duplicate identity capture, strengthens the employee registry, aligns with the national digital ID policy. | Agreement with the National ID Program, API access, data-sharing terms under Proclamation 1321/2024 (ADR 0027). |
+| 1 | **Fayda national ID integration** (identity verification at registration and card issuance) | Removes duplicate identity capture, strengthens the employee registry, aligns with the national digital ID policy. | Agreement with the National ID Program, API access, data-sharing terms under Proclamation 1321/2024 (ADR 0027). The code side is ready and switched off (ADR 0058): going live is `fayda:keys`, `.env` values, `FAYDA_ENABLED=true`, `fayda:check`. |
 | 2 | Live SMS provider contract | The gateway exists (`HttpSmsGateway`, budget caps); production needs the Ethio Telecom or aggregator endpoint and the spend approval. | Provider, monthly cap. |
 | 3 | AI gateway approval | Off by default (ADR 0027). An in-country or on-premises endpoint and the allowed data classes must be recorded before it is switched on. | Hosting location, data classes. |
 | 4 | Finish the modular monolith migration | Core employees, organizations and the remaining `app/` services (Modules/MIGRATION.md resume point); then delete `Modules/legacy-aliases.php` and `Modules/legacy-class-map.php` when the ratchet reaches zero. | None; engineering time. |

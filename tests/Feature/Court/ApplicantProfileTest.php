@@ -76,7 +76,7 @@ test('applicant can update profile with an empty middle name', function () {
     expect($applicant->middle_name)->toBe('')
         ->and($applicant->gender)->toBe('male')
         ->and($applicant->position)->toBe('Senior Manager')
-        ->and($applicant->getRawOriginal('national_id_number'))->toBe('1234567890123456');
+        ->and($applicant->national_id_hash)->toBe(\App\Support\Security\NationalIdHash::of('1234567890123456'));
 });
 
 test('applicant profile update validates duplicate national id after normalization', function () {
@@ -133,7 +133,7 @@ test('applicant profile update validates duplicate national id after normalizati
         ->assertSessionHasErrors('national_id_number')
         ->assertRedirect(route('court.applicant.profile.edit'));
 
-    expect($applicant->fresh()->getRawOriginal('national_id_number'))->toBe('1234567890123456');
+    expect($applicant->fresh()->national_id_hash)->toBe(\App\Support\Security\NationalIdHash::of('1234567890123456'));
 });
 
 test('applicant profile exposes profile security and sessions navigation', function () {

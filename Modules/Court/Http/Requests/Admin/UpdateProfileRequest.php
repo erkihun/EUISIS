@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Court\Http\Requests\Admin;
 
+use App\Support\Identity\NationalId;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -54,7 +55,7 @@ class UpdateProfileRequest extends FormRequest
             ],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9]{7,15}$/'],
             'gender' => ['nullable', Rule::in(['male', 'female'])],
-            'national_id' => ['nullable', 'string', 'max:32', 'regex:/^[0-9]{10,16}$/'],
+            'national_id' => NationalId::rules(),
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'signature' => ['prohibited'],
             'remove_signature' => ['prohibited'],

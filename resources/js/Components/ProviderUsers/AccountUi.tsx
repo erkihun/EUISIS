@@ -62,12 +62,23 @@ export function permissionLabelKey(key: string): string {
 
 export type AccountAction = 'resetPassword' | 'suspend' | 'activate' | 'delete' | 'restore';
 
+/**
+ * Where the accounts are kept: each service has its own suppliers' accounts in
+ * its own menu, never under Users.
+ */
+export type ProviderSection = 'cafeteria' | 'transport';
+
+/** A route of the section's provider account pages, e.g. sectionRoute('transport', 'show'). */
+export function sectionRoute(section: ProviderSection, name: string): string {
+    return `${section}.provider-users.${name}`;
+}
+
 const ACTION_ROUTES: Record<AccountAction, string> = {
-    resetPassword: 'provider-users.reset-password',
-    suspend: 'provider-users.suspend',
-    activate: 'provider-users.activate',
-    delete: 'provider-users.destroy',
-    restore: 'provider-users.restore',
+    resetPassword: 'reset-password',
+    suspend: 'suspend',
+    activate: 'activate',
+    delete: 'destroy',
+    restore: 'restore',
 };
 
 /**
@@ -75,7 +86,8 @@ const ACTION_ROUTES: Record<AccountAction, string> = {
  * (blank = a generated one-time password, shown once by the layout);
  * suspend takes an optional reason.
  */
-export function AccountActionDialog({ action, account, onClose }: {
+export function AccountActionDialog({ section, action, account, onClose }: {
+    section: ProviderSection;
     action: AccountAction | null;
     account: Pick<AccountSummary, 'id' | 'name' | 'email' | 'username'> | null;
     onClose: () => void;
@@ -98,7 +110,7 @@ export function AccountActionDialog({ action, account, onClose }: {
 
     const submit = () => {
         setBusy(true);
-        const url = route(ACTION_ROUTES[action], account.id);
+        const url = route(sectionRoute(section, ACTION_ROUTES[action]), account.id);
         const options = {
             preserveScroll: true,
             onError: (errors: Record<string, string>) => setError(errors.password ?? errors.reason ?? Object.values(errors)[0]),

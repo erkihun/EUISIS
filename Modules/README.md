@@ -79,6 +79,10 @@ Progress and the order of the remaining modules: [`MIGRATION.md`](MIGRATION.md).
 | Leave | `EmployeeLeaveSummary::forEmployee($employeeId, $today)` | balances, pending requests and the next leave (array) | My Portal |
 | Leave | `Data\LeaveStatus`, `Data\LeaveRoles` | published values | reports, the default role matrix |
 | WorkExperience | `Data\WorkExperienceStatus`, `Data\WorkExperienceRoles` | published values | the default role matrix |
+| PersonnelFiles | `EmployeePersonnelFiles::summaryFor($userId, $employeeId)`, `canOpenFor(...)` | the file at a glance (`Data\PersonnelFileSummary`) or null when the viewer may not see it | the employee page |
+| PersonnelFiles | `Data\PersonnelFileStatus`, `Data\PersonnelFileRoles` | published values | the default role matrix |
+| Attendance | `EmployeeAttendance::summaryFor($employeeId, $from, $to)` | days present, late, absent, on leave, minutes late and worked over a period (`Data\AttendanceSummary`) | Pay (phase 2) |
+| Attendance | `Data\AttendanceStatus`, `Data\AttendanceRoles` | published values | the default role matrix |
 | Field work | `FieldWorkGpsPolicy::maxGeofenceRadius()` | int (metres) | map configuration, organization profile validation |
 | Field work | `Data\FieldWorkStatus`, `Data\FieldWorkRoles`; `ReadModels\FieldWorkTypeRecord` | published values; a read-only model | Situation Room reports, the default role matrix |
 | Daily work | `DailyWorkReviewers::coverage($user)`, `directManager($employee, $assignment, $date)` | `Data\DailyActivityCoverage`, `?User` | Performance and Field work team views; Assessment evaluators and Field work supervisors |

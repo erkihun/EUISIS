@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { formatTime12Hour } from '@/lib/calendar/dateFormat';
 import PageHeader from '@/Components/PageHeader';
 import { Head, Link, router } from '@inertiajs/react';
 import { DataTable, FilterField, FilterPanel, Input, Select, buttonClassName, createColumnHelper, type ColumnDef } from '@euisis/ui';
@@ -10,13 +11,13 @@ import type { Paginated, ProviderOption, TransportTrip } from '@/types/transport
 const helper = createColumnHelper<TransportTrip>();
 
 export default function Index({ trips, filters, providers, statuses, can }: { trips: Paginated<TransportTrip>; filters: Record<string, string | undefined>; providers: ProviderOption[]; statuses: string[]; can: { create: boolean; dispatch: boolean; manifest: boolean } }) {
-    const { t, name, label } = useTransportLabels();
+    const { t, name, label, locale } = useTransportLabels();
     const [draft, setDraft] = useState({ date: filters.date ?? '', provider_id: filters.provider_id ?? '', status: filters.status ?? '', direction: filters.direction ?? '' });
     const apply = (next = draft) => router.get(route('transport.trips.index'), Object.fromEntries(Object.entries(next).filter(([, v]) => v)), { preserveState: true });
 
     const columns = [
         helper.accessor('trip_number', { header: t('transport.trip'), cell: (c) => <Link href={route('transport.trips.show', c.row.original.id)} className="font-medium underline-offset-2 hover:underline">{c.getValue()}</Link> }),
-        helper.display({ id: 'when', header: t('transport.tripDate'), cell: (c) => <span className="whitespace-nowrap"><DateText value={c.row.original.trip_date} /> <span className="tabular-nums text-(--app-muted-foreground)">{c.row.original.departure_time ?? ''}</span></span> }),
+        helper.display({ id: 'when', header: t('transport.tripDate'), cell: (c) => <span className="whitespace-nowrap"><DateText value={c.row.original.trip_date} /> <span className="tabular-nums text-(--app-muted-foreground)">{c.row.original.departure_time ? formatTime12Hour(c.row.original.departure_time, locale) : ''}</span></span> }),
         helper.display({ id: 'route', header: t('transport.route'), cell: (c) => <div><div>{c.row.original.route?.route_code} — {name(c.row.original.route)}</div><div className="text-xs text-(--app-muted-foreground)">{name(c.row.original.provider)} · {label('directions', c.row.original.direction)}</div></div> }),
         helper.display({ id: 'vehicle', header: t('transport.vehicle'), cell: (c) => c.row.original.vehicle?.plate_number ?? '—' }),
         helper.display({ id: 'boarded', header: t('transport.boarded'), cell: (c) => <span className="tabular-nums">{c.row.original.boarded_count}{c.row.original.effective_capacity ? ` / ${c.row.original.effective_capacity}` : ''} <Percent value={c.row.original.utilization_percent} /></span> }),

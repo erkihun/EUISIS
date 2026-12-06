@@ -23,7 +23,7 @@ const STATUS_CLS: Record<string, string> = {
     confirmed: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-primary',
 };
 
-const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-orange-400 focus:outline-hidden focus:ring-1 focus:ring-orange-400/20';
+const inputCls = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary/20';
 
 export default function OrdersIndex({ providers, selected_provider_id, orders, filters }: {
     providers: Provider[];
@@ -67,7 +67,7 @@ export default function OrdersIndex({ providers, selected_provider_id, orders, f
                             <option value="cancelled">{t('providerPortal.cancelled')}</option>
                         </select>
                     </div>
-                    <button type="submit" className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
+                    <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-(--color-on-primary) hover:bg-primary-hover">
                         {t('common.filter')}
                     </button>
                 </form>
@@ -82,7 +82,7 @@ export default function OrdersIndex({ providers, selected_provider_id, orders, f
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.employee')}</th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.menuTitle')}</th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.date')}</th>
-                                    <th className="px-4 py-3 text-center text-xs font-medium text-gray-600 dark:text-slate-400">Qty</th>
+                                    <th className="px-4 py-3 text-center text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.quantity')}</th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 dark:text-slate-400">{t('providerPortal.status')}</th>
                                     <th className="px-4 py-3" />
                                 </tr>
@@ -103,7 +103,7 @@ export default function OrdersIndex({ providers, selected_provider_id, orders, f
                                             <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${STATUS_CLS[o.status] ?? 'bg-gray-100 text-gray-600'}`}>{o.status}</span>
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            <Link href={route('provider.portal.orders.show', o.id)} className="text-xs font-medium text-orange-600 hover:underline dark:text-orange-400">{t('common.view')}</Link>
+                                            <Link href={route('provider.portal.orders.show', o.id)} className="text-xs font-medium text-primary hover:underline dark:text-primary">{t('common.view')}</Link>
                                         </td>
                                     </tr>
                                 ))}

@@ -1,5 +1,6 @@
 import { cx } from '@/Components/ui';
 import { useLocale } from '@/hooks/useLocale';
+import { formatTime12Hour } from '@/lib/calendar/dateFormat';
 
 export type DayKind = 'full' | 'half' | 'rest';
 export type WorkWeekDays = Record<string, DayKind>;
@@ -37,9 +38,9 @@ export function formatWorkMinutes(minutes: number, t: (key: string) => string): 
     return t('workWeeks.duration.hoursMinutes').replace('{h}', String(hours)).replace('{m}', String(rest));
 }
 
-/** A clock time for reading: the Ethiopian clock in Amharic, the 24-hour clock otherwise. */
+/** A clock time for reading: the Ethiopian clock in Amharic, the 12-hour clock otherwise. */
 export function formatWorkTime(time: string, locale: string): string {
-    if (locale !== 'am') return time;
+    if (locale !== 'am') return formatTime12Hour(time.slice(0, 5), locale);
     const [h = 0, m = 0] = time.split(':').map(Number);
     const hour = ((h + 18) % 24) % 12 || 12;
     const part = h >= 6 && h < 12 ? 'ጠዋት' : h >= 12 && h < 18 ? 'ከሰዓት' : h >= 18 ? 'ማታ' : 'ሌሊት';

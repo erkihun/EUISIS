@@ -1,4 +1,6 @@
 import PageHeader from '@/Components/PageHeader';
+import { formatDateClock } from '@/lib/calendar/dateFormat';
+import { calendarSystemForLocale } from '@/lib/calendar/calendarSystem';
 import StatusBadge from '@/Components/StatusBadge';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm } from '@inertiajs/react';
@@ -46,8 +48,7 @@ const errorBox = 'rounded-control border border-red-200 bg-red-50 px-3 py-2 text
 
 function formatDateTime(value: string | null, locale: string): string {
     if (!value) return '-';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale === 'am' ? 'am-ET' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+    return formatDateClock(value, calendarSystemForLocale(locale), locale) || value;
 }
 
 function CourtMsPanel({ tc, courtMs, canRefer }: { tc: TribunalCase; courtMs: CourtMs; canRefer: boolean }): JSX.Element | null {

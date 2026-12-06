@@ -19,6 +19,8 @@ use Modules\Leave\Providers\LeaveServiceProvider;
 use Modules\Letters\Providers\LettersServiceProvider;
 use Modules\Pay\Providers\PayServiceProvider;
 use Modules\Performance\Providers\PerformanceServiceProvider;
+use Modules\PersonnelFiles\Providers\PersonnelFilesServiceProvider;
+use Modules\Attendance\Providers\AttendanceServiceProvider;
 use Modules\Providers\Providers\ProvidersServiceProvider;
 use Modules\PublicComplaints\Providers\PublicComplaintsServiceProvider;
 use Modules\PublicSite\Providers\PublicSiteServiceProvider;
@@ -63,6 +65,9 @@ return [
     // Employee leave (ADR 0039). After DailyWork: it asks DailyWork's contract who an employee's manager is.
     LeaveServiceProvider::class,
     WorkExperienceServiceProvider::class,
+    PersonnelFilesServiceProvider::class,
+    // Employee attendance (ADR 0062). After DailyWork, Leave and IdCards: it reads their contracts.
+    AttendanceServiceProvider::class,
     PayServiceProvider::class,
     PublicSiteServiceProvider::class,
     RecruitmentServiceProvider::class,

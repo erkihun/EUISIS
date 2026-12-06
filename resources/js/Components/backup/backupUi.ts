@@ -100,7 +100,7 @@ export function headline(status: BackupHealth, text: ReturnType<typeof useBackup
 
 // Recovery decisions depend on exact times, so absolute times always carry the time zone. Intl rejects
 // dateStyle/timeStyle combined with timeZoneName, so the components are listed explicitly.
-const TIME_FORMAT: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' };
+const TIME_FORMAT: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short' };
 
 export function useTime() {
     const { t, locale } = useLocale();

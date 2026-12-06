@@ -2,6 +2,7 @@ import PortalPage from '@/Components/employees/portal/PortalPage';
 import type { BilingualLabels } from '@/Components/employees/portal/labels';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import StatusBadge from '@/Components/StatusBadge';
+import { committeeName } from '@/Components/employees/portal/CommitteeMemberships';
 import { Bar, Pill, formatScore } from '@/Components/performance/ui';
 import { Link, usePage } from '@inertiajs/react';
 import { useLocale } from '@/hooks/useLocale';
@@ -26,6 +27,8 @@ const Ic = {
     Phone:      (p: IconProps) => <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.41 2 2 0 0 1 3.6 1.25h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91a16 16 0 0 0 6.29 6.29l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>,
     Clipboard:  (p: IconProps) => <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>,
     Target:     (p: IconProps) => <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>,
+    Users:      (p: IconProps) => <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+    Calendar:   (p: IconProps) => <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
     Bell:       (p: IconProps) => <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>,
 };
 
@@ -48,6 +51,21 @@ type PortalProps = PageProps & {
     holidays: { date: string; name_en: string; name_am: string | null }[];
     requests: { id: string; field: string; status: string; created_at: string | null }[];
     portal_labels?: BilingualLabels;
+    /** Own leave (ADR 0039); null when the module is off or not permitted. */
+    leave?: {
+        budget_year: number;
+        balances: { code: string; name_en: string; name_am: string; available: number; pending: number }[];
+        pending_requests: number;
+        next_leave: { starts_on: string; ends_on: string; name_en: string; name_am: string } | null;
+    } | null;
+    /** Own basic salary today (ADR 0054); null when not permitted or no pay line. */
+    pay?: { basic_salary: string; currency: string; grade: string | null; step_no: number | null } | null;
+    /** Committees served on now and the cases before the employee as a member (ADR 0043). */
+    committee_work?: {
+        committees: { id: string; name_en: string; name_am: string | null; type: string; role: string; serving: boolean; open_cases: number }[];
+        open_cases: number;
+        cases: { id: string; kind: 'grievance' | 'discipline'; number: string; committee_id: string | null; role: string; due_at: string | null }[];
+    } | null;
     employee: { id: string; full_name: string | null; employee_number: string | null; status: string | null; photo_url: string | null; email: string | null; phone: string | null; } | null;
     assignment: { organization: string | null; organization_am: string | null; organization_unit: string | null; organization_unit_am: string | null; position: string | null; position_am: string | null; grade_level: string | null; effective_from: string | null; } | null;
     id_card: { card_number: string | null; status: string; expires_at: string | null; is_active: boolean; reprint_required?: boolean; issued_at?: string | null; } | null;
@@ -150,7 +168,7 @@ const DAY_MARK: Record<string, { symbol: string; cls: string }> = {
 const QUIET_MARK = { symbol: '–', cls: 'bg-transparent text-gray-400 ring-gray-100 dark:text-slate-600 dark:ring-slate-800' };
 
 /* ── main page ───────────────────────────────────────────────────────────── */
-export default function EmployeePortal({ employee, assignment, id_card, entitlements, transfer_apps, open_announcements = [], daily_activity, performance = null, notifications, pending_requests, holidays, requests, staff_account = false }: PortalProps) {
+export default function EmployeePortal({ employee, assignment, id_card, entitlements, transfer_apps, open_announcements = [], daily_activity, performance = null, notifications, pending_requests, holidays, requests, staff_account = false, leave = null, pay = null, committee_work = null }: PortalProps) {
     const { t, locale } = useLocale();
     const { props } = usePage<PortalProps>();
     const user = props.auth?.user;
@@ -218,6 +236,14 @@ export default function EmployeePortal({ employee, assignment, id_card, entitlem
         if (action.key === 'self_assessment') todos.push({ key: `epms-self-${phase}`, text: t(`employeePortal.todoSelfAssessment${phase}`), href, tone: 'info' });
         if (action.key === 'result_released') todos.push({ key: 'epms-result', text: t('employeePortal.todoResultReleased'), href, tone: 'info' });
     }
+    if (committee_work && committee_work.open_cases > 0) {
+        const only = committee_work.committees.filter((c) => c.open_cases > 0);
+        const href = only.length === 1 ? route('employee.committees', { committee: only[0].id }) : route('employee.committees');
+        todos.push({ key: 'committee', text: fill('employeePortal.todoCommitteeCases', { count: committee_work.open_cases }), href, tone: 'warn' });
+    }
+    if (leave && leave.pending_requests > 0) {
+        todos.push({ key: 'leave', text: fill('employeePortal.todoLeavePending', { count: leave.pending_requests }), href: route('employee.leave.index'), tone: 'info' });
+    }
     if (id_card?.reprint_required) {
         todos.push({ key: 'reprint', text: t('employeePortal.todoReprint'), href: route('employee.id-card'), tone: 'warn' });
     }
@@ -234,7 +260,10 @@ export default function EmployeePortal({ employee, assignment, id_card, entitlem
     const perfTone = perf?.actions.some((a) => a.key === 'acknowledge' || a.key === 'review_returned') || (perf?.counts?.attention ?? 0) > 0
         ? 'warn'
         : perf?.result ? 'good' : 'default';
-    const figureCount = (daily_activity ? 2 : 1) + 2 + (perf ? 1 : 0);
+    const mainLeave = leave?.balances.find((b) => b.code === 'annual') ?? leave?.balances[0] ?? null;
+    const money = (amount: string) => Number(amount).toLocaleString(locale === 'am' ? 'am-ET' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const days = (value: number) => fill('employeePortal.daysCount', { count: Number.isInteger(value) ? value : value.toFixed(1) });
+    const figureCount = (daily_activity ? 2 : 1) + 2 + (perf ? 1 : 0) + (mainLeave ? 1 : 0) + (pay ? 1 : 0);
     const figureGrid = figureCount >= 5 ? 'xl:grid-cols-3 2xl:grid-cols-5' : figureCount === 4 ? '2xl:grid-cols-4' : 'xl:grid-cols-3';
 
     const today = daily_activity?.today_status;
@@ -316,6 +345,22 @@ export default function EmployeePortal({ employee, assignment, id_card, entitlem
                             : perfAgreement ? name(perfAgreement.cycle.name_en, perfAgreement.cycle.name_am) : undefined}
                         tone={perfTone}
                         href={route('employee.performance.index', performance?.agreement ? { agreement: performance.agreement.id } : {})}
+                    />
+                )}
+                {mainLeave && (
+                    <Figure
+                        label={t('employeePortal.leaveBalance')}
+                        value={days(mainLeave.available)}
+                        caption={name(mainLeave.name_en, mainLeave.name_am)}
+                        href={route('employee.leave.index')}
+                    />
+                )}
+                {pay && (
+                    <Figure
+                        label={t('employeePortal.basicSalary')}
+                        value={<>{money(pay.basic_salary)} <span className="text-base font-medium">{pay.currency}</span></>}
+                        caption={pay.grade ? [fill('employeePortal.gradeLabel', { grade: pay.grade }), pay.step_no ? fill('employeePortal.stepLabel', { step: pay.step_no }) : ''].filter(Boolean).join(' · ') : undefined}
+                        href={route('employee.pay.index')}
                     />
                 )}
                 <Figure
@@ -439,6 +484,71 @@ export default function EmployeePortal({ employee, assignment, id_card, entitlem
                                     )}
                                     <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">{t('performance.my.progressNote')}</p>
                                 </>
+                            )}
+                        </section>
+                    )}
+
+                    {/* Committee work (ADR 0043) */}
+                    {committee_work && (
+                        <section className={`${panel} p-4`}>
+                            <SectionHeading icon={Ic.Users} title={t('employeePortal.committeeWork')} href={route('employee.committees')} />
+                            <ul className="grid gap-2 sm:grid-cols-2">
+                                {committee_work.committees.map((c) => (
+                                    <li key={c.id}>
+                                        <Link href={route('employee.committees', { committee: c.id })} className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2.5 text-sm hover:border-primary/40 dark:border-slate-800">
+                                            <span className="min-w-0">
+                                                <span className="block truncate font-medium text-gray-900 dark:text-slate-100">{committeeName(c.name_en, c.name_am, locale)}</span>
+                                                <span className="text-xs text-gray-500 dark:text-slate-400">{t(`committeeSeats.roles.${c.role}`)}</span>
+                                            </span>
+                                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${c.open_cases > 0 || !c.serving ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400'}`}>
+                                                {c.serving ? fill('employeePortal.openCasesCount', { count: c.open_cases }) : t('committeeSeats.pendingApproval')}
+                                            </span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                            {committee_work.cases.length > 0 && (
+                                <ul className="mt-3 divide-y divide-gray-100 dark:divide-slate-800">
+                                    {committee_work.cases.map((c) => (
+                                        <li key={`${c.kind}-${c.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                                            <span className="min-w-0">
+                                                <span className="font-medium text-gray-900 dark:text-slate-100">{c.number}</span>
+                                                <span className="ms-2 text-xs text-gray-500 dark:text-slate-400">
+                                                    {t(c.kind === 'grievance' ? 'employeePortal.grievanceCase' : 'employeePortal.disciplineCase')} · {t(`committeeSeats.roles.${c.role}`)}
+                                                </span>
+                                                {c.due_at && <span className="ms-2 text-xs text-gray-500 dark:text-slate-400">{t('committeeSeats.due')}: <LocalizedDateDisplay value={c.due_at} /></span>}
+                                            </span>
+                                            <Link href={c.kind === 'grievance' ? route('grievances.cases.show', c.id) : route('discipline.cases.show', c.id)} className="shrink-0 text-xs font-medium text-primary hover:underline">
+                                                {t('employeePortal.open')}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </section>
+                    )}
+
+                    {/* Leave: balances and the next leave (ADR 0039) */}
+                    {leave && (
+                        <section className={`${panel} p-4`}>
+                            <SectionHeading icon={Ic.Calendar} title={t('employeePortal.myLeave')} href={route('employee.leave.index')} />
+                            {leave.balances.length === 0 ? (
+                                <p className="text-sm text-gray-500 dark:text-slate-400">{t('employeePortal.noLeaveBalance')}</p>
+                            ) : (
+                                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                    {leave.balances.map((b) => (
+                                        <div key={b.code} className="rounded-lg border border-gray-100 px-3 py-2 dark:border-slate-800">
+                                            <dt className="truncate text-xs text-gray-500 dark:text-slate-400">{name(b.name_en, b.name_am)}</dt>
+                                            <dd className="mt-1 text-lg font-semibold text-gray-900 dark:text-slate-100">{days(b.available)}</dd>
+                                            {b.pending > 0 && <dd className="text-xs text-amber-700 dark:text-amber-400">{fill('employeePortal.leavePendingDays', { count: b.pending })}</dd>}
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
+                            {leave.next_leave && (
+                                <p className="mt-3 text-sm text-gray-700 dark:text-slate-300">
+                                    {t('employeePortal.nextLeave')}: {name(leave.next_leave.name_en, leave.next_leave.name_am)} · <LocalizedDateDisplay value={leave.next_leave.starts_on} /> – <LocalizedDateDisplay value={leave.next_leave.ends_on} />
+                                </p>
                             )}
                         </section>
                     )}

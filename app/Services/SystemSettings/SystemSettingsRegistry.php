@@ -23,6 +23,9 @@ class SystemSettingsRegistry
 
     public const GROUP_TELEGRAM = 'telegram';
 
+    /** Fayda national ID connection (ADR 0058). Empty values fall back to config/fayda.php. */
+    public const GROUP_FAYDA = 'fayda';
+
     public const GROUP_SECURITY = 'security';
 
     public const GROUP_APPEARANCE = 'appearance';
@@ -583,12 +586,35 @@ class SystemSettingsRegistry
             ],
 
             self::GROUP_TELEGRAM => [
-                'telegram_bot_token' => self::field(type: 'password', default: null, labelEn: 'Telegram Bot Token', labelAm: 'የTelegram Bot Token', isEncrypted: true, validationRules: ['nullable', 'string', 'max:255'], sortOrder: 10),
-                'telegram_default_chat_id' => self::field(type: 'encrypted', default: null, labelEn: 'Telegram Default Chat ID', labelAm: 'ነባሪ የTelegram ውይይት መለያ', isEncrypted: true, validationRules: ['nullable', 'string', 'max:100'], sortOrder: 20),
-                'telegram_webhook_url' => self::field(type: 'url', default: null, labelEn: 'Telegram Webhook URL', labelAm: 'የTelegram Webhook URL', validationRules: ['nullable', 'url', 'max:255'], sortOrder: 30),
-                'telegram_notifications_channel' => self::field(type: 'string', default: null, labelEn: 'Telegram Notifications Channel', labelAm: 'የTelegram ማስታወቂያ ቻናል', validationRules: ['nullable', 'string', 'max:100'], sortOrder: 40),
-                'telegram_timeout_seconds' => self::field(type: 'integer', default: 10, labelEn: 'Telegram Timeout Seconds', labelAm: 'የTelegram ጊዜ ገደብ ሰከንዶች', validationRules: ['required', 'integer', 'min:1', 'max:120'], sortOrder: 50),
-                'telegram_test_chat_id' => self::field(type: 'string', default: null, labelEn: 'Telegram Test Chat ID', labelAm: 'የTelegram ሙከራ ውይይት መለያ', validationRules: ['nullable', 'string', 'max:100'], sortOrder: 60),
+                // ADR 0060. Telegram notices also need Notifications > "Telegram Notifications Enabled".
+                'telegram_bot_token' => self::field(type: 'password', default: null, labelEn: 'Telegram Bot Token', labelAm: 'የቴሌግራም ቦት ቶከን',
+                    descriptionEn: 'The token BotFather gives when the bot is created in Telegram. Employees then connect their own Telegram from their profile page.',
+                    descriptionAm: 'ቦቱ በቴሌግራም ላይ ሲፈጠር BotFather የሚሰጠው ቶከን። ከዚያ ሠራተኞች ቴሌግራማቸውን ከመገለጫ ገጻቸው ያገናኛሉ።',
+                    isEncrypted: true, validationRules: ['nullable', 'string', 'max:255'], sortOrder: 10),
+                'telegram_webhook_url' => self::field(type: 'url', default: null, labelEn: 'Telegram Webhook URL', labelAm: 'የቴሌግራም Webhook አድራሻ',
+                    descriptionEn: 'Only for a server with a public HTTPS address, and only after `php artisan telegram:webhook set`. Leave blank to use this server\'s own address. Without a webhook the system fetches messages every minute.',
+                    descriptionAm: 'የሚያገለግለው ይፋዊ የHTTPS አድራሻ ላለው ሰርቨር ብቻ ነው፤ `php artisan telegram:webhook set` ከተሠራ በኋላ። ባዶ ከተተወ የዚህ ሰርቨር አድራሻ ይወሰዳል። Webhook ከሌለ ሲስተሙ መልእክቶችን በየደቂቃው ያመጣል።',
+                    validationRules: ['nullable', 'url', 'max:255'], sortOrder: 30),
+                'telegram_timeout_seconds' => self::field(type: 'integer', default: 10, labelEn: 'Telegram Timeout Seconds', labelAm: 'የቴሌግራም ጊዜ ገደብ (ሰከንድ)', validationRules: ['required', 'integer', 'min:1', 'max:120'], sortOrder: 50),
+                'telegram_test_chat_id' => self::field(type: 'string', default: null, labelEn: 'Telegram Test Chat ID', labelAm: 'የቴሌግራም የሙከራ ውይይት መለያ',
+                    descriptionEn: 'A chat the "Send test" button writes to. The chat must have pressed Start in the bot first.',
+                    descriptionAm: 'የሙከራ መልእክት የሚላክበት ውይይት። ውይይቱ በመጀመሪያ በቦቱ ላይ Start መጫን አለበት።',
+                    validationRules: ['nullable', 'string', 'max:100'], sortOrder: 60),
+            ],
+
+            // Fayda national ID (ADR 0058). Blank values use the server's .env (config/fayda.php).
+            self::GROUP_FAYDA => [
+                'fayda_enabled' => self::field(type: 'boolean', default: null, labelEn: 'Fayda connection on', labelAm: 'የፋይዳ ግንኙነት ይሠራል', descriptionEn: 'Employees can confirm their identity with Fayda from My Profile. Turn on only after the agreement with the National ID Program and a successful connection check.', descriptionAm: 'ሠራተኞች ማንነታቸውን ከ«የእኔ መገለጫ» በፋይዳ ማረጋገጥ ይችላሉ። ከብሔራዊ መታወቂያ ፕሮግራም ጋር ስምምነት ከተፈጸመና የግንኙነት ፍተሻው ካለፈ በኋላ ብቻ ያብሩት።', validationRules: ['nullable', 'boolean'], sortOrder: 10),
+                'fayda_client_id' => self::field(type: 'string', default: null, labelEn: 'Client ID', labelAm: 'የደንበኛ መለያ (Client ID)', descriptionEn: 'The identifier the National ID Program gave this system.', descriptionAm: 'ብሔራዊ መታወቂያ ፕሮግራም ለዚህ ሲስተም የሰጠው መለያ።', validationRules: ['nullable', 'string', 'max:255'], sortOrder: 20),
+                'fayda_discovery_url' => self::field(type: 'url', default: null, labelEn: 'Discovery address', labelAm: 'የመግለጫ አድራሻ (Discovery URL)', descriptionEn: 'The address ending in /.well-known/openid-configuration. The other addresses are read from it.', descriptionAm: 'በ /.well-known/openid-configuration የሚያልቀው አድራሻ። ሌሎቹ አድራሻዎች ከእሱ ይነበባሉ።', validationRules: ['nullable', 'url:https', 'max:500'], sortOrder: 30),
+                'fayda_key_id' => self::field(type: 'string', default: null, labelEn: 'Key ID', labelAm: 'የቁልፍ መለያ (Key ID)', descriptionEn: 'Only if the National ID Program registered the key under its own ID. Blank: the ID shown with the public key below.', descriptionAm: 'ብሔራዊ መታወቂያ ፕሮግራም ቁልፉን በራሱ መለያ ከመዘገበው ብቻ ይሙሉ። ባዶ ከሆነ ከታች ከሕዝብ ቁልፉ ጋር የሚታየው መለያ ይሠራል።', validationRules: ['nullable', 'string', 'max:255'], sortOrder: 40),
+                'fayda_issuer' => self::field(type: 'url', default: null, labelEn: 'Issuer', labelAm: 'አውጪ (Issuer)', descriptionEn: 'Blank: read from the discovery address.', descriptionAm: 'ባዶ ከሆነ ከመግለጫ አድራሻው ይነበባል።', validationRules: ['nullable', 'url:https', 'max:500'], sortOrder: 50),
+                'fayda_authorization_endpoint' => self::field(type: 'url', default: null, labelEn: 'Sign-in address', labelAm: 'የመግቢያ አድራሻ', descriptionEn: 'Blank: read from the discovery address.', descriptionAm: 'ባዶ ከሆነ ከመግለጫ አድራሻው ይነበባል።', validationRules: ['nullable', 'url:https', 'max:500'], sortOrder: 60),
+                'fayda_token_endpoint' => self::field(type: 'url', default: null, labelEn: 'Token address', labelAm: 'የቶከን አድራሻ', descriptionEn: 'Blank: read from the discovery address.', descriptionAm: 'ባዶ ከሆነ ከመግለጫ አድራሻው ይነበባል።', validationRules: ['nullable', 'url:https', 'max:500'], sortOrder: 70),
+                'fayda_userinfo_endpoint' => self::field(type: 'url', default: null, labelEn: 'User information address', labelAm: 'የግለሰብ መረጃ አድራሻ', descriptionEn: 'Blank: read from the discovery address.', descriptionAm: 'ባዶ ከሆነ ከመግለጫ አድራሻው ይነበባል።', validationRules: ['nullable', 'url:https', 'max:500'], sortOrder: 80),
+                'fayda_jwks_uri' => self::field(type: 'url', default: null, labelEn: 'Public keys address', labelAm: 'የሕዝብ ቁልፎች አድራሻ', descriptionEn: 'Blank: read from the discovery address.', descriptionAm: 'ባዶ ከሆነ ከመግለጫ አድራሻው ይነበባል።', validationRules: ['nullable', 'url:https', 'max:500'], sortOrder: 90),
+                'fayda_claims' => self::field(type: 'string', default: null, labelEn: 'Details asked for', labelAm: 'የሚጠየቁ መረጃዎች', descriptionEn: 'Comma-separated, the least the work needs. Blank: name, gender, birthdate, phone_number, individual_id.', descriptionAm: 'በኮማ የተለዩ፤ ለሥራው የሚያስፈልገው ብቻ። ባዶ ከሆነ፦ name፣ gender፣ birthdate፣ phone_number፣ individual_id።', validationRules: ['nullable', 'string', 'max:500', 'regex:/^[a-z_]+(\s*,\s*[a-z_]+)*$/'], sortOrder: 100),
+                'fayda_acr_values' => self::field(type: 'string', default: null, labelEn: 'Ways to confirm', labelAm: 'የማረጋገጫ መንገዶች', descriptionEn: 'Space-separated, as the National ID Program names them. Blank: one-time code, then fingerprint.', descriptionAm: 'በክፍተት የተለዩ፣ ብሔራዊ መታወቂያ ፕሮግራም በሰየማቸው ስሞች። ባዶ ከሆነ፦ በአንድ ጊዜ የሚያገለግል ኮድ፣ ከዚያ በጣት አሻራ።', validationRules: ['nullable', 'string', 'max:500'], sortOrder: 110),
             ],
 
             self::GROUP_SECURITY => [

@@ -10,6 +10,7 @@ return [
     'password_reset' => 'Password reset. The holder must choose a new one at their next sign-in.',
     'deleted' => 'Account deleted. It can be restored from the deleted accounts list.',
     'restored' => 'Account restored.',
+    'provider_not_in_section' => 'Choose a provider that offers this service. Accounts for other services are created in their own menu.',
     'email_or_username_required' => 'Enter an email address or a username. The account signs in with one of them.',
     'permission_not_offered' => 'One or more permissions are not offered by this provider\'s active services.',
 

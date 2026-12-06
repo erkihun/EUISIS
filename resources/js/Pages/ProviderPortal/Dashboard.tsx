@@ -64,7 +64,7 @@ export default function Dashboard({ providers, selected_provider_id, stats, rece
                 <div className="flex flex-wrap gap-3">
                     <Link
                         href={route('provider.portal.scan')}
-                        className="inline-flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-orange-600"
+                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-(--color-on-primary) shadow-xs hover:bg-primary-hover"
                     >
                         <span>📷</span> {t('providerPortal.scan')}
                     </Link>
@@ -87,7 +87,7 @@ export default function Dashboard({ providers, selected_provider_id, stats, rece
                     <div className="overflow-hidden rounded-card border border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-slate-800">
                             <h2 className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('providerPortal.recentActivity')}</h2>
-                            <Link href={route('provider.portal.transactions.index')} className="text-xs font-medium text-orange-600 hover:underline dark:text-orange-400">{t('common.viewAll')}</Link>
+                            <Link href={route('provider.portal.transactions.index')} className="text-xs font-medium text-primary hover:underline dark:text-primary">{t('common.viewAll')}</Link>
                         </div>
                         {recent_transactions.length === 0 ? (
                             <p className="px-5 py-8 text-sm text-gray-400 dark:text-slate-500">{t('common.noRecords')}</p>
@@ -113,7 +113,7 @@ export default function Dashboard({ providers, selected_provider_id, stats, rece
                     <div className="overflow-hidden rounded-card border border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-slate-800">
                             <h2 className="text-sm font-semibold text-gray-900 dark:text-slate-100">{t('providerPortal.recentOrders')}</h2>
-                            <Link href={route('provider.portal.orders.index')} className="text-xs font-medium text-orange-600 hover:underline dark:text-orange-400">{t('common.viewAll')}</Link>
+                            <Link href={route('provider.portal.orders.index')} className="text-xs font-medium text-primary hover:underline dark:text-primary">{t('common.viewAll')}</Link>
                         </div>
                         {recent_orders.length === 0 ? (
                             <p className="px-5 py-8 text-sm text-gray-400 dark:text-slate-500">{t('common.noRecords')}</p>

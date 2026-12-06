@@ -135,6 +135,26 @@ it('refuses a statement export larger than the row limit instead of loading it a
         ->assertOk();
 });
 
+it('bills an employee once in a 10-day claim while every scan keeps its own number', function (): void {
+    $scans = app(CafeteriaQrScanService::class);
+    $scans->process($this->card, $this->s->main, now());
+    $this->travelTo(Carbon::parse('2026-09-22 12:00'));
+    $scans->process($this->card, $this->s->main, now());
+    expect(CafeteriaTransaction::query()->where('employee_id', $this->employee->id)->pluck('transaction_number')->unique())->toHaveCount(2);
+
+    $exporter = cafeteriaStaff($this, ['cafeteria_transactions.view', 'cafeteria_reports.export']);
+    $response = $this->actingAs($exporter)->get(route('cafeteria.transactions.export', [
+        'format' => 'xlsx', 'period' => 'custom', 'start_date' => '2026-09-21', 'end_date' => '2026-09-30', 'locale' => 'en',
+    ]))->assertOk();
+
+    $rows = PhpOffice\PhpSpreadsheet\IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray();
+    $lines = array_values(array_filter($rows, fn (array $row): bool => is_string($row[1] ?? null) && str_contains($row[1], (string) $this->employee->employee_number)));
+
+    expect($lines)->toHaveCount(1)
+        ->and((int) $lines[0][3])->toBe(2) // two meals summed into one line
+        ->and(collect($rows)->flatten()->filter(fn ($v) => is_string($v) && str_starts_with($v, 'CAF-')))->toBeEmpty();
+});
+
 it('gives each transaction a number with enough entropy for city-scale daily volume', function (): void {
     app(CafeteriaQrScanService::class)->process($this->card, $this->s->main, now());
 

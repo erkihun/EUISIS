@@ -96,6 +96,7 @@ function loadPhp(locale) {
 const MODULE_LANG = [
     ['court', 'Modules/Court/Infrastructure/Resources/lang'], ['leave', 'Modules/Leave/Lang'], ['pay', 'Modules/Pay/Lang'],
     ['reporting', 'Modules/Reporting/Lang'], ['work_experience', 'Modules/WorkExperience/Lang'],
+    ['personnel_files', 'Modules/PersonnelFiles/Lang'], ['attendance', 'Modules/Attendance/Lang'],
 ];
 // court::validation is a copy court-ms carried over; nothing reads it (the app's lang/*/validation.php serves
 // every validator), so it is not audited.

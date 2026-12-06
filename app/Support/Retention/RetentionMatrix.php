@@ -48,6 +48,8 @@ final readonly class RetentionMatrix
         'performance_records' => ['label' => 'Performance and assessment records', 'tables' => ['performance_plans', 'performance_reviews', 'performance_results', 'assessment_records', 'assessment_result_versions'], 'automated' => false],
         'provider_transactions' => ['label' => 'Service and provider transactions, settlements', 'tables' => ['service_transactions', 'cafeteria_transactions', 'transport_transactions', 'cafeteria_settlements', 'transport_settlements', 'provider_settlements'], 'automated' => false],
         'uploaded_documents' => ['label' => 'Uploaded documents and case attachments', 'tables' => ['employee_documents'], 'automated' => false],
+        'personnel_files' => ['label' => 'Personnel files, their scanned documents and movements (ADR 0059)', 'tables' => ['personnel_files', 'personnel_file_documents', 'personnel_file_movements'], 'automated' => false],
+        'attendance_records' => ['label' => 'Attendance check-ins, calculated days and corrections (ADR 0062); no biometric data is held', 'tables' => ['attendance_punches', 'attendance_days', 'attendance_corrections'], 'automated' => false],
         'audit_logs' => ['label' => 'Audit log and security events', 'tables' => ['audit_logs', 'security_events'], 'automated' => true],
         'verification_logs' => ['label' => 'Card and NFC verification logs', 'tables' => ['card_verifications', 'nfc_verification_logs'], 'automated' => true],
         'api_logs' => ['label' => 'Partner API request logs', 'tables' => ['api_request_logs'], 'automated' => true],

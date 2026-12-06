@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Security\Passwords\PasswordPolicy;
 use App\Services\Users\AssignableUserRoleService;
+use App\Support\Identity\NationalId;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -30,8 +31,15 @@ class UserUpdateRequest extends FormRequest
             $this->merge(['roles' => []]);
         }
 
+        // A linked account takes its national ID from the employee record
+        // (ADR 0058); it is changed there, never on the account.
+        if ($this->route('user')?->employee_id !== null) {
+            $this->offsetUnset('national_id');
+            $this->offsetUnset('national_id_hash');
+        }
+
         if ($this->has('national_id')) {
-            $nid = trim((string) $this->input('national_id', '')) ?: null;
+            $nid = NationalId::normalize($this->input('national_id'));
             $this->merge([
                 'national_id' => $nid,
                 'national_id_hash' => $nid !== null ? NationalIdHash::of($nid) : null,
@@ -58,7 +66,7 @@ class UserUpdateRequest extends FormRequest
             'roles' => ['array'],
             'roles.*' => ['string', 'exists:roles,name'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'national_id' => ['nullable', 'string', 'max:100'],
+            'national_id' => NationalId::rules(),
             'national_id_hash' => [
                 'nullable', 'string', 'size:64',
                 Rule::unique('users', 'national_id_hash')->ignore($userId),

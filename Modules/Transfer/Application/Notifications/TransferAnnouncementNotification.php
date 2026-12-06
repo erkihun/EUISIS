@@ -26,7 +26,8 @@ class TransferAnnouncementNotification extends Notification implements ShouldQue
     {
         return [
             'module' => 'transfer',
-            'kind' => 'announcement_published',
+            // Sent only to employees whose occupation and grade match (ADR 0061).
+            'kind' => 'announcement_matches_profile',
             'url' => '/my-portal/announcements/transfer/'.$this->announcementId,
         ];
     }
@@ -34,9 +35,11 @@ class TransferAnnouncementNotification extends Notification implements ShouldQue
     /** @return array{title: string, message: string} */
     public static function render(array $data, ?string $locale): array
     {
+        $matching = ($data['kind'] ?? 'announcement_matches_profile') === 'announcement_matches_profile';
+
         return [
             'title' => (string) __('transfers.announcements', [], $locale),
-            'message' => (string) __('transfers.announcementPublished', [], $locale),
+            'message' => (string) __($matching ? 'transfers.announcementMatchesProfile' : 'transfers.announcementPublished', [], $locale),
         ];
     }
 

@@ -185,7 +185,7 @@ it('sends each submission reminder stage once and stops when the report is submi
     $en = ReportingNotification::render($notice->data, 'en');
     expect($am['title'])->toContain('ሪፖርት ጊዜው አልፏል')->toContain('ወርሃዊ የሥራ አፈጻጸም ሪፖርት')
         ->and($en['title'])->toBe('Report overdue: Monthly performance report')
-        ->and($en['message'])->toContain('Health Bureau')->toContain('2026-11-14 17:30 EAT');
+        ->and($en['message'])->toContain('Health Bureau')->toContain('2026-11-14 5:30 PM EAT');
 });
 
 it('recovers after missed runs with one notice, not the backlog', function (): void {

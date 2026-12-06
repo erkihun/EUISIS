@@ -20,6 +20,7 @@ return [
     'announcementCreated' => 'Transfer announcement created.',
     'announcementUpdated' => 'Transfer announcement updated.',
     'announcementPublished' => 'Transfer announcement published.',
+    'announcementMatchesProfile' => 'A transfer announcement has been published for a position with your occupation and grade. You can open it and apply.',
     'announcementClosed' => 'Transfer announcement closed.',
     'announcementCancelled' => 'Transfer announcement cancelled.',
     'announcementDeleted' => 'Transfer announcement deleted.',

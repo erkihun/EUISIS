@@ -1101,8 +1101,8 @@ class CaseController extends Controller
                 'category' => $row->category,
                 'status' => $row->status,
                 'description' => $row->description,
-                'submitted_at' => $row->submitted_at ? Carbon::parse($row->submitted_at)->format('Y-m-d H:i') : null,
-                'closed_at' => $row->closed_at ? Carbon::parse($row->closed_at)->format('Y-m-d H:i') : null,
+                'submitted_at' => $row->submitted_at ? Carbon::parse($row->submitted_at)->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock(Carbon::parse($row->submitted_at)) : null,
+                'closed_at' => $row->closed_at ? Carbon::parse($row->closed_at)->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock(Carbon::parse($row->closed_at)) : null,
                 'responses' => array_map(fn (array $r): array => [
                     'body' => (string) ($r['body'] ?? ''),
                     'at' => $r['at'] ?? null,
@@ -1151,7 +1151,7 @@ class CaseController extends Controller
                 'complainant_name' => $referral->complainant_name ?? null,
                 'complainant_contact' => collect([$referral->complainant_phone ?? null, $referral->complainant_email ?? null])->filter()->implode(' · ') ?: null,
                 'referring_officer' => $referral->referring_officer ?? null,
-                'received_at' => $referral->created_at?->format('Y-m-d H:i'),
+                'received_at' => $referral->created_at ? $referral->created_at->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock($referral->created_at) : null,
             ] : null,
             'organization' => $organization ? [
                 'name' => $organization->displayName(),

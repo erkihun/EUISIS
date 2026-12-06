@@ -2,6 +2,7 @@
 
 namespace Modules\Court\Domain\Models;
 
+use App\Casts\EncryptedNationalId;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -33,7 +34,7 @@ class Applicant extends Authenticatable implements MustVerifyEmailContract
         'lawyer_document_path',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'national_id_hash'];
 
     protected function casts(): array
     {
@@ -49,15 +50,20 @@ class Applicant extends Authenticatable implements MustVerifyEmailContract
     }
 
     /**
-     * Store National ID as 16 digits; present as "0000 0000 0000 0000".
+     * Stored encrypted with its lookup hash (ADR 0058); presented as
+     * "0000 0000 0000 0000" (or "0000 0000 0000" for a 12-digit FIN).
      */
     protected function nationalIdNumber(): Attribute
     {
+        $cast = new EncryptedNationalId;
+
         return Attribute::make(
-            set: fn ($value) => preg_replace('/\D/', '', (string) $value), // keep digits only
-            get: fn ($value) => $value
-                ? trim(chunk_split(preg_replace('/\D/', '', (string) $value), 4, ' '))
-                : ''
+            set: fn ($value, array $attributes) => $cast->set($this, 'national_id_number', preg_replace('/\D/', '', (string) $value), $attributes),
+            get: function ($value, array $attributes) use ($cast) {
+                $plain = $cast->get($this, 'national_id_number', $value, $attributes);
+
+                return $plain ? trim(chunk_split(preg_replace('/\D/', '', $plain), 4, ' ')) : '';
+            },
         );
     }
 

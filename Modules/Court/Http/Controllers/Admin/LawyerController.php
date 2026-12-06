@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Court\Http\Controllers\Admin;
 
+use App\Rules\UniqueNationalId;
+use App\Support\Identity\NationalId;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,7 +133,7 @@ class LawyerController extends Controller
             'gender' => ['required', 'in:male,female'],
             'email' => ['required', 'email', 'max:255', Rule::unique('court_applicants', 'email')],
             'phone' => ['required', 'string', 'max:30', Rule::unique('court_applicants', 'phone')],
-            'national_id_number' => ['required', 'string', 'max:32', Rule::unique('court_applicants', 'national_id_number')],
+            'national_id_number' => [...NationalId::rules(required: true), new UniqueNationalId('court_applicants')],
             'address' => ['required', 'string', 'max:255'],
             'license_number' => ['required', 'string', 'max:80', Rule::unique('court_applicants', 'lawyer_license_number')],
             'license_document' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
@@ -140,7 +142,7 @@ class LawyerController extends Controller
         $lawyer = new Applicant([
             'first_name' => trim($data['first_name']), 'middle_name' => trim($data['middle_name']), 'last_name' => trim($data['last_name']),
             'gender' => $data['gender'], 'email' => mb_strtolower(trim($data['email'])), 'phone' => trim($data['phone']),
-            'national_id_number' => trim($data['national_id_number']), 'address' => trim($data['address']),
+            'national_id_number' => NationalId::normalize($data['national_id_number']), 'address' => trim($data['address']),
             // A password nobody knows: the lawyer chooses theirs from the emailed link.
             'password' => Hash::make(Str::random(48)), 'is_active' => true, 'organization_name' => null, 'position' => null,
         ]);

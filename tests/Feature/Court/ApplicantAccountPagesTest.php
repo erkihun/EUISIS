@@ -157,7 +157,7 @@ test('registering from the page payload creates the account and signs it in', fu
     ])->assertSessionHasNoErrors()->assertRedirect(route('court.applicant.dashboard'));
 
     $applicant = Applicant::where('email', 'hana.register@example.com')->firstOrFail();
-    expect($applicant->getRawOriginal('national_id_number'))->toBe('1111222233334444')
+    expect($applicant->national_id_hash)->toBe(\App\Support\Security\NationalIdHash::of('1111222233334444'))
         ->and($applicant->phone)->toBe('+251912345678')
         ->and($applicant->is_lawyer)->toBeFalse();
     $this->assertAuthenticatedAs($applicant, 'applicant');
@@ -361,7 +361,7 @@ test('saving the profile from the page payload updates the account', function ()
     expect($applicant->address)->toBe('Bahir Dar')
         ->and($applicant->position)->toBe('Director')
         ->and($applicant->middle_name)->toBe('')
-        ->and($applicant->getRawOriginal('national_id_number'))->toBe('9876543210987654');
+        ->and($applicant->national_id_hash)->toBe(\App\Support\Security\NationalIdHash::of('9876543210987654'));
 });
 
 test('a lawyer replaces the credential document with the spoofed multipart PATCH the page sends', function (): void {

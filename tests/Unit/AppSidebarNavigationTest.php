@@ -56,7 +56,7 @@ it('lists every admin group once in workflow order', function (): void {
     }, $sectionMatches[1]);
 
     expect($groups)->toBe([
-        ['organization', 'hrMasterData', 'employeeManagement', 'identity', 'transferManagement', 'leave', 'pay', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'],
+        ['organization', 'hrMasterData', 'employeeManagement', 'personnelFiles', 'identity', 'transferManagement', 'leave', 'pay', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'],
         ['situationRoom', 'intelligence', 'letters', 'reporting', 'serviceMonitoring', 'institutionServices', 'serviceManagement', 'reception', 'providers', 'cafeteria', 'transport'],
         ['serviceFeedback', 'serviceSuggestions', 'serviceComplaints'],
         ['grievances', 'grievanceSetup', 'discipline', 'tribunalCourt', 'auditMonitoring'],

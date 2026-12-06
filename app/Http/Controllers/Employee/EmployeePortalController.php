@@ -11,6 +11,7 @@ use App\Models\EmployeeCorrectionRequest;
 use App\Models\User;
 use App\Services\Calendar\WorkCalendarService;
 use App\Services\Employees\EmployeeGradeResolver;
+use App\Support\Features;
 use App\Support\NotificationPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -19,6 +20,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Cafeteria\Contracts\EmployeeCafeteriaActivity;
 use Modules\DailyWork\Contracts\Data\DailyActivityRoles;
+use Modules\Discipline\Contracts\DisciplineCases;
+use Modules\Grievance\Contracts\CommitteeSeats;
+use Modules\Leave\Contracts\EmployeeLeaveSummary;
+use Modules\Pay\Contracts\EmployeePayLookup;
 use Modules\DailyWork\Contracts\EmployeeDailyWork;
 use Modules\Entitlements\Contracts\Data\EntitlementStatus;
 use Modules\Entitlements\Contracts\ReadModels\ServiceTransactionRecord;
@@ -49,6 +54,9 @@ class EmployeePortalController extends Controller
                 'pending_requests' => 0,
                 'holidays' => [],
                 'requests' => [],
+                'leave' => null,
+                'pay' => null,
+                'committee_work' => null,
                 // Officer roles without dashboard access land here too. For them a
                 // missing employee record is expected, so the page does not send
                 // them to HR; any role besides Employee marks a staff account.
@@ -148,7 +156,103 @@ class EmployeePortalController extends Controller
                 ->where('employee_id', $employee->id)
                 ->where('status', 'pending')
                 ->count(),
+            'leave' => $this->leaveSummary($user, $employee),
+            'pay' => $this->paySummary($user, $employee),
+            'committee_work' => $this->committeeWork($user, $employee),
         ]);
+    }
+
+    /**
+     * Own leave at a glance (ADR 0039): balances, requests waiting for a
+     * decision and the next approved leave. Null when the module is off or the
+     * account may not see its own leave.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function leaveSummary(User $user, Employee $employee): ?array
+    {
+        if (! Features::enabled('leave') || ! $user->can('leave.view_own')) {
+            return null;
+        }
+
+        try {
+            return app(EmployeeLeaveSummary::class)->forEmployee((string) $employee->id, app(EmployeeDailyWork::class)->today());
+        } catch (Throwable $exception) {
+            Log::warning('Employee dashboard leave panel unavailable', ['employee_id' => $employee->id, 'exception' => $exception->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Own basic salary today (ADR 0054). Null when the module is off, the
+     * account may not see its own pay, or no pay line covers today.
+     *
+     * @return array{basic_salary: string, currency: string, grade: ?string, step_no: ?int}|null
+     */
+    private function paySummary(User $user, Employee $employee): ?array
+    {
+        if (! Features::enabled('pay') || ! $user->can('pay.view_own')) {
+            return null;
+        }
+
+        try {
+            $figure = app(EmployeePayLookup::class)->basicSalaryOn((string) $employee->id, app(EmployeeDailyWork::class)->today());
+        } catch (Throwable $exception) {
+            Log::warning('Employee dashboard pay panel unavailable', ['employee_id' => $employee->id, 'exception' => $exception->getMessage()]);
+
+            return null;
+        }
+
+        return $figure === null ? null : [
+            'basic_salary' => $figure->basicSalary,
+            'currency' => $figure->currency,
+            'grade' => $figure->grade,
+            'step_no' => $figure->stepNo,
+        ];
+    }
+
+    /**
+     * Committee work (ADR 0043): the committees the employee serves on and
+     * the cases now before them as a member. Null when they serve on none.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function committeeWork(User $user, Employee $employee): ?array
+    {
+        try {
+            $seats = app(CommitteeSeats::class);
+            // Serving seats, and seats on a committee still awaiting approval (shown as such).
+            $committees = array_values(array_filter($seats->membershipsOf((string) $employee->id), fn (array $m): bool => $m['serving'] || ($m['seat_active'] && $m['committee_status'] === 'pending_approval')));
+            if ($committees === []) {
+                return null;
+            }
+            $grievance = $seats->openGrievanceCasesOf($user);
+            $discipline = app(DisciplineCases::class)->seatedOpenCasesOf((string) $employee->id);
+        } catch (Throwable $exception) {
+            Log::warning('Employee dashboard committee panel unavailable', ['employee_id' => $employee->id, 'exception' => $exception->getMessage()]);
+
+            return null;
+        }
+
+        $cases = collect($grievance)
+            ->map(fn (array $c): array => ['id' => $c['id'], 'kind' => 'grievance', 'number' => $c['reference_number'], 'committee_id' => $c['committee_id'] ?? null, 'role' => $c['role'], 'due_at' => $c['due_at']])
+            ->concat(collect($discipline)->map(fn (array $c): array => ['id' => $c['id'], 'kind' => 'discipline', 'number' => $c['case_number'], 'committee_id' => $c['committee_id'], 'role' => $c['role'], 'due_at' => null]))
+            ->sortBy(fn (array $c): string => $c['due_at'] ?? '9999');
+
+        return [
+            'committees' => collect($committees)->unique('committee_id')->map(fn (array $m): array => [
+                'id' => $m['committee_id'],
+                'name_en' => $m['committee_name_en'],
+                'name_am' => $m['committee_name_am'],
+                'type' => $m['committee_type'],
+                'role' => $m['role'],
+                'serving' => $m['serving'],
+                'open_cases' => $cases->where('committee_id', $m['committee_id'])->count(),
+            ])->values()->all(),
+            'open_cases' => $cases->count(),
+            'cases' => $cases->take(5)->values()->all(),
+        ];
     }
 
     /**

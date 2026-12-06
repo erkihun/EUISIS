@@ -682,6 +682,24 @@ test('26. exports respect organization scope and are audited', function (): void
         ->assertForbidden();
 });
 
+test('26b. a PDF export is capped for memory and tells the reader where the full report is', function (): void {
+    daPost($this->userA, DA_TODAY, daItems(), 'submit');
+
+    $this->actingAs($this->orgAdmin)
+        ->get(route('daily-activities.reports.export', ['type' => 'review_status', 'format' => 'pdf', 'date_from' => DA_TODAY, 'date_to' => DA_TODAY]))
+        ->assertOk()->assertHeader('content-type', 'application/pdf');
+
+    // Rows past the PDF cap are left out and the notice names Excel/CSV.
+    $rows = array_fill(0, DailyActivityReportService::PDF_LIMIT, ['DA-A', 'x']);
+    $html = view('daily-activities.report-pdf', [
+        'title' => 't', 'headings' => ['a', 'b'], 'rows' => $rows, 'period' => 'p', 'generated' => 'g', 'note' => 'n',
+        'truncated' => true, 'truncatedNotice' => __('daily-activities.reports.truncated_pdf', ['count' => DailyActivityReportService::PDF_LIMIT]),
+    ])->render();
+
+    expect(substr_count($html, '<table>'))->toBe((int) ceil(DailyActivityReportService::PDF_LIMIT / 100))
+        ->and($html)->toContain('Excel');
+});
+
 // ── Security ────────────────────────────────────────────────────────────────
 
 test('27. employee_id tampering is rejected', function (): void {

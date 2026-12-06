@@ -20,6 +20,7 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "chillerlan/php-qrcode": "^6.0",
         "ezyang/htmlpurifier": "^4.19.1",
+        "firebase/php-jwt": "^7.0",
         "inertiajs/inertia-laravel": "^3.5.2",
         "laravel/breeze": "^2.4.2",
         "laravel/framework": "^13.38",

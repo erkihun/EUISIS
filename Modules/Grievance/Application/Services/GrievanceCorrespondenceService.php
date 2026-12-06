@@ -172,7 +172,7 @@ final class GrievanceCorrespondenceService
         if ($hearing instanceof GrievanceHearing) {
             $values += [
                 'hearing_date' => $date($hearing->scheduled_at),
-                'hearing_time' => $hearing->scheduled_at?->timezone(config('app.timezone'))->format('H:i'),
+                'hearing_time' => \App\Services\Calendar\CalendarService::clock($hearing->scheduled_at?->timezone(config('app.timezone')), $am ? 'am' : 'en'),
                 'hearing_location' => $hearing->location,
                 'hearing_mode' => (string) __('grievances.enums.hearing_mode.'.$hearing->mode->value, [], $am ? 'am' : 'en'),
             ];

@@ -20,6 +20,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -64,6 +65,7 @@ use Modules\Performance\Domain\Models\KpiTarget;
 use Modules\Performance\Domain\Models\PerformancePlan;
 use Modules\Performance\Domain\Models\PerformanceRatingBand;
 use Modules\Performance\Domain\Models\PerformanceResult;
+use Modules\Performance\Infrastructure\Jobs\RecalculatePlanScore;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -352,6 +354,46 @@ test('24 the employee can add evidence to their own agreement (private storage)'
     expect($evidence->evidence_type->value)->toBe('DOCUMENT')->and($evidence->toArray())->not->toHaveKey('file_path');
     Storage::disk('local')->assertExists($evidence->file_path);
     $this->actingAs($this->u2)->get(route('performance.evidence.download', $evidence))->assertForbidden();
+});
+
+test('starting a score recalculation takes the measurement permission, not only report reading', function (): void {
+    $plan = app(PerformancePlanService::class)->create(['cycle_id' => $this->cycle->id, 'plan_type' => 'ORGANIZATION', 'organization_id' => $this->orgA->id, 'title' => 'Bureau plan 2026'], $this->admin);
+    $objective = app(PerformancePlanService::class)->addObjective($plan, ['code' => 'SO1', 'title_en' => 'Faster services', 'weight' => 100, 'is_mandatory' => true, 'objective_type' => 'STRATEGIC'], $this->admin);
+    $objective->forceFill(['is_mandatory' => true])->save();
+    app(PerformancePlanService::class)->addTarget($objective, ['kpi_id' => $this->kCases->id, 'target_value' => 1000, 'weight' => 100], $this->admin);
+    epPublish($plan);
+    $reader = epUser('EP Report Reader', ['performance_reports.view', 'performance_plans.view'], null, $this->orgA);
+    Queue::fake();
+
+    $this->actingAs($reader)->post(route('performance.plans.recalculate', $plan))->assertForbidden();
+    Queue::assertNotPushed(RecalculatePlanScore::class);
+
+    $this->actingAs($this->admin)->post(route('performance.plans.recalculate', $plan))->assertSessionHasNoErrors();
+    Queue::assertPushed(RecalculatePlanScore::class);
+});
+
+test('evidence is verified by someone other than the person who added it', function (): void {
+    epCascade();
+    epActivateCycle();
+    $agreement = epAgreement($this->e1);
+
+    $this->actingAs($this->manager)->post(route('performance.agreements.evidence.store', $agreement), [
+        'employee_performance_item_id' => $agreement->items()->first()->id, 'title' => 'Site visit note',
+        'evidence_type' => 'MANAGER_CONFIRMATION',
+    ])->assertSessionHasNoErrors();
+    $evidence = $agreement->evidence()->firstOrFail();
+
+    $this->actingAs($this->manager)->post(route('performance.evidence.verify', $evidence))->assertForbidden();
+    expect($evidence->fresh()->verified)->toBeFalse();
+
+    $this->actingAs($this->admin)->post(route('performance.evidence.verify', $evidence))->assertSessionHasNoErrors();
+    expect($evidence->fresh())->verified->toBeTrue()->verified_by->toBe($this->admin->id)
+        ->and(AuditLog::query()->where('event_type', 'performance_evidence_verified')->count())->toBe(1);
+
+    // A second click does not record the verification twice.
+    $this->actingAs($this->admin)->post(route('performance.evidence.verify', $evidence))->assertSessionHasNoErrors();
+    expect($evidence->fresh()->verified_by)->toBe($this->admin->id)
+        ->and(AuditLog::query()->where('event_type', 'performance_evidence_verified')->count())->toBe(1);
 });
 
 test('25 26 daily activity feeds a KPI actual as evidence; the number of activities never scores', function (): void {

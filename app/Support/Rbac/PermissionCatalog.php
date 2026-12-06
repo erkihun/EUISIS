@@ -55,6 +55,10 @@ final class PermissionCatalog
         // Employee leave: requests, balances and the legal figures (ADR 0039).
         'Employee Leave' => ['leave'],
         'Work Experience' => ['work_experience'],
+        // Personnel files and the central archive (ADR 0059).
+        'Personnel Files' => ['personnel_files'],
+        // Attendance: devices, check-ins, corrections and the settings per institution (ADR 0062).
+        'Attendance' => ['attendance'],
         // Salary scales, pay lines, allowances and the monthly estimate (ADR 0054).
         'Pay & Benefits' => ['pay'],
         'Performance Management' => [

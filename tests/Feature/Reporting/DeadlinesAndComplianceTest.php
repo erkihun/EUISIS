@@ -290,6 +290,11 @@ it('compiles approved reports and names every institution that is missing', func
         {
             return $this->inner->units($organizationId);
         }
+
+        public function reportingLines(array $organizationIds): array
+        {
+            return $this->inner->reportingLines($organizationIds);
+        }
     });
 
     $this->s->approve($this->s->writeAndSubmit($this->s->obligation($this->cycle, 'A'), $this->s->officer('A')));

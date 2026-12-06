@@ -1,5 +1,6 @@
 import { Plus } from '@/Components/Icons';
 import PageHeader from '@/Components/PageHeader';
+import ProfileTabs from '@/Components/employees/portal/ProfileTabs';
 import { ListPagination, cx } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { BalanceCards } from '@/modules/leave/components/BalanceCards';
@@ -40,6 +41,7 @@ export default function MyLeave({ hasEmployee, leaveSummary, leaveRequests, leav
     return (
         <AuthenticatedLayout header={<PageHeader title={lt('my.title')} description={lt('my.description')} actions={ask} />}>
             <Head title={lt('my.title')} />
+            <ProfileTabs className="mb-4" />
             {!popupOpen && <ActionErrors except={['starts_on', 'ends_on', 'note']} />}
             {!hasEmployee || !leaveSummary || !leaveRequests ? <Notice tone="warning">{lt('my.noEmployee')}</Notice> : (
                 <div className="space-y-4 pb-4">

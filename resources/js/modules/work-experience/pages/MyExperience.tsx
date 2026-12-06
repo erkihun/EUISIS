@@ -3,6 +3,7 @@ import ConfirmationDialog from '@/Components/ConfirmationDialog';
 import EmptyState from '@/Components/EmptyState';
 import { EyeIcon, Plus, XCircle } from '@/Components/Icons';
 import PageHeader from '@/Components/PageHeader';
+import ProfileTabs from '@/Components/employees/portal/ProfileTabs';
 import { AppActionMenu, Table, TableCard, TableTools, TBody, Td, Th, THead, Tr, cx } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import {
@@ -51,6 +52,7 @@ export default function MyExperience({ experienceEmployee, experience, experienc
         <AuthenticatedLayout header={<PageHeader title={wt('my.title')} description={wt('my.description')} actions={ask} />}>
             <Head title={wt('my.title')} />
             <div className="space-y-4 pb-4">
+                <ProfileTabs />
                 <ActionErrors except={['addressee', 'purpose', 'language']} />
 
                 <TableCard>

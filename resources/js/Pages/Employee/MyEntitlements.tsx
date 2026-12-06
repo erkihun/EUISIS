@@ -1,4 +1,5 @@
 import PortalPage from '@/Components/employees/portal/PortalPage';
+import { formatTime12Hour } from '@/lib/calendar/dateFormat';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { useLocale } from '@/hooks/useLocale';
 import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
@@ -496,7 +497,7 @@ function CafeteriaDetail({ a }: { a: CafeteriaActivity }) {
                                 <div key={i} className="flex items-start justify-between px-4 py-3">
                                     <div>
                                         <p className="text-sm font-medium text-gray-800 dark:text-slate-200">{tx.provider ?? t('cafeteria.moduleName')}</p>
-                                        <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">{tx.date}{tx.time && ` · ${tx.time}`}</p>
+                                        <p className="mt-0.5 text-xs text-gray-400 dark:text-slate-500">{tx.date}{tx.time && ` · ${formatTime12Hour(tx.time, locale)}`}</p>
                                         {tx.status && tx.status !== 'accepted' && (
                                             <p className="mt-0.5 text-[10px] capitalize text-amber-500">{tx.status}</p>
                                         )}
@@ -529,7 +530,7 @@ function ServiceDetail({ a }: { a: ServiceActivity }) {
                     <div key={i} className="flex items-center justify-between px-4 py-3 text-sm">
                         <div>
                             <p className="font-medium text-gray-800 dark:text-slate-200">{(locale === 'am' && tx.service_am) || tx.service || tx.provider || '—'}</p>
-                            <p className="text-xs text-gray-500 dark:text-slate-400"><LocalizedDateDisplay value={tx.date} />{tx.time && ` · ${tx.time}`}</p>
+                            <p className="text-xs text-gray-500 dark:text-slate-400"><LocalizedDateDisplay value={tx.date} />{tx.time && ` · ${formatTime12Hour(tx.time, locale)}`}</p>
                         </div>
                         <div className="flex flex-col items-end gap-1 text-right text-xs">
                             {tx.amount != null && <p className="font-semibold text-gray-700 dark:text-slate-300">{fmt(tx.amount)} {t('employeePortal.currency')}</p>}
@@ -585,7 +586,7 @@ function TransportDetail({ a }: { a: TransportActivity }) {
                             {a.today_trips.map((trip) => (
                                 <li key={trip.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                                     <div>
-                                        <p className="font-medium tabular-nums text-gray-800 dark:text-slate-200">{trip.departure_time ?? '—'} · {direction(trip.direction)}</p>
+                                        <p className="font-medium tabular-nums text-gray-800 dark:text-slate-200">{trip.departure_time ? formatTime12Hour(trip.departure_time, locale) : '—'} · {direction(trip.direction)}</p>
                                         <p className="text-xs text-gray-500 dark:text-slate-400">{trip.trip_number}{trip.capacity ? ` · ${trip.boarded_count}/${trip.capacity}` : ''}</p>
                                     </div>
                                     <StatusChip status={trip.status ?? ''} />
@@ -627,7 +628,7 @@ function TransportDetail({ a }: { a: TransportActivity }) {
                             <li key={i} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
                                 <div className="min-w-0">
                                     <p className="truncate font-medium text-gray-800 dark:text-slate-200">{pick(tx.route, tx.route_am)}{tx.direction && <span className="ms-1 text-xs font-normal text-gray-500">· {direction(tx.direction)}</span>}</p>
-                                    <p className="text-xs text-gray-500 dark:text-slate-400"><LocalizedDateDisplay value={tx.date} />{tx.time && ` · ${tx.time}`}{(tx.stop || tx.stop_am) && <> · {pick(tx.stop, tx.stop_am)}</>}{(tx.provider || tx.provider_am) && <> · {pick(tx.provider, tx.provider_am)}</>}</p>
+                                    <p className="text-xs text-gray-500 dark:text-slate-400"><LocalizedDateDisplay value={tx.date} />{tx.time && ` · ${formatTime12Hour(tx.time, locale)}`}{(tx.stop || tx.stop_am) && <> · {pick(tx.stop, tx.stop_am)}</>}{(tx.provider || tx.provider_am) && <> · {pick(tx.provider, tx.provider_am)}</>}</p>
                                     {tx.rejection_reason && <p className="text-xs text-red-700 dark:text-red-400">{tx.rejection_reason}</p>}
                                 </div>
                                 <StatusChip status={tx.status} />

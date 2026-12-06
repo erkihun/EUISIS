@@ -38,7 +38,7 @@
                 @endif
             </dd></div>
             <div><dt class="text-xs text-gray-500">{{ __('court::euisis.panel.referring_officer') }}</dt><dd class="text-gray-900">{{ $referral->referring_officer ?: '—' }}
-                <span class="block text-xs text-gray-500">{{ __('court::euisis.panel.received_at', ['date' => $referral->created_at?->format('Y-m-d H:i')]) }}</span>
+                <span class="block text-xs text-gray-500">{{ __('court::euisis.panel.received_at', ['date' => $referral->created_at ? $referral->created_at->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock($referral->created_at) : null]) }}</span>
             </dd></div>
         </dl>
     @endif

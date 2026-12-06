@@ -158,7 +158,7 @@ test('users with create permission can store profile fields and photo', function
             'password' => 'Valid-Password-123!',
             'password_confirmation' => 'Valid-Password-123!',
             'status' => 'active',
-            'national_id' => 'AA-2026-001',
+            'national_id' => '123456789012',
             'phone_number' => '+251911111111',
             'gender' => 'other',
             'roles' => ['Operator'],
@@ -171,7 +171,7 @@ test('users with create permission can store profile fields and photo', function
 
     $created = User::query()->where('email', 'profile-user@example.com')->firstOrFail();
 
-    expect($created->national_id)->toBe('AA-2026-001')
+    expect($created->national_id)->toBe('123456789012')
         ->and($created->phone_number)->toBe('+251911111111')
         ->and($created->gender)->toBe('other')
         ->and($created->hasRole('Operator'))->toBeTrue()
@@ -268,7 +268,7 @@ test('users with update permission can update profile fields photo and roles', f
             'name' => 'Updated Profile User',
             'email' => $target->email,
             'status' => 'active',
-            'national_id' => 'AA-2026-UPDATED',
+            'national_id' => '1234567890123456',
             'phone_number' => '+251922222222',
             'gender' => 'not_specified',
             'roles' => ['Supervisor'],
@@ -280,7 +280,7 @@ test('users with update permission can update profile fields photo and roles', f
     $target->refresh();
 
     expect($target->name)->toBe('Updated Profile User')
-        ->and($target->national_id)->toBe('AA-2026-UPDATED')
+        ->and($target->national_id)->toBe('1234567890123456')
         ->and($target->phone_number)->toBe('+251922222222')
         ->and($target->gender)->toBe('not_specified')
         ->and($target->hasRole('Supervisor'))->toBeTrue()
@@ -349,7 +349,7 @@ test('blank password on edit does not change the existing password', function ()
 test('national id unique validation ignores current user on update', function (): void {
     $target = User::factory()->create([
         'status' => 'active',
-        'national_id' => 'AA-UNIQUE-SELF',
+        'national_id' => '210987654321',
     ]);
 
     $this->actingAs(userMgmtAdmin())
@@ -357,7 +357,7 @@ test('national id unique validation ignores current user on update', function ()
             'name' => $target->name,
             'email' => $target->email,
             'status' => 'active',
-            'national_id' => 'AA-UNIQUE-SELF',
+            'national_id' => '210987654321',
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('users.index'));

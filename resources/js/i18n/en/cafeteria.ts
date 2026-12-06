@@ -14,7 +14,10 @@ const cafeteria = {
     statementPeriod: 'Reporting period',
     statementAnchor: 'Date within the period',
     statementClaim: 'Subsidy payment claim total',
-    statementPeriods: { daily: 'Daily', weekly: 'Weekly (Mon–Sun)', monthly: 'Monthly', yearly: 'Yearly', all: 'All dates' },
+    statementPeriods: { daily: 'Daily', weekly: 'Weekly (Mon–Sun)', monthly: 'Monthly', yearly: 'Yearly', custom: 'Date range (e.g. 10 days)', all: 'All dates' },
+    statementFrom: 'From',
+    statementTo: 'To',
+    statementGroupedNote: 'The PDF, Excel and print claim list each employee once, with their accepted meals in the period added together. Each scan keeps its own transaction number in the list below.',
     statementExport: { pdf: 'Download PDF', xlsx: 'Download Excel', print: 'Print statement' },
     statementNote: 'Totals cover all filtered pages and accepted transactions only. Reversed, rejected and pending transactions are excluded from payment totals. Employee payments and carry-forward deductions are separate from the subsidy claim. Apply filters before exporting. Calendar periods use Gregorian dates; weekly periods run Monday–Sunday.',
     settingHelp: {

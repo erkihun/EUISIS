@@ -47,7 +47,9 @@ final class ReportingGuard
 
     public static function canView(ActorContext $actor, Obligation $obligation): bool
     {
-        return $actor->can(ReportingRoles::VIEW) && (self::onReportingSide($actor, $obligation) || self::onReceivingSide($actor, $obligation));
+        return $actor->can(ReportingRoles::VIEW) && (self::onReportingSide($actor, $obligation) || self::onReceivingSide($actor, $obligation)
+            // A unit further along the unit's report route sees the report; it does not act on it.
+            || $actor->followsRoutedUnit($obligation->organization_unit_id));
     }
 
     /** The narrative and its files, as opposed to the register row. */
@@ -108,7 +110,8 @@ final class ReportingGuard
                 ->orWhere('person_user_id', $actor->userId)
                 ->orWhere('preparer_user_id', $actor->userId)
                 ->orWhere('accountable_user_id', $actor->userId)
-                ->orWhere('current_reviewer_user_id', $actor->userId);
+                ->orWhere('current_reviewer_user_id', $actor->userId)
+                ->when($actor->routedUnitIds !== [], fn (Builder $routed) => $routed->orWhereIn('organization_unit_id', $actor->routedUnitIds));
         });
     }
 }

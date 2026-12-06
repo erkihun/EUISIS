@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use App\Support\Identity\NationalId;
 
 class EmployeePortalReviewController extends Controller
 {
@@ -62,7 +63,7 @@ class EmployeePortalReviewController extends Controller
                     'employment_type' => ['required', Rule::enum(EmploymentType::class)],
                     'gender' => ['required', 'in:male,female,other'],
                     'employee_number' => ['required', 'string', 'max:255', Rule::unique('employees', 'employee_number')->ignore($employee->id)],
-                    'national_id' => ['required', 'string', 'max:100'],
+                    'national_id' => NationalId::rules(required: true),
                     default => ['required', 'string', 'max:255'],
                 };
                 validator(['requested_value' => $correction->requested_value], ['requested_value' => $rules])->validate();

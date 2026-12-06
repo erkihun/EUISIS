@@ -168,8 +168,8 @@ class PerformancePlanController extends PerformanceController
                 'enterActual' => $plan->status === PlanStatus::Published && $this->access->canPlan($user, 'kpi_actuals.enter', $plan->organization_id, $plan->organization_unit_id),
                 'amend' => $plan->status === PlanStatus::Published && $this->access->canPlan($user, 'kpi_targets.manage', $plan->organization_id, $plan->organization_unit_id),
                 'decideAmendment' => $this->access->canPlan($user, 'performance_plans.approve', $plan->organization_id, $plan->organization_unit_id),
-                // Same check as recalculate(): a queued roll-up for someone who may read the scores.
-                'recalculate' => $plan->status === PlanStatus::Published && $this->access->inScope($user, 'performance_reports.view', $plan->organization_id),
+                // Same check as recalculate(): starting a queued roll-up is for those who maintain the measurements.
+                'recalculate' => $plan->status === PlanStatus::Published && $this->access->inScope($user, 'kpi_actuals.enter', $plan->organization_id),
             ],
         ]);
     }
@@ -288,7 +288,9 @@ class PerformancePlanController extends PerformanceController
 
     public function recalculate(Request $request, PerformancePlan $plan): RedirectResponse
     {
-        abort_unless($this->access->inScope($request->user(), 'performance_reports.view', $plan->organization_id), 403);
+        // Reading scores is not enough to start work on the queue: it takes the measurement permission.
+        abort_unless($this->access->inScope($request->user(), 'kpi_actuals.enter', $plan->organization_id), 403);
+        abort_unless($plan->status === PlanStatus::Published, 422);
         // Organization-wide roll-ups can touch many rows: queued, never on page load.
         RecalculatePlanScore::dispatch($plan->getKey(), now()->toDateString());
 

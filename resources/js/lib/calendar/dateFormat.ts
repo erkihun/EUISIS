@@ -59,9 +59,46 @@ export function formatDateTimeDisplay(
     // Extract time portion — handle both "T" separator and space separator
     const sep = isoDateTime.indexOf('T') !== -1 ? 'T' : ' ';
     const afterDate = isoDateTime.indexOf(sep) !== -1 ? isoDateTime.slice(isoDateTime.indexOf(sep) + 1) : '';
-    const timePart = afterDate ? afterDate.slice(0, 5) : '';
+    const timePart = afterDate ? formatTime12Hour(afterDate.slice(0, 5), locale) : '';
     const displayDate = formatDateDisplay(datePart, calendarSystem, locale);
     return timePart ? `${displayDate} ${timePart}` : displayDate;
+}
+
+/**
+ * "HH:MM" (24-hour) → 12-hour clock text.
+ * English: "7:23 PM". Amharic: "7:23 ማታ" (ጠዋት / ከሰዓት / ማታ / ሌሊት).
+ */
+export function formatTime12Hour(hhmm: string, locale: string): string {
+    const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(hhmm.trim());
+    if (!match) return hhmm;
+    const h = Number(match[1]);
+    const minutes = match[2];
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    if (locale === 'am') {
+        const part = h >= 6 && h < 12 ? 'ጠዋት' : h >= 12 && h < 18 ? 'ከሰዓት' : h >= 18 ? 'ማታ' : 'ሌሊት';
+        return `${h12}:${minutes} ${part}`;
+    }
+    return `${h12}:${minutes} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** The clock time of a Date or ISO timestamp (browser time zone), 12-hour. Empty for missing or bad input. */
+export function formatClock(value: Date | string | null | undefined, locale: string, withSeconds = false): string {
+    if (!value) return '';
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const text = formatTime12Hour(`${pad(date.getHours())}:${pad(date.getMinutes())}`, locale);
+    if (!withSeconds) return text;
+    const [clock, part] = text.split(' ');
+    return `${clock}:${pad(date.getSeconds())} ${part}`;
+}
+
+/** Date (in the interface's calendar) and 12-hour clock time of a Date or ISO timestamp, browser time zone. */
+export function formatDateClock(value: Date | string | null | undefined, calendarSystem: CalendarSystem, locale: string): string {
+    if (!value) return '';
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return `${formatDateDisplay(dateToGregorianIso(date), calendarSystem, locale)} ${formatClock(date, locale)}`;
 }
 
 /**

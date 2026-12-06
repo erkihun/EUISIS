@@ -8,6 +8,7 @@ use App\Enums\EmployeeStatus;
 use App\Enums\EmploymentType;
 use App\Http\Requests\Concerns\ValidatesEmployeeStatistics;
 use App\Http\Requests\Concerns\ValidatesEmployeeUniqueContacts;
+use App\Support\Identity\NationalId;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
@@ -43,7 +44,7 @@ class EmployeeUpdateRequest extends FormRequest
         }
 
         if ($this->has('national_id')) {
-            $nid = filled($this->input('national_id')) ? trim((string) $this->input('national_id')) : null;
+            $nid = NationalId::normalize($this->input('national_id'));
             $this->merge([
                 'national_id' => $nid,
                 'national_id_hash' => $nid !== null ? NationalIdHash::of($nid) : null,
@@ -65,6 +66,7 @@ class EmployeeUpdateRequest extends FormRequest
             ...$this->employeeStatisticsRules($this->route('employee')?->gender),
             'nationality' => ['nullable', 'string', 'max:100'],
             'nationality_en' => ['nullable', 'string', 'max:100'],
+            'pension_number' => ['nullable', 'string', 'max:50', "unique:employees,pension_number,{$employeeId},id"],
             // Sensitive: a form that leaves it out keeps the stored value.
             'ethnicity' => ['sometimes', 'nullable', 'string', 'max:100'],
             'employment_type' => ['nullable', new Enum(EmploymentType::class)],
@@ -73,7 +75,7 @@ class EmployeeUpdateRequest extends FormRequest
             'emergency_contact_name_en' => ['nullable', 'string', 'max:255'],
             'emergency_contact_phone' => ['nullable', 'string', 'max:50', 'regex:/^[0-9+()\-\s]+$/'],
             'status' => ['required', new Enum(EmployeeStatus::class)],
-            'national_id' => ['nullable', 'string', 'size:16', 'regex:/^[0-9]{16}$/'],
+            'national_id' => NationalId::rules(),
             'national_id_hash' => [
                 'nullable', 'string', 'size:64',
                 "unique:employees,national_id_hash,{$employeeId},id",

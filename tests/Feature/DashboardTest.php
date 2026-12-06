@@ -624,3 +624,20 @@ test('charts named after a record follow the page language from one cached set o
         ->and($amharic->first())->not->toHaveKey('key_am')
         ->and($english->first())->not->toHaveKey('key_am');
 });
+
+test('an organization picked by a city-wide admin narrows the figures to that organization', function (): void {
+    $admin = User::where('email', 'super.admin@demo.local')->firstOrFail();
+    $registered = fn (array $query) => collect($this->actingAs($admin)->get(route('dashboard', $query))->viewData('page')['props']['kpis'])
+        ->firstWhere('key', 'registeredEmployees')['value'];
+
+    // An institution whose scope holds none of the seeded staff.
+    $scopes = app(DashboardScopeService::class);
+    $metrics = app(DashboardMetricService::class);
+    $organizationId = Organization::query()->pluck('id')->map(fn ($id) => (string) $id)
+        ->first(fn (string $id) => $metrics->employeeQuery($scopes->resolve($admin, ['organization_id' => $id]))->count() === 0);
+
+    expect($organizationId)->not->toBeNull()
+        ->and($scopes->resolve($admin, ['organization_id' => $organizationId])['global_access'])->toBeFalse()
+        ->and($registered([]))->toBeGreaterThan(0)
+        ->and($registered(['organization_id' => $organizationId]))->toBe(0);
+});

@@ -124,7 +124,7 @@ final readonly class PublishCycles
                 'review_sla_working_days' => $data['review_sla_working_days'] ?? 5, 'late_policy' => $data['late_policy'] ?? 'accept',
                 'published_by' => $actor->userId,
             ]);
-            $created = $this->createObligations($cycle, array_values($targets));
+            $created = $this->createObligations($cycle, array_values($targets), $data['receiving_organization_id'] ?? null);
             $this->audit->record('cycle_published', $actor, 'reporting.cycle', $cycle->id, null, ['special' => true, 'obligations' => $created]);
 
             return $cycle;
@@ -164,7 +164,7 @@ final readonly class PublishCycles
 
             $targets = ScheduleTarget::query()->where('schedule_id', $schedule->id)->orderBy('id')->get()
                 ->map(fn (ScheduleTarget $t): array => $t->only(['organization_id', 'organization_unit_id', 'person_user_id', 'preparer_user_id', 'accountable_user_id']))->all();
-            $created = $this->createObligations($cycle, $targets);
+            $created = $this->createObligations($cycle, $targets, $schedule->receiving_organization_id);
             if ($isNew || $created > 0) {
                 $this->audit->record('cycle_published', $actor, 'reporting.cycle', $cycle->id, null, ['period' => $period->key, 'obligations' => $created, 'new_cycle' => $isNew]);
             }
@@ -177,14 +177,23 @@ final readonly class PublishCycles
      * Inserts the obligations that do not exist yet; the unique key
      * (cycle, subject) makes a repeat a no-op.
      *
+     * An institution's own report goes to the receiving institution the
+     * schedule names; when it names none, to the institution the sender's
+     * reporting line leads to (the /reporting-lines page);
+     * failing that, to the report type's default.
+     * Work-unit reports stay inside their institution, as before.
+     *
      * @param  list<array<string, mixed>>  $targets
+     * @param  ?string  $explicitReceiving  the receiving institution the schedule (or special report) itself names
      */
-    private function createObligations(Cycle $cycle, array $targets): int
+    private function createObligations(Cycle $cycle, array $targets, ?string $explicitReceiving = null): int
     {
         $created = 0;
         $now = CarbonImmutable::now('UTC');
         foreach (array_chunk($targets, 200) as $chunk) {
-            $organizations = $this->organizations->findMany(array_values(array_unique(array_column($chunk, 'organization_id'))));
+            $senderIds = array_values(array_unique(array_column($chunk, 'organization_id')));
+            $routed = $explicitReceiving === null ? array_map(fn (array $line): string => $line['to'], $this->organizations->reportingLines($senderIds)) : [];
+            $organizations = $this->organizations->findMany(array_values(array_unique([...$senderIds, ...array_values($routed)])));
             $users = $this->access->users(array_values(array_filter(array_merge(array_column($chunk, 'preparer_user_id'), array_column($chunk, 'accountable_user_id'), array_column($chunk, 'person_user_id')))));
             $rows = [];
             $units = [];
@@ -205,6 +214,8 @@ final readonly class PublishCycles
                 $person = $target['person_user_id'] ?? null;
                 $preparer = $target['preparer_user_id'] ?? $person;
                 $accountable = $target['accountable_user_id'] ?? null;
+                $route = $unit === null && $person === null ? ($routed[$organization->id] ?? null) : null;
+                $receiver = $route === null ? null : ($organizations[$route] ?? null);
                 $rows[] = [
                     'id' => Str::uuid7()->toString(),
                     'cycle_id' => $cycle->id, 'report_type_id' => $cycle->report_type_id, 'template_version_id' => $cycle->template_version_id,
@@ -215,7 +226,9 @@ final readonly class PublishCycles
                     'hierarchy_snapshot' => json_encode($this->organizations->hierarchySnapshot($organization->id), JSON_UNESCAPED_UNICODE),
                     'preparer_user_id' => $preparer, 'preparer_name' => $preparer === null ? null : ($users[(int) $preparer]->name ?? null),
                     'accountable_user_id' => $accountable, 'accountable_name' => $accountable === null ? null : ($users[(int) $accountable]->name ?? null),
-                    'receiving_organization_id' => $cycle->receiving_organization_id,
+                    'receiving_organization_id' => $receiver?->id ?? $cycle->receiving_organization_id,
+                    'receiving_name_en' => $receiver?->nameEn ?? $cycle->receiving_name_en,
+                    'receiving_name_am' => $receiver?->nameAm ?? $cycle->receiving_name_am,
                     'opens_at' => $cycle->opens_at, 'original_due_at' => $cycle->due_at, 'effective_due_at' => $cycle->due_at,
                     'applicability' => Applicability::Required->value, 'workflow_status' => WorkflowStatus::NotStarted->value,
                     'current_version' => 1, 'lock_version' => 0, 'created_at' => $now, 'updated_at' => $now,

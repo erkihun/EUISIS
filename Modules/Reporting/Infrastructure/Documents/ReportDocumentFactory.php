@@ -54,7 +54,7 @@ final readonly class ReportDocumentFactory
             label: $label,
             title: (string) ($am ? $type->name_am : $type->name_en),
             institutionName: (string) ($am ? ($obligation->organization_name_am ?: $obligation->organization_name_en) : ($obligation->organization_name_en ?: $obligation->organization_name_am)),
-            receivingName: $am ? ($cycle->receiving_name_am ?: $cycle->receiving_name_en) : ($cycle->receiving_name_en ?: $cycle->receiving_name_am),
+            receivingName: $am ? ($obligation->receiving_name_am ?: $obligation->receiving_name_en ?: $cycle->receiving_name_am ?: $cycle->receiving_name_en) : ($obligation->receiving_name_en ?: $obligation->receiving_name_am ?: $cycle->receiving_name_en ?: $cycle->receiving_name_am),
             periodLabel: (string) ($am ? $cycle->period_label_am : $cycle->period_label_en),
             referenceNo: $submission->reference_no,
             versionNo: $submission->version_no,
@@ -89,7 +89,7 @@ final readonly class ReportDocumentFactory
         return new ReportDocument(
             language: $language, label: 'draft', title: (string) ($am ? $type->name_am : $type->name_en),
             institutionName: (string) ($am ? ($obligation->organization_name_am ?: $obligation->organization_name_en) : ($obligation->organization_name_en ?: $obligation->organization_name_am)),
-            receivingName: $am ? ($cycle->receiving_name_am ?: $cycle->receiving_name_en) : ($cycle->receiving_name_en ?: $cycle->receiving_name_am),
+            receivingName: $am ? ($obligation->receiving_name_am ?: $obligation->receiving_name_en ?: $cycle->receiving_name_am ?: $cycle->receiving_name_en) : ($obligation->receiving_name_en ?: $obligation->receiving_name_am ?: $cycle->receiving_name_en ?: $cycle->receiving_name_am),
             periodLabel: (string) ($am ? $cycle->period_label_am : $cycle->period_label_en),
             referenceNo: null, versionNo: $draft->version_no, identifier: null,
             sections: $draft->is_nil ? [] : $this->templateSections($obligation->template_version_id, $am, $draft->content ?? []),
@@ -195,8 +195,8 @@ final readonly class ReportDocumentFactory
         $local = CarbonImmutable::instance($at)->setTimezone(self::ZONE);
 
         return $language === 'am'
-            ? EthiopianDate::fromIso($local->toDateString())->format('am').' '.$local->format('H:i').' (EAT) / '.$local->format('Y-m-d')
-            : $local->format('Y-m-d H:i').' EAT (UTC+3)';
+            ? EthiopianDate::fromIso($local->toDateString())->format('am').' '.\App\Services\Calendar\CalendarService::clock($local, 'am').' (EAT) / '.$local->format('Y-m-d')
+            : $local->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock($local, 'en').' EAT (UTC+3)';
     }
 
     private function t(string $key, string $language): string

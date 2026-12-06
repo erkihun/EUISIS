@@ -24,14 +24,17 @@ export default function TransactionsIndex({ transactions, meta, filters, provide
     summary: { total: number; accepted: number; meals: number; subsidy: number; employee_payable: number; deductions: number };
 }) {
     const { t, locale } = useLocale();
-    const form = useForm({ provider_id: filters.provider_id ?? '', date: filters.date ?? '', period: filters.period ?? 'monthly', status: filters.status ?? '', extra_only: filters.extra_only === '1' || filters.extra_only === 'true' });
+    const form = useForm({ provider_id: filters.provider_id ?? '', date: filters.date ?? '', period: filters.period ?? 'monthly', start_date: filters.period === 'custom' ? filters.start_date ?? '' : '', end_date: filters.period === 'custom' ? filters.end_date ?? '' : '', status: filters.status ?? '', extra_only: filters.extra_only === '1' || filters.extra_only === 'true' });
     const dateCls = cx(inputClassName, 'w-full');
     // The statement always echoes a period and date, so only the URL says what the viewer chose.
     const hasActiveFilters = hasFilterQuery();
     const statusLabels: Record<string, string> = { accepted: t('cafeteria.statusAccepted'), rejected: t('cafeteria.transactionRejected'), pending_review: t('cafeteria.transactionPendingReview'), reversed: t('cafeteria.statusReversed') };
     const money = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     function submit() {
-        router.get(route('cafeteria.transactions.index'), { ...form.data, extra_only: form.data.extra_only ? '1' : '' }, { preserveState: true, preserveScroll: true });
+        const { start_date, end_date, ...rest } = form.data;
+        // Only a date range sends its own ends; the other periods are worked out from the anchor date.
+        const range = rest.period === 'custom' ? { start_date, end_date } : {};
+        router.get(route('cafeteria.transactions.index'), { ...rest, ...range, extra_only: form.data.extra_only ? '1' : '' }, { preserveState: true, preserveScroll: true });
     }
 
     function clearFilters() {
@@ -46,14 +49,25 @@ export default function TransactionsIndex({ transactions, meta, filters, provide
             <div className="space-y-6">
                 <FilterPanel label={t('cafeteria.transactionFilters')} onSubmit={submit} onReset={clearFilters} hasActiveFilters={hasActiveFilters}>
                     <FilterField label={t('cafeteria.statementPeriod')}>
-                        <Select value={form.data.period} onChange={event => form.setData('period', event.target.value)}>{['daily', 'weekly', 'monthly', 'yearly', 'all'].map(period => <option key={period} value={period}>{t(`cafeteria.statementPeriods.${period}`)}</option>)}</Select>
+                        <Select value={form.data.period} onChange={event => form.setData('period', event.target.value)}>{['daily', 'weekly', 'monthly', 'yearly', 'custom', 'all'].map(period => <option key={period} value={period}>{t(`cafeteria.statementPeriods.${period}`)}</option>)}</Select>
                     </FilterField>
                     <FilterField label={t('cafeteria.provider')}>
                         <Select value={form.data.provider_id} onChange={event => form.setData('provider_id', event.target.value)}><option value="">{t('common.all')}</option>{providers.map(provider => <option key={provider.id} value={provider.id}>{provider.code} — {locale === 'am' ? provider.name_am || provider.name_en : provider.name_en}</option>)}</Select>
                     </FilterField>
-                    <FilterField label={t('cafeteria.statementAnchor')} htmlFor="transaction-date">
-                        <LocalizedDatePicker id="transaction-date" className={dateCls} value={form.data.date} disabled={form.data.period === 'all'} onChange={value => form.setData('date', value)} />
-                    </FilterField>
+                    {form.data.period === 'custom' ? (
+                        <>
+                            <FilterField label={t('cafeteria.statementFrom')} htmlFor="transaction-start">
+                                <LocalizedDatePicker id="transaction-start" className={dateCls} value={form.data.start_date} onChange={value => form.setData('start_date', value)} />
+                            </FilterField>
+                            <FilterField label={t('cafeteria.statementTo')} htmlFor="transaction-end">
+                                <LocalizedDatePicker id="transaction-end" className={dateCls} value={form.data.end_date} onChange={value => form.setData('end_date', value)} />
+                            </FilterField>
+                        </>
+                    ) : (
+                        <FilterField label={t('cafeteria.statementAnchor')} htmlFor="transaction-date">
+                            <LocalizedDatePicker id="transaction-date" className={dateCls} value={form.data.date} disabled={form.data.period === 'all'} onChange={value => form.setData('date', value)} />
+                        </FilterField>
+                    )}
                     <FilterField label={t('cafeteria.transactionStatus')}>
                         <Select value={form.data.status} onChange={event => form.setData('status', event.target.value)}><option value="">{t('common.all')}</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
                     </FilterField>
@@ -68,7 +82,7 @@ export default function TransactionsIndex({ transactions, meta, filters, provide
                         { label: 'mealAmount', value: summary.meals }, { label: 'statementClaim', value: summary.subsidy },
                         { label: 'employeePayable', value: summary.employee_payable }, { label: 'deductionAmount', value: summary.deductions },
                     ].map(item => <div key={item.label} className="rounded-lg bg-(--app-surface) p-3"><dt className="text-xs text-(--app-muted-foreground)">{t(`cafeteria.${item.label}`)}</dt><dd className="mt-2 break-all text-xl font-semibold tabular-nums text-(--app-foreground)">{money.format(item.value)}</dd></div>)}</dl>
-                    <p className="mt-4 text-xs leading-5 text-(--app-muted-foreground)">{t('cafeteria.statementNote')}</p>
+                    <p className="mt-4 text-xs leading-5 text-(--app-muted-foreground)">{t('cafeteria.statementGroupedNote')} {t('cafeteria.statementNote')}</p>
                 </section>
                 <section className={tableContainerClassName}>
                     <div className="border-b border-(--app-border) px-4 py-3">

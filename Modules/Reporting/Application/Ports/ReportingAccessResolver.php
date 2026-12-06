@@ -42,6 +42,14 @@ interface ReportingAccessResolver
      */
     public function staffOf(string $unitId, int $limit = 50): array;
 
+    /**
+     * The staff of the next unit on a work unit's report route who hold the
+     * permission; empty when the unit's reports go straight to the follow-up unit.
+     *
+     * @return list<UserSummary>
+     */
+    public function nextStopStaff(string $unitId, string $permission, int $limit = 20): array;
+
     public function holdersFor(string $permission, string $organizationId, int $limit = 20): array;
 
     /**

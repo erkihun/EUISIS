@@ -43,6 +43,8 @@ enum AuditEventType: string
     case EmployeeDeleted = 'employee_deleted';
     case EmployeeProfileUpdated = 'employee_profile_updated';
     case EmployeeCorrectionRequested = 'employee_correction_requested';
+    case NationalIdVerified = 'national_id_verified';
+    case NationalIdVerificationFailed = 'national_id_verification_failed';
     case EmployeeCorrectionReviewed = 'employee_correction_reviewed';
     case CardReprintRequired = 'card_reprint_required';
     case CardSnapshotCreated = 'card_snapshot_created';
@@ -148,6 +150,7 @@ enum AuditEventType: string
     case KpiActualRecorded = 'kpi_actual_recorded';
     case KpiActualVerified = 'kpi_actual_verified';
     case PerformanceEvidenceAdded = 'performance_evidence_added';
+    case PerformanceEvidenceVerified = 'performance_evidence_verified';
     case PerformanceReviewChanged = 'performance_review_changed';
     case PerformanceScoreCalculated = 'performance_score_calculated';
     case PerformanceScoreAdjusted = 'performance_score_adjusted';
@@ -202,6 +205,8 @@ enum AuditEventType: string
     case SettingAssetRemoved = 'setting_asset_removed';
     case SettingsCacheCleared = 'settings_cache_cleared';
     case NotificationChannelTested = 'notification_channel_tested';
+    case TelegramLinked = 'telegram_linked';
+    case TelegramUnlinked = 'telegram_unlinked';
     case CodeRuleCreated = 'code_rule_created';
     case CodeRuleUpdated = 'code_rule_updated';
     case CodeRuleArchived = 'code_rule_archived';
@@ -1100,6 +1105,39 @@ enum AuditEventType: string
     case WorkExperiencePrinted = 'work_experience.printed';
     case WorkExperienceSent = 'work_experience.sent';
     case WorkExperienceSettingsChanged = 'work_experience.settings_changed';
+
+    /*
+     * Personnel files (Modules/PersonnelFiles, ADR 0059): every file opened or
+     * registered, every document scanned, replaced, removed or opened, every
+     * movement of the paper, closures, shelf locations and the settings.
+     */
+    case PersonnelFileOpened = 'personnel_files.opened';
+    case PersonnelFileArchiveRegistered = 'personnel_files.archive_registered';
+    case PersonnelFileDocumentAdded = 'personnel_files.document_added';
+    case PersonnelFileDocumentReplaced = 'personnel_files.document_replaced';
+    case PersonnelFileDocumentRemoved = 'personnel_files.document_removed';
+    case PersonnelFileDocumentViewed = 'personnel_files.document_viewed';
+    case PersonnelFileSent = 'personnel_files.sent';
+    case PersonnelFileReceived = 'personnel_files.received';
+    case PersonnelFileMovementCancelled = 'personnel_files.movement_cancelled';
+    case PersonnelFileClosed = 'personnel_files.closed';
+    case PersonnelFileDetailsChanged = 'personnel_files.details_changed';
+    case PersonnelFileSettingsChanged = 'personnel_files.settings_changed';
+
+    /*
+     * Attendance (Modules/Attendance, ADR 0062): every device registered,
+     * changed or revoked, every correction asked for, recorded or decided,
+     * every report exported and every settings change. Check-ins themselves
+     * are their own append-only record.
+     */
+    case AttendanceDeviceRegistered = 'attendance.device_registered';
+    case AttendanceDeviceChanged = 'attendance.device_changed';
+    case AttendanceDeviceRevoked = 'attendance.device_revoked';
+    case AttendanceCorrectionRequested = 'attendance.correction_requested';
+    case AttendanceCorrectionRecorded = 'attendance.correction_recorded';
+    case AttendanceCorrectionDecided = 'attendance.correction_decided';
+    case AttendanceReportExported = 'attendance.report_exported';
+    case AttendanceSettingsChanged = 'attendance.settings_changed';
 
     /*
      * Pay and benefits (Modules/Pay, ADR 0054): every pay line and allowance

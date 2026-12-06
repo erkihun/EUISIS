@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Security\Passwords\PasswordPolicy;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\Users\AssignableUserRoleService;
+use App\Support\Identity\NationalId;
 use App\Support\Security\NationalIdHash;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -49,7 +50,7 @@ class UserStoreRequest extends FormRequest
         }
 
         if ($this->has('national_id')) {
-            $nid = trim((string) $this->input('national_id', '')) ?: null;
+            $nid = NationalId::normalize($this->input('national_id'));
             // We validate uniqueness against the deterministic hash column
             // because the plaintext national_id is stored encrypted.
             $this->merge([
@@ -84,7 +85,7 @@ class UserStoreRequest extends FormRequest
             'role_ids' => [Rule::requiredIf($requiresScope), 'array', $requiresScope ? 'min:1' : 'nullable'],
             'role_ids.*' => ['integer', 'distinct', 'exists:roles,id'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'national_id' => ['nullable', 'string', 'max:100'],
+            'national_id' => NationalId::rules(),
             'national_id_hash' => ['nullable', 'string', 'size:64', 'unique:users,national_id_hash'],
             'phone_number' => ['nullable', 'string', 'max:30', 'regex:/^[+\d\s\-()]+$/'],
             'gender' => ['nullable', 'string', 'in:male,female,other,not_specified'],

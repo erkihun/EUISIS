@@ -1,6 +1,14 @@
 const providerUsers = {
     title: 'የአቅራቢ ፖርታል መለያዎች',
     subtitle: 'አቅራቢዎች ወደ አቅራቢ ፖርታል የሚገቡባቸው መለያዎች።',
+    sectionTitle: {
+        cafeteria: 'የካፌቴሪያ አቅራቢ መለያዎች',
+        transport: 'የትራንስፖርት አቅራቢ መለያዎች',
+    },
+    sectionSubtitle: {
+        cafeteria: 'የካፌቴሪያ አቅራቢዎች ወደ አቅራቢ ፖርታል የሚገቡባቸው መለያዎች። እነዚህ መለያዎች በተጠቃሚዎች ዝርዝር ውስጥ አይገቡም።',
+        transport: 'የትራንስፖርት አቅራቢዎች ወደ አቅራቢ ፖርታል የሚገቡባቸው መለያዎች። እነዚህ መለያዎች በተጠቃሚዎች ዝርዝር ውስጥ አይገቡም።',
+    },
     create: 'መለያ ይፍጠሩ',
     createTitle: 'የአቅራቢ ፖርታል መለያ ይፍጠሩ',
     editTitle: 'የአቅራቢ ፖርታል መለያ ያሻሽሉ',
@@ -64,11 +72,17 @@ const providerUsers = {
     },
     permissions: {
         provider_transport_scan: 'የተሳፋሪ QR ኮዶችን መቃኘት',
+        provider_transport_manual_exception: 'ካርድ ሳይነበብ ሲቀር ተሳፋሪን በእጅ መመዝገብ',
+        provider_transport_dispatch: 'ጉዞዎችን ማሰማራት',
         provider_transport_routes_manage: 'መስመሮችን ማስተዳደር',
         provider_transport_vehicles_manage: 'ተሽከርካሪዎችን ማስተዳደር',
         provider_transport_drivers_manage: 'አሽከርካሪዎችን ማስተዳደር',
         provider_transport_trips_manage: 'ጉዞዎችን ማስተዳደር',
         provider_transport_reports_view: 'የትራንስፖርት ሪፖርቶችን ማየት',
+        provider_transport_manifests_view: 'የተሳፋሪ ዝርዝሮችን ማየት',
+        provider_transport_exceptions_view: 'የመሳፈሪያ ልዩ ሁኔታዎችን ማየት',
+        provider_transport_devices_view: 'የመቃኛ መሣሪያዎችን ማየት',
+        provider_transport_invoices_manage: 'ደረሰኞችን ማዘጋጀትና መላክ',
     },
 
     // Form

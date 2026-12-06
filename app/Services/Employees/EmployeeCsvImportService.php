@@ -43,6 +43,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Throwable;
+use App\Support\Identity\NationalId;
 
 /**
  * Scoped import of employees from a CSV or Excel file.
@@ -1417,16 +1418,16 @@ class EmployeeCsvImportService
     }
 
     /**
-     * The 16 digits of `national_id`, without the spaces or hyphens they are
+     * The digits of `national_id` (a 12-digit FIN or a 16-digit FAN), without the spaces or hyphens they are
      * often written with. Null when the cell is empty or is not 16 digits.
      *
      * @param  array<string, string>  $row
      */
     private function nationalId(array $row): ?string
     {
-        $digits = preg_replace('/[\s-]+/', '', trim((string) ($row['national_id'] ?? '')));
+        $digits = NationalId::normalize($row['national_id'] ?? null);
 
-        return is_string($digits) && preg_match('/^[0-9]{16}$/', $digits) === 1 ? $digits : null;
+        return NationalId::isValid($digits) ? $digits : null;
     }
 
     /**

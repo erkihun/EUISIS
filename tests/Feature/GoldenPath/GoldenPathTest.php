@@ -207,7 +207,7 @@ test('80 golden path: from a new organization to a settled, exported cafeteria m
     $this->actingAs($this->checker)->post(route('cafeteria.policies.approve', $policy))->assertSessionHasNoErrors();
 
     // ── Provider portal operator account ─────────────────────────────────
-    $this->actingAs($this->maker)->post(route('provider-users.store'), [
+    $this->actingAs($this->maker)->post(route('cafeteria.provider-users.store'), [
         'provider_id' => $provider->id, 'name' => 'Counter Operator', 'email' => 'counter@golden.test', 'username' => 'golden.counter',
         'phone_number' => '0911 000 111', 'provider_role' => 'operator', 'portal_enabled' => true, 'status' => 'active',
         'service_permissions' => [], 'password' => '',

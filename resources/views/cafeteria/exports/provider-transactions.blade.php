@@ -82,6 +82,36 @@ body{font-weight:normal;font-size:8.5pt;color:#111827;margin:0;}
 </div>
 @endif
 
+@if ($paymentClaim)
+<p class="sec">{{ __('provider-portal.claim_by_employee') }}</p>
+<table class="txn">
+  <thead><tr>
+    @foreach ($headers as $header)<th>{{ $header }}</th>@endforeach
+  </tr></thead>
+  <tbody>
+  @forelse ($pdfRows as $row)
+  @php $isTotal = $loop->last && ! is_int($row[0]); @endphp
+  <tr @if ($isTotal) style="font-weight:bold" @endif>
+    <td class="c">{{ $row[0] }}</td>
+    <td>{{ $row[1] }}</td>
+    <td>{{ $row[2] }}</td>
+    <td>{{ $row[3] }}</td>
+    <td>{{ $row[4] }}</td>
+    <td>{{ $row[5] }}</td>
+    <td class="c">{{ $row[6] }}</td>
+    <td class="c">{{ $row[7] }}</td>
+    <td>{{ $row[8] }}</td>
+    <td>{{ $row[9] }}</td>
+    <td class="r">{{ $row[10] }}</td>
+    <td class="r">{{ $row[11] }}</td>
+  </tr>
+  @empty
+  <tr><td colspan="12" style="text-align:center;padding:10px;color:#6b7280">{{ __('provider-portal.no_transactions_found_for_export') }}</td></tr>
+  @endforelse
+  </tbody>
+</table>
+<p class="foot">{{ __('provider-portal.claim_by_employee_note') }}</p>
+@else
 <p class="sec">{{ __('provider-portal.transaction_details') }}</p>
 <table class="txn">
   <colgroup><col class="no"><col class="num"><col class="dt"><col class="tm"><col class="en"><col class="ename"><col class="inst"><col class="mode"><col class="days"><col class="sub"><col class="epay"><col class="stat"></colgroup>
@@ -121,6 +151,7 @@ body{font-weight:normal;font-size:8.5pt;color:#111827;margin:0;}
   @endforelse
   </tbody>
 </table>
+@endif
 
 <div class="foot">{{ __('provider-portal.provider_export_scope_notice') }}</div>
 </body>

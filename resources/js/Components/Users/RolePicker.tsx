@@ -7,7 +7,7 @@ export type PickableRole = { id: number; name: string; scope: 'organization' | '
 /** The groups roles are shown in, by name; the first match wins and "other" takes the rest. */
 const ROLE_CATEGORIES = [
     { key: 'administration', names: /^(Super Admin|System Admin|City Admin|Public Service Bureau Admin|Organizational Admin)$/ },
-    { key: 'hr', names: /^(HR Officer|Employee|Supervisor|Functional Supervisor|Daily Activity .*|Field Work .*)$/ },
+    { key: 'hr', names: /^(HR Officer|Employee|Supervisor|Functional Supervisor|Daily Activity .*|Field Work .*|Personnel Records Officer|Central Records Officer)$/ },
     { key: 'transfers', names: /^(Transfer |Vacancy )/ },
     { key: 'structure', names: /^(Structure |Organization Registrar$|Code Rule )/ },
     { key: 'identity', names: /^(ID Card |NFC )/ },

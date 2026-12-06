@@ -146,7 +146,7 @@ export default function RespondentProfile({ user, tab, sessions, sessionsSupport
                                         <FormField label={t('cm.auth.national_id')} required error={profile.errors.national_id_number} description={t('cm.auth.national_id_hint')}>
                                             {({ id, describedBy, invalid }) => (
                                                 <Input id={id} name="national_id_number" value={profile.data.national_id_number} required inputMode="numeric" autoComplete="off"
-                                                    maxLength={19} pattern="\d{4}\s\d{4}\s\d{4}\s\d{4}" title={t('cm.auth.national_id_format')} placeholder={t('cm.auth.national_id_placeholder')}
+                                                    maxLength={19} pattern="\d{4}\s\d{4}\s\d{4}(\s\d{4})?" title={t('cm.auth.national_id_format')} placeholder={t('cm.auth.national_id_placeholder')}
                                                     aria-describedby={describedBy} aria-invalid={invalid}
                                                     onChange={(event) => profile.setData('national_id_number', formatNationalId(event.target.value))} />
                                             )}
