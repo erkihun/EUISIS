@@ -284,7 +284,8 @@ class WorkExperienceRequests
     {
         for ($attempt = 1; ; $attempt++) {
             try {
-                return $work();
+                // A savepoint per attempt, so a retry after a taken number still works inside a transaction (PostgreSQL).
+                return DB::transaction(fn () => $work());
             } catch (UniqueConstraintViolationException $exception) {
                 if ($attempt >= 5) {
                     throw $exception;

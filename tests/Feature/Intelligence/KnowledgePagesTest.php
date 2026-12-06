@@ -121,7 +121,7 @@ test('asking with AI off records an extractive question with quoted passages; wi
 
 test('asking with a gateway records an AI answer with resolved citations, drops out-of-range ones and never sends a restricted passage', function (): void {
     knowledgeSetting('ai_outbound_data_classes', 'aggregates,knowledge_documents');
-    $fake = new FakeLLMGateway(new AiResult(ok: true, json: ['answer' => 'A transfer needs consent [1].', 'citations' => [1, 7, 1], 'grounded' => true, 'confidence' => 'high'], runId: 'run-1'));
+    $fake = new FakeLLMGateway(new AiResult(ok: true, json: ['answer' => 'A transfer needs consent [1].', 'citations' => [1, 7, 1], 'grounded' => true, 'confidence' => 'high'], runId: '0190f0a0-0000-7000-8000-000000000001'));
     $this->app->instance(LLMGateway::class, $fake);
 
     $manager = knowledgeUser([IntelligencePermissions::VIEW, IntelligencePermissions::KNOWLEDGE, IntelligencePermissions::GOVERNANCE_MANAGE]);
@@ -130,7 +130,7 @@ test('asking with a gateway records an AI answer with resolved citations, drops 
     approvedDocument($manager, 'Restricted transfer memo', 'SECRET-MEMO: transfer request consent exceptions for executives.', ['classification' => 'restricted']);
 
     $this->actingAs($reader)->post(route('intelligence.knowledge.ask'), ['question' => 'What does a transfer request need?'])
-        ->assertRedirect()->assertSessionHas('knowledge_answer.mode', 'ai')->assertSessionHas('knowledge_answer.run_id', 'run-1');
+        ->assertRedirect()->assertSessionHas('knowledge_answer.mode', 'ai')->assertSessionHas('knowledge_answer.run_id', '0190f0a0-0000-7000-8000-000000000001');
 
     $question = IntelligenceKnowledgeQuestion::query()->firstOrFail();
     expect($question->mode)->toBe('ai')->and($question->answer)->toBe('A transfer needs consent [1].')->and($question->grounded)->toBeTrue()

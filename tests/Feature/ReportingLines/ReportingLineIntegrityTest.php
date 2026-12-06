@@ -68,8 +68,8 @@ it('backs the rule with a database index that refuses a concurrent second head',
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    expect(fn () => $insert($this->f->team->id))->toThrow(QueryException::class)
-        ->and(fn () => $insert(null))->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => $insert($this->f->team->id)))->toThrow(QueryException::class)
+        ->and(fn () => DB::transaction(fn () => $insert(null)))->toThrow(QueryException::class);
 
     // The guard turns that database refusal into the form's validation error.
     try {

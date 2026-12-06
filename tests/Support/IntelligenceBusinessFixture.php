@@ -6,6 +6,7 @@ namespace Tests\Support;
 
 use App\Models\Employee;
 use App\Models\Organization;
+use App\Models\OrganizationUnit;
 use App\Models\Permission;
 use App\Models\Position;
 use App\Models\SystemSetting;
@@ -131,8 +132,11 @@ final class IntelligenceBusinessFixture
             'status' => 'approved', 'approved_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
         $occupation = DB::table('occupations')->value('id') ?? self::occupation();
+        // A requirement belongs to a unit or a unit proposal (a check constraint on PostgreSQL).
+        $unit = DB::table('organization_units')->where('organization_id', $organization->id)->value('id')
+            ?? OrganizationUnit::query()->create(['organization_id' => $organization->id, 'code' => 'WFA-U-'.substr($plan, 0, 6), 'name_en' => 'Planning unit', 'unit_type' => 'department', 'status' => 'active'])->id;
         DB::table('position_requirements')->insert([
-            'id' => (string) Str::uuid(), 'plan_id' => $plan, 'organization_id' => $organization->id, 'occupation_id' => $occupation,
+            'id' => (string) Str::uuid(), 'plan_id' => $plan, 'organization_id' => $organization->id, 'organization_unit_id' => $unit, 'occupation_id' => $occupation,
             'position_title_en' => 'Officer', 'position_type' => 'permanent', 'required_fte' => $requiredFte, 'approved_headcount' => $approvedHeadcount,
             'status' => 'approved', 'sequence' => 1, 'created_at' => now(), 'updated_at' => now(),
         ]);

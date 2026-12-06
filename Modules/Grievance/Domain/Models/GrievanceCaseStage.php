@@ -32,6 +32,15 @@ class GrievanceCaseStage extends Model
     /** Stage statuses in which the handler still owes a decision. */
     public const OPEN_STATUSES = ['pending', 'received', 'under_review', 'awaiting_information', 'hearing_scheduled', 'decision_drafting', 'pending_approval', 'returned_for_correction'];
 
+    /**
+     * current_grievance_id is a generated column on MySQL (one current stage
+     * per case); MySQL refuses an insert that names it, so a copy leaves it out.
+     */
+    public function replicate(?array $except = null)
+    {
+        return parent::replicate([...($except ?? []), 'current_grievance_id']);
+    }
+
     protected $fillable = [
         'grievance_id',
         'stage_no',

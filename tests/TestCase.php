@@ -12,6 +12,13 @@ use Illuminate\Support\Facades\ParallelTesting;
 
 abstract class TestCase extends BaseTestCase
 {
+    /**
+     * employee_service_feedback is a view (ADR 0032). PostgreSQL drops it with
+     * its tables, MySQL keeps it, so a second migrate:fresh in one worker
+     * failed with "table already exists" on MySQL.
+     */
+    protected bool $dropViews = true;
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -81,7 +81,7 @@ test('a passage yields suggestions only; applying one records a function with th
         ['title' => 'Issue professional licences', 'kind' => 'function', 'legal_reference' => 'Art. 5(1)', 'uncertain' => false],
         ['title' => 'Inspect premises', 'kind' => 'power', 'legal_reference' => 'Art. 5(2)', 'uncertain' => true],
         ['title' => '   ', 'kind' => 'function', 'legal_reference' => '', 'uncertain' => false],
-    ], 'notes' => ''], runId: 'run-x')));
+    ], 'notes' => ''], runId: '0190f0a0-0000-7000-8000-00000000000a')));
     $organization = dsOrganization();
     $designer = dsUser($organization, 'DS Designer');
     $mandate = dsMandate($organization);

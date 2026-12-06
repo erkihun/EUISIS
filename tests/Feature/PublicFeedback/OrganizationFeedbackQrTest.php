@@ -125,14 +125,14 @@ it('keeps the same code when the organization is renamed or asked for its code a
 it('refuses a second active code for one organization at the database', function (): void {
     $this->service->ensureActive($this->organization, $this->superAdmin);
 
-    expect(fn () => DB::table('organization_feedback_qr_codes')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('organization_feedback_qr_codes')->insert([
         'id' => (string) Str::uuid(),
         'organization_id' => $this->organization->id,
         'public_token' => str_repeat('b', 64),
         'status' => 'active',
         'created_at' => now(),
         'updated_at' => now(),
-    ]))->toThrow(QueryException::class);
+    ])))->toThrow(QueryException::class);
 });
 
 it('stops resolving while disabled and resolves again once enabled', function (): void {
@@ -199,14 +199,14 @@ it('never reuses a revoked token and resolves nothing for it', function (): void
         ->and($this->resolver->resolveOrganizationToken($token))->toBeNull();
 
     // The token column is unique across every row, revoked ones included.
-    expect(fn () => DB::table('organization_feedback_qr_codes')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('organization_feedback_qr_codes')->insert([
         'id' => (string) Str::uuid(),
         'organization_id' => $this->other->id,
         'public_token' => $token,
         'status' => 'active',
         'created_at' => now(),
         'updated_at' => now(),
-    ]))->toThrow(QueryException::class);
+    ])))->toThrow(QueryException::class);
 });
 
 it('resolves nothing for an inactive organization even with an active code', function (): void {

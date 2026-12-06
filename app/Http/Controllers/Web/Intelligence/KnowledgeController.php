@@ -56,7 +56,7 @@ final class KnowledgeController extends Controller
         return Inertia::render('Intelligence/Knowledge/Index', [
             'labels' => IntelligenceLabels::dictionary(),
             'answer' => $request->session()->get('knowledge_answer'),
-            'questions' => IntelligenceKnowledgeQuestion::query()->where('user_id', $user->id)->orderByDesc('created_at')->limit(self::RECENT_QUESTIONS)
+            'questions' => IntelligenceKnowledgeQuestion::query()->where('user_id', $user->id)->orderByDesc('created_at')->orderByDesc('id')->limit(self::RECENT_QUESTIONS)
                 ->get(['id', 'question', 'mode', 'grounded', 'citations', 'created_at'])
                 ->map(fn (IntelligenceKnowledgeQuestion $q): array => [
                     'id' => $q->id, 'question' => $q->question, 'mode' => $q->mode, 'grounded' => $q->grounded,

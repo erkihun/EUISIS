@@ -11,6 +11,7 @@ use App\Services\Calendar\WorkWeekResolver;
 use App\Services\Employees\EmployeeUserResolver;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\DailyWork\Contracts\Data\DailyActivityDayStatus;
 use Modules\DailyWork\Domain\Models\DailyActivityLog;
@@ -161,12 +162,13 @@ class DailyActivityReminderService
     private function claim(Employee $employee, Carbon $date, string $type): bool
     {
         try {
-            DailyActivityReminder::query()->create([
+            // A savepoint, so a refused duplicate leaves a surrounding transaction usable on PostgreSQL.
+            DB::transaction(fn () => DailyActivityReminder::query()->create([
                 'employee_id' => $employee->id,
                 'activity_date' => $date->toDateString(),
                 'reminder_type' => $type,
                 'sent_at' => now(),
-            ]);
+            ]));
 
             return true;
         } catch (UniqueConstraintViolationException) {

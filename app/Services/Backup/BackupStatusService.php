@@ -124,7 +124,7 @@ class BackupStatusService
             return null;
         }
         try {
-            return BackupOperation::query()->latest('started_at')->limit(500)->get()
+            return BackupOperation::query()->latest('started_at')->orderByDesc('id')->limit(500)->get()
                 ->map(fn (BackupOperation $operation) => ['id' => $operation->id, 'type' => $operation->type, 'status' => $operation->status,
                     'repository' => $operation->repository, 'started_at' => $operation->started_at->getTimestamp(),
                     'completed_at' => $operation->completed_at?->getTimestamp()])->all();

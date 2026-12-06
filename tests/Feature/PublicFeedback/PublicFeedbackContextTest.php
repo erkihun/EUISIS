@@ -97,7 +97,7 @@ it('keeps rows when the employee leaves, the institution is archived or the QR i
     $this->get('/feedback/'.$this->orgToken)->assertOk()->assertInertia(fn (Assert $page) => $page->where('available', false));
 
     // A hard delete of the employee must not cascade through public history.
-    expect(fn () => DB::table('employees')->where('id', $this->a->employee->id)->delete())->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => DB::table('employees')->where('id', $this->a->employee->id)->delete()))->toThrow(QueryException::class);
     expect(EmployeeServiceFeedback::query()->count())->toBe(2)
         ->and(Employee::query()->whereKey($this->a->employee->id)->exists())->toBeTrue();
 })->skip(fn () => DB::getDriverName() === 'sqlite' && ! (bool) DB::selectOne('PRAGMA foreign_keys')->foreign_keys, 'SQLite foreign keys are off');

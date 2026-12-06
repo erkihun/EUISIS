@@ -9,6 +9,7 @@ use App\Services\Intelligence\Forecasting\ForecastSnapshotService;
 use App\Services\Intelligence\IntelligencePermissions;
 use App\Services\Intelligence\SystemContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Feedback\Application\Services\PublicFeedbackVisibility;
 use Spatie\Permission\Models\Permission;
@@ -79,11 +80,12 @@ test('forecast snapshots are evaluated against actuals once the month has passed
     }
 
     $service = app(ForecastSnapshotService::class);
+    $snapshot = (string) Str::uuid();
     $lastMonth = CarbonImmutable::now()->subMonthNoOverflow()->format('Y-m');
     $nextMonth = CarbonImmutable::now()->addMonthNoOverflow()->format('Y-m');
     foreach ([$lastMonth, $nextMonth] as $period) {
         IntelligenceForecast::query()->create([
-            'snapshot_id' => 'snap-1', 'metric' => 'complaints_monthly', 'scope_key' => 'all', 'period' => $period, 'value' => 4, 'lower' => 1, 'upper' => 7,
+            'snapshot_id' => $snapshot, 'metric' => 'complaints_monthly', 'scope_key' => 'all', 'period' => $period, 'value' => 4, 'lower' => 1, 'upper' => 7,
             'method' => 'linear', 'model_version' => ForecastSnapshotService::MODEL_VERSION, 'confidence' => 'low', 'points' => 6, 'data_through' => $lastMonth,
             'generated_at' => now()->subMonth(), 'created_at' => now()->subMonth(),
         ]);
@@ -106,5 +108,5 @@ test('forecast snapshots are evaluated against actuals once the month has passed
         ->and($complaints->first()->period)->toBe($start->format('Y-m'))
         ->and($complaints->first()->model_version)->toBe(ForecastSnapshotService::MODEL_VERSION)
         ->and($complaints->first()->actual)->toBeNull()
-        ->and(IntelligenceForecast::query()->where('snapshot_id', 'snap-1')->count())->toBe(2);
+        ->and(IntelligenceForecast::query()->where('snapshot_id', $snapshot)->count())->toBe(2);
 });

@@ -168,7 +168,7 @@ test('required-answer messages name the criterion in Amharic for an Amharic read
 test('the reviewer is notified even when more than fifty other users hold the finalize permission', function (): void {
     $s = fixScenario($this, otherFinalizers: 55);
     $this->actingAs($s['peer'])->post(route('assessment-workspace.submit', $s['response']), ['answers' => $s['answers'], 'comments' => [], 'lock_version' => 0])->assertSessionHasNoErrors();
-    expect($s['reviewer']->fresh()->notifications()->where('data->kind', 'assessment_review_pending')->count())->toBe(1);
+    expect($s['reviewer']->fresh()->notifications->filter(fn ($n) => ($n->data['kind'] ?? null) === 'assessment_review_pending')->count())->toBe(1);
 });
 
 test('results the city finalized cannot be reopened', function (): void {
@@ -215,11 +215,11 @@ test('a closed cycle cannot send a submitted evaluation back for correction', fu
 test('a declared conflict reaches those who can reassign, and a rejection reaches the evaluator', function (): void {
     $s = fixScenario($this);
     $this->actingAs($s['peer'])->post(route('assessment-workspace.conflict', $s['response']), ['reason' => 'She is my sister'])->assertSessionHasNoErrors();
-    expect($s['reviewer']->fresh()->notifications()->where('data->kind', 'assessment_conflict_declared')->count())->toBe(1);
+    expect($s['reviewer']->fresh()->notifications->filter(fn ($n) => ($n->data['kind'] ?? null) === 'assessment_conflict_declared')->count())->toBe(1);
 
     $this->actingAs($s['reviewer'])->post(route('assessment-reviews.responses.reject-conflict', $s['response']), ['reason' => 'Not related'])->assertSessionHasNoErrors();
     expect($s['response']->fresh()->status)->toBe('not_started')
-        ->and($s['peer']->fresh()->notifications()->where('data->kind', 'assessment_conflict_rejected')->count())->toBe(1);
+        ->and($s['peer']->fresh()->notifications->filter(fn ($n) => ($n->data['kind'] ?? null) === 'assessment_conflict_rejected')->count())->toBe(1);
 });
 
 test('the legacy records submit keeps the comments saved in the draft', function (): void {

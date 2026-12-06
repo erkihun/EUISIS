@@ -55,7 +55,7 @@ it('records a seat taken and released without naming the employee', function ():
     expect($occupied->aggregate_type)->toBe('position')
         ->and($occupied->aggregate_uuid)->toBe($this->position->id)
         ->and($occupied->organization_id)->toBe($this->organization->id)
-        ->and($occupied->payload)->toBe([
+        ->and($occupied->payload)->toEqual([
             'position_uuid' => $this->position->id, 'organization_uuid' => $this->organization->id, 'occupancy_uuid' => $occupancy->id,
             'effective_date' => '2026-01-01', 'state' => 'occupied',
         ])

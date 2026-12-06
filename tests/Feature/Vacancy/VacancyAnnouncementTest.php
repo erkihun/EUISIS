@@ -126,7 +126,7 @@ it('can create one announcement with multiple organization position vacancies', 
     $announcement = VacancyAnnouncement::where('title_en', 'Multi Organization Transfer Vacancy')->firstOrFail();
 
     expect($announcement->positions)->toHaveCount(2)
-        ->and($announcement->positions()->sum('vacancy_slots'))->toBe(6);
+        ->and((int) $announcement->positions()->sum('vacancy_slots'))->toBe(6);
 });
 
 it('cannot create announcement for unapproved establishment', function (): void {

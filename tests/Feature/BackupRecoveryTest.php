@@ -184,6 +184,8 @@ it('shows the backup card on the dashboard only to authorized users', function (
 });
 
 it('imports history once and sends alerts only to authorized configured recipients', function ($failure) {
+    // Both syncs must see the same ages: on a slow database a clock tick between them changed the fingerprint.
+    $this->freezeTime();
     Event::fake([BackupHealthAlert::class]);
     Notification::fake();
     $operator = backupUser(['backups.view_status', 'backups.view_logs']);
@@ -198,6 +200,9 @@ it('imports history once and sends alerts only to authorized configured recipien
     } else {
         $evidence['operations'][0]['type'] = $failure;
         $evidence['operations'][0]['status'] = 'FAILED';
+        // The newest of its type, so no tie on started_at decides which run counts.
+        $evidence['operations'][0]['started_at'] = now()->timestamp - 120;
+        $evidence['operations'][0]['completed_at'] = now()->timestamp - 60;
     }
     fakeBackupInfrastructure(info: $info, evidence: $evidence);
     $service = app(BackupStatusService::class);

@@ -925,7 +925,7 @@ it('gives the receipt only the type, the institution, the reference and the time
 it('loads the published questionnaire once per request, whatever reads it', function (): void {
     DB::enableQueryLog();
     $this->post(offUrl('feedback'), offFeedback())->assertSessionHasNoErrors();
-    $reads = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'from "public_feedback_question_sets"'))->count();
+    $reads = collect(DB::getQueryLog())->filter(fn (array $query): bool => preg_match('/from [`"]public_feedback_question_sets[`"]/', $query['query']) === 1)->count();
     DB::disableQueryLog();
 
     expect($reads)->toBe(1);

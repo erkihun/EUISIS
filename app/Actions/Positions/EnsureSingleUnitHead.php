@@ -73,7 +73,8 @@ class EnsureSingleUnitHead
     public function guard(Closure $save, ?string $organizationUnitId = null)
     {
         try {
-            return $save();
+            // A savepoint, so the refused write leaves a surrounding transaction usable on PostgreSQL.
+            return DB::transaction(fn () => $save());
         } catch (QueryException $e) {
             if (! HeadPositionIndexes::isViolation($e)) {
                 throw $e;

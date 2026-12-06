@@ -41,7 +41,7 @@ it('refuses a second accepted boarding row for the same employee and trip at the
         }
     }
 
-    expect(fn () => DB::table('transport_transactions')->insert($row))->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => DB::table('transport_transactions')->insert($row)))->toThrow(QueryException::class);
 
     // A voided row releases the slot: the same employee may be boarded again on the trip after a mistaken scan is voided.
     DB::table('transport_transactions')->where('id', $decision->transaction->id)->update(['voided_at' => now()]);

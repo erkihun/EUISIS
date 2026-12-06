@@ -17,6 +17,7 @@ use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\SystemSettings\SystemSettingsRegistry;
 use App\Services\SystemSettings\SystemSettingsService;
 use App\Support\Rbac\DefaultRoleMatrix;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -857,6 +858,10 @@ test('Team Availability lists who is in the field now, scoped, with no coordinat
 test('the schema conversion keeps the earlier implementation\'s rows, ids and references', function (): void {
     $convert = require database_path('migrations/2026_10_09_122000_create_or_convert_field_work_schema.php');
     $legacy = require database_path('migrations/2026_10_09_120000_create_field_work_management_tables.php');
+    if (DB::getDriverName() === 'mysql') {
+        // MySQL commits DDL at once, outside the test transaction: the next test migrates afresh.
+        RefreshDatabaseState::$migrated = false;
+    }
 
     // Back to the earlier schema, as a database that ran only the older 120000.
     foreach (['field_work_histories', 'field_work_location_events', 'field_work_participants', 'field_work_requests'] as $table) {
@@ -869,9 +874,12 @@ test('the schema conversion keeps the earlier implementation\'s rows, ids and re
         // Out of the way rather than dropped: SQLite cannot drop a table carrying
         // foreign keys inside the test's wrapping transaction.
         Schema::rename('field_work_types', 'field_work_types_current');
-        DB::statement('DROP INDEX IF EXISTS field_work_types_code_unique');
-        DB::statement('DROP INDEX IF EXISTS fwt_active_sort_idx');
-        DB::statement('DROP INDEX IF EXISTS fwt_created_by_idx');
+        if (DB::getDriverName() !== 'mysql') {
+            // MySQL names indexes per table; SQLite names them per database.
+            DB::statement('DROP INDEX IF EXISTS field_work_types_code_unique');
+            DB::statement('DROP INDEX IF EXISTS fwt_active_sort_idx');
+            DB::statement('DROP INDEX IF EXISTS fwt_created_by_idx');
+        }
     }
     $legacy->up();
 

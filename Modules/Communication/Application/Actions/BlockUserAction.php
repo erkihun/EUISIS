@@ -9,6 +9,7 @@ use App\Enums\AuditEventType;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Communication\Application\Services\CommunicationAccess;
 use Modules\Communication\Domain\Models\CommunicationBlock;
@@ -34,7 +35,8 @@ final class BlockUserAction
             throw ValidationException::withMessages(['user_id' => __('communication.errors.block_self')]);
         }
         try {
-            (new CommunicationBlock)->forceFill(['blocker_id' => $user->getKey(), 'blocked_id' => $target->getKey(), 'created_at' => now()])->save();
+            // A savepoint, so a refused duplicate leaves a surrounding transaction usable on PostgreSQL.
+            DB::transaction(fn () => (new CommunicationBlock)->forceFill(['blocker_id' => $user->getKey(), 'blocked_id' => $target->getKey(), 'created_at' => now()])->save());
         } catch (UniqueConstraintViolationException) {
             return;
         }

@@ -183,5 +183,5 @@ jobs:
         else
           export DB_CONNECTION=pgsql DB_PORT=5432 DB_USERNAME=postgres DB_PASSWORD=postgres DB_CHARSET=utf8
         fi
-        export DB_HOST=127.0.0.1 DB_DATABASE=euisis_test
+        export DB_HOST=127.0.0.1 DB_DATABASE=euisis_test DB_TEST_DATABASE=euisis_test
         php artisan test --testsuite=Shard${{ matrix.shard }}

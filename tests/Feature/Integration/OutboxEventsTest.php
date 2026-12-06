@@ -113,7 +113,7 @@ it('archives a vacant position as a tombstone', function (): void {
 
     $archived = IntegrationEvent::query()->where('event_type', 'position.archived')->where('aggregate_uuid', $position->id)->sole();
     expect($archived->change_kind)->toBe('tombstone')
-        ->and($archived->payload)->toBe(['position_uuid' => $position->id, 'organization_uuid' => $this->s->bureau->id, 'state' => 'archived', 'reason_category' => 'archived']);
+        ->and($archived->payload)->toEqual(['position_uuid' => $position->id, 'organization_uuid' => $this->s->bureau->id, 'state' => 'archived', 'reason_category' => 'archived']);
 });
 
 it('records organization changes against the organization itself', function (): void {

@@ -7,6 +7,7 @@ namespace Modules\Communication\Application\Actions;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Modules\Communication\Application\Events\AnnouncementAcknowledged;
 use Modules\Communication\Application\Services\CommunicationBroadcaster;
@@ -51,7 +52,8 @@ final class AcknowledgeAnnouncementAction
         if ($receipt === null) {
             try {
                 $receipt = (new AnnouncementReceipt)->forceFill(['announcement_id' => $announcement->getKey(), 'user_id' => $user->getKey()]);
-                $receipt->save();
+                // A savepoint, so a refused duplicate leaves a surrounding transaction usable on PostgreSQL.
+                DB::transaction(fn () => $receipt->save());
             } catch (UniqueConstraintViolationException) {
                 $receipt = $find();
             }

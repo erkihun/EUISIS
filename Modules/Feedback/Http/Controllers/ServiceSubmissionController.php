@@ -106,10 +106,11 @@ class ServiceSubmissionController extends Controller
         $search = mb_substr($search, 0, 100);
         if ($search !== '') {
             $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
-            $query->where(fn (Builder $q) => $q->where('reference_number', 'like', $like)
-                ->orWhere('target_name_snapshot', 'like', $like)
-                ->orWhereHas('organization', fn (Builder $o) => $o->where('name_en', 'like', $like)->orWhere('name_am', 'like', $like))
-                ->orWhereHas('organizationTarget', fn (Builder $o) => $o->where('name_en', 'like', $like)->orWhere('name_am', 'like', $like)->orWhere('code', 'like', $like)));
+            // Case-insensitive on every engine (PostgreSQL's LIKE is case-sensitive).
+            $query->where(fn (Builder $q) => $q->whereLike('reference_number', $like, caseSensitive: false)
+                ->orWhereLike('target_name_snapshot', $like, caseSensitive: false)
+                ->orWhereHas('organization', fn (Builder $o) => $o->whereLike('name_en', $like, caseSensitive: false)->orWhereLike('name_am', $like, caseSensitive: false))
+                ->orWhereHas('organizationTarget', fn (Builder $o) => $o->whereLike('name_en', $like, caseSensitive: false)->orWhereLike('name_am', $like, caseSensitive: false)->orWhereLike('code', $like, caseSensitive: false)));
         }
 
         // Newest first unless the reader asks for the longest-waiting cases on top.
