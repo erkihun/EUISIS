@@ -115,7 +115,7 @@ return new class extends Migration
             $table->string('status', 16)->default('in_transit');
             $table->string('dispatch_reference', 100)->nullable();
             $table->string('note', 1000)->nullable();
-            $table->timestamp('sent_at');
+            $table->dateTime('sent_at');
             $table->foreignId('sent_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('received_at')->nullable();
             $table->foreignId('received_by')->nullable()->constrained('users')->nullOnDelete();
