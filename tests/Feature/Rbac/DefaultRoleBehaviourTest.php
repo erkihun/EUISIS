@@ -279,8 +279,11 @@ test('44 45 46 a missing permission or an out-of-scope record is refused by the 
 
 test('settings admins see which settings groups they may change', function (): void {
     $this->actingAs(drUser('System Settings Admin'))->get(route('system-settings.index'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('settingGroups.id_cards.can_manage', true)
-            ->where('settingGroups.security.can_manage', false)->missing('settingGroups.performance'));
+        ->assertInertia(fn (Assert $page) => $page->where('settingGroups.security.can_manage', false)
+            ->missing('settingGroups.performance')->missing('settingGroups.id_cards'));
+    // ID card settings are a page of the ID Cards module (ADR 0056).
+    $this->actingAs(drUser('System Settings Admin'))->get(route('id-cards.settings'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('can.manage', true));
 });
 
 // ── 70: EPMS ─────────────────────────────────────────────────────────────────

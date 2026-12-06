@@ -21,6 +21,7 @@ use Modules\IdCards\Application\Actions\SubmitCardRequestAction;
 use Modules\IdCards\Contracts\Data\CardRequestStatus;
 use Modules\IdCards\Contracts\Data\CardRequestType;
 use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Domain\Models\CardRequest;
 use Modules\IdCards\Domain\Models\IdCard;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -194,7 +195,7 @@ it('replaces the linked card only when a correction is approved', function (): v
         'employee_ids' => [$employee->id], 'request_type' => 'correction',
     ])->assertSessionHasNoErrors();
     expect($card->fresh()->status)->toBe(CardStatus::Active);
-    $request = $employee->cardRequests()->firstOrFail();
+    $request = CardRequest::query()->where('employee_id', $employee->id)->firstOrFail();
     $result = app(ApproveCardRequestAction::class)->execute($request, $approver);
     expect($card->fresh()->status)->toBe(CardStatus::Replaced)
         ->and($card->fresh()->is_current)->toBeFalse()

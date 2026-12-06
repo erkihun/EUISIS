@@ -15,6 +15,7 @@ use Modules\Cafeteria\Domain\Models\CafeteriaServicePolicy;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\Cafeteria\Domain\Models\EmployeeCafeteriaExclusion;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Domain\Models\IdCard;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
 
@@ -42,7 +43,7 @@ class DemoCafeteriaTransactionSeeder extends DemoSeeder
 
         foreach (DemoDataset::transactions() as $plan) {
             $employee = DemoDataset::requireEmployee($plan['employee']);
-            $card = $employee->activeIdCard()->first()
+            $card = IdCard::query()->find($employee->activeIdCard()->value('id'))
                 ?? throw new RuntimeException("Demo employee {$plan['employee']} has no active card.");
             $cafeteria = DemoDataset::cafeteria($plan['network'], $plan['location'])
                 ?? throw new RuntimeException("Demo cafeteria {$plan['network']}-{$plan['location']} is missing.");

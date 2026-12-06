@@ -49,6 +49,7 @@ those modules read card records.
    | `NfcCardScans` | which card an NFC credential names, for attended scans (cafeteria till, transport boarding) |
    | `QrCodeImages` | QR symbols for links other modules print (feedback QR pages, employee profile) |
    | `CardVerificationLog` | owner command: the record of a card checked for a service (written by Entitlements) |
+   | `MistakenRegistrationCards` | owner commands for the Core's deletion of a mistaken registration: are the cards a history; untie and remove the request and unprinted card |
    | `CardDesigns`, `CardExports` | the active card design for the browser; whether PNG export is available |
    | `TerminalServices` | **extension point**, see 5 |
    | `CheckerPageGuidance` | **extension point**: the wording around the public ID checker, see 5 |

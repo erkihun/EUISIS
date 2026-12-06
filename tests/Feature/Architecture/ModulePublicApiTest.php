@@ -106,6 +106,8 @@ const MODULE_TABLE_READERS = [
     'Grievance' => [
         // The Situation Room case summary counts grievances by status within scope (totals only).
         'app/Services/SituationRoom/Analytics/CaseSummaryAnalytics.php' => 'reporting',
+        // The attention list counts grievance stages past their deadline (totals only).
+        'app/Services/SituationRoom/Analytics/CriticalAttentionAnalytics.php' => 'reporting',
         // Retention keeps the audit rows of grievances still open or on legal hold: it reads which
         // they are (it deletes only audit rows, never grievances; checked below).
         'app/Services/Retention/RetentionProcessor.php' => 'retention',
@@ -146,6 +148,16 @@ const MODULE_TABLE_READERS = [
         'app/Services/SituationRoom/Analytics/ServiceDeliveryAnalytics.php' => 'reporting',
         // The attention wall counts institutions without an active feedback QR.
         'app/Services/SituationRoom/AttentionCenter.php' => 'reporting',
+    ],
+    'IdCards' => [
+        // Duplicate-data audit and the pilot baseline count cards and requests (totals only).
+        'app/Console/Commands/Audit/AuditDuplicateData.php' => 'reporting',
+        'app/Console/Commands/PilotBaseline.php' => 'reporting',
+        // Backbone integrity checks count unlinked replacements and active cards of separated employees.
+        'app/Services/Core/BackboneIntegrityChecks.php' => 'reporting',
+        // Dashboard and Situation Room panels aggregate cards within the viewer's scope (totals only).
+        'app/Services/Dashboard/DashboardMetricService.php' => 'reporting',
+        'app/Services/SituationRoom/Analytics/CredentialsAnalytics.php' => 'reporting',
     ],
     'Court' => [
         // Situation Room's case panel counts tribunal cases by status and age (counts only).

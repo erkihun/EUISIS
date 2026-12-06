@@ -140,8 +140,8 @@ it('keeps portrait sections independently manageable and omits removed back cont
     $back = file_get_contents(__DIR__.'/../../resources/js/Components/IdCards/IdCardPortraitBack.tsx');
     $editor = file_get_contents(__DIR__.'/../../resources/js/Pages/IdCards/Templates.tsx');
     $layoutContext = file_get_contents(__DIR__.'/../../resources/js/Components/IdCards/IdCardTemplateContext.tsx');
-    $svgRenderer = file_get_contents(__DIR__.'/../../app/Services/IdCards/IdCardSvgRenderer.php');
-    $dataFactory = file_get_contents(__DIR__.'/../../app/Services/IdCards/IdCardRenderDataFactory.php');
+    $svgRenderer = file_get_contents(__DIR__.'/../../Modules/IdCards/Application/Services/IdCardSvgRenderer.php');
+    $dataFactory = file_get_contents(__DIR__.'/../../Modules/IdCards/Application/Services/IdCardRenderDataFactory.php');
 
     expect($front)
         ->toContain("layoutStyle(cardTemplate, 'header')")

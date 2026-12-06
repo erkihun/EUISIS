@@ -350,7 +350,8 @@ it('prunes api request logs older than the approved retention window only', func
 });
 
 it('renders api management as a settings tab beside security', function (): void {
-    $page = file_get_contents(dirname(__DIR__, 3).'/resources/js/Pages/SystemSettings/Index.tsx');
+    // The list on the left of System Settings is built in settingsTabs.
+    $page = file_get_contents(dirname(__DIR__, 3).'/resources/js/Components/settings/settingsTabs.tsx');
 
     expect($page)
         // Listed in the security group, after the Security section.

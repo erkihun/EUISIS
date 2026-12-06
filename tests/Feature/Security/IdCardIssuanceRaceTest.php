@@ -127,7 +127,7 @@ test('an employee cannot end up with two live cards from two approvals', functio
  * honest substitute rather than a claim the race was executed.
  */
 test('the active-card guard runs inside the transaction behind a row lock', function (): void {
-    $source = file_get_contents(dirname(__DIR__, 3).'/app/Actions/IdCards/ApproveCardRequestAction.php');
+    $source = file_get_contents(dirname(__DIR__, 3).'/Modules/IdCards/Application/Actions/ApproveCardRequestAction.php');
 
     $transactionAt = strpos($source, 'DB::transaction(');
     $lockAt = strpos($source, 'lockForUpdate()');
