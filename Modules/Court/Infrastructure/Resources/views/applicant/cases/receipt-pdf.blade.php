@@ -237,7 +237,7 @@
                     <tr>
                         <th style="width:28px;">#</th>
                         <th>{{ __('Title/Label') }} / ርዕስ</th>
-                        <th>{{ __('Type') }} / አይነት</th>
+                        <th>{{ __('Type') }} / ዓይነት</th>
                         <th>{{ __('Uploaded On') }} / ካለቀረበበት ቀን</th>
                     </tr>
                 </thead>
@@ -290,7 +290,7 @@
                 <thead>
                     <tr>
                         <th>{{ __('Date & Time') }} / ቀን እና ሰዓት</th>
-                        <th>{{ __('Type') }} / አይነት</th>
+                        <th>{{ __('Type') }} / ዓይነት</th>
                         <th>{{ __('Location') }} / ቦታ</th>
                         <th>{{ __('Notes') }} / ማብራሪያ</th>
                     </tr>

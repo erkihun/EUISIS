@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Http\Resources\EmployeeSelfServiceResource;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
-use App\Http\Resources\EmployeeSelfServiceResource;
-use App\Services\Employees\EmployeeGradeResolver;
 use App\Models\GradeLevel;
 use App\Models\Organization;
 use App\Models\OrganizationType;
@@ -13,6 +12,7 @@ use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
+use App\Services\Employees\EmployeeGradeResolver;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Support\Carbon;
 use Modules\Pay\Application\Services\MonthlyPayCalculator;

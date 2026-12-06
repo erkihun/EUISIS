@@ -22,13 +22,13 @@ it('defines light card tints and scopes them to the admin shell in light theme',
         ->toContain(':root:not(.dark) .admin-shell #main-content :is(.rounded-card, .rounded-panel')
         // Controls and floating menus never take the card tint.
         ->toContain(':not(input, select, textarea, button, .fixed, .absolute, .inline-flex)')
-        // Each KPI tone has its own tint.
-        ->toContain(':root:not(.dark) .card-tone-info')
-        ->toContain(':root:not(.dark) .card-tone-danger');
+        // Each KPI tone has its own tint in the classic interface style (System Settings › Appearance).
+        ->toContain('html[data-ui-style="classic"]:not(.dark) .card-tone-info')
+        ->toContain('html[data-ui-style="classic"]:not(.dark) .card-tone-danger');
 
-    // The dark block does not define card tints, so dark surfaces are unchanged.
+    // The dark block keeps its own dark card surface, never the light tints.
     preg_match('/\n\.dark\s*\{([^}]*)\}/s', $css, $dark);
-    expect($dark[1] ?? '')->not->toContain('--app-card');
+    expect($dark[1] ?? '')->not->toContain('#edf1fb')->not->toContain('#dff3ea');
 });
 
 it('marks the admin layout, not the employee portal, as the tonal shell', function (): void {

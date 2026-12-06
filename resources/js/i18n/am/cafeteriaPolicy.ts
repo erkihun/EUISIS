@@ -34,7 +34,7 @@ const cafeteriaPolicy = {
     edit: 'ያስተካክሉ',
     view: 'ይመልከቱ',
     approve: 'ያጽድቁ',
-    end: 'አቋርጥ',
+    end: 'ያቋርጡ',
     endOn: 'የመጨረሻ ቀን',
     search: 'ይፈልጉ',
     all: 'ሁሉም',
@@ -127,18 +127,18 @@ const cafeteriaPolicy = {
 
     // Organization access
     accessDescription: 'የየትኞቹ ተቋማት ሠራተኞች በየትኛው ኔትወርክ መመገብ እንደሚችሉ — በዋና ካፌቴሪያው ብቻ ወይም በሁሉም የተፈቀዱ ቦታዎች።',
-    grantAccess: 'ፈቃድ ስጥ',
+    grantAccess: 'ፈቃድ ይስጡ',
     editAccess: 'ፈቃድ ያስተካክሉ',
     primaryCafeteria: 'ዋና (ቀዳሚ) ካፌቴሪያ',
     primaryCafeteriaHelp: 'ነባሪው ቦታ ነው። በተፈቀዱ ቅርንጫፎች መጠቀም ሲፈቀድ ገደብ ሳይሆን ምቾት ብቻ ነው።',
     crossLocationUsage: 'በተፈቀዱ ቅርንጫፎች መጠቀም',
     crossLocationHelp: 'ሠራተኞች ከዋናው ካፌቴሪያ በተጨማሪ በዚህ ኔትወርክ ውስጥ ባለ በማንኛውም የተፈቀደ ቦታ መጠቀም ይችላሉ።',
     locationExceptions: 'የቦታ ልዩ ሁኔታዎች',
-    locationExceptionsHelp: 'ከላይ ካለው ደንብ በተለየ አንድ ተጨማሪ ቦታ ፍቀድ ወይም አንድ ቦታ አግልል።',
+    locationExceptionsHelp: 'ከላይ ካለው ደንብ በተለየ አንድ ተጨማሪ ቦታ ይፍቀዱ ወይም አንድ ቦታ አግልል።',
     addException: 'ልዩ ሁኔታ ይጨምሩ',
     allowed: 'የተፈቀደ',
     excluded: 'የተገለለ',
-    endAccess: 'ፈቃድ አቋርጥ',
+    endAccess: 'ፈቃድ ያቋርጡ',
 
     // Assignments
     assignmentsDescription: 'የትኛው አቅራቢ የትኛውን ተቋም ለማገልገል በውል እንደተፈቀደለት — በአቅራቢ ደረጃ፣ ለኔትወርክ ወይም ለአንድ ካፌቴሪያ።',
@@ -148,7 +148,7 @@ const cafeteriaPolicy = {
     scopeProvider: 'በአቅራቢ ደረጃ',
     scopeNetwork: 'ኔትወርክ',
     scopeCafeteria: 'ካፌቴሪያ',
-    endAssignment: 'ምደባ አቋርጥ',
+    endAssignment: 'ምደባ ያቋርጡ',
 
     // Policies
     policiesDescription: 'የሠራተኛው ተቋም በአንድ አቅራቢ ያለው የድጎማ እና የጥቅማ ጥቅም ውል። የገንዘብ ውሎች ከጸደቁ በኋላ አይሻሻሉም — ለውጥ አዲስ ስሪት ነው።',
@@ -170,7 +170,7 @@ const cafeteriaPolicy = {
     advanceMaxDaysHelp: 'ከአገልግሎቱ ቀን በኋላ ስንት ቀናት በቅድሚያ መጠቀም እንደሚቻል። ባዶ = የሳምንቱ ቀሪ።',
     extraScanPolicy: 'የተጨማሪ ቅኝት ፖሊሲ',
     extraScan: {
-        block: 'አግድ — በቀን አንድ ጥቅማ ጥቅም',
+        block: 'ያግዱ — በቀን አንድ ጥቅማ ጥቅም',
         deduct_next_available: 'የሚቀጥለውን ቀን ይቀንሱ',
         employee_paid: 'ሠራተኛው ሙሉ ዋጋ ይከፍላል',
     } as Record<string, string>,
@@ -179,7 +179,7 @@ const cafeteriaPolicy = {
         monday: 'ሰኞ', tuesday: 'ማክሰ', wednesday: 'ረቡዕ', thursday: 'ሐሙስ', friday: 'ዓርብ', saturday: 'ቅዳሜ', sunday: 'እሑድ',
     } as Record<string, string>,
     excludePublicHolidays: 'በሕዝባዊ በዓላት ጥቅማ ጥቅም የለም',
-    blockEmployeeLeave: 'በጸደቀ ፈቃድ ወቅት አገልግሎት አግድ',
+    blockEmployeeLeave: 'በጸደቀ ፈቃድ ወቅት አገልግሎት ያግዱ',
     sectionScope: 'ሀ. ወሰን',
     sectionFinancial: 'ለ. የገንዘብ ውል',
     sectionUsage: 'ሐ. አጠቃቀም',
@@ -193,7 +193,7 @@ const cafeteriaPolicy = {
     submitForReview: 'ለግምገማ ያቅርቡ',
     returnToDraft: 'ወደ ረቂቅ ይመልሱ',
     activate: 'ሥራ ላይ መሆኑን ያመልክቱ',
-    endPolicy: 'ፖሊሲ አቋርጥ',
+    endPolicy: 'ፖሊሲ ያቋርጡ',
     cancelPolicy: 'ፖሊሲ ይሰርዙ',
     createNewVersion: 'አዲስ ስሪት ይፍጠሩ',
     preview: 'የአሁኑ ከአዲሱ ጋር',

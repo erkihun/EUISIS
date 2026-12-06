@@ -2,11 +2,11 @@
 
 use App\Models\Organization;
 use App\Services\Rbac\ActiveRole;
-use Spatie\Permission\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Feedback\Application\Services\OrganizationFeedbackQrService;
 use Modules\Providers\Contracts\Data\PortalActor;
 use Modules\Providers\Domain\Models\ProviderUser;
+use Spatie\Permission\Models\Role;
 use Tests\Support\PublicSubmissionPayload;
 use Tests\TestCase;
 

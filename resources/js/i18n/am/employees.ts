@@ -337,7 +337,7 @@ const employees = {
     duplicates: {
         title: 'የመደጋገም ስጋት',
         description: 'የተጠቆመው እያንዳንዱ ሠራተኛ፣ የተዛመደበት መዝገብ እና አንድ ሆነው የተገኙት መረጃዎች።',
-        backToEmployees: 'ወደ ሠራተኞች ዝርዝር ተመለስ',
+        backToEmployees: 'ወደ ሠራተኞች ዝርዝር ይመለሱ',
         byFieldLabel: 'የተደጋገመው መረጃ',
         totalFlags: 'በእርስዎ ተቋማት ውስጥ :count መዝገቦች ተጠቁመዋል',
         allFields: 'ሁሉም',
@@ -395,7 +395,7 @@ const employees = {
     registryScope: 'ማግኘት የሚችሏቸው ሁሉም ተቋማት',
     registryFilters: 'የሠራተኛ መዝገብ ማጣሪያዎች',
     registryResults: 'ከ:total ሠራተኞች :from-:to በማሳየት ላይ',
-    registryApplyHint: 'ለውጦችዎን ለማስፈጸም "አጣራ" የሚለውን ይጫኑ።',
+    registryApplyHint: 'ለውጦችዎን ለማስፈጸም "ያጣሩ" የሚለውን ይጫኑ።',
     registryDependentHint: 'የክፍል እና የሥራ መደብ አማራጮች በተመረጠው ተቋም መሠረት ይቀየራሉ።',
     registryPagination: 'የሠራተኛ መዝገብ ገጽ አሰሳ',
     registryPageLimit: 'በገጽ ማሰስ የሚቻለው የመጀመሪያዎቹን 10,000 ውጤቶች ብቻ ነው። ከዚያ በኋላ ያለን ሠራተኛ ለማግኘት በስም ወይም በሠራተኛ መለያ ቁጥር ይፈልጉ፣ ወይም በተቋም ያጣሩ።',
@@ -465,7 +465,7 @@ const employees = {
     // Actions
     updateEmployee: 'ሠራተኛ ያዘምኑ',
     updateDescription: 'የዚህን ሠራተኛ የግል፣ የግንኙነት እና የቅጥር መረጃ ያዘምኑ።',
-    saveAndView: 'አስቀምጥ እና ይመልከቱ',
+    saveAndView: 'ያስቀምጡ እና ይመልከቱ',
     requiredField: 'ያስፈልጋል',
 
     // Position context

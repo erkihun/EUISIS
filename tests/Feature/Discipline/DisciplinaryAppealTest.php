@@ -170,3 +170,44 @@ it('refuses an appeal on an undelivered decision, a second appeal, or a date bef
     expect(fn () => $this->cases->recordAppealFiling($case->refresh(), $this->s->accused, '2026-10-06', null))
         ->toThrow(AuthorizationException::class);
 });
+
+it('refuses a second decision or delivery raced on a stale copy of the case (CON-7)', function (): void {
+    $s = $this->s;
+    $case = $this->cases->open($s->officer, $s->accusedEmployee(), ['track' => 'formal', 'severity' => 'serious', 'summary' => 'Unauthorised absence']);
+    $this->cases->addCharge($case, $s->officer, [
+        'title' => 'Absence without leave', 'particulars' => 'Absent 1–5 September without permission.',
+        'occurred_on' => '2026-09-01', 'occurred_place' => 'Records Team', 'violated_provision' => 'Proclamation 87/2017 Art. 95',
+        'evidence_list' => 'Attendance sheet',
+    ]);
+    $this->cases->assignPanel($case, $s->officer, $s->committee->id);
+    $this->cases->fileCharge($case, $s->officer);
+    $case->refresh();
+    $this->cases->recordResponse($case, $s->accused, [
+        'pleas' => $case->charges()->pluck('id')->mapWithKeys(fn ($id) => [$id => ['plea' => 'denied', 'statement' => 'I had sick leave.']])->all(),
+        'acknowledged_name' => 'Accused Employee',
+    ]);
+    $this->cases->recordFinalStatement($case->refresh(), $s->accused, 'Please consider my record.', false);
+    $seat = fn ($user) => $case->members()->where('employee_id', $user->employee_id)->firstOrFail()->id;
+    $this->cases->adoptRecommendation($case->refresh(), $s->chair, [
+        'finding' => 'responsible', 'penalty' => 'written_warning', 'penalty_amount' => null,
+        'gravity_assessment' => 'g', 'conduct_assessment' => 'c', 'prior_record_assessment' => 'p', 'reasoning' => 'r',
+        'votes' => [$seat($s->chair) => ['vote' => 'for'], $seat($s->appointed) => ['vote' => 'for'], $seat($s->elected) => ['vote' => 'for']],
+    ]);
+
+    // Two requests loaded the case while it awaited the head's decision.
+    $first = $case->fresh();
+    $second = $case->fresh();
+    $this->cases->decide($first, $s->head, ['action' => 'approve', 'reason' => 'Agreed.']);
+    expect(fn () => $this->cases->decide($second, $s->head, ['action' => 'approve', 'reason' => 'Agreed twice.']))
+        ->toThrow(ValidationException::class);
+    expect($case->decisions()->count())->toBe(1);
+
+    Carbon::setTestNow(Carbon::parse('2026-10-06 12:00:00'));
+    $first = $case->fresh();
+    $second = $case->fresh();
+    $this->cases->recordDelivery($first, $s->officer, ['delivered_at' => '2026-10-06 10:00', 'method' => 'personal']);
+    expect(fn () => $this->cases->recordDelivery($second, $s->officer, ['delivered_at' => '2026-10-06 11:00', 'method' => 'personal']))
+        ->toThrow(ValidationException::class);
+    expect($case->refresh()->status)->toBe(DisciplinaryCaseStatus::DecisionDelivered)
+        ->and($case->history()->where('to_status', DisciplinaryCaseStatus::DecisionDelivered->value)->count())->toBe(1);
+});

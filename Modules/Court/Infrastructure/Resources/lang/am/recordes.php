@@ -2,10 +2,10 @@
 
 return [
     'buttons' => [
-        'print' => 'አትም / አስቀምጥ',
-        'download_pdf' => 'PDF አውርድ',
-        'back_to_cases' => 'ወደ ጉዳዮች ተመለስ',
-        'view' => 'አሳይ',
+        'print' => 'ያትሙ / ያስቀምጡ',
+        'download_pdf' => 'PDF ያውርዱ',
+        'back_to_cases' => 'ወደ ጉዳዮች ይመለሱ',
+        'view' => 'ያሳዩ',
         'pdf' => 'PDF',
         'appeal_pdf' => 'የይግባኝ መዝገብ',
     ],
@@ -124,7 +124,7 @@ return [
         'assigned' => 'የተመደበለት',
         'state' => 'ሁኔታ',
         'record' => 'መዝገብ',
-        'open_record' => 'መዝገቡን ክፈት',
+        'open_record' => 'መዝገቡን ይክፈቱ',
         'pdf_hint' => 'የጉዳይ መዝገብ በPDF',
         'appeal_hint' => 'የይግባኝ መዝገብ ከአባሪዎች ጋር',
     ],

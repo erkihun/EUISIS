@@ -223,7 +223,7 @@ const backup = {
     actions: {
         review: 'ግምገማ ይጀምሩ',
         approve: 'የሙከራ መልሶ ማግኛን ያጽድቁ',
-        'authorize-production': 'የምርት መልሶ ማግኛን ፍቀድ',
+        'authorize-production': 'የምርት መልሶ ማግኛን ይፍቀዱ',
         reject: 'ውድቅ ያድርጉ',
         cancel: 'ጥያቄውን ይሰርዙ',
     },

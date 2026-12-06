@@ -367,9 +367,9 @@ it('gives the card number and signature their own sections', function (): void {
     // Card number and signature carry bilingual captions of their own.
     expect($svg)->toContain('የካርድ ቁጥር/Card No')
         // The signature caption is one row per language, not slash-joined.
-        ->and($svg)->toContain('የባለስልጣኑ ፊርማ<')
+        ->and($svg)->toContain('የባለሥልጣኑ ፊርማ<')
         ->and($svg)->toContain('Authorized Signature<')
-        ->and($svg)->not->toContain('የባለስልጣኑ ፊርማ/Authorized Signature');
+        ->and($svg)->not->toContain('የባለሥልጣኑ ፊርማ/Authorized Signature');
 
     // The return address wraps rather than being cut off mid-word.
     expect($svg)->not->toContain('Public Service &amp; H<');

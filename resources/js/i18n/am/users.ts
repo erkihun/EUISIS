@@ -12,7 +12,7 @@ const users = {
     roles: 'ሚናዎች',
     lastLogin: 'የመጨረሻ መግቢያ',
     deactivate: 'ያቦዝኑ',
-    reactivate: 'እንደገና አንቃ',
+    reactivate: 'እንደገና ያንቁ',
     assignRoles: 'ሚናዎችን ይመድቡ',
     assignPermissions: 'የመዳረሻ መብቶችን ይመድቡ',
     organizationScopes: 'የተቋም ወሰኖች',
@@ -125,7 +125,7 @@ const users = {
     confirmNewPassword: 'አዲሱን የይለፍ ቃል ያረጋግጡ',
     newPasswordPlaceholder: 'የአሁኑን ለመቆየት ባዶ ይተዉ',
     repeatNewPasswordPlaceholder: 'አዲሱን የይለፍ ቃል ይድገሙ',
-    changePasswordNote: 'የይለፍ ቃል ቀይር (አማራጭ)',
+    changePasswordNote: 'የይለፍ ቃል ይቀይሩ (አማራጭ)',
     created: 'ተጠቃሚ ተፈጥሯል።',
     updated: 'ተጠቃሚ ተዘምኗል።',
     deactivated: 'ተጠቃሚ ቦዝኗል።',
@@ -165,8 +165,8 @@ const users = {
     createForm: {
         photoHelp: 'JPG፣ PNG ወይም WebP።',
         passwordHelp: 'ሁለቱንም የይለፍ ቃል መስኮች ባዶ ከተዉ ለተጠቃሚው ደህንነቱ የተጠበቀ የአንድ ጊዜ የይለፍ ቃል ይፈጠራል።',
-        showPassword: 'የይለፍ ቃሉን አሳይ',
-        hidePassword: 'የይለፍ ቃሉን ደብቅ',
+        showPassword: 'የይለፍ ቃሉን ያሳዩ',
+        hidePassword: 'የይለፍ ቃሉን ይደብቁ',
         searchRoles: 'ሚና ይፈልጉ…',
         selectedOnly: 'የተመረጡት ብቻ',
         clearSelection: 'ምርጫውን አጽዳ',
@@ -183,7 +183,7 @@ const users = {
         summaryScope: 'የተቋም ወሰን',
         summaryNoScope: 'ምንም ተቋም አልተመረጠም።',
         summaryScopeNeeded: 'የተመረጠ ሚና የተቋም ወሰን ይፈልጋል።',
-        remove: ':name አስወግድ',
+        remove: ':name ያስወግዱ',
     },
 } as const;
 

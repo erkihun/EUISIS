@@ -821,6 +821,7 @@ enum AuditEventType: string
     case AssessmentReopened = 'assessments.reopened';
     case AssessmentAcknowledged = 'assessments.acknowledged';
     case AssessmentEvidenceUploaded = 'assessments.evidence_uploaded';
+    case AssessmentEvidenceRemoved = 'assessments.evidence_removed';
 
     // Employee Discipline (docs/employee-discipline.md). Ids, statuses and
     // dates only: charge particulars, statements and testimony never.

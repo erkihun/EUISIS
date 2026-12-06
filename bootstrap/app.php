@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyActiveRole;
 use App\Http\Middleware\AuthenticateSession;
 use App\Http\Middleware\BlockDisabledModules;
 use App\Http\Middleware\EnforceIdempotencyKey;
@@ -11,7 +12,6 @@ use App\Http\Middleware\EnterCoreWorkspace;
 use App\Http\Middleware\ExternalApplicationGate;
 use App\Http\Middleware\ForcePasswordChange;
 use App\Http\Middleware\GuardMasterDataWrites;
-use App\Http\Middleware\ApplyActiveRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PreserveFlashOnPassiveRequests;
 use App\Http\Middleware\PrivateQrPageHeaders;

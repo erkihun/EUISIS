@@ -1,4 +1,4 @@
-import { CoverageBar, ExportButtons, GenderTable, Kpi, KpiGroup, OUTCOMES, OversightLayout, SeverityBadge, StatusBadge, named, oversightHref, pct, type Distribution, type Metrics, type ShellProps } from '@/Components/assessmentOversight/shell';
+import { CoverageBar, ExportButtons, GenderTable, Kpi, KpiGroup, OUTCOMES, OversightLayout, PageErrors, SeverityBadge, StatusBadge, named, oversightHref, pct, type Distribution, type Metrics, type ShellProps } from '@/Components/assessmentOversight/shell';
 import { Section, Table, dangerBtn, textareaCls, primaryBtn, secondaryBtn, smallBtn, tdCls, thCls } from '@/Components/performance/ui';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { useLocale } from '@/hooks/useLocale';
@@ -50,6 +50,7 @@ export default function OversightInstitution(props: Props) {
     return (
         <OversightLayout title={named(organization, locale)} description={`${organization.code} · ${t('assessmentOversight.institutionSummary')}`} active="institutions" shell={props}
             actions={cycle && can.export ? <ExportButtons report="consolidated" cycle={cycle} filters={filters} /> : undefined}>
+            <PageErrors />
             {cycle && (
                 <>
                     {props.participation.status === 'excluded' && <p role="note" className="rounded-panel border border-(--app-border) bg-(--app-surface-muted) px-4 py-2 text-sm">{t('assessmentOversight.participationStatuses.excluded')}: {props.participation.exclusion_reason}</p>}
@@ -198,7 +199,6 @@ export default function OversightInstitution(props: Props) {
                             <form className="mb-4 grid gap-2 sm:max-w-xl" onSubmit={(e) => { e.preventDefault(); submitForm.post(route('assessment-oversight.submissions.store', cycle.id), { preserveScroll: true }); }}>
                                 <label htmlFor="ao-note" className="text-sm font-medium">{t('assessmentOversight.signOffNote')}</label>
                                 <textarea id="ao-note" rows={2} className={textareaCls} value={submitForm.data.note} onChange={(e) => submitForm.setData('note', e.target.value)} />
-                                {submitForm.errors && Object.values(submitForm.errors).map((e) => <p key={e} className="text-sm text-red-600">{e}</p>)}
                                 <div><button className={primaryBtn} disabled={submitForm.processing}>{t('assessmentOversight.submitSummary')}</button></div>
                                 <p className="text-xs text-(--app-muted-foreground)">{t('assessmentOversight.submitHelp')}</p>
                             </form>

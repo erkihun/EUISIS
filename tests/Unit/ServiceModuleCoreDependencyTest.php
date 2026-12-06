@@ -81,14 +81,14 @@ it('lets no service module add a direct dependency on Golden Path models', funct
         // classes took over code that already read Core models in non-module files (My
         // Portal's cafeteria card, the NFC terminal scan). The provider-portal screens now
         // count here instead of under provider_portal.
-        'cafeteria' => 39,
+        'cafeteria' => 37,
         // 2026-10-25: route access, organization lookup, eligibility request, the
         // reevaluation job and the scan service read through Core contracts.
         // 2026-10-30: 15, not new coupling: the move to Modules/Transport gave its
         // seven models (pass, route, contract, eligibility, exception, settlement,
         // transaction) `use App\Models\Employee/Organization` lines for relations
         // they always had; in App\Models they shared the namespace and were not counted.
-        'transport' => 15,
+        'transport' => 14,
         // 2026-10-30: 40 and 4, not new coupling: the moves into Modules/ gave the grievance
         // and discipline models `use App\Models\Employee/Organization/...` lines for relations
         // they always had (119 and 14 such lines in the move commits).
@@ -105,7 +105,7 @@ it('lets no service module add a direct dependency on Golden Path models', funct
         // the agreement service.
         // 2026-11-04: 32. Raised to match the count found while repairing CI; the two
         // added imports were not reviewed and may be new coupling.
-        'performance' => 32,
+        'performance' => 31,
         // 2026-10-30: 19, 14 and 10, not new coupling: the moves into Modules/ gave the
         // modules' models `use App\Models\Employee/Organization/...` lines for relations
         // they always had; in App\Models they shared the namespace and were not counted.
@@ -129,11 +129,13 @@ it('lets no service module add a direct dependency on Golden Path models', funct
         // unit a rule routes a submission to, the same kind of relation as the grievance
         // designations above; reviewed. (The ratings contract dropped its Employee import the same day.)
         'feedback' => 30,
+        // 2026-12-06: the knowledge page lists organizations through OrganizationDirectory;
+        // cafeteria, transport, performance and provider portal lowered to their counts.
         'intelligence' => 2,
         'situation_room' => 12,
         'communication' => 12,
         // 2026-10-30: 6; the cafeteria portal screens moved to Modules/Cafeteria and count there.
-        'provider_portal' => 6,
+        'provider_portal' => 2,
         'organization_design' => 37,
         // 2026-10-30: 11 for the new module (ADR 0018). People, the structure and Discipline go
         // through contracts; what is left are Organization relations on its models (names on

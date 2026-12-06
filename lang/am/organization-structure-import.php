@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'title' => 'መዋቅር አስመጣ',
+    'title' => 'መዋቅር ያስመጡ',
     'description' => 'ተቋምን፣ ክፍሎቹን፣ የሥራ መደቦችን እና (አማራጭ) ሠራተኞችን የያዘ አንድ የኤክሴል ፋይል ይጫኑ።',
     'upload_excel_file' => 'የኤክሴል ፋይል ይጫኑ',
     'download_template' => 'አብነቱን ያውርዱ',
@@ -20,7 +20,7 @@ return [
     'mode_update' => 'ነባሩ ተቋም ይዘምናል።',
     'no_errors' => 'ምንም ስህተት አልተገኘም። ይህ ፋይል ለመመዝገብ ዝግጁ ነው።',
     'errors_block_import' => 'ሁሉም ስህተቶች እስኪስተካከሉ ድረስ ይህ ፋይል ሊመዘገብ አይችልም።',
-    'import_employees' => 'ሠራተኞችንና ምደባዎችንም አስመጣ',
+    'import_employees' => 'ሠራተኞችንና ምደባዎችንም ያስመጡ',
     'expected_sheets' => 'የሚጠበቁ ሉሆችና አምዶች',
     'required' => 'ያስፈልጋል',
     'optional' => 'አማራጭ',
@@ -38,7 +38,7 @@ return [
         'message' => 'መልእክት',
     ],
 
-    'auto_generate_codes' => 'የጎደሉ ኮዶችን በራስ-ሰር አመንጭ',
+    'auto_generate_codes' => 'የጎደሉ ኮዶችን በራስ-ሰር ያመንጩ',
     'auto_generate_hint' => 'ከኮድ ደንቦች በራስ-ሰር እንዲመነጩ የኮድ መስኮችን ባዶ ይተዉ።',
     'generated_codes' => 'የተመነጩ ኮዶች',
     'provided_code' => 'የቀረበ ኮድ',

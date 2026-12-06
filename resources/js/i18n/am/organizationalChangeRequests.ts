@@ -13,7 +13,7 @@ export default {
         create: 'አዲስ ጥያቄ',
         saveDraft: 'ረቂቅ ያስቀምጡ',
         submit: 'ያቅርቡ',
-        resubmit: 'እንደገና አስገባ',
+        resubmit: 'እንደገና ያስገቡ',
         cancel: 'ጥያቄ ይሰርዙ',
         startReview: 'ግምገማ ይጀምሩ',
         requestCorrection: 'ማስተካከያ ይጠይቁ',

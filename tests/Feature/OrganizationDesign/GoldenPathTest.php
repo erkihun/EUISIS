@@ -111,7 +111,7 @@ test('golden path: an organization is designed end to end through the routes, by
 
     // 3. Services under the functions.
     foreach (['SRV-1' => 'F-1', 'SRV-2' => 'F-2'] as $code => $function) {
-        $this->actingAs($designer)->post(route('organization-design.services.store'), ['organization_id' => $organization->id, 'code' => $code, 'name_en' => 'Service '.$code, 'beneficiary_type' => 'employee', 'delivery_channel' => 'in_person', 'owner_organization_unit_id' => $hr->id, 'effective_from' => '2026-01-01', 'function_ids' => [$functions[$function]->id]])->assertRedirect();
+        $this->actingAs($designer)->post(route('organization-design.services.store'), ['organization_id' => $organization->id, 'code' => $code, 'name_en' => 'Service '.$code, 'name_am' => 'አገልግሎት '.$code, 'beneficiary_type' => 'employee', 'delivery_channel' => 'in_person', 'owner_organization_unit_id' => $hr->id, 'effective_from' => '2026-01-01', 'function_ids' => [$functions[$function]->id]])->assertRedirect();
         $this->actingAs($approver)->post(route('organization-design.services.publish', Service::query()->where('organization_id', $organization->id)->where('code', $code)->firstOrFail()))->assertRedirect();
     }
     $service = Service::query()->where('organization_id', $organization->id)->where('code', 'SRV-1')->firstOrFail();

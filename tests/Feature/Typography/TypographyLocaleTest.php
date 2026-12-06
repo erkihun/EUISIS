@@ -14,7 +14,7 @@ it('renders English pages with lang="en"', function (): void {
     $this->withUnencryptedCookie(SetClientLocale::COOKIE, 'en')
         ->get(route('login'))
         ->assertOk()
-        ->assertSee('<html lang="en">', false)
+        ->assertSee('<html lang="en" data-ui-style=', false)
         ->assertSee('font-sans', false);
 });
 
@@ -22,18 +22,18 @@ it('renders Amharic pages with lang="am"', function (): void {
     $this->withUnencryptedCookie(SetClientLocale::COOKIE, 'am')
         ->get(route('login'))
         ->assertOk()
-        ->assertSee('<html lang="am">', false);
+        ->assertSee('<html lang="am" data-ui-style=', false);
 
     $this->withHeader('X-Locale', 'am')
         ->get(route('login'))
-        ->assertSee('<html lang="am">', false);
+        ->assertSee('<html lang="am" data-ui-style=', false);
 });
 
 it('ignores an unsupported locale rather than emitting it as the page language', function (): void {
     $this->withUnencryptedCookie(SetClientLocale::COOKIE, 'fr')
         ->get(route('login'))
         ->assertOk()
-        ->assertDontSee('<html lang="fr">', false);
+        ->assertDontSee('<html lang="fr"', false);
 });
 
 it('serves fonts only from the application itself', function (): void {

@@ -11,6 +11,7 @@ use Modules\Cafeteria\Application\Services\CafeteriaCalendarService;
 use Modules\Cafeteria\Application\Services\CafeteriaQrScanService;
 use Modules\Cafeteria\Application\Services\CafeteriaSettingsService;
 use Modules\Cafeteria\Application\Services\Policy\CafeteriaEntitlementService;
+use Modules\Cafeteria\Contracts\EmployeeCafeteriaActivity;
 use Modules\Cafeteria\Domain\Models\CafeteriaServicePolicy;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\Leave\Application\Queries\ApprovedLeaveProvider;
@@ -133,4 +134,14 @@ test('with the Leave module switched off only cafeteria exclusions count', funct
     app()->bind(EmployeeLeaveProvider::class, NullEmployeeLeaveProvider::class);
 
     expect(($this->scan)('2026-09-21 12:00')['allowed'])->toBeTrue();
+});
+
+test('My Services shows the approved full-day leave days on the cafeteria calendar', function (): void {
+    ($this->leave)($this->employee, ['2026-09-22', '2026-09-23']);
+    ($this->leave)($this->employee, ['2026-09-24'], approved: false);
+    ($this->leave)($this->employee, ['2026-09-25'], fullDay: false);
+
+    $activity = app(EmployeeCafeteriaActivity::class)->forEmployee($this->employee->id, Carbon::today());
+
+    expect($activity['leave_days'])->toBe(['2026-09-22', '2026-09-23']);
 });

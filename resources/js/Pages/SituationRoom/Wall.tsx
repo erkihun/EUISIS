@@ -198,7 +198,7 @@ function WallBody({ scope, filters, refresh_seconds, rotation_seconds, privacy, 
             <Head title={sr('wall.title')} />
 
             <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-(--wall-ink)/10 bg-(--wall-ink)/[0.04] px-5 py-2.5">
-                {logoUrl && <img src={logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-1" />}
+                {logoUrl && <img src={logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-card bg-white object-contain p-1" />}
                 <div className="min-w-0">
                     <p className="truncate text-[11px] font-semibold uppercase leading-tight tracking-[0.18em] text-(--app-muted-foreground)">{brandName}</p>
                     <h1 className="truncate sr-wall-title bg-clip-text text-2xl font-extrabold leading-tight tracking-tight text-transparent">{sr('title')}</h1>

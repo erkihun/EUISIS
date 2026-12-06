@@ -112,8 +112,12 @@ class AssessmentRecordController extends Controller
 
     public function submit(Request $request, AssessmentRecord $record)
     {
-        $data = $request->validate(['answers' => ['required', 'array'], 'answers.*' => ['required', 'uuid']]);
-        $this->records->submit($request->user(), $record, $data['answers']);
+        $data = $request->validate([
+            'answers' => ['required', 'array', 'max:500'], 'answers.*' => ['required', 'uuid'],
+            'comments' => ['nullable', 'array', 'max:500'], 'comments.*' => ['nullable', 'string', 'max:5000'],
+            'late_reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $this->records->submit($request->user(), $record, $data['answers'], $data['comments'] ?? [], $data['late_reason'] ?? null);
 
         return back();
     }

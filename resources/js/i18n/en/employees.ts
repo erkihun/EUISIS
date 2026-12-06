@@ -430,7 +430,7 @@ const employees = {
     nationalityAmPlaceholder: 'e.g. ኢትዮጵያዊ',
     nationalityEn: 'Nationality (English)',
     nationalityEnPlaceholder: 'e.g. Ethiopian',
-    ethnicity: 'Ethnicity (ብሔር)',
+    ethnicity: 'Ethnicity',
     ethnicityPlaceholder: 'As the employee states it',
     ethnicityHint: 'Sensitive personal data. Seen only by staff allowed to view personal identifiers.',
     emergencyContactNameAm: 'Emergency Contact Name (Amharic)',

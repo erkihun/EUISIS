@@ -33,7 +33,7 @@ return [
         'nil_reason_required' => 'የሚቀርብ ነገር የሌለበትን ምክንያት ይግለጹ።',
         'attachment_submitted' => 'የቀረበ ዕትም አካል የሆነ ፋይል ሊወገድ አይችልም።',
         'nothing_to_submit' => 'የሚቀርብ ረቂቅ የለም።',
-        'attachment_not_clean' => '":name" የተባለው ፋይል የደኅንነት ፍተሻውን አላለፈም። ያስወግዱትና እንደገና ይጫኑት።',
+        'attachment_not_clean' => '":name" የተባለው ፋይል የደህንነት ፍተሻውን አላለፈም። ያስወግዱትና እንደገና ይጫኑት።',
         'section_required' => 'አስገዳጅ ክፍል ባዶ ነው፦ :section።',
         'report_document_required' => 'ከማቅረብዎ በፊት የዎርድ ሪፖርቱን ይጫኑ።',
         'summary_required' => 'የሪፖርቱን አጭር ማጠቃለያ ይጻፉ።',
@@ -57,7 +57,7 @@ return [
         'unsafe_content' => 'ፋይሉ ተቀባይነት የሌለው የተካተተ ይዘት ይዟል።',
         'external_links' => 'ፋይሉ ከራሱ ውጭ ካለ ይዘት ጋር ተያይዟል (የርቀት አብነት፣ ሥዕል ወይም ሌላ)። ማያያዣዎቹን አስወግደው እንደገና ይጫኑት።',
         'type_not_allowed' => 'ይህ ዓይነት ፋይል እዚህ ተቀባይነት የለውም። .docx፣ .xlsx፣ .pdf፣ .png ወይም .jpg ይጠቀሙ።',
-        'malware_detected' => 'የደኅንነት ፍተሻው ይህን ፋይል አልተቀበለውም።',
+        'malware_detected' => 'የደህንነት ፍተሻው ይህን ፋይል አልተቀበለውም።',
         'unreadable' => 'ፋይሉ ሊነበብ ወይም ሊፈተሽ አልቻለም። እባክዎ እንደገና ይሞክሩ።',
     ],
     'flash' => [

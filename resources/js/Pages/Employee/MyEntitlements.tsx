@@ -36,6 +36,7 @@ type CafeteriaActivity = {
     today: string;
     consumed: Record<string, number>;          // { "YYYY-MM-DD": subsidy }
     holidays: string[];                          // ["YYYY-MM-DD", ...]
+    leave_days?: string[];                       // approved full-day leave: the counter refuses these days
     window_start: string;
     window_end: string;
     transactions: { date: string | null; time: string | null; subsidy: number; meal_amount: number; employee_pays: number; provider: string | null; status: string | null }[];
@@ -245,6 +246,7 @@ function CafeteriaCalendar({ a }: { a: CafeteriaActivity }) {
 
     const cells = buildCells(calYear, calMonth, isEthiopian);
     const holidaySet = new Set(a.holidays);
+    const leaveSet = new Set(a.leave_days ?? []);
     const consumed = a.consumed ?? {};
 
     // Per-cell status from the flat Gregorian maps + client-side date logic
@@ -255,10 +257,11 @@ function CafeteriaCalendar({ a }: { a: CafeteriaActivity }) {
         const dow       = dt.getDay();
         const isWeekend = dow === 0 || dow === 6;
         const isHoliday = holidaySet.has(iso);
+        const isLeave   = leaveSet.has(iso);
         const isToday   = iso === a.today;
         const isPast    = iso < a.today;
-        const isAvailable = !isWeekend && !isHoliday && !isConsumed && !isPast;
-        return { subsidy, isConsumed, isWeekend, isHoliday, isToday, isPast, isAvailable };
+        const isAvailable = !isWeekend && !isHoliday && !isLeave && !isConsumed && !isPast;
+        return { subsidy, isConsumed, isWeekend, isHoliday, isLeave, isToday, isPast, isAvailable };
     }
 
     // In-view month stats
@@ -273,6 +276,7 @@ function CafeteriaCalendar({ a }: { a: CafeteriaActivity }) {
     function dayCls(m: ReturnType<typeof meta>): string {
         if (m.isConsumed)  return 'bg-emerald-500 text-white rounded-card font-bold shadow-xs';
         if (m.isToday)     return 'ring-2 ring-primary ring-offset-1 dark:ring-offset-slate-900 font-bold text-primary rounded-card';
+        if (m.isLeave)     return 'bg-sky-50 text-sky-600 dark:bg-sky-950/30 dark:text-sky-400 rounded-card';
         if (m.isHoliday)   return 'bg-amber-50 text-amber-500 dark:bg-amber-950/30 dark:text-amber-400 rounded-card';
         if (m.isWeekend)   return 'text-gray-300 dark:text-slate-700';
         if (m.isAvailable) return 'portal-service-accent rounded-card hover:brightness-95';
@@ -350,7 +354,7 @@ function CafeteriaCalendar({ a }: { a: CafeteriaActivity }) {
                             const m = meta(c.iso);
                             return (
                                 <div key={di}
-                                    title={m.isConsumed && m.subsidy ? `${fmt(m.subsidy)} ${t('employeePortal.currency')}` : m.isHoliday ? t('cafeteria.legendHoliday') : undefined}
+                                    title={m.isConsumed && m.subsidy ? `${fmt(m.subsidy)} ${t('employeePortal.currency')}` : m.isLeave ? t('cafeteria.legendLeave') : m.isHoliday ? t('cafeteria.legendHoliday') : undefined}
                                     className="group relative flex h-11 items-center justify-center">
                                     <span className={`flex h-8 w-8 items-center justify-center text-sm transition-all ${dayCls(m)}`}>
                                         {m.isConsumed ? <Ic.Check className="h-3.5 w-3.5"/> : c.day}
@@ -372,6 +376,7 @@ function CafeteriaCalendar({ a }: { a: CafeteriaActivity }) {
                 <span className="flex items-center gap-1.5"><span className="flex h-4 w-4 items-center justify-center rounded-xs bg-emerald-500"><Ic.Check className="h-2.5 w-2.5 text-white"/></span>{t('cafeteria.legendUsed')}</span>
                 <span className="flex items-center gap-1.5"><span className="portal-service-accent h-4 w-4 rounded-xs border"/>{t('cafeteria.legendAvailable')}</span>
                 <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded-xs bg-amber-50 dark:bg-amber-950/30"/>{t('cafeteria.legendHoliday')}</span>
+                {leaveSet.size > 0 && <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded-xs bg-sky-50 dark:bg-sky-950/30"/>{t('cafeteria.legendLeave')}</span>}
                 <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded-xs ring-2 ring-primary"/>{t('cafeteria.legendToday')}</span>
             </div>
         </div>

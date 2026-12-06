@@ -46,8 +46,9 @@ it('makes dashboard filters responsive and exposes their request state', functio
         ->toContain('onStart: () => setApplying(true)')
         ->toContain('onFinish: () => setApplying(false)')
         ->toContain('disabled={applying}')
-        ->toContain('w-full')
-        ->toContain('sm:w-auto')
+        // A full-width select on phones, the segmented range buttons from sm up.
+        ->toContain('w-full sm:hidden')
+        ->toContain('sm:inline-flex')
         ->not->toContain('<span className="me-1');
 });
 

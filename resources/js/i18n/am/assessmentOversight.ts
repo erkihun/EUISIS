@@ -163,8 +163,8 @@ const assessmentOversight = {
     cycleIssues: 'የዙር ደረጃ ችግሮች',
     rulesTitle: 'የመረጃ ጥራት ደንቦች',
     allChecksPass: 'ለዚህ ምርጫ ሁሉም :count ፍተሻዎች ያልፋሉ።',
-    showClearChecks: 'ምንም ያላገኙትን :count ፍተሻዎች አሳይ',
-    hideClearChecks: 'ምንም ያላገኙትን :count ፍተሻዎች ደብቅ',
+    showClearChecks: 'ምንም ያላገኙትን :count ፍተሻዎች ያሳዩ',
+    hideClearChecks: 'ምንም ያላገኙትን :count ፍተሻዎች ይደብቁ',
 
     kpi: {
         attention: 'ትኩረት የሚሹ ተቋማት',
@@ -440,7 +440,7 @@ const assessmentOversight = {
         no: 'አይ',
         smallGroup: 'የአነስተኛ ቡድን ግላዊነት ወሰን',
         smallGroupHelp: 'ባዶ ከተተወ ምንም ያህል ትንሽ ቢሆን እያንዳንዱ ቡድን ይታያል።',
-        reminderDays: 'ከመጨረሻው ቀን ይህን ያህል ቀናት በፊት አስታውስ',
+        reminderDays: 'ከመጨረሻው ቀን ይህን ያህል ቀናት በፊት ያስታውሱ',
         reminderHelp: 'ባዶ ከተተወ "ጊዜው ደርሷል" ማስታወሻ አይላክም።',
         eligibleStatuses: 'ብቁ የቅጥር ሁኔታዎች',
         eligibleStatusesHelp: 'ምንም ካልተመረጠ ንቁ ሠራተኞች ብቻ ይቆጠራሉ።',

@@ -56,7 +56,7 @@ return [
     'shortlistApplication' => 'ወደ አጭር ዝርዝር ያስገቡ',
     'selectApplication' => 'ይምረጡ',
     'rejectApplication' => 'ውድቅ ያድርጉ',
-    'initiateTransfer' => 'ዝውውር ጀምር',
+    'initiateTransfer' => 'ዝውውር ይጀምሩ',
     'effectiveDate' => 'የሚጸናበት ቀን',
     'applicationSubmitted' => 'ማመልከቻ በተሳካ ሁኔታ ቀርቧል።',
     'applicationWithdrawn' => 'ማመልከቻው ተነስቷል።',

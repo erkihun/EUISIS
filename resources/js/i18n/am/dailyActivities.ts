@@ -120,7 +120,7 @@ export default {
     actions: {
         saveDraft: 'ረቂቅ ያስቀምጡ',
         submit: 'ዕለታዊ እንቅስቃሴ ያስገቡ',
-        resubmit: 'እንደገና አስገባ',
+        resubmit: 'እንደገና ያስገቡ',
         approve: 'ያጽድቁ',
         return: 'ለእርማት ይመልሱ',
         reopen: 'እንደገና ይክፈቱ',
@@ -394,7 +394,7 @@ export default {
 
     settings: {
         title: 'የዕለታዊ እንቅስቃሴ ቅንብሮች',
-        description: 'ለሁሉም ተቋማት የሚያገለግሉ የከተማ አቀፍ የዕለታዊ እንቅስቃሴ ምዝገባ ደንቦች። ገምጋሚዎች የሚመደቡት በ"የገምጋሚ ምደባዎች" ገጽ፣ የመዳረሻ የመዳረሻ መብቶች ደግሞ በሚናዎች ነው።',
+        description: 'ለሁሉም ተቋማት የሚያገለግሉ የከተማ አቀፍ የዕለታዊ እንቅስቃሴ ምዝገባ ደንቦች። ገምጋሚዎች የሚመደቡት በ"የገምጋሚ ምደባዎች" ገጽ፣ የመዳረሻ መብቶች ደግሞ በሚናዎች ነው።',
         rules: 'የምዝገባ ደንቦች',
         reviewersPageTitle: 'የገምጋሚ ምደባዎች',
         reviewersPageDescription: 'በሚያስተዳድሯቸው ተቋማት ውስጥ የማን ዕለታዊ እንቅስቃሴ በማን እንደሚገመገም። ምደባ በራሱ ምንም የመዳረሻ መብት አይሰጥም።',
@@ -405,7 +405,7 @@ export default {
         organization: 'ተቋም',
         unit: 'ክፍል (አማራጭ)',
         wholeOrganization: 'ሙሉ ተቋሙ',
-        includeSubUnits: 'ንዑስ ክፍሎችን ጨምር',
+        includeSubUnits: 'ንዑስ ክፍሎችን ይጨምሩ',
         employee: 'የተወሰነ ሠራተኛ (አማራጭ)',
         anyEmployee: 'በወሰኑ ውስጥ ያሉ ሁሉም ሠራተኞች',
         effectiveFrom: 'ከ',
@@ -432,9 +432,9 @@ export default {
         },
         dependsOn: '"{setting}" ሲበራ ብቻ ተግባራዊ ይሆናል።',
         status: { active: 'ንቁ', scheduled: 'የታቀደ', ended: 'ያበቃ' },
-        endReviewer: 'ምደባውን አቁም',
+        endReviewer: 'ምደባውን ያቁሙ',
         endReviewerHint: 'የግምገማ ሥልጣኑ ከዛሬ ጀምሮ ይቆማል። ምደባው በመዝገብ ይቀመጣል።',
-        employeeSearch: 'ሠራተኛ ፈልግ',
+        employeeSearch: 'ሠራተኛ ይፈልጉ',
         employeeSearchPlaceholder: 'ስም ወይም የሠራተኛ ቁጥር',
         employeesTruncated: 'የመጀመሪያዎቹ {count} ብቻ ተዘርዝረዋል። ሌሎችን ለማግኘት ይፈልጉ።',
         noEmployeeMatch: 'ከዚህ ፍለጋ ጋር የሚዛመድ የአሁን ሠራተኛ የለም።',

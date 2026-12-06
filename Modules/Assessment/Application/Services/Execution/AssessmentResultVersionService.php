@@ -29,7 +29,7 @@ final class AssessmentResultVersionService
     public function revise(AssessmentRecord $record, array $scores, string $changeType, string $reason, User $actor, ?string $reference = null): AssessmentResultVersion
     {
         if (! in_array($changeType, ['appeal_decision', 'moderation', 'technical_correction'], true) || trim($reason) === '') {
-            throw ValidationException::withMessages(['result' => 'A permitted change type and reason are required.']);
+            throw ValidationException::withMessages(['result' => __('assessments.messages.change_reason')]);
         }
 
         return DB::transaction(function () use ($record, $scores, $changeType, $reason, $actor, $reference): AssessmentResultVersion {

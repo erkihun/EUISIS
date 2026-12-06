@@ -27,6 +27,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Entitlements\Application\Actions\ServiceTransactions\VerifyCardForServiceAction;
 use Modules\Entitlements\Domain\Models\ServiceType;
 use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\IdCards\Domain\Models\IdCard;
 use Modules\Transfer\Contracts\Data\TransferApplicationStatus;
 use Modules\Transfer\Domain\Models\TransferApplication;
@@ -181,7 +182,7 @@ it('bounds card verification for a service to the application organizations', fu
         $request->setUserResolver(fn () => $application);
 
         return app(VerifyCardForServiceAction::class)
-            ->verifyResolvedCard($card->fresh(), $serviceType, null, null, $request);
+            ->verifyResolvedCard(IdCardRecord::query()->findOrFail($card->id), $serviceType, null, null, $request);
     };
     $application = fn (string $access) => ExternalApplication::query()->create([
         'name' => 'Stage one partner', 'code' => 'GP1-'.Str::random(6), 'status' => 'active',

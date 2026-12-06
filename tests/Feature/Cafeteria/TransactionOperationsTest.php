@@ -17,6 +17,7 @@ use Modules\Cafeteria\Domain\Models\CafeteriaProviderLedgerEntry;
 use Modules\Cafeteria\Domain\Models\CafeteriaSubsidyLedger;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Domain\Models\IdCard;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\CafeteriaScenario;
 
@@ -51,7 +52,7 @@ function counterScan(object $test, User $attendant, array $overrides = []): Test
 {
     return $test->actingAs($attendant)->post(route('cafeteria.scan.process'), [
         'provider_id' => $test->s->main->id,
-        'qr_token' => app(CardQrPayloadService::class)->buildStableQrUrl($test->card),
+        'qr_token' => app(CardQrPayloadService::class)->buildStableQrUrl(IdCard::query()->findOrFail($test->card->id)),
         'scan_nonce' => (string) Str::uuid(),
         'usage_mode' => 'single_day',
         ...$overrides,

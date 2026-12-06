@@ -88,6 +88,14 @@ it('does not automatically turn a public client rating into a performance actual
         ->and(KpiActual::query()->count())->toBe(0);
 });
 
+it('leaves client ratings out of the nightly sync (public submissions never move a figure on their own)', function (): void {
+    storedFeedback($this, $this->recruitment, 5, '2026-10-02 09:00');
+
+    $this->artisan('performance:sync-actuals')->assertSuccessful();
+
+    expect(KpiActual::query()->count())->toBe(0);
+});
+
 it('keeps one non overlapping row per month however often or widely it is re-synced', function (): void {
     storedFeedback($this, $this->recruitment, 3, '2026-03-10 09:00');
     storedFeedback($this, $this->recruitment, 5, '2026-10-02 09:00');

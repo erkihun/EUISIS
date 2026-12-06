@@ -90,7 +90,8 @@ it('maps Tailwind font-sans and the semantic sizes to the tokens', function (): 
     expect($theme[1] ?? '')
         ->toContain('--font-sans: var(--font-ui);')
         ->toContain('--font-document: var(--font-document);')
-        ->toContain('--text-page-title: 1.375rem;')
+        // 24px since the 2026-11 UI refresh (docs/ui-ux-refresh-plan-2026-11.md).
+        ->toContain('--text-page-title: 1.5rem;')
         ->toContain('--text-xs: var(--fs-xs);')
         ->toContain('--text-xs--line-height: var(--lh-xs);')
         ->and($css)
@@ -106,6 +107,11 @@ it('leaves no hard-coded font family in the frontend', function (): void {
         // The court's printed case record embeds its own document face for the PDF (ADR 0020),
         // and its ported stylesheets keep a monospace stack for code blocks.
         'resources/js/Pages/Court/Cases/Show/printCaseOverview.ts', 'resources/css/court.css', 'resources/css/court-public.css',
+        // A letter layout chooses the face its PDF prints in (LetterLayout::FONTS); the designer previews
+        // it, and the help texts of letters and generated reports name those print faces to the user.
+        'resources/js/Pages/Letters/Letterheads/Form.tsx',
+        'resources/js/i18n/en/letters.ts', 'resources/js/i18n/am/letters.ts',
+        'resources/js/modules/reporting/i18n/en.ts', 'resources/js/modules/reporting/i18n/am.ts',
     ];
     $conflicting = '/\b(Figtree|Arial|Roboto|Helvetica|Times New Roman|Georgia|Tahoma|Verdana|Abyssinica|Nyala|DejaVu)\b/';
     $offenders = [];
@@ -155,7 +161,8 @@ it('lets layouts inherit the locale font instead of setting their own', function
     }
 
     expect(typographySource('resources/views/app.blade.php'))
-        ->toContain('<html lang="{{ str_replace(\'_\', \'-\', app()->getLocale()) }}">')
+        // The interface style preset rides on the same element (System Settings › Appearance).
+        ->toContain('<html lang="{{ str_replace(\'_\', \'-\', app()->getLocale()) }}" data-ui-style="{{ $uiStyle }}">')
         ->toContain('font-sans')
         ->not->toContain('Figtree');
 });

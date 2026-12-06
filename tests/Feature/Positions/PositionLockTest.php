@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Employees\RegisterEmployeeAction;
+use App\Backbone\Commands\EndAssignment;
 use App\Enums\AuditEventType;
 use App\Enums\EmployeeStatus;
 use App\Enums\EstablishmentStatus;
@@ -14,9 +15,11 @@ use App\Models\OrganizationType;
 use App\Models\Position;
 use App\Models\PositionEstablishment;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 /*
  * The assignment lock on positions (ADR 0055, the owner's rule of 2026-12-05):
@@ -110,7 +113,7 @@ test('a vacant approved position is locked at once, opened by the unlock authori
         ->assertInertia(fn (Assert $page) => $page->where('position.is_locked', false)->where('position.open_until', null));
 
     // When the employee leaves, the vacated position locks again.
-    \Illuminate\Support\Facades\DB::transaction(fn () => app(\App\Backbone\Commands\EndAssignment::class)->execute($employee->fresh(), now(), 'resigned'));
+    DB::transaction(fn () => app(EndAssignment::class)->execute($employee->fresh(), now(), 'resigned'));
     expect($position->fresh()->locked_at)->not->toBeNull();
 
     // Opened again without a placement, the unlocker can close it by hand.
@@ -148,7 +151,7 @@ test('the registry and the position page show the lock and offer the unlock acti
 
     // The employee form lists the position with its lock, so the registrar sees it before choosing.
     $super = User::factory()->create();
-    $super->assignRole(\Spatie\Permission\Models\Role::findOrCreate('Super Admin', 'web'));
+    $super->assignRole(Role::findOrCreate('Super Admin', 'web'));
     $this->actingAs($super)->get(route('employees.create', ['organization_id' => $org->id]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Employees/Create')

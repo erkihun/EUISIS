@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Assessment\Application\Services\AssessmentScoringService;
 use Modules\Assessment\Domain\Enums\FormVersionStatus;
+use Modules\Assessment\Domain\Models\AssessmentCriterion;
 use Modules\Assessment\Domain\Models\AssessmentCycleEligibility;
 use Modules\Assessment\Domain\Models\AssessmentFormVersion;
 use Modules\Assessment\Domain\Models\AssessmentRecord;
@@ -147,7 +148,7 @@ class AssessmentResponseService
                     $option = $item?->rating_option_id ? $criterion->options->firstWhere('id', $item->rating_option_id) : null;
                     if ($option === null) {
                         if ($criterion->is_required) {
-                            $errors["answers.{$criterion->id}"] = __('assessments.execution.required_answer', ['criterion' => $criterion->title_en]);
+                            $errors["answers.{$criterion->id}"] = __('assessments.execution.required_answer', ['criterion' => $this->title($criterion)]);
                         }
 
                         continue;
@@ -155,10 +156,10 @@ class AssessmentResponseService
                     $scores[$criterion->id] = (string) $option->score;
                     $item->update(['score_snapshot' => $this->scoring->criterionScore($criterion, (string) $option->score)]);
                     if ($criterion->comment_mode?->value === 'required' && trim((string) $item->comment) === '') {
-                        $errors["comments.{$criterion->id}"] = __('assessments.execution.required_comment', ['criterion' => $criterion->title_en]);
+                        $errors["comments.{$criterion->id}"] = __('assessments.execution.required_comment', ['criterion' => $this->title($criterion)]);
                     }
                     if ($criterion->evidence_mode?->value === 'required' && ! in_array($criterion->id, $evidence, true)) {
-                        $errors["evidence.{$criterion->id}"] = __('assessments.execution.required_evidence', ['criterion' => $criterion->title_en]);
+                        $errors["evidence.{$criterion->id}"] = __('assessments.execution.required_evidence', ['criterion' => $this->title($criterion)]);
                     }
                 }
             }
@@ -204,8 +205,22 @@ class AssessmentResponseService
     public function removeEvidence(User $user, AssessmentResponseEvidence $evidence): void
     {
         abort_unless($this->canEdit($user, $evidence->response), 403);
-        Storage::disk($evidence->disk)->delete($evidence->path);
-        $evidence->delete();
+        $record = $evidence->response->record;
+        $disk = $evidence->disk;
+        $path = $evidence->path;
+        DB::transaction(function () use ($user, $evidence, $record): void {
+            $evidence->delete();
+            $this->audit->execute(AuditEventType::AssessmentEvidenceRemoved, $user, $record, $record->organization_id,
+                oldValues: ['evidence_id' => $evidence->id, 'criterion_id' => $evidence->criterion_id], request: request());
+        });
+        // The file goes only once its row is gone for good.
+        Storage::disk($disk)->delete($path);
+    }
+
+    /** The criterion title in the reader's language (Amharic falls back to English when missing). */
+    private function title(AssessmentCriterion $criterion): string
+    {
+        return app()->getLocale() === 'am' && filled($criterion->title_am) ? (string) $criterion->title_am : (string) $criterion->title_en;
     }
 
     private function assertEditable(AssessmentResponse $response, int $lockVersion): void

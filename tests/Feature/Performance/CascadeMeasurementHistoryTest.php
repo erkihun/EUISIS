@@ -19,6 +19,7 @@ use Modules\Performance\Application\Services\EmployeeScoreCalculator;
 use Modules\Performance\Application\Services\KpiActualService;
 use Modules\Performance\Application\Services\PerformanceAggregationService;
 use Modules\Performance\Application\Services\PerformanceEvidenceService;
+use Modules\Performance\Application\Services\PerformanceResultService;
 use Modules\Performance\Application\Services\TargetAmendmentService;
 use Modules\Performance\Domain\Models\EmployeePerformanceAgreement;
 use Modules\Performance\Domain\Models\Kpi;
@@ -83,6 +84,37 @@ test('daily amendment resynchronization preserves actual records but counts the 
         ->and(KpiActual::query()->where('agreement_id', $this->agreement->id)->count())->toBe(2)
         ->and(app(EmployeeScoreCalculator::class)->trace($this->agreement)['items'][0]['actual'])->toBe('7.0000')
         ->and(app(PerformanceAggregationService::class)->measureTarget($this->target, Carbon::parse('2026-12-31'))[0]->value)->toBe('7.0000');
+});
+
+test('the nightly sync measures open agreements from approved daily work and leaves closed ones alone', function (): void {
+    measurementDaily('2026-02-02', 3);
+    measurementDaily('2026-02-03', 4);
+
+    $this->artisan('performance:sync-actuals')->assertSuccessful();
+    $this->artisan('performance:sync-actuals')->assertSuccessful();
+
+    // Same row as the Sync button (whole agreement period), so re-runs never add rows.
+    $rows = KpiActual::query()->where('agreement_id', $this->agreement->id)->get();
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]->actual_value)->toBe('7.0000')
+        ->and($rows[0]->period_start->toDateString().'..'.$rows[0]->period_end->toDateString())->toBe('2026-02-01..2026-02-28');
+
+    measurementDaily('2026-02-04', 5);
+    $this->agreement->forceFill(['status' => 'CLOSED'])->save();
+    $this->artisan('performance:sync-actuals')->assertSuccessful();
+
+    expect(KpiActual::query()->where('agreement_id', $this->agreement->id)->sole()->actual_value)->toBe('7.0000');
+});
+
+test('calculating a score first re-measures approved daily work', function (): void {
+    measurementDaily('2026-02-02', 30);
+    $actor = $this->actors[0];
+    $actor->givePermissionTo(Permission::findOrCreate('performance_reviews.manage', 'web'));
+
+    $result = app(PerformanceResultService::class)->calculate($this->agreement, $actor);
+
+    expect(KpiActual::query()->where('agreement_id', $this->agreement->id)->sole()->actual_value)->toBe('30.0000')
+        ->and(collect($result->snapshot_json['items'])->first()['actual'])->toBe('30.0000');
 });
 
 test('daily measurement distinguishes missing data and explicit zero and excludes wrong assignments', function (): void {

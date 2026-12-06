@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 return [
     'denial' => [
+        'not_assigned_here' => ':name በዚህ ካፌቴሪያ ስላልተመደቡ እዚህ አገልግሎት ማግኘት አይችሉም።',
+        'assigned_cafeteria' => 'የተመደቡበት ካፌቴሪያ፦ :cafeteria።',
+        'this_employee' => 'ሠራተኛው',
         'no_employee_assignment' => 'ለዚህ ቀን የሠራተኛውን የተቋም ምደባ የሚሸፍን መዝገብ የለም።',
         'cafeteria_inactive' => 'ይህ ካፌቴሪያ ንቁ አይደለም።',
         'provider_inactive' => 'ይህን ካፌቴሪያ የሚያስተዳድረው አቅራቢ ንቁ አይደለም።',

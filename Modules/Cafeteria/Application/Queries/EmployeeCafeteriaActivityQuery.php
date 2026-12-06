@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Cafeteria\Application\Queries;
 
+use App\Contracts\EmployeeLeaveProvider;
 use App\Models\Employee;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -32,6 +33,7 @@ final class EmployeeCafeteriaActivityQuery implements EmployeeCafeteriaActivity
         private readonly WorkingDayCalendarService $workingDays,
         private readonly CafeteriaPolicyResolver $policies,
         private readonly CafeteriaPlatformClient $platform,
+        private readonly EmployeeLeaveProvider $leave,
     ) {}
 
     public function forEmployee(string $employeeId, CarbonInterface $today): array
@@ -72,6 +74,20 @@ final class EmployeeCafeteriaActivityQuery implements EmployeeCafeteriaActivity
         $resolution = $this->policies->resolve($employee, $cafeteria, $today);
 
         return $resolution->resolved() ? (float) $resolution->policy->daily_subsidy_amount : null;
+    }
+
+    /**
+     * Days of approved full-day leave in the window: the counter refuses the
+     * employee on those days (owner rule 2026-12-01), so the calendar shows them.
+     *
+     * @return list<string>
+     */
+    private function leaveDays(Employee $employee, Carbon $from, Carbon $to): array
+    {
+        $dates = array_keys($this->leave->fullDayLeaveDates([(string) $employee->id], $from, $to)[(string) $employee->id] ?? []);
+        sort($dates);
+
+        return array_values($dates);
     }
 
     /**
@@ -142,6 +158,7 @@ final class EmployeeCafeteriaActivityQuery implements EmployeeCafeteriaActivity
             'today' => $todayStr,
             'consumed' => array_map(fn (array $r): float => $r['subsidy'], $consumedByDate) ?: (object) [],
             'holidays' => $holidayDates,
+            'leave_days' => $this->leaveDays($employee, $windowStart, $windowEnd),
             'window_start' => $windowStart->toDateString(),
             'window_end' => $windowEnd->toDateString(),
             'transactions' => array_values(array_map(fn (array $meal): array => [
@@ -310,6 +327,7 @@ final class EmployeeCafeteriaActivityQuery implements EmployeeCafeteriaActivity
             'today' => $todayStr,
             'consumed' => $consumedMap,                 // { "YYYY-MM-DD": subsidyFloat }
             'holidays' => $holidayDates,                // ["YYYY-MM-DD", ...]
+            'leave_days' => $this->leaveDays($employee, $windowStart, $windowEnd), // approved full-day leave
             'window_start' => $windowStart->toDateString(),
             'window_end' => $windowEnd->toDateString(),
             'transactions' => $transactions,

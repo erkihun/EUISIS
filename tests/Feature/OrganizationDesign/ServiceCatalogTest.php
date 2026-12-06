@@ -12,6 +12,7 @@ use App\Models\LegalInstrumentType;
 use App\Models\Organization;
 use App\Models\OrganizationFunction;
 use App\Models\OrganizationType;
+use App\Models\OrganizationUnit;
 use App\Models\Service;
 use App\Models\ServiceClassification;
 use App\Models\User;
@@ -320,4 +321,39 @@ test('a service is written on its own page: new draft, draft edit, and a new ver
     $this->actingAs($designer)->get(route('organization-design.services.versions.create', $service))
         ->assertInertia(fn (Assert $page) => $page->component('OrganizationDesign/Services/Form')
             ->where('mode', 'version')->where('service.version_no', 1)->where('service.status', 'published'));
+});
+
+test('the Amharic name is required, and an empty English name takes the Amharic one', function (): void {
+    $organization = scOrganization('AM');
+    $designer = scDesignerFor($organization);
+
+    $this->actingAs($designer)->from('/')->post(route('organization-design.services.store'), scServicePayload($organization, ['name_am' => null]))
+        ->assertSessionHasErrors('name_am');
+
+    $this->actingAs($designer)->post(route('organization-design.services.store'), scServicePayload($organization, ['code' => 'SRV-AM', 'name_en' => null, 'name_am' => 'የሠራተኛ ምዝገባ']))
+        ->assertRedirect();
+    $service = Service::query()->where('code', 'SRV-AM')->firstOrFail();
+    expect($service->name_am)->toBe('የሠራተኛ ምዝገባ')->and($service->name_en)->toBe('የሠራተኛ ምዝገባ');
+});
+
+test('the service form lists owning units in hierarchy order and links to the functions page', function (): void {
+    $organization = scOrganization('UO');
+    $designer = scDesignerFor($organization);
+    $unit = fn (string $code, ?string $parent, int $sort) => OrganizationUnit::query()->create([
+        'organization_id' => $organization->id, 'parent_unit_id' => $parent, 'code' => $code, 'name_en' => 'A '.$code,
+        'unit_type' => 'department', 'status' => 'active', 'sort_order' => $sort,
+    ]);
+    $head = $unit('U-1', null, 1);
+    $unit('U-9', $head->id, 2);
+    $sector = $unit('U-2', $head->id, 1);
+    $unit('U-5', $sector->id, 1);
+
+    $this->actingAs($designer)->get(route('organization-design.services.create', ['organization_id' => $organization->id]))
+        ->assertInertia(fn (Assert $page) => $page->component('OrganizationDesign/Services/Form')
+            ->where('organizationUnits', fn ($units) => collect($units)->pluck('code')->all() === ['U-1', 'U-2', 'U-5', 'U-9'])
+            ->where('functionsHref', null));
+
+    $designer->givePermissionTo(Permission::findOrCreate('organization-functions.viewAny', 'web'));
+    $this->actingAs($designer->fresh())->get(route('organization-design.services.create', ['organization_id' => $organization->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('functionsHref', route('organization-design.functions.index', ['organization_id' => $organization->id])));
 });

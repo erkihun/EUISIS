@@ -185,7 +185,7 @@ const publicSite = {
             contact: 'አድራሻ',
             terms: 'የአጠቃቀም ውሎች',
             menu: 'ማውጫ',
-            closeMenu: 'ማውጫውን ዝጋ',
+            closeMenu: 'ማውጫውን ይዝጉ',
         },
         portal: {
             action: 'የእኔ ፖርታል',
@@ -193,7 +193,7 @@ const publicSite = {
         },
         lawyer: {
             action: 'ለጠበቆች',
-            hint: 'የደንበኞችዎን ክስ ለማቅረብና ለመከታተል በጠበቃነት ይግቡ',
+            hint: 'የባለጉዳዮችዎን ክስ ለማቅረብና ለመከታተል በጠበቃነት ይግቡ',
         },
         eyebrow: {
             about: 'ፍርድ ቤቱ',
@@ -216,7 +216,7 @@ const publicSite = {
             officeHours: 'የሥራ ሰዓት',
             previous: 'ቀዳሚው ስላይድ',
             next: 'ቀጣዩ ስላይድ',
-            pause: 'ስላይዶቹን አቁም',
+            pause: 'ስላይዶቹን ያቁሙ',
             play: 'ስላይዶቹን አጫውት',
             slideOf: 'ስላይድ :n ከ :total',
         },
@@ -258,7 +258,7 @@ const publicSite = {
             phone: 'ስልክ',
             email: 'ኢሜይል',
             hours: 'የሥራ ሰዓት',
-            map: 'ካርታውን ክፈት',
+            map: 'ካርታውን ይክፈቱ',
             notPublished: 'እስካሁን አልታተመም',
             partiesTitle: 'የጉዳይ ተከራካሪዎች',
             partiesText: 'ሠራተኞች ክሳቸውን በየእኔ ፖርታል፣ በአገልጋይ የሠራተኛ ፖርታል ያቀርባሉ፣ ይከታተላሉ፣ ለፍርድ ቤቱም መልስ ይሰጣሉ።',
@@ -338,7 +338,7 @@ const publicSite = {
             // :time already reads "ከቀኑ 8:16" (the part of the day carries its own ከ).
             stale: ':time ጀምሮ አልተሻሻለም',
             fullscreen: 'ሙሉ ማያ',
-            exitFullscreen: 'ከሙሉ ማያ ውጣ',
+            exitFullscreen: 'ከሙሉ ማያ ይውጡ',
         },
     },
 };

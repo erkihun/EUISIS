@@ -19,6 +19,7 @@ use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +30,7 @@ use Modules\DailyWork\Domain\Models\DailyActivityLog;
 use Modules\DailyWork\Domain\Models\DailyActivityReviewerAssignment;
 use Modules\Grievance\Contracts\Data\CommitteeType;
 use Modules\Grievance\Domain\Models\GrievanceCommittee;
+use Modules\Performance\Application\Notifications\PerformanceNotification;
 use Modules\Performance\Application\Services\DevelopmentPlanService;
 use Modules\Performance\Application\Services\EmployeeAgreementService;
 use Modules\Performance\Application\Services\EmployeeScoreCalculator;
@@ -39,6 +41,7 @@ use Modules\Performance\Application\Services\PerformanceAppealService;
 use Modules\Performance\Application\Services\PerformanceCalibrationService;
 use Modules\Performance\Application\Services\PerformanceCycleService;
 use Modules\Performance\Application\Services\PerformancePlanService;
+use Modules\Performance\Application\Services\PerformanceReminders;
 use Modules\Performance\Application\Services\PerformanceResultService;
 use Modules\Performance\Application\Services\PerformanceReviewService;
 use Modules\Performance\Application\Services\PlanCascadeService;
@@ -1459,4 +1462,110 @@ test('files are served under the management middleware, the employee downloads t
     $this->actingAs($this->admin)->post(route('performance.cycles.store'), [])->assertNotFound();
     $this->actingAs($this->u1)->get(route('employee.performance.index'))->assertNotFound();
     $this->actingAs($this->admin)->get(route('performance.settings.index'))->assertOk();
+});
+
+// ── Notices and reminders ───────────────────────────────────────────────────
+
+function epNoticed(User $user, string $kind): bool
+{
+    return Notification::sent($user, PerformanceNotification::class)->contains(fn (PerformanceNotification $notice) => $notice->kind === $kind);
+}
+
+test('notices: plan steps reach the in-scope approvers and the submitter, never the submitter as approver', function (): void {
+    Notification::fake();
+    $plans = app(PerformancePlanService::class);
+    $plan = $plans->create(['cycle_id' => $this->cycle->id, 'plan_type' => 'ORGANIZATION', 'organization_id' => $this->orgA->id, 'title' => 'Bureau plan 2026'], $this->admin);
+    $objective = $plans->addObjective($plan, ['code' => 'SO1', 'title_en' => 'Faster services', 'weight' => 100, 'objective_type' => 'STRATEGIC'], $this->admin);
+    $plans->addTarget($objective, ['kpi_id' => $this->kCases->id, 'target_value' => 1000, 'weight' => 100], $this->admin);
+
+    $plans->submit($plan, $this->admin);
+    expect(epNoticed($this->approver, 'plan_submitted'))->toBeTrue()
+        ->and(epNoticed($this->admin, 'plan_submitted'))->toBeFalse()   // the submitter cannot approve
+        ->and(epNoticed($this->adminB, 'plan_submitted'))->toBeFalse(); // another organization
+
+    $plans->returnToDraft($plan->fresh(), 'Weights need another look.', $this->approver);
+    expect(epNoticed($this->admin, 'plan_returned'))->toBeTrue();
+
+    $plans->submit($plan->fresh(), $this->admin);
+    $plans->approve($plan->fresh(), $this->approver);
+    expect(epNoticed($this->admin, 'plan_approved'))->toBeTrue();
+});
+
+test('notices: the manager hears when the employee accepts or returns an agreement, the committee when an appeal is filed', function (): void {
+    epCascade();
+    epActivateCycle();
+    Notification::fake();
+    $service = app(EmployeeAgreementService::class);
+
+    $accepted = $service->create($this->e1, EmployeeAssignment::query()->where('employee_id', $this->e1->id)->firstOrFail(), $this->cycle->fresh(), $this->manager);
+    $service->submitToEmployee($accepted, $this->manager);
+    $service->acknowledge($accepted->fresh(), $this->u1);
+    expect(epNoticed($this->manager, 'agreement_acknowledged'))->toBeTrue();
+
+    $returned = $service->create($this->e2, EmployeeAssignment::query()->where('employee_id', $this->e2->id)->firstOrFail(), $this->cycle->fresh(), $this->manager);
+    $service->submitToEmployee($returned, $this->manager);
+    $service->returnAgreement($returned->fresh(), 'The second target is not mine.', $this->u2);
+    expect(epNoticed($this->manager, 'agreement_returned_by_employee'))->toBeTrue();
+
+    $service->approve($accepted->fresh(), $this->manager);
+    $result = epYearEnd($accepted->fresh());
+    app(PerformanceResultService::class)->finalize($result, $this->admin);
+    app(PerformanceResultService::class)->release($result->fresh(), $this->admin);
+    $memberEmployee = epEmployee('EP-C', 'chair@ep.test', $this->orgA, $this->directorate, $this->position);
+    $chair = epUser(PerformanceRoles::APPEAL_COMMITTEE_ROLE, PerformanceRoles::APPEAL_COMMITTEE_PERMISSIONS, 'chair@ep.test');
+    $committee = GrievanceCommittee::query()->create(['organization_id' => $this->orgA->id, 'committee_type' => CommitteeType::PerformanceAppeal->value, 'name_en' => 'Appeal committee', 'status' => 'active']);
+    $committee->members()->create(['employee_id' => $memberEmployee->id, 'role' => 'chairperson', 'status' => 'active', 'effective_from' => '2026-01-01']);
+
+    app(PerformanceAppealService::class)->file($result->fresh(), 'The error-rate figure excludes cases returned by the receiving bureau.', null, $this->u1);
+    expect(epNoticed($chair, 'appeal_filed'))->toBeTrue()
+        ->and(epNoticed($this->admin, 'appeal_filed'))->toBeFalse(); // may decide in scope, but the appeal has a committee
+});
+
+test('reminders: waiting agreements and plans on the 3rd day then weekly; self-assessment when the window opens and closes', function (): void {
+    expect(collect(range(0, 22))->filter(fn (int $day) => PerformanceReminders::dueOn($day))->values()->all())->toBe([3, 7, 14, 21]);
+
+    epCascade();
+    epActivateCycle();
+    $service = app(EmployeeAgreementService::class);
+    $waiting = $service->create($this->e2, EmployeeAssignment::query()->where('employee_id', $this->e2->id)->firstOrFail(), $this->cycle->fresh(), $this->manager);
+    $service->submitToEmployee($waiting, $this->manager); // 2026-06-15
+    // A plan of organization B waiting for approval (its own cycle and approver).
+    $approverB = epUser('EP Admin', [], null, $this->orgB);
+    $cycleB = app(PerformanceCycleService::class)->create(['code' => 'FY2026B', 'name_en' => 'FY 2026 B', 'organization_id' => $this->orgB->id, 'start_date' => '2026-01-01', 'end_date' => '2026-12-31'], $this->adminB);
+    $plans = app(PerformancePlanService::class);
+    $plan = $plans->create(['cycle_id' => $cycleB->id, 'plan_type' => 'ORGANIZATION', 'organization_id' => $this->orgB->id, 'title' => 'Health bureau plan'], $this->adminB);
+    $objective = $plans->addObjective($plan, ['code' => 'H1', 'title_en' => 'Records kept', 'weight' => 100, 'objective_type' => 'STRATEGIC'], $this->adminB);
+    $plans->addTarget($objective, ['kpi_id' => $this->kCases->id, 'target_value' => 10, 'weight' => 100], $this->adminB);
+    $plans->submit($plan, $this->adminB);
+    $active = epAgreement($this->e1);
+    $this->cycle->forceFill(['yearend_review_start_date' => '2026-06-20', 'yearend_review_end_date' => '2026-06-30'])->save();
+
+    Notification::fake();
+    $this->travelTo('2026-06-17 08:00'); // day 2: nothing yet
+    $this->artisan('performance:send-reminders')->assertSuccessful();
+    Notification::assertNothingSent();
+
+    $this->travelTo('2026-06-18 08:00'); // day 3
+    $this->artisan('performance:send-reminders')->assertSuccessful();
+    expect(epNoticed($this->u2, 'agreement_waiting_employee'))->toBeTrue()
+        ->and(epNoticed($approverB, 'plan_review_overdue'))->toBeTrue()
+        ->and(epNoticed($this->adminB, 'plan_review_overdue'))->toBeFalse()  // its submitter
+        ->and(epNoticed($this->approver, 'plan_review_overdue'))->toBeFalse(); // another organization
+
+    Notification::fake();
+    $this->travelTo('2026-06-20 08:00'); // window opens; day 5 for the waiting items
+    $this->artisan('performance:send-reminders')->assertSuccessful();
+    expect(epNoticed($this->u1, 'self_assessment_open'))->toBeTrue()
+        ->and(epNoticed($this->u2, 'agreement_waiting_employee'))->toBeFalse();
+
+    Notification::fake();
+    $this->travelTo('2026-06-28 08:00'); // two days before it closes
+    $this->artisan('performance:send-reminders')->assertSuccessful();
+    expect(epNoticed($this->u1, 'self_assessment_closing'))->toBeTrue();
+
+    // Submitted: no more self-assessment reminders.
+    app(PerformanceReviewService::class)->employeeSubmit($active->fresh(), ReviewType::YearEnd, ['employee_self_assessment' => 'Done.'], $this->u1);
+    Notification::fake();
+    $this->artisan('performance:send-reminders')->assertSuccessful();
+    expect(epNoticed($this->u1, 'self_assessment_closing'))->toBeFalse();
 });

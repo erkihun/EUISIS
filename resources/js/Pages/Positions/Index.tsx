@@ -13,7 +13,7 @@ import { toast } from '@/lib/toast';
 import { localizedName } from '@/utils/localizedName';
 import type { OrganizationSummary } from '@/types/organizationUnit';
 
-import { FilterField, FilterPanel, Input, ListPagination, Select, badgeClassName, buttonClassName, cx, tableBodyClassName, tableCellClampClassName, tableCellClassName, tableClassName, tableContainerClassName, tableHeadClassName, tableRowClassName, TableTools } from '@/Components/ui';
+import { FilterField, FilterPanel, Input, ListPagination, Select, badgeClassName, buttonClassName, cx, tableBodyClassName, tableCellClampClassName, tableCellClassName, tableClassName, tableContainerClassName, tableHeadClassName, tableHeaderCellClassName, tableRowClassName, TableTools } from '@/Components/ui';
 import AppActionMenu from '@/Components/ui/AppActionMenu';
 
 type EstablishmentSummary = {
@@ -409,14 +409,14 @@ export default function PositionsIndex({
                             </p>
                             {/* One group of rows per code: the code once, then every position that carries it. */}
                             <div className="max-h-[28rem] overflow-auto rounded-md border border-(--app-border)">
-                                <table className="min-w-full text-left text-sm">
+                                <table className={tableClassName}>
                                     <caption className="sr-only">{t('positions.repeatedOldCodesTitle')}</caption>
-                                    <thead className="sticky top-0 z-10 bg-(--app-surface-muted)">
+                                    <thead className={cx(tableHeadClassName, 'sticky top-0 z-10')}>
                                         <tr>
-                                            <th scope="col" className="px-3 py-2 text-xs font-semibold text-(--app-muted-foreground)">{t('positions.columnOldPositionNumber')}</th>
-                                            <th scope="col" className="px-3 py-2 text-xs font-semibold text-(--app-muted-foreground)">{t('positions.standardName')}</th>
-                                            <th scope="col" className="px-3 py-2 text-xs font-semibold text-(--app-muted-foreground)">{t('positions.organizationUnit')}</th>
-                                            <th scope="col" className="px-3 py-2 text-xs font-semibold text-(--app-muted-foreground)">{t('positions.organization')}</th>
+                                            <th scope="col" className={tableHeaderCellClassName}>{t('positions.columnOldPositionNumber')}</th>
+                                            <th scope="col" className={tableHeaderCellClassName}>{t('positions.standardName')}</th>
+                                            <th scope="col" className={tableHeaderCellClassName}>{t('positions.organizationUnit')}</th>
+                                            <th scope="col" className={tableHeaderCellClassName}>{t('positions.organization')}</th>
                                         </tr>
                                     </thead>
                                     {repeatedOldCodes.items.map((item) => {
@@ -429,7 +429,7 @@ export default function PositionsIndex({
                                                 {rows.map((position, index) => (
                                                     <tr key={position?.id ?? 'hidden'} className={index > 0 ? 'border-t border-dashed border-(--app-border)' : undefined}>
                                                         {index === 0 && (
-                                                            <th scope="rowgroup" rowSpan={rows.length} className="w-44 px-3 py-2 align-top font-normal">
+                                                            <th scope="rowgroup" rowSpan={rows.length} className={cx(tableCellClassName, 'w-44 align-top font-normal')}>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => showRepeatedCode(item)}
@@ -443,7 +443,7 @@ export default function PositionsIndex({
                                                         )}
                                                         {position ? (
                                                             <>
-                                                                <td className="px-3 py-2">
+                                                                <td className={tableCellClassName}>
                                                                     <Link
                                                                         href={route('positions.show', position.id)}
                                                                         title={position.job_position_code}
@@ -455,15 +455,15 @@ export default function PositionsIndex({
                                                                         <span className={cx(badgeClassName('neutral'), 'ml-2')}>{t('common.inactive')}</span>
                                                                     )}
                                                                 </td>
-                                                                <td className="px-3 py-2 text-(--app-muted-foreground)">
+                                                                <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')}>
                                                                     {position.unit_name_en ? localizedName(position.unit_name_en, position.unit_name_am, locale) : '—'}
                                                                 </td>
-                                                                <td className="px-3 py-2 text-(--app-muted-foreground)">
+                                                                <td className={cx(tableCellClassName, 'text-(--app-muted-foreground)')}>
                                                                     {position.organization_name_en ? organizationName(position.organization_name_en, position.organization_name_am) : '—'}
                                                                 </td>
                                                             </>
                                                         ) : (
-                                                            <td colSpan={3} className="px-3 py-2 text-xs italic text-(--app-muted-foreground)">
+                                                            <td colSpan={3} className={cx(tableCellClassName, 'text-xs italic text-(--app-muted-foreground)')}>
                                                                 {t('positions.repeatedOldCodeHidden').replace(':count', item.hidden.toLocaleString())}
                                                             </td>
                                                         )}

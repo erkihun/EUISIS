@@ -116,6 +116,22 @@ const MODULE_TABLE_READERS = [
         // The Situation Room case summary counts discipline cases by status within scope (totals only).
         'app/Services/SituationRoom/Analytics/CaseSummaryAnalytics.php' => 'reporting',
     ],
+    'Leave' => [
+        // Situation Room's leave panel counts requests and days by status and type within scope (totals only).
+        'app/Services/SituationRoom/Analytics/LeaveAnalytics.php' => 'reporting',
+        // The attention list counts leave requests waiting past their decision time (totals only).
+        'app/Services/SituationRoom/Analytics/CriticalAttentionAnalytics.php' => 'reporting',
+    ],
+    'WorkExperience' => [
+        // Situation Room's work experience panel counts requests by status within scope (totals only).
+        'app/Services/SituationRoom/Analytics/WorkExperienceAnalytics.php' => 'reporting',
+    ],
+    'Reporting' => [
+        // Situation Room's institutional reporting panel counts obligations by status within scope (totals only).
+        'app/Services/SituationRoom/Analytics/InstitutionalReportingAnalytics.php' => 'reporting',
+        // The attention list counts required reports still missing past their due time (totals only).
+        'app/Services/SituationRoom/Analytics/CriticalAttentionAnalytics.php' => 'reporting',
+    ],
     'DailyWork' => [
         // Situation Room panels and the Intelligence service analysis aggregate daily logs and items (totals only).
         'app/Services/SituationRoom/Analytics/DailyOperationsAnalytics.php' => 'reporting',

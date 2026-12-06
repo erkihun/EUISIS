@@ -49,7 +49,7 @@ are recorded only where Transport code is exposed or touches shared code.
 | CON-4 | No DB backstop for one current assignment per employee. | FIXED (19d2616, partial unique index) |
 | CON-5 | Position occupancy counted inconsistently (assignments vs occupancies); import bypasses lock. | FIXED (f34fcd3) — decision: a position holds its approved establishment slots effective on the day, or one person without an establishment; occupants = current active assignments; every placement path uses `PositionCapacityService` |
 | CON-6 | Transfer rejection unlocked; can relabel approved/transferred applications. | FIXED (c9e399b) |
-| CON-7 | Discipline service takes no row locks → duplicate decisions/deliveries/cases. | OPEN — discipline module is uncommitted WIP; reported to owner, not changed |
+| CON-7 | Discipline service takes no row locks → duplicate decisions/deliveries/cases. | FIXED 2026-12-06 — every case transaction locks the case row and re-reads its status (`lockUnchanged`), appeal steps re-read the appeal under the lock; stale-copy test in DisciplinaryAppealTest. Opening stays unlocked: an employee may have several cases, and a double submit leaves a second draft the officer discontinues |
 | CON-8 | Settlement finalize vs transaction reversal race → provider paid for reversed meal. | FIXED (2a6c349) |
 | CON-9 | Provider ledger written outside scan transaction; no unique per transaction; reversals never debited. | FIXED (be720f9) |
 | CON-10 | Duplicate employees by national ID (hash index not unique). | FIXED (be16ee8) — audit found no shared IDs on the development data; partial unique index, migration stops with NEEDS_DATA_REVIEW on duplicates. Keyed hash (D-1) still open |

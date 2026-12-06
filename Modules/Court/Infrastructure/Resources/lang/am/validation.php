@@ -12,7 +12,7 @@ return [
     'in' => 'የተመረጠው :attribute ትክክለኛ አይደለም።',
     'digits' => ':attribute :digits አሃዝ መሆን አለበት።',
     'regex' => 'የ:attribute ቅርጸት ትክክለኛ አይደለም።',
-    'mimes' => ':attribute የ:values አይነት ፋይል መሆን አለበት።',
+    'mimes' => ':attribute የ:values ዓይነት ፋይል መሆን አለበት።',
     'min' => [
         'string' => ':attribute ቢያንስ :min ቁምፊዎች መሆን አለበት።',
         'numeric' => ':attribute ቢያንስ :min መሆን አለበት።',
@@ -38,8 +38,8 @@ return [
         'national_id_number' => 'የብሔራዊ መታወቂያ ቁጥር',
         'password' => 'የይለፍ ቃል',
         'password_confirmation' => 'የይለፍ ቃል ማረጋገጫ',
-        'is_lawyer' => 'የጠበቃ/አቃቢ ህግ ምርጫ',
-        'lawyer_document' => 'የጠበቃ/አቃቢ ህግ ማረጋገጫ ሰነድ',
+        'is_lawyer' => 'የጠበቃ/ዐቃቤ ሕግ ምርጫ',
+        'lawyer_document' => 'የጠበቃ/ዐቃቤ ሕግ ማረጋገጫ ሰነድ',
         'code' => 'ኮድ',
     ],
 ];

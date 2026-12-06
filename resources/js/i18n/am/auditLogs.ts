@@ -281,7 +281,7 @@ const auditLogs = {
         cafeteria_transaction_holiday_rejected: 'ቅኝ ውድቅ ተደርጓል (ሕዝባዊ በዓል)',
         cafeteria_transaction_holiday_scan: 'የበዓል ቅኝ',
         cafeteria_transaction_reversed: 'የካፌቴሪያ ግብይት ተሰርዟል',
-        cafeteria_scan_processed: 'ቅኝ ተሰርቷል',
+        cafeteria_scan_processed: 'የካፌቴሪያ ቅኝት ተከናውኗል',
         cafeteria_scan_duplicate_blocked: 'ድጋሚ ቅኝ ታግዷል',
         cafeteria_scan_provider_access_denied: 'የአቅራቢ መዳረሻ ተከልክሏል',
         cafeteria_scan_days_consumed: 'ቀናት ተጠቅሰዋል',
@@ -383,7 +383,7 @@ const auditLogs = {
         // Vacancy Applications
         vacancy_application_submitted: 'የክፍት የሥራ መደብ ማመልከቻ ቀርቧል',
         vacancy_application_withdrawn: 'የክፍት የሥራ መደብ ማመልከቻ ተወስዷል',
-        vacancy_application_screened: 'የክፍት የሥራ መደብ ማመልከቻ ተቃኝቷል',
+        vacancy_application_screened: 'የክፍት የሥራ መደብ ማመልከቻ ተጣርቷል',
         vacancy_application_shortlisted: 'የክፍት የሥራ መደብ ማመልከቻ ተዘርዝሯል',
         vacancy_application_selected: 'የክፍት የሥራ መደብ ማመልከቻ ተመርጧል',
         vacancy_application_rejected: 'የክፍት የሥራ መደብ ማመልከቻ ተቀባይነት አላገኘም',

@@ -52,7 +52,7 @@ return [
         'settings_saved' => 'ቅንብሮቹ ተቀምጠዋል።',
     ],
     'notifications' => [
-        'action' => 'ክፈት',
+        'action' => 'ይክፈቱ',
         'submitted_subject' => 'የሥራ ልምድ ጥያቄ :reference',
         'submitted_body' => 'የሥራ ልምድ ማስረጃ ጥያቄ ውሳኔዎን እየጠበቀ ነው።',
         'accepted_subject' => 'የሥራ ልምድ ጥያቄዎ ተቀባይነት አግኝቷል',
@@ -86,7 +86,7 @@ return [
         'signature' => 'ፊርማ',
         'seal' => 'ማኅተም',
         'verify' => 'የማረጋገጫ ኮድ፦ :code። ይህን ማስረጃ የሰጠው ተቋም በዚህ ኮድ ትክክለኛነቱን ያረጋግጣል።',
-        'print' => 'አትም',
+        'print' => 'ያትሙ',
         'years' => ':n ዓመት',
         'months' => ':n ወር',
         'days' => ':n ቀን',

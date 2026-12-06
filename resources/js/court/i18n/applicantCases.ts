@@ -28,7 +28,7 @@ const applicantCases = {
         review: 'ግምገማ',
         evidence_size_note: 'እያንዳንዱ ማስረጃ ፋይል ከ 5MB መብለጥ የለበትም።',
         case_number_format_hint: '(የክስ ዓይነት መለያ / ባለ 5 አሃዝ ተከታታይ ቁጥር / የዓመቱ የመጨረሻ 2 አሃዞች)።',
-        remove_row: 'ረድፉን አስወግድ',
+        remove_row: 'ረድፉን ያስወግዱ',
         files_hint: 'PDF፣ Word ወይም የምስል ፋይሎች፣ እያንዳንዳቸው እስከ 4 MB።',
         receipt_access_code: 'የመግቢያ ኮድ',
         receipt_documents: 'ሰነዶች',
@@ -38,7 +38,7 @@ const applicantCases = {
         receipt_none_uploaded: 'ምንም አልተጫነም።',
         receipt_not_provided: 'አልተገለጸም',
         receipt_no_phone: 'ስልክ የለም',
-        receipt_print: 'ደረሰኙን አትም',
+        receipt_print: 'ደረሰኙን ያትሙ',
         receipt_generated_on: 'የተዘጋጀበት ጊዜ፦',
     },
 } as const;

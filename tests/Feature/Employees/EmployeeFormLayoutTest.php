@@ -487,3 +487,23 @@ it('shows and updates ethnicity only for an editor allowed to see personal ident
 
     expect($employee->refresh()->ethnicity)->toBe('Sidama');
 });
+
+it('moves English nationality values into the English field and leaves Amharic ones alone', function (): void {
+    $org = flOrg('FL-NAT');
+    $english = flEmployeeIn($org);
+    $other = flEmployeeIn($org);
+    $amharic = flEmployeeIn($org);
+    $alreadyEnglish = flEmployeeIn($org);
+
+    Employee::query()->whereKey($english->id)->update(['nationality' => 'Ethiopian']);
+    Employee::query()->whereKey($other->id)->update(['nationality' => 'Kenyan']);
+    Employee::query()->whereKey($amharic->id)->update(['nationality' => 'ኢትዮጵያዊ']);
+    Employee::query()->whereKey($alreadyEnglish->id)->update(['nationality' => 'Ethiopian', 'nationality_en' => 'Typed by HR']);
+
+    (require database_path('migrations/2026_12_06_110000_move_english_nationality_to_nationality_en.php'))->up();
+
+    expect($english->refresh()->only(['nationality', 'nationality_en']))->toBe(['nationality' => 'ኢትዮጵያዊ', 'nationality_en' => 'Ethiopian'])
+        ->and($other->refresh()->only(['nationality', 'nationality_en']))->toBe(['nationality' => null, 'nationality_en' => 'Kenyan'])
+        ->and($amharic->refresh()->only(['nationality', 'nationality_en']))->toBe(['nationality' => 'ኢትዮጵያዊ', 'nationality_en' => null])
+        ->and($alreadyEnglish->refresh()->only(['nationality', 'nationality_en']))->toBe(['nationality' => 'Ethiopian', 'nationality_en' => 'Typed by HR']);
+});

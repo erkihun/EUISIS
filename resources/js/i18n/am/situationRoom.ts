@@ -100,7 +100,7 @@ export default {
     attentionRulesOff: 'የዘገየ፣ የጭማሪ እና የመደጋገም ፍተሻዎች ደንቦቻቸው በሕዝብ አስተያየት ቅንብሮች እስኪቀመጡ ድረስ አይሠሩም።',
     toneInfo: 'መረጃ',
     toneWarning: 'ደንቡ ደርሷል',
-    showMatching: 'እነዚህን አሳይ',
+    showMatching: 'እነዚህን ያሳዩ',
     recordAction: 'እርምጃ ይመዝግቡ',
 
     summaryTitle: 'የአመራር ማጠቃለያ',

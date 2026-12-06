@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\Employee;
 use App\Models\ApiEndpointDefinition;
+use App\Models\Employee;
 use App\Models\ExternalApplication;
 use App\Models\IdCard;
 use App\Models\User;

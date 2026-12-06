@@ -8,6 +8,7 @@ use App\Enums\AssignmentStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Services\Positions\PositionCapacityService;
+use App\Services\Positions\PositionLockService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,7 @@ final readonly class EndAssignment
 
         $this->capacity->releaseOccupancyForAssignment((string) $current->getKey(), $reason, Carbon::instance($endDate));
         // The vacated position locks again (ADR 0055).
-        app(\App\Services\Positions\PositionLockService::class)->settle($current->position_id === null ? null : (string) $current->position_id);
+        app(PositionLockService::class)->settle($current->position_id === null ? null : (string) $current->position_id);
 
         return $current;
     }

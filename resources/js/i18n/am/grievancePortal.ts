@@ -5,7 +5,7 @@ const grievancePortal = {
     respondent: 'ቅሬታው የሚመለከተው ሰው፣ የሥራ ክፍል ወይም ውሳኔ', amendment_reason: 'የማስተካከያ ምክንያት', save_draft: 'ረቂቅ ያስቀምጡ', submit: 'ቅሬታ ያቅርቡ',
     open: 'ክፍት ጉዳዮች', drafts: 'ረቂቆች / ማስተካከያዎች', awaiting_response: 'መረጃ የተጠየቀባቸው', decision_issued: 'ውሳኔ የተሰጠባቸው',
     information: 'የመረጃ ጥያቄዎች', response: 'የእርስዎ ምላሽ', respond: 'ምላሽ ይላኩ', evidence: 'ደጋፊ ማስረጃ', letters: 'ይፋዊ ደብዳቤዎች',
-    outcome: 'ውጤት እና ይግባኝ', appeal: 'ይግባኝ አቅርብ', accept: 'ውጤቱን ተቀብሎ ይዝጉ', accept_help: 'ውጤቱን መቀበል ቅሬታውን ይዘጋል። ከመቀጠልዎ በፊት የተሰጠውን ደብዳቤ ያንብቡ።',
+    outcome: 'ውጤት እና ይግባኝ', appeal: 'ይግባኝ ያቅርቡ', accept: 'ውጤቱን ተቀብሎ ይዝጉ', accept_help: 'ውጤቱን መቀበል ቅሬታውን ይዘጋል። ከመቀጠልዎ በፊት የተሰጠውን ደብዳቤ ያንብቡ።',
     requested_remedy: 'የሚጠይቁት መፍትሔ', requested_remedy_help: 'ቅሬታውን የሚፈታው ምን ዓይነት ውሳኔ ወይም እርማት እንደሆነ ይግለጹ።',
     file_rejected: 'አልተያያዘም (PDF ብቻ፣ ቢበዛ 2 MB)',
     prior_step: 'መጀመሪያ ለቅርብ ኃላፊዎ ያቀረቡት', prior_step_help: 'ቅሬታ ለኮሚቴው የሚቀርበው ጉዳዩን ለቅርብ ኃላፊዎ ወይም ለሥራ መሪዎ በጽሑፍ አቅርበው ካልተፈታ በኋላ ብቻ ነው። ከዚያ ቀን ጀምሮ በ10 የሥራ ቀናት ውስጥ ያቅርቡ።',
@@ -19,7 +19,7 @@ const grievancePortal = {
     // Application form (stepped)
     create_description: 'በደንብ ቁጥር 201/2018 መሠረት ቅሬታ ለተቋምዎ የቅሬታ አጣሪ ኮሚቴ ይቀርባል። አራት አጭር ደረጃዎች፤ ረቂቁን በማንኛውም ጊዜ ማስቀመጥ ይችላሉ።',
     edit_description: 'ማመልከቻውን አስተካክለው እንደገና ይላኩ፣ ወይም እንደ ረቂቅ ያስቀምጡት።',
-    step_of: 'ደረጃ :n ከ :total', next: 'ይቀጥሉ', back: 'ተመለስ', edit_step: 'ይቀይሩ',
+    step_of: 'ደረጃ :n ከ :total', next: 'ይቀጥሉ', back: 'ይመለሱ', edit_step: 'ይቀይሩ',
     steps: { matter: 'ጉዳዩ', before: 'ከኮሚቴው በፊት', remedy: 'መፍትሔ፣ አድራሻ እና ሰነዶች', review: 'አረጋግጠው ይላኩ' },
     step_help: {
         matter: 'ቅሬታው ስለ ምን እንደሆነ፣ መቼ እንደተፈጸመ እና ማንን ወይም ምንን እንደሚመለከት።',

@@ -2,7 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { CycleForm, type CycleData, type Option } from '@/Components/assessmentOversight/CycleForm';
-import { named, oversightHref, type Cycle as ShellCycle } from '@/Components/assessmentOversight/shell';
+import { PageErrors, named, oversightHref, type Cycle as ShellCycle } from '@/Components/assessmentOversight/shell';
 import { Section, Table, dangerLinkBtn, filterInputCls, pageCls, primaryBtn, secondaryBtn, smallBtn, smallPrimaryBtn, tdCls, thCls } from '@/Components/performance/ui';
 import { useConfirm } from '@/Components/ConfirmProvider';
 import { badgeClassName, TableTools } from '@/Components/ui';
@@ -71,6 +71,7 @@ export default function OversightCycle({ cycle, participants, organizations, eli
             </div>} />}>
             <Head title={named(cycle, locale)} />
             <div className={pageCls}>
+                <PageErrors />
                 <Section title={t('assessmentOversight.cycleSections.settings')}>
                     <CycleForm cycle={cycle} types={types} policies={policies} employeeStatuses={employeeStatuses} />
                 </Section>

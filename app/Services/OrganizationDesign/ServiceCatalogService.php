@@ -185,6 +185,16 @@ class ServiceCatalogService
      */
     private function only(array $data): array
     {
-        return array_intersect_key($data, array_flip(self::FIELDS));
+        $fields = array_intersect_key($data, array_flip(self::FIELDS));
+        // name_en is NOT NULL in the table but optional on the form: it takes the Amharic name.
+        if (array_key_exists('name_en', $fields) && blank($fields['name_en'])) {
+            if (filled($fields['name_am'] ?? null)) {
+                $fields['name_en'] = $fields['name_am'];
+            } else {
+                unset($fields['name_en']); // keep the name already stored
+            }
+        }
+
+        return $fields;
     }
 }

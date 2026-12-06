@@ -469,6 +469,7 @@ return [
         'depends_on' => 'የሚጠብቀው እንቅስቃሴ',
         'service' => 'አገልግሎት',
         'name_en' => 'ስም (እንግሊዝኛ)',
+        'name_am' => 'ስም (አማርኛ)',
         'service_classification' => 'የአገልግሎት ምደባ',
         'cpc_classification' => 'የCPC ማጣቀሻ',
         'functions' => 'ተግባራት',

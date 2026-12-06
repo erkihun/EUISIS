@@ -17,7 +17,7 @@ return [
         'hierarchy_changes' => 'የተዋረድ ለውጦች ሪፖርት', 'card_status' => 'የመታወቂያ ካርድ ሁኔታ ሪፖርት', 'card_coverage' => 'የካርድ ሽፋን ሪፖርት',
         'expiring_cards' => 'ጊዜያቸው የሚያልፍ ካርዶች ሪፖርት', 'lost_damaged_replaced' => 'የጠፉ፣ የተበላሹና የተተኩ ካርዶች ሪፖርት',
         'credential_status' => 'የካርድ የማረጋገጫ መለያ ሁኔታ ሪፖርት', 'data_quality' => 'የመረጃ ጥራት ሪፖርት', 'user_access' => 'የተጠቃሚዎች መዳረሻ ሪፖርት',
-        'organization_scope' => 'የተቋም ወሰን ሪፖርት', 'audit' => 'የኦዲት ሪፖርት', 'api_client_usage' => 'የAPI ደንበኞች አጠቃቀም ሪፖርት',
+        'organization_scope' => 'የተቋም ወሰን ሪፖርት', 'audit' => 'የኦዲት ሪፖርት', 'api_client_usage' => 'የAPI ተጠቃሚ ሥርዓቶች አጠቃቀም ሪፖርት',
         'webhook_deliveries' => 'የዌብሁክ መልእክቶች ሪፖርት', 'security_events' => 'የደህንነት ክስተቶች ሪፖርት',
     ],
 

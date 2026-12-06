@@ -12,6 +12,7 @@ use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Support\Facades\Log;
 use Modules\Performance\Application\Notifications\PerformanceNotification;
 use Modules\Performance\Domain\Models\EmployeePerformanceAgreement;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Throwable;
 
 /** Sends EPMS notifications through the existing channels and on/off settings. */
@@ -55,5 +56,35 @@ final class PerformanceNotifier
         } catch (Throwable $exception) {
             Log::warning('Performance notification failed', ['kind' => $kind, 'exception' => $exception->getMessage()]);
         }
+    }
+
+    /**
+     * Every active holder of the permission that $mayReceive accepts (the
+     * caller checks scope and separation of duties, as for the action itself).
+     *
+     * @param  callable(User): bool  $mayReceive
+     * @return int users notified
+     */
+    public function toPermitted(string $permission, callable $mayReceive, string $kind, ?string $url = null): int
+    {
+        if (! $this->epms->enabled()) {
+            return 0;
+        }
+
+        try {
+            $users = User::query()->permission($permission)->where('status', 'active')->get();
+        } catch (PermissionDoesNotExist) {
+            return 0;
+        }
+
+        $sent = 0;
+        foreach ($users as $user) {
+            if ($mayReceive($user)) {
+                $this->toUser($user, $kind, $url);
+                $sent++;
+            }
+        }
+
+        return $sent;
     }
 }

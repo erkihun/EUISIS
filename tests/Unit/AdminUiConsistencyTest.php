@@ -87,29 +87,31 @@ it('keeps hand-rolled admin UI from growing', function (): void {
         'static table class' => 0,
         'hand-rolled primary button' => 0,
         'hand-rolled destructive button' => 0,
-        'hand-rolled select or textarea' => 1,
+        'hand-rolled select or textarea' => 0,
         // What is left sits almost entirely in files that carry uncommitted work (IdCards/Show,
         // IdCards/Preview, CardPrintExportModal, Grievances/Committees/Show); the rest is listed in
         // docs/admin-ui-consistency.md under "Remaining". Lower these as those files are cleaned.
-        'raw dark slate colour' => 102,
+        'raw dark slate colour' => 100,
         'raw gray border' => 20,
         'raw gray text' => 27,
         'hand-rolled pagination' => 0,
         'legacy form component' => 0,
-        // Three "leave this page?" guards (employee create, public site management, system settings).
-        'native confirm' => 3,
-        // IdCards/Show (uncommitted work).
+        // Four "leave this page?" guards (employee create, public site management, system settings,
+        // unsaved assessment answers); removing evidence went to useConfirm() on 2026-12-06.
+        'native confirm' => 4,
+        // IdCards/Show.
         'large radius' => 1,
         'one button per page' => 0,
         // The institution picker on an assessment cycle (a form, not a list filter).
         'search form outside the filter panel' => 1,
         // View switchers, not filters: the performance dashboard cycle and the
-        // daily-activity report type each change what the whole page shows.
-        'select that reloads the page' => 2,
+        // daily-activity report type each change what the whole page shows; so do the institution
+        // pickers on the letterheads and registry offices pages (whose records are being managed).
+        'select that reloads the page' => 4,
         // Table rows open their actions from AppActionMenu. What is left are text links in cards, detail
         // pages, form repeaters and the organization-design trees (ActivityTree, FunctionTree), plus the
         // PageHeader back link; lower this as those move to buttons or the menu.
-        'row action links outside the menu' => 113,
+        'row action links outside the menu' => 107,
         // The Ethiopian date-picker popover and the two ID-card print modals (uncommitted work) still portal.
         'hand-rolled dropdown' => 3,
         'entity-named row action' => 0,
@@ -155,6 +157,10 @@ it('lets the layout own page width: forms take the form measure, nothing narrows
     $allowedCentring = [
         'Pages/Assessments/Workspace/Assess.tsx', // the sticky save bar centres its own row inside a fixed strip
     ];
+    // Designers whose form sits beside a full-size print preview need the whole column.
+    $wideForms = [
+        'Pages/Letters/Letterheads/Form.tsx', // header/footer composer with the A4 preview beside it
+    ];
     $selfNarrowing = [];
     $formWithoutMeasure = [];
     $listOrDetailWithFormMeasure = [];
@@ -175,7 +181,7 @@ it('lets the layout own page width: forms take the form measure, nothing narrows
         }
         $kind = basename($relative, '.tsx');
         $hasFormMeasure = str_contains($source, 'contentWidth="form"');
-        if (in_array($kind, ['Create', 'Edit', 'Form'], true) && ! $hasFormMeasure) {
+        if (in_array($kind, ['Create', 'Edit', 'Form'], true) && ! $hasFormMeasure && ! in_array($relative, $wideForms, true)) {
             $formWithoutMeasure[] = $relative;
         }
         if (in_array($kind, ['Index', 'Show'], true) && $hasFormMeasure) {

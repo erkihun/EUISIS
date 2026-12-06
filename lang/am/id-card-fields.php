@@ -12,7 +12,7 @@ return [
     'email' => 'ኢሜይል',
     'address' => 'አድራሻ',
     'card_no' => 'የካርድ ቁጥር',
-    'signature' => 'የባለስልጣኑ ፊርማ',
+    'signature' => 'የባለሥልጣኑ ፊርማ',
     'emergency_contact_name' => 'የአስቸኳይ ጊዜ ተጠሪ ስም',
     'emergency_contact_phone' => 'የአስቸኳይ ጊዜ ተጠሪ ስልክ',
     'emergency_contact' => 'የአስቸኳይ ጊዜ ተጠሪ',

@@ -36,6 +36,13 @@ Schedule::command('cafeteria:sync-policy-statuses')->dailyAt('00:05')->withoutOv
 // reminders land close to the configured time; each is sent at most once.
 Schedule::command('daily-activities:send-reminders')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 
+// Performance actuals from approved daily activity and system sources (cards
+// issued, transfers; client ratings excluded). Idempotent: replaces the same rows.
+Schedule::command('performance:sync-actuals')->dailyAt('02:10')->withoutOverlapping()->onOneServer();
+// Performance reminders: agreements and plans waiting on someone (3rd day, then
+// weekly) and self-assessment windows opening or closing in two days.
+Schedule::command('performance:send-reminders')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
+
 // Database backups themselves run independently under the infrastructure scheduler.
 Schedule::command('backup:health --monitor')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 

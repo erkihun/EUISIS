@@ -22,6 +22,7 @@ use Modules\Cafeteria\Domain\Models\OrganizationCafeteriaAccess;
 use Modules\Entitlements\Domain\Models\ServiceProvider;
 use Modules\Entitlements\Domain\Models\ServiceType;
 use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\IdCards\Domain\Models\IdCard;
 use Modules\Providers\Contracts\ReadModels\ProviderRecord;
 use Modules\Providers\Domain\Models\Provider;
@@ -169,7 +170,7 @@ final class CafeteriaScenario
         return $this->policy($organization, $subsidy, $policy);
     }
 
-    /** @return array{0: Employee, 1: IdCard, 2: EmployeeAssignment} */
+    /** @return array{0: Employee, 1: IdCardRecord, 2: EmployeeAssignment} the card as other modules see it */
     public function employee(Organization $organization, string $from = '2026-01-01', ?string $to = null): array
     {
         $employee = Employee::query()->create([
@@ -193,7 +194,7 @@ final class CafeteriaScenario
             'public_card_uuid' => (string) Str::uuid(),
         ]);
 
-        return [$employee->fresh(), $card, $assignment];
+        return [$employee->fresh(), IdCardRecord::query()->findOrFail($card->id), $assignment];
     }
 
     public function assignEmployee(Employee $employee, Organization $organization, string $from, ?string $to = null, bool $current = true): EmployeeAssignment

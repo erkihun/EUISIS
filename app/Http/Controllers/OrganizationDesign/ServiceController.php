@@ -242,8 +242,9 @@ class ServiceController extends Controller
         return [
             'organizationFunctions' => $organizationId === null ? [] : OrganizationFunction::query()->where('organization_id', $organizationId)->orderBy('path')
                 ->get(['id', 'code', 'title_en', 'title_am', 'depth'])->map->only(['id', 'code', 'title_en', 'title_am', 'depth'])->all(),
-            'organizationUnits' => $organizationId === null ? [] : OrganizationUnit::query()->where('organization_id', $organizationId)->orderBy('name_en')->limit(500)
-                ->get(['id', 'code', 'name_en', 'name_am'])->map->only(['id', 'code', 'name_en', 'name_am'])->all(),
+            'organizationUnits' => $organizationId === null ? [] : $this->unitsInHierarchyOrder($organizationId),
+            'functionsHref' => $organizationId !== null && request()->user()?->can('organization-functions.viewAny')
+                ? route('organization-design.functions.index', ['organization_id' => $organizationId]) : null,
             'classifications' => $this->classificationOptions(ServiceClassification::SCHEME_LOCAL),
             'cpcClassifications' => $this->classificationOptions(ServiceClassification::SCHEME_CPC),
             'isicOptions' => IsicActivity::query()->where('is_active', true)->orderBy('isic_code')->limit(1000)
@@ -252,6 +253,45 @@ class ServiceController extends Controller
             'beneficiaryTypes' => ServiceBeneficiaryType::values(),
             'deliveryChannels' => ServiceDeliveryChannel::values(),
         ];
+    }
+
+    /**
+     * The institution's units as the structure reads: each parent followed by
+     * its children (by sort order, then code), so the owning-unit list follows
+     * the hierarchy instead of the alphabet. Units whose parent is outside the
+     * list are treated as roots.
+     *
+     * @return list<array{id: string, code: string, name_en: string, name_am: string|null}>
+     */
+    private function unitsInHierarchyOrder(string $organizationId): array
+    {
+        $units = OrganizationUnit::query()->where('organization_id', $organizationId)
+            ->orderBy('sort_order')->orderBy('code')->limit(500)
+            ->get(['id', 'parent_unit_id', 'code', 'name_en', 'name_am']);
+        $ids = $units->pluck('id')->flip();
+        $children = $units->groupBy(fn (OrganizationUnit $u) => $u->parent_unit_id !== null && $ids->has($u->parent_unit_id) ? $u->parent_unit_id : '');
+
+        $ordered = [];
+        $seen = [];
+        $walk = function (string $parentKey) use (&$walk, &$ordered, &$seen, $children): void {
+            foreach ($children->get($parentKey, collect()) as $unit) {
+                if (isset($seen[$unit->id])) {
+                    continue;
+                }
+                $seen[$unit->id] = true;
+                $ordered[] = $unit->only(['id', 'code', 'name_en', 'name_am']);
+                $walk($unit->id);
+            }
+        };
+        $walk('');
+        // A cycle in bad data leaves units unreached: list them at the end rather than drop them.
+        foreach ($units as $unit) {
+            if (! isset($seen[$unit->id])) {
+                $ordered[] = $unit->only(['id', 'code', 'name_en', 'name_am']);
+            }
+        }
+
+        return $ordered;
     }
 
     /** @return list<array{id: string, code: string, name_en: string, name_am: string|null}> */

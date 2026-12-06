@@ -1,4 +1,5 @@
 <?php
+
 // Disables the role-walkthrough QA accounts. They cannot be deleted (audit_logs reference them).
 use App\Models\User;
 use App\Models\UserOrganizationScope;

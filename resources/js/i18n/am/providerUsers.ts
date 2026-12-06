@@ -93,7 +93,7 @@ const providerUsers = {
     noPermissionsOffered: 'የዚህ አቅራቢ አገልግሎቶች የተጠቃሚ የመዳረሻ መብት አያስፈልጋቸውም።',
     selectProviderFirst: 'የመዳረሻ መብቶቹን ለማየት አቅራቢ ይምረጡ።',
     sectionPassword: 'የመጀመሪያ የይለፍ ቃል',
-    passwordGenerate: 'የአንድ ጊዜ የይለፍ ቃል ፍጠር (የሚመከር)',
+    passwordGenerate: 'የአንድ ጊዜ የይለፍ ቃል ይፍጠሩ (የሚመከር)',
     passwordGenerateHelp: 'ከተቀመጠ በኋላ አንድ ጊዜ ይታይዎታል፤ በደህንነት እንዲያስረክቡ።',
     passwordManual: 'የይለፍ ቃል ያስገቡ',
     passwordHelp: 'በየትኛውም መንገድ ባለቤቱ በመጀመሪያ መግቢያ አዲስ የይለፍ ቃል መምረጥ አለበት።',

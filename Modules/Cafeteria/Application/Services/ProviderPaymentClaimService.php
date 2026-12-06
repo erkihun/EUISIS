@@ -29,7 +29,7 @@ final readonly class ProviderPaymentClaimService
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS rejected_transactions', [$rejected])
             ->selectRaw('SUM(CASE WHEN status = ? THEN COALESCE(subsidy_amount_applied, 0) ELSE 0 END) AS subsidy_payable', [$accepted])
             ->selectRaw('SUM(CASE WHEN status = ? THEN COALESCE(subsidy_amount_applied, 0) ELSE 0 END) AS reversal_amount', [$reversed])
-            ->selectRaw('SUM(COALESCE(employee_payable_amount, 0)) AS employee_payable')
+            ->selectRaw('SUM(CASE WHEN status = ? THEN COALESCE(employee_payable_amount, 0) ELSE 0 END) AS employee_payable', [$accepted])
             ->selectRaw('SUM(CASE WHEN status = ? THEN COALESCE(consumed_days_count, 0) ELSE 0 END) AS consumed_days', [$accepted])
             ->first();
 
@@ -51,8 +51,10 @@ final readonly class ProviderPaymentClaimService
             'total_payable_to_provider' => round($totalSubsidyPayable, 2),
             'total_consumed_days' => (int) ($totals->consumed_days ?? 0),
             'total_food_orders_served' => $this->servedOrdersCount($provider, $period['start'], $period['end']),
+            // A reversal turns an accepted transaction into a reversed one, so it has
+            // already left the accepted total: shown for information, never subtracted again.
             'reversal_amount' => round($reversalAmount, 2),
-            'net_payable_amount' => round($totalSubsidyPayable - $reversalAmount, 2),
+            'net_payable_amount' => round($totalSubsidyPayable, 2),
         ];
     }
 

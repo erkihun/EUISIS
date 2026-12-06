@@ -30,7 +30,7 @@ const roles = {
     cannotDeleteSuperAdmin: 'የሱፐር አስተዳዳሪ ሚና ሊሰረዝ አይችልም',
     cannotAssignPermissionsNotice: 'ይህ ሚና የሚሰጣቸውን የመዳረሻ መብቶች የመቀየር መብት የለዎትም። አሁንም ስሙን መቀየር ይችላሉ።',
     selectAll: 'ሁሉንም ይምረጡ',
-    deselectAll: 'ሁሉንም ሰርዝ',
+    deselectAll: 'ሁሉንም ይሰርዙ',
     noRoles: 'ምንም ሚና አልተገለጸም',
     searchRoles: 'ሚናዎችን ይፈልጉ…',
 } as const;

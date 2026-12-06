@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Modules\Grievance\Providers;
 
 use App\Enums\CodeRuleEntityType;
+use App\Models\User;
 use App\Services\CodeGeneration\CodeRuleTargetRegistry;
 use App\Support\NotificationPresenter;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;

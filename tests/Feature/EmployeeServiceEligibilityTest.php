@@ -19,6 +19,7 @@ use Modules\Entitlements\Domain\Models\ServiceType;
 use Modules\IdCards\Application\Adapters\CardBasedServiceEligibility;
 use Modules\IdCards\Application\Services\EmployeeServiceEligibilityService;
 use Modules\IdCards\Contracts\Data\CardStatus;
+use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 use Modules\IdCards\Domain\Models\IdCard;
 
 function serviceEmployee(EmployeeStatus $status = EmployeeStatus::Active): Employee
@@ -129,7 +130,7 @@ it('does not create a service transaction or deduct quota for a blocked card', f
 
     expect(fn () => app(RecordServiceTransactionAction::class)->execute(
         $employee,
-        $card,
+        IdCardRecord::query()->findOrFail($card->id),
         $serviceType,
         $provider,
         $entitlement,
@@ -197,7 +198,7 @@ function quotaFixture(int $limit): array
         'quota_limit' => $limit, 'quota_used' => 0,
     ]);
 
-    return [$employee, $card, $serviceType, $provider, $entitlement];
+    return [$employee, IdCardRecord::query()->findOrFail($card->id), $serviceType, $provider, $entitlement];
 }
 
 it('never takes quota past its limit, even from a stale entitlement copy', function (): void {

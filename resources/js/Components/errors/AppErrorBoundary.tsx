@@ -17,7 +17,7 @@ type AppErrorBoundaryState = {
  */
 const FALLBACK_TEXT = {
     en: { title: 'Something went wrong', body: 'The page failed to load. Please try refreshing.', reload: 'Reload page' },
-    am: { title: 'ችግር አጋጥሟል', body: 'ገጹ ሊከፈት አልቻለም። እባክዎ ገጹን እንደገና ይጫኑ።', reload: 'ገጹን እንደገና ጫን' },
+    am: { title: 'ችግር አጋጥሟል', body: 'ገጹ ሊከፈት አልቻለም። እባክዎ ገጹን እንደገና ይጫኑ።', reload: 'ገጹን እንደገና ይጫኑ' },
 };
 
 function AppErrorFallback({ error }: { error: Error }) {

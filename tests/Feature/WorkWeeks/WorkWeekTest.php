@@ -20,6 +20,7 @@ use App\Services\Calendar\WorkWeekAssignmentService;
 use App\Services\Calendar\WorkWeekResolver;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Modules\DailyWork\Application\Services\DailyActivityCalendarService;
 use Modules\DailyWork\Contracts\Data\DailyActivityDayStatus;
 use Modules\Leave\Application\Services\LeaveDayCounter;
@@ -146,7 +147,7 @@ it('closes the week in force the day before a new one starts and refuses an earl
 
     expect(fn () => $service->assign(['subject_type' => WorkWeekAssignment::SUBJECT_ORGANIZATION, 'subject_id' => $this->health->id,
         'work_week_schedule_id' => wwSchedule('mon_fri')->id, 'effective_from' => '2026-11-20'], $this->catalog))
-        ->toThrow(Illuminate\Validation\ValidationException::class);
+        ->toThrow(ValidationException::class);
 });
 
 it('counts a Saturday morning as half a leave day', function (): void {

@@ -10,7 +10,7 @@ const committeeSeats = {
     membershipsHint: 'አሁን የሚያገለግሉባቸው ኮሚቴዎች፣ ከዚያም ቀደም ሲል ያገለገሉባቸው የሥራ ዘመኖች።',
     noMemberships: 'የማንኛውም ኮሚቴ አባል አይደሉም።',
     profileHint: 'በቅሬታ ሰሚ፣ በዲሲፕሊን እና በሌሎች ኮሚቴዎች ያለዎት አባልነት።',
-    openMyCommittees: 'የእኔ ኮሚቴዎችን ክፈት',
+    openMyCommittees: 'የእኔ ኮሚቴዎችን ይክፈቱ',
     serving: 'በማገልገል ላይ',
     pendingApproval: 'ኮሚቴው መጽደቅን እየጠበቀ ነው',
     ended: 'አብቅቷል',
@@ -37,7 +37,7 @@ const committeeSeats = {
     received: 'የደረሰበት',
     due: 'የማብቂያ ቀን',
     charged: 'ክስ የቀረበበት',
-    open: 'ክፈት',
+    open: 'ይክፈቱ',
     roles: { chairperson: 'ሰብሳቢ', writer: 'ጸሐፊ', member: 'አባል', secretary: 'ጸሐፊ', investigator: 'መርማሪ' },
     types: {
         grievance: 'የቅሬታ ሰሚ ኮሚቴ',

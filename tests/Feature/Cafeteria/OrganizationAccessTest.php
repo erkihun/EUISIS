@@ -69,3 +69,29 @@ test('12 location exceptions are respected both ways', function (): void {
     $access->locationExceptions()->update(['is_allowed' => true]);
     expect(($this->scan)($card, $this->s->main, '2026-09-22 12:00')['allowed'])->toBeTrue();
 });
+
+test('a scan at a cafeteria the employee is not assigned to says they have no permission there, and names their own', function (): void {
+    $this->s->enroll($this->org, '150.00', $this->s->branch, crossLocation: false);
+    [$employee, $card] = $this->s->employee($this->org);
+
+    app()->setLocale('en');
+    $result = ($this->scan)($card, $this->s->main);
+
+    expect($result['allowed'])->toBeFalse()
+        ->and($result['denial_reason'])->toBe('location_not_allowed')
+        ->and($result['denial_message'])->toContain($employee->full_name.' is not assigned to this cafeteria and has no permission to use it.')
+        ->and($result['denial_message'])->toContain('Assigned cafeteria: '.$this->s->branch->name_en);
+
+    app()->setLocale('am');
+    expect(($this->scan)($card, $this->s->main, '2026-09-22 12:00')['denial_message'])->toContain('እዚህ አገልግሎት ማግኘት አይችሉም');
+});
+
+test('an organization with no access to the cafeteria gets the same plain answer', function (): void {
+    $this->s->enroll($this->org, '150.00', $this->s->main);
+    $other = $this->s->organization('Organization 3');
+    $this->s->policy($other, '150.00');
+    [, $card] = $this->s->employee($other);
+
+    app()->setLocale('en');
+    expect(($this->scan)($card, $this->s->main)['denial_message'])->toContain('has no permission to use it');
+});

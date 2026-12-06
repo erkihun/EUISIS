@@ -25,6 +25,7 @@ use Modules\Cafeteria\Domain\Enums\CafeteriaTransactionStatus;
 use Modules\Cafeteria\Domain\Enums\CafeteriaUsageMode;
 use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
+use Modules\Cafeteria\Domain\Models\OrganizationCafeteriaAccess;
 use Modules\IdCards\Contracts\ReadModels\IdCardRecord;
 
 /**
@@ -44,6 +45,13 @@ class CafeteriaQrScanService
 {
     /** Resolution failures that mean "this organization may not eat here". */
     private const ACCESS_DENIALS = ['no_cafeteria_access', 'location_not_allowed', 'no_service_assignment', 'cafeteria_not_in_network'];
+
+    /**
+     * The cafeteria works, but the employee's organization is not assigned to
+     * it: the counter says plainly that the employee may not eat here, and
+     * where they may (the reason code stays for audit and reports).
+     */
+    private const NOT_ASSIGNED_HERE = ['no_cafeteria_access', 'location_not_allowed', 'no_service_assignment'];
 
     public function __construct(
         private readonly CafeteriaEligibilityService $eligibility,
@@ -132,7 +140,11 @@ class CafeteriaQrScanService
                 );
             }
 
-            return $this->deny($resolution->reason, $employee, $card, $this->denialMessage($resolution->reason));
+            $message = in_array($resolution->reason, self::NOT_ASSIGNED_HERE, true)
+                ? $this->notAssignedHereMessage($employee, $resolution->employeeOrganizationId(), $serviceAt)
+                : $this->denialMessage($resolution->reason);
+
+            return $this->deny($resolution->reason, $employee, $card, $message);
         }
 
         // ── Cafeteria availability + employee entitlement ────────────────────
@@ -261,6 +273,25 @@ class CafeteriaQrScanService
         $message = __($key);
 
         return $message === $key ? null : $message;
+    }
+
+    private function notAssignedHereMessage(?Employee $employee, ?string $organizationId, Carbon $date): string
+    {
+        $name = $employee?->full_name ?: __('cafeteria-policy.denial.this_employee');
+        $own = $organizationId === null ? null : OrganizationCafeteriaAccess::query()
+            ->where('organization_id', $organizationId)
+            ->whereNotNull('primary_cafeteria_id')
+            ->effectiveOn($date)
+            ->with('primaryCafeteria')
+            ->first()?->primaryCafeteria;
+
+        $message = __('cafeteria-policy.denial.not_assigned_here', ['name' => $name]);
+        if ($own !== null) {
+            $ownName = app()->getLocale() === 'am' ? ($own->name_am ?: $own->name_en) : ($own->name_en ?: $own->name_am);
+            $message .= ' '.__('cafeteria-policy.denial.assigned_cafeteria', ['cafeteria' => $ownName]);
+        }
+
+        return $message;
     }
 
     private function existingTransaction(string $column, string $value): ?CafeteriaTransaction

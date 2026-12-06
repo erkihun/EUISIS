@@ -10,6 +10,7 @@ use Modules\Cafeteria\Domain\Models\CafeteriaMenu;
 use Modules\Cafeteria\Domain\Models\CafeteriaProviderLedgerEntry;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
+use Modules\IdCards\Domain\Models\IdCard;
 use Modules\Providers\Domain\Models\ProviderUser;
 use Tests\Support\CafeteriaScenario;
 
@@ -31,7 +32,7 @@ beforeEach(function (): void {
     ]);
     $this->scan = fn (string $nonce) => $this->actingAs($this->operator, 'provider')->post(route('provider.portal.scan.store'), [
         'provider_id' => $this->s->main->id,
-        'qr_token' => app(CardQrPayloadService::class)->buildStableQrUrl($this->card),
+        'qr_token' => app(CardQrPayloadService::class)->buildStableQrUrl(IdCard::query()->findOrFail($this->card->id)),
         'scan_nonce' => $nonce, 'usage_mode' => 'single_day',
     ]);
 });

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Grievance\Application\Services;
 
 use App\Contracts\SmsGateway;
-use App\Models\Employee;
 use App\Models\User;
 use App\Services\Branding\BrandingService;
 use App\Services\Employees\EmployeeUserResolver;
@@ -56,7 +55,7 @@ final class CommitteeMembershipNotifier
     private function notify(GrievanceCommittee $committee, GrievanceCommitteeMember $member, string $kind): void
     {
         $employee = $member->relationLoaded('employee') ? $member->employee : $member->employee()->first();
-        if (! $employee instanceof Employee) {
+        if ($employee === null) {
             return;
         }
         $nameEn = (string) $committee->name_en;

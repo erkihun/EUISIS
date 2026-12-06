@@ -45,6 +45,8 @@ use Modules\Performance\Domain\Models\PerformanceScoreAdjustment;
 use Modules\Performance\Domain\Models\PerformanceTargetAmendment;
 use Modules\Performance\Domain\Models\StrategicGoal;
 use Modules\Performance\Domain\Models\StrategicGoalAllocation;
+use Modules\Performance\Infrastructure\Console\SendPerformanceReminders;
+use Modules\Performance\Infrastructure\Console\SyncPerformanceActuals;
 
 /**
  * Everything the application needs to know about the Performance (EPMS)
@@ -102,5 +104,9 @@ final class PerformanceServiceProvider extends ServiceProvider
         DailyActivityItemRecord::resolveRelationUsing('performanceItem', fn (DailyActivityItemRecord $item): BelongsTo => $item->belongsTo(EmployeePerformanceItem::class, 'employee_performance_item_id'));
 
         NotificationPresenter::registerRenderer('performance', PerformanceNotification::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SyncPerformanceActuals::class, SendPerformanceReminders::class]);
+        }
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 // Creates (or refreshes) one QA account per role for the role-by-role E2E walkthrough.
 use App\Models\User;
 use App\Models\UserOrganizationScope;
@@ -11,7 +12,7 @@ use Spatie\Permission\Models\Role;
 // Set QA_PASSWORD for a known password; otherwise a random one is generated and written to qa-users.json.
 $password = getenv('QA_PASSWORD') ?: 'Qa!'.Str::random(18).'-9';
 $root = '01a0deef-ce0f-739e-841e-140ad65b3b59';      // Addis Ababa City Administration
-$psb  = '01a0deef-ce1e-7237-89b1-df18a0cdf27c';      // Public Service Bureau (hr.officer's org)
+$psb = '01a0deef-ce1e-7237-89b1-df18a0cdf27c';      // Public Service Bureau (hr.officer's org)
 $out = getenv('QA_OUT') ?: 'qa-users.json';
 
 $matrix = [];
@@ -23,13 +24,19 @@ try {
             break;
         }
     }
-} catch (Throwable $e) { echo 'matrix: '.$e->getMessage().PHP_EOL; }
+} catch (Throwable $e) {
+    echo 'matrix: '.$e->getMessage().PHP_EOL;
+}
 echo 'matrix roles: '.count($matrix).PHP_EOL;
 
 // Drift between the shipped matrix and the database.
 $dbRoles = Role::with('permissions')->get()->keyBy('name');
 foreach ($matrix as $name => $def) {
-    if (! isset($dbRoles[$name])) { echo "DRIFT missing-in-db: $name\n"; continue; }
+    if (! isset($dbRoles[$name])) {
+        echo "DRIFT missing-in-db: $name\n";
+
+        continue;
+    }
     $want = collect($def['permissions'] ?? [])->unique();
     $have = $dbRoles[$name]->permissions->pluck('name');
     $miss = $want->diff($have)->values();
@@ -38,7 +45,11 @@ foreach ($matrix as $name => $def) {
         echo "DRIFT perms: $name missing=".$miss->count().' extra='.$extra->count().' e.g. missing['.$miss->take(4)->implode(',').'] extra['.$extra->take(4)->implode(',').']'.PHP_EOL;
     }
 }
-foreach ($dbRoles as $name => $r) if ($matrix && ! isset($matrix[$name])) echo "DRIFT not-in-matrix: $name\n";
+foreach ($dbRoles as $name => $r) {
+    if ($matrix && ! isset($matrix[$name])) {
+        echo "DRIFT not-in-matrix: $name\n";
+    }
+}
 
 $employeeId = DB::table('employees')->where('employee_number', 'EMP-SRFQZPOK')->value('id');
 $accounts = [];
