@@ -30,8 +30,8 @@ return new class extends Migration
             $table->string('telegram_username', 64)->nullable();
             $table->string('telegram_name', 128)->nullable();
             $table->boolean('notices_enabled')->default(true);
-            $table->timestamp('linked_at');
-            $table->timestamp('last_notified_at')->nullable();
+            $table->dateTime('linked_at');
+            $table->dateTime('last_notified_at')->nullable();
             $table->timestamps();
         });
     }
