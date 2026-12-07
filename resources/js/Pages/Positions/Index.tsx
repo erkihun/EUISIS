@@ -244,34 +244,6 @@ export default function PositionsIndex({
         if (confirmed) router.post(route('positions.approve-establishments'), { position_ids: selected }, { preserveScroll: true, onSuccess: () => setSelected([]) });
     }
 
-    async function handleApproveEstablishment(position: PositionRow) {
-        const { confirmed } = await confirm({
-            title: t('positionEstablishments.approve'),
-            description: `${localizedName(position.title_en, position.title_am, locale)} · ${position.job_position_code}`,
-            confirmLabel: t('positionEstablishments.approve'),
-            cancelLabel: t('common.cancel'),
-            variant: 'default',
-        });
-        if (confirmed) router.post(route('positions.approve-establishment', position.id), {}, { preserveScroll: true });
-    }
-
-    async function handleUnlock(position: PositionRow) {
-        const { confirmed, reason } = await confirm({
-            title: t('positions.unlockConfirmTitle'),
-            description: t('positions.unlockConfirmBody').replace(':code', position.job_position_code),
-            confirmLabel: t('positions.unlock'),
-            cancelLabel: t('common.cancel'),
-            variant: 'default',
-            requireReason: true,
-            reasonLabel: t('positions.unlockReason'),
-        });
-        if (confirmed) router.post(route('positions.unlock', position.id), { reason }, { preserveScroll: true });
-    }
-
-    function handleLock(position: PositionRow) {
-        router.post(route('positions.lock', position.id), {}, { preserveScroll: true });
-    }
-
     async function handleArchive(position: PositionRow) {
         const { confirmed } = await confirm({
             title: t('confirmations.confirmDeleteTitle'),
@@ -320,7 +292,6 @@ export default function PositionsIndex({
         { label: t('positions.gradeLevel') },
         { label: t('positions.occupancyFilter') },
         { label: t('common.status') },
-        { label: t('positionEstablishments.establishment') },
         { label: t('positions.columnFlags') },
         { label: t('common.actions'), align: 'text-right' },
     ];
@@ -670,31 +641,6 @@ export default function PositionsIndex({
                                                 </td>
                                                 <td className={tableCellClassName}>
                                                     <StatusBadge status={position.is_active ? 'active' : 'inactive'} label={statusLabel(position.is_active ? 'active' : 'inactive')} />
-                                                </td>
-                                                <td className={tableCellClassName}>
-                                                    {position.establishment?.status === 'approved' ? (
-                                                        <div className="flex flex-wrap items-center gap-1.5">
-                                                            <span className={badgeClassName('success')}>
-                                                                <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-                                                                {t('positionEstablishments.statusApproved')}
-                                                            </span>
-                                                            {/* The assignment lock (ADR 0055): approved means locked until opened for one placement. */}
-                                                            <span className={badgeClassName(position.is_locked ? 'neutral' : 'warning')} title={t('positions.lockedHelp')}>
-                                                                {position.is_locked ? t('positions.locked') : t('positions.openForAssignment')}
-                                                            </span>
-                                                            {position.can.unlock && (position.is_locked ? (
-                                                                <button type="button" onClick={() => handleUnlock(position)} className={buttonClassName({ variant: 'outline', size: 'sm' })}>{t('positions.unlock')}</button>
-                                                            ) : (
-                                                                <button type="button" onClick={() => handleLock(position)} className={buttonClassName({ variant: 'ghost', size: 'sm' })}>{t('positions.lock')}</button>
-                                                            ))}
-                                                        </div>
-                                                    ) : can.approve_establishment ? (
-                                                        <button type="button" onClick={() => handleApproveEstablishment(position)} className={buttonClassName({ variant: 'outline', size: 'sm' })}>
-                                                            {t('positionEstablishments.approve')}
-                                                        </button>
-                                                    ) : (
-                                                        <span className="text-xs text-(--app-muted-foreground)">—</span>
-                                                    )}
                                                 </td>
                                                 {/* Flags: an old code that more than one position in the organization carries. */}
                                                 <td className={cx(tableCellClassName, 'whitespace-nowrap')}>
