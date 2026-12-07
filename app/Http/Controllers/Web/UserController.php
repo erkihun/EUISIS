@@ -50,6 +50,12 @@ class UserController extends Controller
         $search = trim($request->string('search')->toString());
         $status = $request->string('status')->toString();
         $role = $request->string('role')->toString();
+        $organizationOptions = $this->institutionFilterOptions($actor);
+        $organizationId = $request->string('organization_id')->toString();
+        // Only an institution the actor may see can be filtered on.
+        if (! $organizationOptions->contains('id', $organizationId)) {
+            $organizationId = '';
+        }
 
         $usersQuery = User::query()->with('roles');
         $this->organizationScopeService->applyUserScope($usersQuery, $actor);
@@ -67,7 +73,8 @@ class UserController extends Controller
                 });
             })
             ->when(in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('status', $status))
-            ->when($role !== '', fn ($query) => $query->whereHas('roles', fn ($roleQuery) => $roleQuery->where('name', $role)));
+            ->when($role !== '', fn ($query) => $query->whereHas('roles', fn ($roleQuery) => $roleQuery->where('name', $role)))
+            ->when($organizationId !== '', fn ($query) => $this->whereBelongsToInstitution($query, $organizationId));
 
         /*
          * Paginated rather than loaded whole. Each row costs four policy
@@ -115,7 +122,9 @@ class UserController extends Controller
                 'search' => $search,
                 'status' => in_array($status, ['active', 'inactive'], true) ? $status : '',
                 'role' => $role,
+                'organization_id' => $organizationId,
             ],
+            'organizationOptions' => $organizationOptions->values()->all(),
             // Role names the actor may filter by, drawn from the roles actually
             // present on the users they can see.
             'roleOptions' => Role::query()->orderBy('name')->pluck('name')->all(),
@@ -124,6 +133,57 @@ class UserController extends Controller
                 'create' => $actor->can('create', User::class),
             ],
         ]);
+    }
+
+    /**
+     * Institutions offered in the users-list filter: every active one for an
+     * unrestricted actor, otherwise only those inside the actor's scope.
+     *
+     * @return Collection<int, array{id: string, name: string}>
+     */
+    private function institutionFilterOptions(User $actor): Collection
+    {
+        $amharic = app()->getLocale() === 'am';
+
+        return Organization::query()
+            ->where('status', 'active')
+            ->when(
+                ! $this->organizationScopeService->isUnrestricted($actor),
+                fn ($query) => $query->whereIn('id', $this->organizationScopeService->allowedOrganizationIds($actor)),
+            )
+            ->get(['id', 'name_en', 'name_am'])
+            ->map(fn (Organization $org): array => [
+                'id' => (string) $org->id,
+                'name' => (string) ($amharic ? ($org->name_am ?: $org->name_en) : ($org->name_en ?: $org->name_am)),
+            ])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+    }
+
+    /**
+     * Same rule as the Institution column: the user's own institution or an
+     * active scope; the linked employee's current assignment counts only for
+     * a user who has neither.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<User>  $query
+     */
+    private function whereBelongsToInstitution($query, string $organizationId): void
+    {
+        $query->where(function ($belongs) use ($organizationId): void {
+            $belongs->where('default_organization_id', $organizationId)
+                ->orWhereHas(
+                    'organizationScopes',
+                    fn ($scope) => $scope->active()->where('organization_id', $organizationId),
+                )
+                ->orWhere(function ($viaEmployee) use ($organizationId): void {
+                    $viaEmployee->whereNull('default_organization_id')
+                        ->whereDoesntHave('organizationScopes', fn ($scope) => $scope->active())
+                        ->whereIn('employee_id', EmployeeAssignment::query()
+                            ->select('employee_id')
+                            ->where('is_current', true)
+                            ->where('organization_id', $organizationId));
+                });
+        });
     }
 
     /**

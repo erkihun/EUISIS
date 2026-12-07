@@ -785,6 +785,7 @@ const am = {
         lastLogin: 'የመጨረሻ ግቤት',
         institution: 'ተቋም',
         noInstitution: 'ተቋም አልተመደበም',
+        allInstitutions: 'ሁሉም ተቋማት',
         deactivate: 'አቦይ',
         reactivate: 'ንቁ ያድርጉ',
         assignRoles: 'ሚናዎችን ይመድቡ',

@@ -30,13 +30,16 @@ type UserRow = {
 
 type Pagination = { current_page: number; last_page: number; per_page: number; total: number };
 
-type Filters = { search?: string; status?: string; role?: string };
+type Filters = { search?: string; status?: string; role?: string; organization_id?: string };
+
+type InstitutionOption = { id: string; name: string };
 
 export default function UsersIndex({
     users,
     users_pagination,
     filters,
     roleOptions,
+    organizationOptions,
     can,
     scopedUserManagement,
 }: {
@@ -44,6 +47,7 @@ export default function UsersIndex({
     users_pagination?: Pagination;
     filters: Filters;
     roleOptions: string[];
+    organizationOptions: InstitutionOption[];
     can: { create: boolean };
     scopedUserManagement: boolean;
 }) {
@@ -55,6 +59,7 @@ export default function UsersIndex({
         search: filters.search ?? '',
         status: filters.status ?? '',
         role: filters.role ?? '',
+        organization_id: filters.organization_id ?? '',
     });
 
     useEffect(() => {
@@ -62,6 +67,7 @@ export default function UsersIndex({
             search: filters.search ?? '',
             status: filters.status ?? '',
             role: filters.role ?? '',
+            organization_id: filters.organization_id ?? '',
         });
     }, [filters]);
 
@@ -165,6 +171,16 @@ export default function UsersIndex({
                         ))}
                     </Select>
                 </FilterField>
+                {organizationOptions.length > 1 && (
+                    <FilterField label={t('users.institution')}>
+                        <Select value={filterForm.data.organization_id} onChange={(e) => filterForm.setData('organization_id', e.target.value)}>
+                            <option value="">{t('users.allInstitutions')}</option>
+                            {organizationOptions.map((organization) => (
+                                <option key={organization.id} value={organization.id}>{organization.name}</option>
+                            ))}
+                        </Select>
+                    </FilterField>
+                )}
             </FilterPanel>
 
             <div className={tableContainerClassName}>
