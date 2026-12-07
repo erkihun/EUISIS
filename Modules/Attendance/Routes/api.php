@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Attendance\Http\Controllers\Api\DevicePunchController;
+use Modules\Attendance\Http\Controllers\Api\FaceCheckInController;
 use Modules\Attendance\Http\Middleware\AuthenticateAttendanceDevice;
 
 /*
@@ -20,4 +21,8 @@ Route::middleware([AuthenticateAttendanceDevice::class, 'throttle:attendance-dev
     ->group(function (): void {
         Route::get('/device', [DevicePunchController::class, 'show'])->name('device');
         Route::post('/punches', [DevicePunchController::class, 'store'])->name('punches.store');
+
+        // Check-in by face (ADR 0063 §8): only for devices registered with face_check, stored only after the face passed.
+        Route::post('/face/challenge', [FaceCheckInController::class, 'challenge'])->name('face.challenge');
+        Route::post('/face/check-ins', [FaceCheckInController::class, 'store'])->name('face.check-ins.store');
     });

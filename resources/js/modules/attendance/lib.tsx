@@ -34,8 +34,8 @@ export const DAY_STATUSES: DayStatus[] = ['absent', 'incomplete', 'late', 'prese
 
 export type CorrectionStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 export type DeviceStatus = 'active' | 'suspended' | 'revoked';
-export type Method = 'fingerprint' | 'face' | 'card' | 'qr';
-export const METHODS: Method[] = ['fingerprint', 'face', 'card', 'qr'];
+export type Method = 'fingerprint' | 'face' | 'card' | 'qr' | 'face_check';
+export const METHODS: Method[] = ['fingerprint', 'face', 'card', 'qr', 'face_check'];
 
 export interface AttendanceEmployee {
     id: string;

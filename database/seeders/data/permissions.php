@@ -1492,6 +1492,8 @@ return [
     ...require database_path('seeders/data/personnel-file-permissions.php'),
     // Attendance (ADR 0062).
     ...require database_path('seeders/data/attendance-permissions.php'),
+    // Face verification (ADR 0063).
+    ...require database_path('seeders/data/face-verification-permissions.php'),
     ...require database_path('seeders/data/pay-permissions.php'),
 
     // Employee Discipline — Regulation 201/2018 (docs/employee-discipline.md).

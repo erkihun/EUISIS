@@ -327,6 +327,16 @@ return [
             'Modules\Attendance\Domain\Models\AttendanceSetting',
         ],
     ],
+    'FaceVerification' => [
+        'home' => 'Modules/FaceVerification',
+        // Employee face verification: consent, encrypted templates, the check log and settings (ADR 0063).
+        'models' => [
+            'Modules\FaceVerification\Domain\Models\FaceConsent',
+            'Modules\FaceVerification\Domain\Models\FaceEnrollment',
+            'Modules\FaceVerification\Domain\Models\FaceVerificationAttempt',
+            'Modules\FaceVerification\Domain\Models\FaceVerificationSetting',
+        ],
+    ],
     'ServiceMonitoring' => [
         'home' => 'Modules/ServiceMonitoring',
         // Service Delivery Monitoring & Support (docs/service-monitoring.md).

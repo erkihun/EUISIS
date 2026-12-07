@@ -43,7 +43,7 @@ export default {
         noMatches: 'ከፍለጋው ጋር የሚስማማ የለም።',
         emptyInstitutions: 'የሚታይ ተቋም የለም',
         emptyInstitutionsHelp: 'የሚደርሱባቸው ተቋማት ሪፖርታቸው ከሚከተለው መስመር ጋር እዚህ ይዘረዘራሉ።',
-        openReportingLines: 'የተጠሪነት መስመሮች ገጽን ክፈት',
+        openReportingLines: 'የተጠሪነት መስመሮች ገጽን ይክፈቱ',
         lineFrom: 'ከ{unit}',
         lineTo: 'ወደ {unit}',
         primary: 'ዋና',

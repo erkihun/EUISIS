@@ -20,14 +20,15 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Cafeteria\Contracts\EmployeeCafeteriaActivity;
 use Modules\DailyWork\Contracts\Data\DailyActivityRoles;
-use Modules\Discipline\Contracts\DisciplineCases;
-use Modules\Grievance\Contracts\CommitteeSeats;
-use Modules\Leave\Contracts\EmployeeLeaveSummary;
-use Modules\Pay\Contracts\EmployeePayLookup;
 use Modules\DailyWork\Contracts\EmployeeDailyWork;
+use Modules\Discipline\Contracts\DisciplineCases;
 use Modules\Entitlements\Contracts\Data\EntitlementStatus;
 use Modules\Entitlements\Contracts\ReadModels\ServiceTransactionRecord;
+use Modules\Entitlements\Contracts\ReadModels\ServiceTypeRecord;
+use Modules\Grievance\Contracts\CommitteeSeats;
 use Modules\IdCards\Contracts\EmployeeCards;
+use Modules\Leave\Contracts\EmployeeLeaveSummary;
+use Modules\Pay\Contracts\EmployeePayLookup;
 use Modules\Performance\Contracts\EmployeePerformance;
 use Modules\Transfer\Contracts\EmployeeTransferActivity;
 use Modules\Transport\Contracts\EmployeeTransportActivity;
@@ -107,6 +108,11 @@ class EmployeePortalController extends Controller
                 'effective_to' => $e->effective_to?->toDateString(),
             ])
             ->all();
+        if (! collect($entitlements)->contains('service_code', 'cafeteria')
+            && ($cafeteria = $this->cafeteriaServingEmployee($employee->id, Carbon::today())) !== null) {
+            $entitlements[] = collect($cafeteria)->only(['id', 'service', 'service_am', 'service_code', 'effective_from', 'effective_to'])
+                ->merge(['quota_limit' => null, 'quota_used' => null])->all();
+        }
 
         // ── Transfer applications and open announcements ─────────────────────
         $transfers = app(EmployeeTransferActivity::class)->forEmployee($employee->id);
@@ -396,10 +402,56 @@ class EmployeePortalController extends Controller
             })
             ->all();
 
+        // The cafeteria serves by organization access + approved policy, not
+        // by entitlement rows: show its card whenever it serves the employee.
+        if (! collect($entitlements)->contains(fn (array $e): bool => $e['service_code'] === 'cafeteria' && $e['status'] === EntitlementStatus::Active)
+            && ($cafeteria = $this->cafeteriaServingEmployee($employee->id, $today)) !== null) {
+            $activity = null;
+            try {
+                $activity = app(EmployeeCafeteriaActivity::class)->forEmployee($employee->id, $today);
+            } catch (Throwable $th) {
+                Log::warning('Employee cafeteria activity failed', ['employee_id' => $employee->id, 'error' => $th->getMessage()]);
+            }
+            array_unshift($entitlements, [...$cafeteria, 'quota_limit' => null, 'quota_used' => null, 'activity' => $activity]);
+        }
+
         return Inertia::render('Employee/MyEntitlements', [
             'entitlements' => $entitlements,
             'has_employee' => true,
         ]);
+    }
+
+    /**
+     * The cafeteria card's head when the cafeteria module serves the employee
+     * today, in the shape of an entitlement row; null otherwise.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function cafeteriaServingEmployee(string $employeeId, Carbon $today): ?array
+    {
+        try {
+            $serving = app(EmployeeCafeteriaActivity::class)->servingCafeteria($employeeId, $today);
+        } catch (Throwable $th) {
+            Log::warning('Employee cafeteria standing unavailable', ['employee_id' => $employeeId, 'error' => $th->getMessage()]);
+
+            return null;
+        }
+        if ($serving === null) {
+            return null;
+        }
+
+        $type = ServiceTypeRecord::query()->where('code', 'cafeteria')->first(['name_en', 'name_am']);
+
+        return [
+            'id' => 'cafeteria-policy',
+            'status' => EntitlementStatus::Active,
+            'service' => $type?->name_en ?? 'Cafeteria',
+            'service_am' => $type?->name_am ?? 'ካፌቴሪያ',
+            'service_code' => 'cafeteria',
+            'provider' => app()->getLocale() === 'am' ? ($serving['cafeteria_am'] ?: $serving['cafeteria_en']) : ($serving['cafeteria_en'] ?: $serving['cafeteria_am']),
+            'effective_from' => $serving['effective_from'],
+            'effective_to' => $serving['effective_to'],
+        ];
     }
 
     private function buildServiceActivity(string $employeeId, ?string $serviceTypeId): array

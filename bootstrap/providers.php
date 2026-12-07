@@ -21,6 +21,7 @@ use Modules\Pay\Providers\PayServiceProvider;
 use Modules\Performance\Providers\PerformanceServiceProvider;
 use Modules\PersonnelFiles\Providers\PersonnelFilesServiceProvider;
 use Modules\Attendance\Providers\AttendanceServiceProvider;
+use Modules\FaceVerification\Providers\FaceVerificationServiceProvider;
 use Modules\Providers\Providers\ProvidersServiceProvider;
 use Modules\PublicComplaints\Providers\PublicComplaintsServiceProvider;
 use Modules\PublicSite\Providers\PublicSiteServiceProvider;
@@ -68,6 +69,8 @@ return [
     PersonnelFilesServiceProvider::class,
     // Employee attendance (ADR 0062). After DailyWork, Leave and IdCards: it reads their contracts.
     AttendanceServiceProvider::class,
+    // Employee face verification (ADR 0063). Attendance's face kiosk reads its contract.
+    FaceVerificationServiceProvider::class,
     PayServiceProvider::class,
     PublicSiteServiceProvider::class,
     RecruitmentServiceProvider::class,

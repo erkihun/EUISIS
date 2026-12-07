@@ -40,8 +40,16 @@ class AttendanceDevice extends Model
 
     public const STATUS_REVOKED = 'revoked';
 
-    /** card: the ID card's NFC credential; qr: the QR code printed on the ID card. */
-    public const METHODS = ['fingerprint', 'face', 'card', 'qr'];
+    /**
+     * card: the ID card's NFC credential; qr: the QR code printed on the ID card;
+     * face_check: the face checked by the platform itself (ADR 0063), a tablet kiosk's camera.
+     */
+    public const METHODS = ['fingerprint', 'face', 'card', 'qr', 'face_check'];
+
+    /** Methods a device may post in batches. A face_check check-in only comes through the face check endpoint, after the face passed. */
+    public const BATCH_METHODS = ['fingerprint', 'face', 'card', 'qr'];
+
+    public const FACE_CHECK = 'face_check';
 
     protected $table = 'attendance_devices';
 

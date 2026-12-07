@@ -14,6 +14,7 @@ use Modules\Cafeteria\Application\Services\CafeteriaSubsidyRuleResolver;
 use Modules\Cafeteria\Application\Services\Policy\CafeteriaPolicyResolver;
 use Modules\Cafeteria\Application\Services\WorkingDayCalendarService;
 use Modules\Cafeteria\Contracts\EmployeeCafeteriaActivity;
+use Modules\Cafeteria\Domain\Models\CafeteriaProvider;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransactionConsumedDay;
 use Modules\Cafeteria\Domain\Models\OrganizationCafeteriaAccess;
@@ -44,6 +45,77 @@ final class EmployeeCafeteriaActivityQuery implements EmployeeCafeteriaActivity
         return $this->platform->servesEmployeePortal()
             ? $this->fromPlatform($employee, $today)
             : $this->fromLocalRecords($employee, $today);
+    }
+
+    public function servingCafeteria(string $employeeId, CarbonInterface $today): ?array
+    {
+        $employee = Employee::query()->with('currentAssignment')->find($employeeId);
+        if ($employee === null) {
+            return null;
+        }
+        $today = Carbon::instance($today);
+
+        if ($this->platform->servesEmployeePortal()) {
+            $standing = $this->platform->entitlement((string) $employee->id) ?? [];
+            if (! ($standing['eligible'] ?? false)) {
+                return null;
+            }
+            $cafeteria = is_array($standing['cafeteria'] ?? null) ? $standing['cafeteria'] : [];
+
+            return [
+                'cafeteria_en' => $cafeteria['name_en'] ?? null,
+                'cafeteria_am' => $cafeteria['name_am'] ?? null,
+                'effective_from' => $standing['policy']['effective_from'] ?? null,
+                'effective_to' => $standing['policy']['effective_to'] ?? null,
+            ];
+        }
+
+        $cafeteria = $this->homeCafeteria($employee, $today);
+        if ($cafeteria === null) {
+            return null;
+        }
+
+        $resolution = $this->policies->resolve($employee, $cafeteria, $today);
+        if (! $resolution->resolved()) {
+            return null;
+        }
+
+        return [
+            'cafeteria_en' => $cafeteria->name_en,
+            'cafeteria_am' => $cafeteria->name_am,
+            'effective_from' => $resolution->policy->effective_from?->toDateString(),
+            'effective_to' => $resolution->policy->effective_to?->toDateString(),
+        ];
+    }
+
+    /**
+     * The cafeteria the employee's organization eats at: its primary
+     * cafeteria, or, for network-wide access without one, the network's
+     * main (then first) open cafeteria.
+     */
+    private function homeCafeteria(Employee $employee, Carbon $today): ?CafeteriaProvider
+    {
+        $organizationId = $employee->currentAssignment?->organization_id;
+        if ($organizationId === null) {
+            return null;
+        }
+
+        $access = OrganizationCafeteriaAccess::query()
+            ->where('organization_id', $organizationId)
+            ->effectiveOn($today)
+            ->with('primaryCafeteria')
+            ->orderByRaw('primary_cafeteria_id is null')
+            ->first();
+        if ($access === null) {
+            return null;
+        }
+
+        return $access->primaryCafeteria ?? CafeteriaProvider::query()
+            ->where('cafeteria_service_network_id', $access->cafeteria_service_network_id)
+            ->where('is_active', true)
+            ->orderByRaw("case when location_type = 'main' then 0 else 1 end")
+            ->orderBy('code')
+            ->first();
     }
 
     /**

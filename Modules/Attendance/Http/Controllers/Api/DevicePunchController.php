@@ -41,7 +41,7 @@ class DevicePunchController extends Controller
         $data = $request->validate([
             'punches' => ['required', 'array', 'min:1', 'max:'.PunchIntake::MAX_BATCH],
             'punches.*.event_id' => ['required', 'string', 'max:100', 'distinct'],
-            'punches.*.method' => ['required', 'string', 'in:'.implode(',', AttendanceDevice::METHODS)],
+            'punches.*.method' => ['required', 'string', 'in:'.implode(',', AttendanceDevice::BATCH_METHODS)],
             'punches.*.punched_at' => ['required', 'string', 'max:40', 'date'],
             'punches.*.employee_number' => ['nullable', 'string', 'max:64', 'required_unless:punches.*.method,card,qr'],
             'punches.*.card' => ['nullable', 'string', 'max:80', 'required_if:punches.*.method,card'],

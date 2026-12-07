@@ -32,6 +32,9 @@ return [
     'personnel_files' => (bool) env('FEATURE_PERSONNEL_FILES', true),
     // attendance - employee attendance: devices, check-ins, the calculated day, corrections (ADR 0062, Modules/Attendance/README.md).
     'attendance' => (bool) env('FEATURE_ATTENDANCE', true),
+    // face_verification - employee face verification: consent, enrolment, one-to-one checks with a head-turn challenge (ADR 0063, Modules/FaceVerification/README.md).
+    // The pages exist with this on; checks run only once an administrator switches the module's own setting on.
+    'face_verification' => (bool) env('FEATURE_FACE_VERIFICATION', true),
     // pay - pay and benefits: the salary scale, pay lines, allowances and the rates (ADR 0054, Modules/Pay/README.md).
     'pay' => (bool) env('FEATURE_PAY', true),
 
@@ -80,6 +83,7 @@ return [
         'work_experience' => ['work-experience.', 'employee.work-experience.'],
         'personnel_files' => ['personnel-files.'],
         'attendance' => ['attendance.', 'employee.attendance.', 'api.attendance.'],
+        'face_verification' => ['face-verification.', 'employee.face.', 'attendance.face-kiosk', 'api.attendance.face.'],
         'pay' => ['pay.', 'employee.pay.'],
     ],
 

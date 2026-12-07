@@ -8,7 +8,7 @@ work practice differs. Design and decisions:
 `docs/architecture/adr/0062-attendance-module.md`. User guide (Amharic):
 `docs/user-guide/am/32-attendance.md`.
 
-No biometric data reaches the server. A reader matches the finger or face
+From the readers, no biometric data reaches the server. A reader matches the finger or face
 itself and sends the employee number; a card reader sends the card reference
 of the employee's ID card (Modules/IdCards; only Active and Issued cards count);
 a QR reader sends the QR code printed on the ID card, parsed by the backbone
@@ -22,6 +22,14 @@ the tablet and is sent again every 30 seconds and when the connection returns
 (the event id makes a resend harmless). An accepted check-in comes back with
 the employee's name and number for the screen. The camera hook is the
 cafeteria's `useQrCamera` (as transport uses it).
+
+**Face kiosk** (`/attendance/face-kiosk`, no sign-in, ADR 0063 §8): a tablet
+registered with the `face_check` method. The employee types their number and
+looks at the camera; `Modules/FaceVerification` compares the face with the
+employee's enrolled face, and only then is the check-in stored, at the
+server's time. Nothing waits on the tablet (the face can only be compared on
+the server), and no picture is kept. `face_check` is refused on the batch
+reader API, so a device key alone cannot record a face check-in.
 
 ## Who does what
 

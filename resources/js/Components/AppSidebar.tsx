@@ -608,6 +608,10 @@ const navGroups: NavGroup[] = [
             { routeName: 'attendance.report', labelKey: 'attendance.nav.report', icon: FileChartIcon, permission: 'attendance.reports.view' },
             { routeName: 'attendance.devices.index', labelKey: 'attendance.nav.devices', icon: EyeScanIcon, permission: 'attendance.devices.manage', owns: ['attendance.devices.create', 'attendance.devices.show', 'attendance.devices.edit'] },
             { routeName: 'attendance.settings', labelKey: 'attendance.nav.settings', icon: SettingsIcon, permission: 'attendance.settings.manage', owns: ['attendance.settings.edit'] },
+            // Face verification (ADR 0063): consent, enrolment and the check log, used by the face kiosk.
+            { routeName: 'face-verification.index', labelKey: 'faceVerification.nav.enrollments', icon: UserCheckIcon, permission: 'face-verification.view', owns: ['face-verification.employees.show'] },
+            { routeName: 'face-verification.attempts.index', labelKey: 'faceVerification.nav.attempts', icon: HistoryIcon, permission: 'face-verification.attempts.view' },
+            { routeName: 'face-verification.settings', labelKey: 'faceVerification.nav.settings', icon: SettingsIcon, permission: 'face-verification.settings.manage' },
         ],
     },
     {
@@ -1167,6 +1171,7 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
         || (!features.work_experience && (routeName.startsWith('work-experience.') || routeName.startsWith('employee.work-experience.')))
         || (!features.personnel_files && routeName.startsWith('personnel-files.'))
         || (!features.attendance && (routeName.startsWith('attendance.') || routeName.startsWith('employee.attendance.')))
+        || (!features.face_verification && (routeName.startsWith('face-verification.') || routeName.startsWith('employee.face.')))
         || (!features.court_portal && routeName.startsWith('employee.court-cases'))
     );
     // Keep the existing permission contract, including independently permitted child links.
