@@ -3,11 +3,36 @@ import { useState } from 'react';
 import Button from '@/Components/Button';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
 import { Select } from '@/Components/ui';
+import SearchableSelect from '@/Components/ui/SearchableSelect';
 
 interface OrganizationOption {
     id: string;
     name: string;
     code: string;
+    logo_url?: string | null;
+}
+
+/** The institution's logo, or its first letter on a tinted disc when it has none. */
+function OrganizationLogo({ organization }: { organization: OrganizationOption }) {
+    const [broken, setBroken] = useState(false);
+
+    if (organization.logo_url && !broken) {
+        return (
+            <img
+                src={organization.logo_url}
+                alt=""
+                loading="lazy"
+                onError={() => setBroken(true)}
+                className="size-6 shrink-0 object-contain"
+            />
+        );
+    }
+
+    return (
+        <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center text-sm font-semibold text-primary">
+            {Array.from(organization.name.trim())[0] ?? '?'}
+        </span>
+    );
 }
 
 interface Props {
@@ -107,17 +132,19 @@ export default function DateRangeFilter({ filters, t }: Props) {
             {/* Hidden entirely when the viewer is scoped to one organization — a dropdown with a single choice is not a choice. */}
             {filters.organizationOptions.length > 1 && (
                 <div className="w-full sm:w-72">
-                    <Select
-                        aria-label={t('organizations.organization')}
+                    <SearchableSelect
                         value={form.data.organization_id}
                         disabled={applying}
-                        onChange={(event) => applyNow({ organization_id: event.target.value })}
-                    >
-                        <option value="">{t('dashboard.filters.allOrganizations')}</option>
-                        {filters.organizationOptions.map((organization) => (
-                            <option key={organization.id} value={organization.id}>{organization.name}</option>
-                        ))}
-                    </Select>
+                        placeholder={t('dashboard.filters.allOrganizations')}
+                        clearLabel={t('dashboard.filters.allOrganizations')}
+                        onChange={(value) => applyNow({ organization_id: value })}
+                        options={filters.organizationOptions.map((organization) => ({
+                            value: organization.id,
+                            label: organization.name,
+                            keywords: organization.code,
+                            icon: <OrganizationLogo organization={organization} />,
+                        }))}
+                    />
                 </div>
             )}
 

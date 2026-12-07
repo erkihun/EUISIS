@@ -148,7 +148,7 @@ class DashboardScopeService
         return $options;
     }
 
-    /** @return list<array{id: string, name: string, code: string}> */
+    /** @return list<array{id: string, name: string, code: string, logo_url: string|null}> */
     private function firstOrganizationOptions(Collection $accessibleOrganizationIds, bool $activeOnly = true): array
     {
 
@@ -161,13 +161,14 @@ class DashboardScopeService
             ->when($activeOnly, fn ($query) => $query->where('status', OrganizationStatus::Active->value))
             ->orderBy('name_en')
             ->limit(50)
-            ->get(['id', 'name_en', 'name_am', 'code'])
+            ->get(['id', 'name_en', 'name_am', 'code', 'logo_path'])
             ->map(fn (Organization $organization): array => [
                 'id' => $organization->id,
                 'name' => (string) ($amharic
                     ? ($organization->name_am ?: $organization->name_en)
                     : ($organization->name_en ?: $organization->name_am)),
                 'code' => $organization->code,
+                'logo_url' => $organization->logo_url,
             ])
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values()
