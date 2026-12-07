@@ -17,7 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AssignRolesRequest;
 use App\Http\Requests\UserStoreRequest;
 use App\Http\Requests\UserUpdateRequest;
-use App\Models\Employee;
+use App\Models\EmployeeAssignment;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
@@ -151,9 +151,13 @@ class UserController extends Controller
             ->groupBy('user_id')
             ->map(fn (Collection $rows) => $rows->pluck('organization_id')->all());
 
-        $employeeOrgIds = Employee::query()
-            ->whereIn('id', $users->pluck('employee_id')->filter()->all())
-            ->pluck('organization_id', 'id');
+        // Employees carry no organization column: their institution is the
+        // organization of their current assignment.
+        $employeeOrgIds = EmployeeAssignment::query()
+            ->whereIn('employee_id', $users->pluck('employee_id')->filter()->all())
+            ->where('is_current', true)
+            ->whereNotNull('organization_id')
+            ->pluck('organization_id', 'employee_id');
 
         $orgIdsByUser = [];
         foreach ($users as $user) {
