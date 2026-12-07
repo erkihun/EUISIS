@@ -969,6 +969,7 @@ const en = {
         lastLogin: 'Last Login',
         institution: 'Institution',
         noInstitution: 'No institution assigned',
+        allInstitutions: 'All institutions',
         deactivate: 'Deactivate',
         reactivate: 'Reactivate',
         assignRoles: 'Assign Roles',

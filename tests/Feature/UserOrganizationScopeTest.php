@@ -280,3 +280,39 @@ it('users list shows the institution each user belongs to', function (): void {
             ->where('users.1.institutions', []),
         );
 });
+
+it('users list filters by institution', function (): void {
+    $actor = scopeManager();
+    $home = makeScopeTestOrg();
+    $other = makeScopeTestOrg();
+
+    $byDefault = User::factory()->create(['name' => 'Fff By Default', 'default_organization_id' => $home->id]);
+    $byScope = User::factory()->create(['name' => 'Fff By Scope']);
+    UserOrganizationScope::query()->create([
+        'user_id' => $byScope->id,
+        'organization_id' => $home->id,
+        'scope_type' => OrganizationScopeType::Self,
+        'is_active' => true,
+        'effective_from' => now()->subDay()->toDateString(),
+    ]);
+    User::factory()->create(['name' => 'Fff Elsewhere', 'default_organization_id' => $other->id]);
+    User::factory()->create(['name' => 'Fff Unplaced']);
+
+    $this->actingAs($actor)
+        ->get(route('users.index', ['search' => 'Fff', 'organization_id' => $home->id]))
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.organization_id', (string) $home->id)
+            ->has('users', 2)
+            ->where('users.0.id', $byDefault->id)
+            ->where('users.1.id', $byScope->id)
+            ->where('organizationOptions', fn ($options) => collect($options)->contains('id', (string) $home->id)),
+        );
+
+    // An institution outside the options is ignored rather than trusted.
+    $this->actingAs($actor)
+        ->get(route('users.index', ['search' => 'Fff', 'organization_id' => 'not-an-institution']))
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.organization_id', '')
+            ->has('users', 4),
+        );
+});
