@@ -1,5 +1,5 @@
 import { cx, inputClassName } from '@euisis/ui';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale } from '@/hooks/useLocale';
 
@@ -10,9 +10,11 @@ export type SearchableSelectOption = {
     keywords?: string;
     /** Shown but not choosable, e.g. a position locked for assignment. */
     disabled?: boolean;
+    /** Drawn before the label in the list and in the closed field, e.g. an institution's logo. */
+    icon?: ReactNode;
 };
 
-type Row = { value: string; label: string; clear: boolean; disabled?: boolean };
+type Row = { value: string; label: string; clear: boolean; disabled?: boolean; icon?: ReactNode };
 
 /**
  * A select with a search box, for option lists that are already on the page.
@@ -32,6 +34,7 @@ export default function SearchableSelect({
     placeholder,
     searchPlaceholder,
     disabled = false,
+    clearLabel,
 }: {
     id?: string;
     value: string;
@@ -42,6 +45,8 @@ export default function SearchableSelect({
     /** Shown while the list is open and the search box is empty. */
     searchPlaceholder?: string;
     disabled?: boolean;
+    /** Text of the row that clears the choice; "Clear" when not given. */
+    clearLabel?: string;
 }) {
     const { t } = useLocale();
     const listId = useId();
@@ -67,8 +72,8 @@ export default function SearchableSelect({
     }, [options, query]);
 
     const rows: Row[] = [
-        ...(value ? [{ value: '', label: t('common.clear'), clear: true }] : []),
-        ...matches.map((option) => ({ value: option.value, label: option.label, clear: false, disabled: option.disabled === true })),
+        ...(value ? [{ value: '', label: clearLabel ?? t('common.clear'), clear: true }] : []),
+        ...matches.map((option) => ({ value: option.value, label: option.label, clear: false, disabled: option.disabled === true, icon: option.icon })),
     ];
 
     /*
@@ -160,6 +165,7 @@ export default function SearchableSelect({
     }
 
     const optionId = (index: number) => `${listId}-option-${index}`;
+    const fieldIcon = !open && selected?.icon ? selected.icon : null;
 
     return (
         <div className="relative">
@@ -173,7 +179,7 @@ export default function SearchableSelect({
                 aria-autocomplete="list"
                 aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
                 autoComplete="off"
-                className={cx(inputClassName, 'w-full truncate pr-9')}
+                className={cx(inputClassName, 'w-full truncate pr-9', fieldIcon != null && 'pl-10')}
                 disabled={disabled}
                 placeholder={open ? (searchPlaceholder ?? t('common.search')) : placeholder}
                 value={open ? query : (selected?.label ?? '')}
@@ -184,6 +190,9 @@ export default function SearchableSelect({
                 onKeyDown={onKeyDown}
                 onChange={(e) => { setQuery(e.target.value); setMoved(null); setOpen(true); }}
             />
+            {fieldIcon && (
+                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2">{fieldIcon}</span>
+            )}
             <svg
                 aria-hidden="true"
                 viewBox="0 0 20 20"
@@ -216,6 +225,7 @@ export default function SearchableSelect({
                             aria-disabled={row.disabled || undefined}
                             className={cx(
                                 'px-3 py-1.5',
+                                row.icon != null && 'flex items-center gap-2',
                                 row.disabled ? 'cursor-not-allowed text-(--app-muted-foreground)' : 'cursor-pointer',
                                 index === active && 'bg-(--app-surface-muted)',
                                 row.clear && 'text-(--app-muted-foreground)',
@@ -227,7 +237,7 @@ export default function SearchableSelect({
                             onMouseMove={() => { if (index !== active) setMoved(index); }}
                             onClick={() => pick(row)}
                         >
-                            {row.label}
+                            {row.icon ? <>{row.icon}<span className="min-w-0 truncate">{row.label}</span></> : row.label}
                         </li>
                     ))}
                     {matches.length === 0 && (
