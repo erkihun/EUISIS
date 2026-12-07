@@ -104,6 +104,12 @@ export default function DeviceShow({ attendanceDevice: device, attendanceCredent
                                 <p className={cx(mutedCls, 'text-xs')}>{at('deviceShow.kioskHelp')}</p>
                             </div>
                         )}
+                        {device.methods.includes('face_check') && (
+                            <div className="space-y-1 border-t border-(--app-border) pt-3">
+                                <a href={route('attendance.face-kiosk')} target="_blank" rel="noopener" className={secondaryBtn}>{at('deviceShow.faceKiosk')}</a>
+                                <p className={cx(mutedCls, 'text-xs')}>{at('deviceShow.faceKioskHelp')}</p>
+                            </div>
+                        )}
                     </section>
                 )}
                 </div>

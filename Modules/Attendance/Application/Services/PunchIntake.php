@@ -53,13 +53,45 @@ class PunchIntake
      */
     public function ingest(AttendanceDevice $device, array $items): array
     {
+        return $this->store($device, $items, false);
+    }
+
+    /**
+     * One face_check check-in, called only after Modules\FaceVerification
+     * confirmed the face (ADR 0063 §8). The time is the server's.
+     *
+     * @return array{event_id: string, result: string, reason?: string, employee?: array{employee_number: string|null, name_am: string|null, name_en: string|null}}
+     */
+    public function recordFaceCheck(AttendanceDevice $device, string $employeeNumber, string $eventId, ?string $direction): array
+    {
+        return $this->store($device, [[
+            'event_id' => $eventId,
+            'method' => AttendanceDevice::FACE_CHECK,
+            'punched_at' => $this->clock->now()->toIso8601String(),
+            'employee_number' => $employeeNumber,
+            'direction' => $direction,
+        ]], true)[0];
+    }
+
+    /** The active employee with this number, or the reason there is none (employee_not_found, employee_not_active). */
+    public function activeEmployeeByNumber(string $number): Employee|string
+    {
+        return $this->employeeByNumber($number);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array{event_id: string, result: string, reason?: string, employee?: array{employee_number: string|null, name_am: string|null, name_en: string|null}}>
+     */
+    private function store(AttendanceDevice $device, array $items, bool $faceVerified): array
+    {
         $results = [];
         $touched = [];
         $now = $this->clock->now();
 
         foreach ($items as $item) {
             $eventId = (string) $item['event_id'];
-            $outcome = $this->one($device, $item, $now);
+            $outcome = $this->one($device, $item, $now, $faceVerified);
             $results[] = ['event_id' => $eventId, ...$outcome['result']];
             if (isset($outcome['touched'])) {
                 [$employeeId, $date] = $outcome['touched'];
@@ -83,10 +115,14 @@ class PunchIntake
      * @param  array<string, mixed>  $item
      * @return array{result: array{result: string, reason?: string, employee?: array<string, string|null>}, touched?: array{0: string, 1: string}}
      */
-    private function one(AttendanceDevice $device, array $item, CarbonImmutable $now): array
+    private function one(AttendanceDevice $device, array $item, CarbonImmutable $now, bool $faceVerified = false): array
     {
         $method = (string) $item['method'];
         if (! $device->accepts($method)) {
+            return $this->refused('method_not_allowed');
+        }
+        // A face_check check-in exists only after the platform checked the face (ADR 0063 §8).
+        if ($method === AttendanceDevice::FACE_CHECK && ! $faceVerified) {
             return $this->refused('method_not_allowed');
         }
 

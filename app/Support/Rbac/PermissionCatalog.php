@@ -59,6 +59,8 @@ final class PermissionCatalog
         'Personnel Files' => ['personnel_files'],
         // Attendance: devices, check-ins, corrections and the settings per institution (ADR 0062).
         'Attendance' => ['attendance'],
+        // Face verification: consent, enrolment, the check log and the city-wide settings (ADR 0063).
+        'Face Verification' => ['face_verification'],
         // Salary scales, pay lines, allowances and the monthly estimate (ADR 0054).
         'Pay & Benefits' => ['pay'],
         'Performance Management' => [

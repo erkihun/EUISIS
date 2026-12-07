@@ -1140,6 +1140,20 @@ enum AuditEventType: string
     case AttendanceSettingsChanged = 'attendance.settings_changed';
 
     /*
+     * Face verification (Modules/FaceVerification, ADR 0063): every consent
+     * given or withdrawn, every enrolment made, refused as a duplicate or
+     * removed, every settings change and every retention run. Each face check
+     * is its own record (face_verification_attempts).
+     */
+    case FaceConsentGiven = 'face_verification.consent_given';
+    case FaceConsentWithdrawn = 'face_verification.consent_withdrawn';
+    case FaceEnrolled = 'face_verification.enrolled';
+    case FaceEnrollmentRefused = 'face_verification.enrollment_refused';
+    case FaceEnrollmentRemoved = 'face_verification.enrollment_removed';
+    case FaceSettingsChanged = 'face_verification.settings_changed';
+    case FaceDataPruned = 'face_verification.data_pruned';
+
+    /*
      * Pay and benefits (Modules/Pay, ADR 0054): every pay line and allowance
      * opened or ended, the salary scale, the allowance types and the rates.
      */

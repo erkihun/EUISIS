@@ -66,6 +66,7 @@ final class Features
             'work_experience' => self::enabled('work_experience'),
             'personnel_files' => self::enabled('personnel_files'),
             'attendance' => self::enabled('attendance'),
+            'face_verification' => self::enabled('face_verification'),
             // My Portal > My court cases (court-ms Flow 4): the connection is configured and the portal section switched on.
             'court_portal' => app(CourtMsClient::class)->employeePortalEnabled(),
         ];

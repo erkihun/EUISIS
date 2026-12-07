@@ -7,6 +7,7 @@ namespace App\Support\Rbac;
 use App\Support\Intelligence\IntelligenceRoles;
 use InvalidArgumentException;
 use Modules\Attendance\Contracts\Data\AttendanceRoles;
+use Modules\FaceVerification\Contracts\Data\FaceVerificationRoles;
 use Modules\Communication\Contracts\Data\CommunicationRoles;
 use Modules\DailyWork\Contracts\Data\DailyActivityRoles;
 use Modules\Discipline\Contracts\Data\DisciplineRoles;
@@ -107,6 +108,7 @@ final class DefaultRoleMatrix
         'users.delete', 'users.viewSensitive', 'recycle-bin.forceDelete', 'cafeteria-portal.impersonate',
         'code-rules.delete', 'hierarchy-versions.publish', 'hierarchy-versions.archive',
         'organizational-change-requests.approve_own', 'attendance.settings.manage',
+        'face-verification.settings.manage',
     ];
 
     /**
@@ -282,6 +284,7 @@ final class DefaultRoleMatrix
                 ...WorkExperienceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...PersonnelFileRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...AttendanceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
+                ...FaceVerificationRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...PerformanceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...PerformanceRoles::ASSESSMENT_INSTITUTION_ADMIN_PERMISSIONS,
                 ...PerformanceRoles::ASSESSMENT_EXECUTION_ADMIN_PERMISSIONS,
@@ -311,6 +314,7 @@ final class DefaultRoleMatrix
                 ...WorkExperienceRoles::HR_PERMISSIONS,
                 ...PersonnelFileRoles::HR_PERMISSIONS,
                 ...AttendanceRoles::HR_PERMISSIONS,
+                ...FaceVerificationRoles::HR_PERMISSIONS,
                 ...PerformanceRoles::HR_PERMISSIONS,
                 ...PerformanceRoles::ASSESSMENT_HR_PERMISSIONS,
                 ...PerformanceRoles::ASSESSMENT_EXECUTION_HR_PERMISSIONS,
@@ -607,7 +611,7 @@ final class DefaultRoleMatrix
                 'የተገመገሙ የመልሶ ማግኛ ጥያቄዎችን ያጸድቃል፣ የምትኬ ፖሊሲውን ይይዛል። መጠየቅ ወይም መገምገም አይችልም።'),
 
             // ── Employee self-service, teams and performance ─────────────────
-            DailyActivityRoles::EMPLOYEE_ROLE => self::role(self::SCOPE_SCOPED, [...DailyActivityRoles::EMPLOYEE_PERMISSIONS, ...FieldWorkRoles::EMPLOYEE_PERMISSIONS, ...LeaveRoles::EMPLOYEE_PERMISSIONS, ...PayRoles::EMPLOYEE_PERMISSIONS, ...WorkExperienceRoles::EMPLOYEE_PERMISSIONS, ...AttendanceRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::EMPLOYEE_PERMISSIONS, ...GrievanceRoles::EMPLOYEE_PERMISSIONS, ...DisciplineRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::ASSESSMENT_EVALUATOR_PERMISSIONS, ...CommunicationRoles::EMPLOYEE_PERMISSIONS, ...self::EMPLOYEE_SELF_SERVICE],
+            DailyActivityRoles::EMPLOYEE_ROLE => self::role(self::SCOPE_SCOPED, [...DailyActivityRoles::EMPLOYEE_PERMISSIONS, ...FieldWorkRoles::EMPLOYEE_PERMISSIONS, ...LeaveRoles::EMPLOYEE_PERMISSIONS, ...PayRoles::EMPLOYEE_PERMISSIONS, ...WorkExperienceRoles::EMPLOYEE_PERMISSIONS, ...AttendanceRoles::EMPLOYEE_PERMISSIONS, ...FaceVerificationRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::EMPLOYEE_PERMISSIONS, ...GrievanceRoles::EMPLOYEE_PERMISSIONS, ...DisciplineRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::ASSESSMENT_EVALUATOR_PERMISSIONS, ...CommunicationRoles::EMPLOYEE_PERMISSIONS, ...self::EMPLOYEE_SELF_SERVICE],
                 'Self-service for the signed-in employee only: own daily activity, own field work requests and GPS check-in/out, own performance agreement, reviews and appeals, own transfer and vacancy applications. My Portal pages are tied to the linked employee record, not to extra permissions.',
                 'ለገባው ሠራተኛ ብቻ የራስ አገልግሎት፡ የራሱ ዕለታዊ እንቅስቃሴ፣ የመስክ ሥራ ጥያቄ፣ የአፈጻጸም ስምምነት፣ ግምገማዎች እና ይግባኞች፣ የራሱ የዝውውር እና የክፍት የሥራ መደብ ማመልከቻዎች።'),
             // ── Communication oversight: who asks for investigation access never approves it ─

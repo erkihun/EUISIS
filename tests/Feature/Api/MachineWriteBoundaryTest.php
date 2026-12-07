@@ -32,7 +32,15 @@ it('keeps the list of machine write routes to the ones reviewed against the deci
     // Each records a verification, a service transaction, a transport trip
     // step, a reconciliation request or a webhook replay; none changes a
     // master record. A new entry needs the same review (ADR 0002).
+    // Reviewed 2026-12-07: the Telegram webhook records an incoming message or
+    // a link code (ADR 0060); attendance punches record check-ins (ADR 0062);
+    // the face kiosk issues a one-time challenge and records a check-in only
+    // after the face passed (ADR 0063). None changes a master record.
     expect(machineWriteRoutes())->toBe([
+        'POST api/telegram/webhook',
+        'POST api/v1/attendance/face/challenge',
+        'POST api/v1/attendance/face/check-ins',
+        'POST api/v1/attendance/punches',
         'POST api/v1/cards/verify',
         'POST api/v1/changes/reconcile',
         'POST api/v1/nfc/challenges',

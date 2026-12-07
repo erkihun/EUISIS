@@ -30,6 +30,7 @@ export const PROFILE_TABS: ProfileTab[] = [
     { routeName: 'employee.leave.index', labelKey: 'leave.nav.myLeave', permission: 'leave.view_own', feature: 'leave', family: 'employee.leave' },
     // Own attendance (ADR 0062).
     { routeName: 'employee.attendance.index', labelKey: 'attendance.nav.my', permission: 'attendance.view_own', employeeOnly: true, feature: 'attendance', family: 'employee.attendance' },
+    { routeName: 'employee.face.index', labelKey: 'faceVerification.nav.my', permission: 'face-verification.self', employeeOnly: true, feature: 'face_verification', family: 'employee.face' },
     { routeName: 'employee.pay.index', labelKey: 'pay.nav.myPay', permission: 'pay.view_own', feature: 'pay', family: 'employee.pay' },
     { routeName: 'employee.services', labelKey: 'nav.myEntitlements' },
 ];
