@@ -783,6 +783,8 @@ const am = {
         status: 'ሁኔታ',
         roles: 'ሚናዎች',
         lastLogin: 'የመጨረሻ ግቤት',
+        institution: 'ተቋም',
+        noInstitution: 'ተቋም አልተመደበም',
         deactivate: 'አቦይ',
         reactivate: 'ንቁ ያድርጉ',
         assignRoles: 'ሚናዎችን ይመድቡ',

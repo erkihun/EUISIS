@@ -24,6 +24,7 @@ type UserRow = {
     last_login_at: string | null;
     created_at: string | null;
     roles: string[];
+    institutions: string[];
     can: { update: boolean; archive: boolean; restore: boolean; assignRoles: boolean };
 };
 
@@ -176,6 +177,7 @@ export default function UsersIndex({
                                 <tr>
                                     {[
                                         { label: t('users.name') },
+                                        { label: t('users.institution') },
                                         { label: t('users.roles') },
                                         { label: t('common.status') },
                                         { label: t('users.lastLogin') },
@@ -212,6 +214,17 @@ export default function UsersIndex({
                                                     .filter(Boolean)
                                                     .join(' · ')}
                                             </p>
+                                        </td>
+                                        <td className={tableCellClassName}>
+                                            {u.institutions.length === 0 ? (
+                                                <span className="text-xs text-(--app-muted-foreground)">
+                                                    {t('users.noInstitution')}
+                                                </span>
+                                            ) : (
+                                                u.institutions.map((name) => (
+                                                    <p key={name} className="text-sm text-(--app-foreground)">{name}</p>
+                                                ))
+                                            )}
                                         </td>
                                         <td className={tableCellClassName}>
                                             <div className="flex flex-wrap gap-1">
