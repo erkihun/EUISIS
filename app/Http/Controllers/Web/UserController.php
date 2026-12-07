@@ -17,8 +17,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AssignRolesRequest;
 use App\Http\Requests\UserStoreRequest;
 use App\Http\Requests\UserUpdateRequest;
+use App\Models\Employee;
 use App\Models\Organization;
 use App\Models\User;
+use App\Models\UserOrganizationScope;
 use App\Security\Passwords\PasswordLifecycle;
 use App\Security\Passwords\PasswordPolicy;
 use App\Services\OrganizationScope\OrganizationScopeService;
@@ -78,6 +80,8 @@ class UserController extends Controller
             ->paginate(50)
             ->withQueryString();
 
+        $institutionNames = $this->institutionNamesFor($paginated->getCollection());
+
         $users = $paginated->getCollection()
             ->map(fn (User $u) => [
                 'id' => $u->id,
@@ -89,6 +93,7 @@ class UserController extends Controller
                 'last_login_at' => $u->last_login_at?->toDateTimeString(),
                 'created_at' => $u->created_at?->toDateString(),
                 'roles' => $u->roles->pluck('name')->toArray(),
+                'institutions' => $institutionNames[$u->id] ?? [],
                 'profile_photo_url' => $u->profilePhotoUrl(),
                 'can' => [
                     'update' => $actor->can('update', $u),
@@ -119,6 +124,62 @@ class UserController extends Controller
                 'create' => $actor->can('create', User::class),
             ],
         ]);
+    }
+
+    /**
+     * The institutions each listed user belongs to, in the page's language.
+     *
+     * The user's own institution comes first, then any further institution an
+     * active scope gives them. A user with neither falls back to the
+     * institution of the employee record the account is linked to.
+     *
+     * @param  Collection<int, User>  $users
+     * @return array<int, list<string>>
+     */
+    private function institutionNamesFor(Collection $users): array
+    {
+        if ($users->isEmpty()) {
+            return [];
+        }
+
+        $userIds = $users->pluck('id')->all();
+
+        $scopeOrgIds = UserOrganizationScope::query()
+            ->active()
+            ->whereIn('user_id', $userIds)
+            ->get(['user_id', 'organization_id'])
+            ->groupBy('user_id')
+            ->map(fn (Collection $rows) => $rows->pluck('organization_id')->all());
+
+        $employeeOrgIds = Employee::query()
+            ->whereIn('id', $users->pluck('employee_id')->filter()->all())
+            ->pluck('organization_id', 'id');
+
+        $orgIdsByUser = [];
+        foreach ($users as $user) {
+            $ids = array_values(array_unique(array_filter([
+                $user->default_organization_id,
+                ...($scopeOrgIds[$user->id] ?? []),
+            ])));
+
+            if ($ids === [] && $user->employee_id !== null && filled($employeeOrgIds[$user->employee_id] ?? null)) {
+                $ids = [$employeeOrgIds[$user->employee_id]];
+            }
+
+            $orgIdsByUser[$user->id] = $ids;
+        }
+
+        $amharic = app()->getLocale() === 'am';
+        $names = Organization::query()
+            ->whereIn('id', collect($orgIdsByUser)->flatten()->unique()->values()->all())
+            ->get(['id', 'name_en', 'name_am'])
+            ->mapWithKeys(fn (Organization $org) => [
+                $org->id => $amharic ? ($org->name_am ?: $org->name_en) : ($org->name_en ?: $org->name_am),
+            ]);
+
+        return collect($orgIdsByUser)
+            ->map(fn (array $ids) => collect($ids)->map(fn ($id) => $names[$id] ?? null)->filter()->values()->all())
+            ->all();
     }
 
     public function create(): Response

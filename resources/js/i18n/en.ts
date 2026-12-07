@@ -967,6 +967,8 @@ const en = {
         status: 'Status',
         roles: 'Roles',
         lastLogin: 'Last Login',
+        institution: 'Institution',
+        noInstitution: 'No institution assigned',
         deactivate: 'Deactivate',
         reactivate: 'Reactivate',
         assignRoles: 'Assign Roles',

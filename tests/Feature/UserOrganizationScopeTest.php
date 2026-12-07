@@ -250,3 +250,33 @@ it('edit page includes organizations and organization_scopes', function (): void
             ->has('can.assignOrganizationScopes'),
         );
 });
+
+it('users list shows the institution each user belongs to', function (): void {
+    $actor = scopeManager();
+    $home = makeScopeTestOrg();
+    $home->update(['name_en' => 'Home Bureau']);
+    $extra = makeScopeTestOrg();
+    $extra->update(['name_en' => 'Extra Office']);
+
+    $target = User::factory()->create([
+        'name' => 'Aaa Listed User',
+        'default_organization_id' => $home->id,
+    ]);
+    UserOrganizationScope::query()->create([
+        'user_id' => $target->id,
+        'organization_id' => $extra->id,
+        'scope_type' => OrganizationScopeType::Self,
+        'is_active' => true,
+        'effective_from' => now()->subDay()->toDateString(),
+    ]);
+    $loose = User::factory()->create(['name' => 'Aab Unplaced User']);
+
+    $this->actingAs($actor)
+        ->get(route('users.index', ['search' => 'Aa']))
+        ->assertInertia(fn ($page) => $page
+            ->where('users.0.id', $target->id)
+            ->where('users.0.institutions', ['Home Bureau', 'Extra Office'])
+            ->where('users.1.id', $loose->id)
+            ->where('users.1.institutions', []),
+        );
+});
