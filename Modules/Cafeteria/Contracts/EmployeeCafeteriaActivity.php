@@ -26,4 +26,14 @@ interface EmployeeCafeteriaActivity
      * @return array<string, mixed>
      */
     public function forEmployee(string $employeeId, CarbonInterface $today): array;
+
+    /**
+     * The cafeteria that serves the employee today under the cafeteria
+     * module's own rules (organization access, service assignment and an
+     * approved policy), or null. My Portal shows the cafeteria card from
+     * this; an entitlement row in the Entitlements module is not needed.
+     *
+     * @return array{cafeteria_en: string|null, cafeteria_am: string|null, effective_from: string|null, effective_to: string|null}|null
+     */
+    public function servingCafeteria(string $employeeId, CarbonInterface $today): ?array;
 }

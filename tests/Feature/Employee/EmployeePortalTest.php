@@ -428,6 +428,44 @@ test('my services shows cafeteria consumption from a real scan', function (): vo
             ->has('entitlements.0.activity.transactions', 1));
 });
 
+test('my services shows the cafeteria that serves the employee without any entitlement row', function (): void {
+    $this->travelTo(now()->next(Carbon::WEDNESDAY)->setTime(10, 0));
+    $scenario = CafeteriaScenario::make();
+    $organization = $scenario->organization('Policy Only Org');
+    $scenario->enroll($organization, '60.00');
+    [$employee] = $scenario->employee($organization);
+    $user = User::factory()->create(['email' => 'policyonly@example.test', 'status' => 'active', 'employee_id' => $employee->id]);
+
+    expect(Entitlement::query()->where('employee_id', $employee->id)->exists())->toBeFalse();
+
+    $this->actingAs($user)->get(route('employee.services'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Employee/MyEntitlements')
+            ->has('entitlements', 1)
+            ->where('entitlements.0.service_code', 'cafeteria')
+            ->where('entitlements.0.status', 'active')
+            ->where('entitlements.0.provider', $scenario->main->name_en)
+            ->where('entitlements.0.activity.type', 'cafeteria')
+            ->where('entitlements.0.activity.weekly.daily_rate', 60));
+
+    $this->actingAs($user)->get(route('employee.portal'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('entitlements.0.service_code', 'cafeteria'));
+});
+
+test('my services shows no cafeteria when the organization has no approved policy', function (): void {
+    $scenario = CafeteriaScenario::make();
+    $organization = $scenario->organization('Access Only Org');
+    $scenario->grantAccess($organization, $scenario->main);
+    [$employee] = $scenario->employee($organization);
+    $user = User::factory()->create(['email' => 'accessonly@example.test', 'status' => 'active', 'employee_id' => $employee->id]);
+
+    $this->actingAs($user)->get(route('employee.services'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('entitlements', 0));
+});
+
 test('the old entitlements address sends employees to my services', function (): void {
     $user = User::factory()->create(['email' => 'oldlink@example.test', 'status' => 'active']);
     portalEmployee('oldlink@example.test');
