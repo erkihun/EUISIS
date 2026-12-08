@@ -236,11 +236,20 @@ export default function Dashboard({
     const canIdentity = can.cards || can.verification || can.nfc;
     const canServices = can.entitlements || can.transactions || can.providers || can.serviceFeedback || can.tipOffs || can.complaints;
     const canSystem = can.integration;
+    const canWorkDays = can.leave || can.attendance;
+
+    // A viewer who holds only the report grant is sent to the report, not to
+    // a register that would refuse them.
+    const leaveHref = permissions.includes('leave.reports.view') && !permissions.includes('leave.view_org')
+        ? route('leave.reports') : route('leave.requests.index');
+    const attendanceHref = permissions.includes('attendance.reports.view') && !permissions.includes('attendance.view_org')
+        ? route('attendance.report') : route('attendance.index');
 
     const tabs: DashboardTab[] = [
         ...(can.employees || can.positions || can.cards || can.verification || can.nfc || can.audit || can.organizations || kpis.length > 0
             ? [{ id: 'overview', label: t('dashboard.navigationOverview') }] : []),
         ...(can.employees || can.transfers ? [{ id: 'workforce', label: t('dashboard.tabs.workforce') }] : []),
+        ...(canWorkDays ? [{ id: 'workdays', label: t('dashboard.tabs.workdays') }] : []),
         ...(canStructure ? [{ id: 'structure', label: t('dashboard.tabs.structure') }] : []),
         ...(canIdentity ? [{ id: 'identity', label: t('dashboard.tabs.identity') }] : []),
         ...(canServices ? [{ id: 'services', label: t('dashboard.tabs.services') }] : []),
@@ -408,6 +417,60 @@ export default function Dashboard({
                                 </ChartCard>
                             </ChartRow>
                         )}
+                    </div>
+                )}
+
+                {/* ── Working days: leave and attendance ─────────────────── */}
+                {activeTab === 'workdays' && (
+                    <div {...panelProps('workdays')}>
+                        {can.leave && cards.leave && (<>
+                            <ServiceGroupHeading title={t('dashboard.workDays.leave')} href={leaveHref} linkLabel={t('dashboard.workDays.openLeave')} />
+                            <StatTileGroup
+                                stats={[
+                                    { key: 'onLeaveToday', label: t('dashboard.workDays.onLeaveToday'), value: numberOrNull(cards.leave.onLeaveToday), tone: 'neutral', href: leaveHref },
+                                    { key: 'leaveAwaiting', label: t('dashboard.workDays.awaitingDecision'), value: numberOrNull(cards.leave.awaitingDecision), tone: Number(cards.leave.awaitingDecision ?? 0) > 0 ? 'warning' : 'neutral', href: leaveHref },
+                                    { key: 'leaveWaitingLong', label: t('dashboard.workDays.waitingLong'), value: numberOrNull(cards.leave.waitingLong), tone: Number(cards.leave.waitingLong ?? 0) > 0 ? 'critical' : 'neutral', href: leaveHref },
+                                    { key: 'leaveRequests', label: t('dashboard.workDays.requestsInPeriod'), value: numberOrNull(cards.leave.requestsInPeriod), tone: 'neutral', href: leaveHref },
+                                ] satisfies Stat[]}
+                            />
+                            <ChartRow>
+                                <ChartCard title={t('dashboard.workDays.leaveRequestsByStatus')}>
+                                    <StatusDistribution
+                                        emptyTitle={t('dashboard.noData')}
+                                        data={(charts.leaveRequestsByStatus as KeyValueDatum[]) ?? []}
+                                        labelFor={keyLabel(t, 'dashboard.workDays.leaveStatus')}
+                                    />
+                                </ChartCard>
+                                <ChartCard title={t('dashboard.workDays.leaveRequestsByType')}>
+                                    <SimpleBarChart
+                                        emptyTitle={t('dashboard.noData')}
+                                        data={(charts.leaveRequestsByType as KeyValueDatum[]) ?? []}
+                                        labelFor={(value) => value}
+                                    />
+                                </ChartCard>
+                            </ChartRow>
+                        </>)}
+
+                        {can.attendance && cards.attendance && (<>
+                            <ServiceGroupHeading title={t('dashboard.workDays.attendance')} href={attendanceHref} linkLabel={t('dashboard.workDays.openAttendance')} />
+                            <StatTileGroup
+                                stats={[
+                                    { key: 'attendedToday', label: t('dashboard.workDays.attendedToday'), value: numberOrNull(cards.attendance.attendedToday), tone: 'success', href: attendanceHref },
+                                    { key: 'lateToday', label: t('dashboard.workDays.lateToday'), value: numberOrNull(cards.attendance.lateToday), tone: Number(cards.attendance.lateToday ?? 0) > 0 ? 'warning' : 'neutral', href: attendanceHref },
+                                    { key: 'absentDays', label: t('dashboard.workDays.absentDays'), value: numberOrNull(cards.attendance.absentDays), tone: Number(cards.attendance.absentDays ?? 0) > 0 ? 'critical' : 'neutral', href: attendanceHref },
+                                    { key: 'incompleteDays', label: t('dashboard.workDays.incompleteDays'), value: numberOrNull(cards.attendance.incompleteDays), tone: Number(cards.attendance.incompleteDays ?? 0) > 0 ? 'warning' : 'neutral', href: attendanceHref },
+                                ] satisfies Stat[]}
+                            />
+                            <ChartRow full>
+                                <ChartCard title={t('dashboard.workDays.attendanceByStatus')}>
+                                    <StatusDistribution
+                                        emptyTitle={t('dashboard.noData')}
+                                        data={(charts.attendanceByStatus as KeyValueDatum[]) ?? []}
+                                        labelFor={keyLabel(t, 'dashboard.workDays.attendanceStatus')}
+                                    />
+                                </ChartCard>
+                            </ChartRow>
+                        </>)}
                     </div>
                 )}
 

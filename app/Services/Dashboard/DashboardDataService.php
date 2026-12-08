@@ -6,6 +6,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\HierarchyVersion;
 use App\Models\User;
+use App\Support\Features;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,7 @@ class DashboardDataService
         private readonly DashboardScopeService $scopeService,
         private readonly DashboardMetricService $metricService,
         private readonly DashboardChartService $chartService,
+        private readonly DashboardWorkDaysService $workDaysService,
     ) {}
 
     public function build(User $user, array $filters): array
@@ -39,8 +41,8 @@ class DashboardDataService
             fn (): array => [
                 'computedAt' => now()->toIso8601String(),
                 'kpis' => $this->metricService->kpis($user, $scope, $can),
-                'cards' => $this->metricService->sectionCards($scope, $can),
-                'charts' => $this->chartService->charts($scope, $can),
+                'cards' => [...$this->metricService->sectionCards($scope, $can), ...$this->workDaysService->cards($scope, $can)],
+                'charts' => [...$this->chartService->charts($scope, $can), ...$this->workDaysService->charts($scope, $can)],
                 'workflowQueues' => $this->metricService->workflowQueues($scope, $can),
                 'alerts' => $this->metricService->alerts($scope, $can),
                 'recentActivity' => $this->metricService->recentActivity($scope, $can['audit']),
@@ -171,6 +173,11 @@ class DashboardDataService
             // Public complaints likewise.
             'complaints' => $this->hasAnyPermission($user, ['service_feedback.complaints.view']),
             'transfers' => $this->hasAnyPermission($user, ['transfers.viewAny', 'transfers.view']),
+            // The Working days tab. Institution-wide figures, so the grants are
+            // the institution-wide ones: seeing one's own leave or one's team's
+            // attendance does not open them. A switched-off module has no section.
+            'leave' => Features::enabled('leave') && $this->hasAnyPermission($user, ['leave.view_org', 'leave.manage', 'leave.reports.view']),
+            'attendance' => Features::enabled('attendance') && $this->hasAnyPermission($user, ['attendance.view_org', 'attendance.manage', 'attendance.reports.view']),
             // The activity feed names who did what, so it follows the audit log
             // policy (audit.view), not the broader reports.view.
             'audit' => $this->hasAnyPermission($user, ['audit-logs.viewAny', 'audit.view']),
