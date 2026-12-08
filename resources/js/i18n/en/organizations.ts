@@ -104,6 +104,8 @@ const organizations = {
     kpiInactive: 'Inactive',
     kpiTypes: 'Organization Types',
     byTypeTitle: 'Organizations by type',
+    byTypeShowAll: 'Show all types ({count})',
+    byTypeCollapse: 'Show fewer',
 
     // Index — filter bar + table
     searchByCodeOrName: 'Search by code or name…',

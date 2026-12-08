@@ -5,7 +5,7 @@ import OrganizationFlatTable, { type DeletionBlockerKey, type OrgRow, type OrgRo
 import PageHeader from '@/Components/PageHeader';
 import StatCard from '@/Components/StatCard';
 import StatusBadge from '@/Components/StatusBadge';
-import { Building2, CheckCircle, Layers, Plus, Upload, XCircle } from '@/Components/Icons';
+import { Building2, CheckCircle, ChevronDown, ChevronUp, Layers, Plus, Upload, XCircle } from '@/Components/Icons';
 import { useCan } from '@/hooks/useCan';
 import { useLocale } from '@/hooks/useLocale';
 import { localizedName } from '@/utils/localizedName';
@@ -35,6 +35,9 @@ type Paginator = {
 
 type HierarchyVersion = { id: string; version_name: string; status: string; approval_date: string | null };
 type Filters = { search: string; type: string; status: string; category: string };
+
+/** One row of type cards on a wide screen; the rest open on request. */
+const TYPE_CARDS_COLLAPSED = 4;
 
 export default function OrganizationsIndex({
     organizations,
@@ -76,6 +79,7 @@ export default function OrganizationsIndex({
     // The order being arranged stays on the page until it is saved, so moving a row costs no request.
     const [arrangedIds, setArrangedIds] = useState<string[] | null>(null);
     const [saving, setSaving] = useState(false);
+    const [showAllTypes, setShowAllTypes] = useState(false);
 
     const listed: OrgRow[] = organizations.data.map((organization) => ({
         ...organization,
@@ -184,15 +188,33 @@ export default function OrganizationsIndex({
             </div>
 
             {!arranging && stats.by_type.length > 0 && (
-                <section aria-label={t('organizations.byTypeTitle')} className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {stats.by_type.map((type) => (
-                        <StatCard
-                            key={type.code}
-                            label={localizedName(type.name_en, type.name_am, locale)}
-                            value={type.count}
-                            icon={<Layers className="h-4 w-4" />}
-                        />
-                    ))}
+                <section aria-label={t('organizations.byTypeTitle')} className="mt-3">
+                    <div id="organization-type-cards" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        {(showAllTypes ? stats.by_type : stats.by_type.slice(0, TYPE_CARDS_COLLAPSED)).map((type) => (
+                            <StatCard
+                                key={type.code}
+                                label={localizedName(type.name_en, type.name_am, locale)}
+                                value={type.count}
+                                icon={<Layers className="h-4 w-4" />}
+                            />
+                        ))}
+                    </div>
+                    {stats.by_type.length > TYPE_CARDS_COLLAPSED && (
+                        <div className="mt-2 flex justify-end">
+                            <button
+                                type="button"
+                                aria-expanded={showAllTypes}
+                                aria-controls="organization-type-cards"
+                                onClick={() => setShowAllTypes((open) => !open)}
+                                className={buttonClassName({ variant: 'ghost', size: 'sm' })}
+                            >
+                                {showAllTypes ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                {showAllTypes
+                                    ? t('organizations.byTypeCollapse')
+                                    : t('organizations.byTypeShowAll').replace('{count}', String(stats.by_type.length))}
+                            </button>
+                        </div>
+                    )}
                 </section>
             )}
 
