@@ -1,4 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { ChevronDown, ChevronRight } from '@/Components/Icons';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import StatusBadge from '@/Components/StatusBadge';
@@ -62,6 +64,8 @@ export default function HierarchyVersionShow({
     const archiveForm = useForm({});
     const returnForm = useForm({});
     const versionId = version?.id;
+    // One row per relationship: closed until asked for, so the page stays short.
+    const [showRelations, setShowRelations] = useState(false);
 
     return (
         <AuthenticatedLayout
@@ -242,9 +246,20 @@ export default function HierarchyVersionShow({
 
             <section className="mt-6 rounded-panel border border-(--app-border) bg-(--app-surface) p-5">
                 <h3 className="font-semibold text-(--app-foreground)">
-                    {t('hierarchyVersions.edgeCount')}
+                    <button
+                        type="button"
+                        onClick={() => setShowRelations((open) => !open)}
+                        aria-expanded={showRelations}
+                        aria-controls="hierarchy-version-relations"
+                        className="flex w-full items-center gap-2 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--app-ring)"
+                    >
+                        {showRelations ? <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ChevronRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />}
+                        <span>{t('hierarchyVersions.edgeCount')}</span>
+                        <span className="rounded-full bg-(--app-surface-muted) px-2 py-0.5 text-xs font-medium tabular-nums text-(--app-muted-foreground)">{edges.length}</span>
+                    </button>
                 </h3>
-                <div className="mt-4 overflow-hidden rounded-card border border-(--app-border)">
+                {showRelations && (
+                <div id="hierarchy-version-relations" className="mt-4 overflow-hidden rounded-card border border-(--app-border)">
                     <TableTools id="hierarchy-versions-show"><table className={cx(tableClassName, 'min-w-full text-left')}>
                         <thead className={tableHeadClassName}>
                             <tr>
@@ -272,6 +287,7 @@ export default function HierarchyVersionShow({
                         </tbody>
                     </table></TableTools>
                 </div>
+                )}
             </section>
         </AuthenticatedLayout>
     );

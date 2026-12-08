@@ -71,6 +71,8 @@ export default {
     treePreview: 'የአደረጃጀት ቅድመ እይታ',
     treeEditor: 'የአደረጃጀት አርታዒ',
     treeView: 'የአደረጃጀት እይታ',
+    expand: 'ይዘርጉ',
+    collapse: 'ይሰብስቡ',
     expandAll: 'ሁሉንም ያስፉ',
     collapseAll: 'ሁሉንም ይሰብስቡ',
     showDetails: 'ዝርዝር ያሳዩ',
