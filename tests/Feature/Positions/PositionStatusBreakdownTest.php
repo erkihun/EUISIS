@@ -70,11 +70,13 @@ it('returns occupancy breakdowns that reconcile with the summary tiles', functio
 
             expect($summary)->toHaveKeys(['total_positions', 'filled_positions', 'vacant_positions', 'occupancy_rate'])
                 ->and($breakdowns['grouping'])->toBe('organization')
-                ->and($breakdowns)->toHaveKeys(['by_group', 'by_grade_level', 'by_job_family']);
+                ->and($breakdowns)->toHaveKeys(['by_group', 'by_unit', 'by_grade_level'])
+                // The list by job family was taken off the page (owner, 2026-12-08).
+                ->and($breakdowns)->not->toHaveKey('by_job_family');
 
             // Every breakdown slices the same population, so each one's totals
             // must add back up to the headline numbers.
-            foreach (['by_group', 'by_grade_level', 'by_job_family'] as $key) {
+            foreach (['by_group', 'by_grade_level'] as $key) {
                 expect(collect($breakdowns[$key])->sum('total'))->toBe($summary['total_positions'])
                     ->and(collect($breakdowns[$key])->sum('filled'))->toBe($summary['filled_positions'])
                     ->and(collect($breakdowns[$key])->sum('vacant'))->toBe($summary['vacant_positions']);
@@ -82,10 +84,6 @@ it('returns occupancy breakdowns that reconcile with the summary tiles', functio
 
             $grades = collect($breakdowns['by_grade_level'])->pluck('total', 'key');
             expect($grades['X'])->toBe(2)->and($grades['Y'])->toBe(1);
-
-            // A position with no job family still has to appear, under the
-            // unassigned bucket, or the chart would silently drop it.
-            expect(collect($breakdowns['by_job_family'])->pluck('key'))->toContain('__unassigned__');
         });
 });
 
@@ -108,7 +106,106 @@ it('groups the status breakdown by unit for an organization-scoped user', functi
             $breakdowns = $page->toArray()['props']['breakdowns'];
 
             expect($breakdowns['grouping'])->toBe('unit')
-                ->and(collect($breakdowns['by_group'])->pluck('label_en'))->toContain('Breakdown Unit');
+                ->and($breakdowns['by_group'])->toBe([])
+                ->and(collect($breakdowns['by_unit'])->pluck('label_en')->all())->toBe(['Breakdown Organization', 'Breakdown Unit']);
+        });
+});
+
+it('lists occupancy by work unit in the order of the structure once an institution is chosen', function (): void {
+    $organization = $this->breakdownOrganization;
+    $unit = fn (string $code, string $name, int $order, ?string $parentId = null, string $status = 'active'): OrganizationUnit => OrganizationUnit::query()->create([
+        'organization_id' => $organization->id,
+        'parent_unit_id' => $parentId,
+        'code' => $code,
+        'name_en' => $name,
+        'unit_type' => 'department',
+        'status' => $status,
+        'sort_order' => $order,
+    ]);
+
+    // Sort order, not the alphabet and not the size, decides the place of each unit.
+    $zebra = $unit('STR-Z', 'Zebra Directorate', 1);
+    $team = $unit('STR-ZT', 'Zebra Team', 1, $zebra->id);
+    $unit('STR-A', 'Alpha Directorate', 2);
+    $unit('STR-OLD', 'Closed Directorate', 3, null, 'inactive');
+    $first = OrganizationUnit::query()->where('code', 'BRK-UNIT')->firstOrFail();
+    $first->forceFill(['sort_order' => 9])->save();
+
+    foreach ([['STR-P1', $team->id], ['STR-P2', null]] as [$code, $unitId]) {
+        Position::query()->create([
+            'organization_id' => $organization->id,
+            'organization_unit_id' => $unitId,
+            'job_position_code' => $code,
+            'title_en' => $code,
+            'job_family' => 'Structure',
+            'is_active' => true,
+        ]);
+    }
+
+    $user = positionStatusBreakdownUser();
+
+    $other = Organization::query()->create([
+        'organization_type_id' => $organization->organization_type_id,
+        'code' => 'BRK-OTHER',
+        'name_en' => 'Another Institution',
+        'status' => 'active',
+    ]);
+    OrganizationUnit::query()->create([
+        'organization_id' => $other->id,
+        'code' => 'OTH-U',
+        'name_en' => 'Another Unit',
+        'unit_type' => 'department',
+        'status' => 'active',
+    ]);
+
+    // Every institution at once: each one followed by its own units; the page shows the picked one.
+    $this->actingAs($user)
+        ->get(route('positions.status'))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $rows = collect($page->toArray()['props']['breakdowns']['by_unit']);
+            $heads = $rows->where('kind', 'organization')->values();
+
+            expect($rows->map(fn (array $row): string => $row['depth'].' '.$row['label_en'])->all())->toBe([
+                '0 Another Institution',
+                '1 Another Unit',
+                '0 Breakdown Organization',
+                '1 Zebra Directorate',
+                '2 Zebra Team',
+                '1 Alpha Directorate',
+                '1 Breakdown Unit',
+            ])
+                // The row of an institution is keyed so the page can match it to the list by institution.
+                ->and($heads[1]['total'])->toBe(1)
+                ->and($heads->pluck('key')->all())->each->toStartWith('organization:');
+        });
+
+    $this->actingAs($user)
+        ->get(route('positions.status', ['organization_id' => $organization->id]))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $props = $page->toArray()['props'];
+            $rows = collect($props['breakdowns']['by_unit']);
+
+            expect($rows->map(fn (array $row): string => $row['depth'].' '.$row['label_en'].' '.$row['total'])->all())->toBe([
+                '0 Breakdown Organization 1',
+                '1 Zebra Directorate 0',
+                '2 Zebra Team 1',
+                '1 Alpha Directorate 0',
+                '1 Breakdown Unit 3',
+            ])
+                ->and($rows->first()['kind'])->toBe('organization')
+                ->and($rows->sum('total'))->toBe($props['summary']['total_positions']);
+        });
+
+    // A filter narrows the positions: only the units that hold a match, with the units above them.
+    $this->actingAs($user)
+        ->get(route('positions.status', ['organization_id' => $organization->id, 'job_family' => 'Structure']))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $rows = collect($page->toArray()['props']['breakdowns']['by_unit']);
+
+            expect($rows->pluck('label_en')->all())->toBe(['Breakdown Organization', 'Zebra Directorate', 'Zebra Team']);
         });
 });
 
@@ -143,7 +240,6 @@ it('lists every group and every institution instead of rolling the tail into "ot
             $institutions = collect($breakdowns['by_group'])->keyBy('key');
 
             expect(collect($breakdowns['by_grade_level'])->pluck('key')->all())->toHaveCount(14)->not->toContain('__other__')
-                ->and(collect($breakdowns['by_job_family'])->pluck('key')->all())->toHaveCount(14)->not->toContain('__other__')
                 // The institution with no position is listed too, as an empty row.
                 ->and($institutions)->toHaveCount(2)
                 ->and($institutions[(string) $empty->id])->toMatchArray(['label_en' => 'Institution Without Positions', 'total' => 0, 'filled' => 0, 'vacant' => 0])

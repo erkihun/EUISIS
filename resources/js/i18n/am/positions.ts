@@ -118,6 +118,7 @@ const positions = {
     occupancy: 'ስምሪት',
     occupancyRate: 'የስምሪት መጠን',
     occupancyBreakdown: 'የስምሪት ዝርዝር',
+    clickInstitutionForUnits: 'ከጎን ካሉት ተቋማት አንዱን ሲጫኑ የሥራ ክፍሎቹ እዚህ ይታያሉ።',
     notSpecified: 'አልተገለጸም',
     positionTitle: 'ስያሜ',
     unassignedDepartment: 'ያልተመደበ ክፍል',

@@ -113,6 +113,106 @@ class PositionController extends Controller
             ]);
     }
 
+    /**
+     * Occupancy by work unit, laid out as the structure is: each institution,
+     * then its units in tree order, a unit's own units right below it one step
+     * in. A row counts the positions placed in that unit itself; positions
+     * placed in no unit are counted on the institution's row.
+     *
+     * With `$everyUnit` the whole structure is listed, empty units as well.
+     * Without it (a filter narrows the positions) only the units that hold a
+     * match are listed, with the units above them so the place of each reads.
+     *
+     * @param  list<string>  $listedOrganizationIds  institutions to list even with no position
+     * @return list<array{key: string, kind: string, depth: int, label_en: ?string, label_am: ?string, total: int, filled: int, vacant: int}>
+     */
+    private function unitStructureBreakdown(QueryBuilder $statusRows, array $listedOrganizationIds, bool $everyUnit): array
+    {
+        $counts = [];
+
+        $grouped = DB::query()->fromSub($statusRows, 'ps')
+            ->selectRaw('ps.organization_id, ps.organization_unit_id, SUM(ps.total) AS total, SUM(ps.filled) AS filled')
+            ->groupBy('ps.organization_id', 'ps.organization_unit_id')
+            ->get();
+
+        foreach ($grouped as $row) {
+            $counts[(string) $row->organization_id][(string) ($row->organization_unit_id ?? '')] = [(int) $row->total, (int) $row->filled];
+        }
+
+        $organizationIds = array_values(array_unique([...array_keys($counts), ...($everyUnit ? $listedOrganizationIds : [])]));
+
+        if ($organizationIds === []) {
+            return [];
+        }
+
+        $organizations = Organization::query()
+            ->withTrashed()
+            ->whereIn('id', $organizationIds)
+            ->orderBy('name_en')
+            ->get(['id', 'name_en', 'name_am']);
+
+        $units = OrganizationUnit::query()
+            ->withTrashed()
+            ->whereIn('organization_id', $organizationIds)
+            ->orderBy('sort_order')
+            ->orderBy('name_en')
+            ->toBase()
+            ->get(['id', 'organization_id', 'parent_unit_id', 'name_en', 'name_am', 'status', 'deleted_at']);
+
+        $slice = static fn (string $key, string $kind, int $depth, ?string $en, ?string $am, array $count): array => [
+            'key' => $key,
+            'kind' => $kind,
+            'depth' => $depth,
+            'label_en' => $en,
+            'label_am' => $am,
+            'total' => $count[0],
+            'filled' => $count[1],
+            'vacant' => max(0, $count[0] - $count[1]),
+        ];
+
+        $rows = [];
+
+        foreach ($organizations as $organization) {
+            $organizationId = (string) $organization->id;
+            $own = $units->where('organization_id', $organizationId);
+            $ids = $own->pluck('id')->flip();
+            // A unit whose parent is not in this institution's list starts at the top.
+            $children = $own->groupBy(fn ($unit) => $unit->parent_unit_id !== null && $ids->has($unit->parent_unit_id) ? (string) $unit->parent_unit_id : '');
+            $unitCounts = $counts[$organizationId] ?? [];
+            $seen = [];
+
+            $walk = function (string $parentId, int $depth) use (&$walk, &$seen, $children, $unitCounts, $everyUnit, $slice): array {
+                $lines = [];
+
+                foreach ($children->get($parentId, []) as $unit) {
+                    $id = (string) $unit->id;
+
+                    // A unit that is its own ancestor would never end.
+                    if (isset($seen[$id])) {
+                        continue;
+                    }
+
+                    $seen[$id] = true;
+                    $below = $walk($id, $depth + 1);
+                    $count = $unitCounts[$id] ?? null;
+                    $current = $unit->deleted_at === null && (string) $unit->status === 'active';
+
+                    if ($count !== null || $below !== [] || ($everyUnit && $current)) {
+                        $lines[] = $slice($id, 'unit', $depth, $unit->name_en, $unit->name_am, $count ?? [0, 0]);
+                        array_push($lines, ...$below);
+                    }
+                }
+
+                return $lines;
+            };
+
+            $rows[] = $slice('organization:'.$organizationId, 'organization', 0, $organization->name_en, $organization->name_am, $unitCounts[''] ?? [0, 0]);
+            array_push($rows, ...$walk('', 1));
+        }
+
+        return $rows;
+    }
+
     /** A query-string id filter, or null when absent or not a uuid. */
     private function uuidFilter(Request $request, string $key): ?string
     {
@@ -336,13 +436,24 @@ class PositionController extends Controller
             ->mapWithKeys(fn ($model) => [(string) $model->id => [$model->name_en, $model->name_am]])
             ->all();
 
+        // By work unit as well: every institution the viewer may see (or the
+        // chosen one), each followed by its units. The page shows one
+        // institution's units at a time, the one picked in the list beside it.
+        $structureOrganizationIds = $organizations
+            ->when($organizationFilterIds !== null, fn ($all) => $all->whereIn('id', $organizationFilterIds))
+            ->pluck('id')
+            ->map(fn ($id): string => (string) $id)
+            ->all();
+        $unitStructure = $this->unitStructureBreakdown($statusRows, $structureOrganizationIds, ! $narrowed);
+
         $breakdowns = [
             'grouping' => $groupingKey,
+            'by_unit' => $unitStructure,
+            // One institution only: the list by institution would be a single row, so the structure stands in its place.
             'by_group' => $groupingKey === 'unit'
-                ? $buildBreakdown('organization_unit_id', $namesFor(OrganizationUnit::class))
+                ? []
                 : $withEmptyOrganizations($buildBreakdown('organization_id', $namesFor(Organization::class))),
             'by_grade_level' => $buildBreakdown('grade_level', fn (array $keys): array => []),
-            'by_job_family' => $buildBreakdown('job_family', fn (array $keys): array => []),
         ];
 
         return Inertia::render('Positions/Status', [
