@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Performance\Http\Controllers\Employee\MyPerformanceController;
 use Modules\Performance\Http\Controllers\EmployeeAgreementController;
+use Modules\Performance\Http\Controllers\InstitutionAssessmentController;
+use Modules\Performance\Http\Controllers\InstitutionReportController;
 use Modules\Performance\Http\Controllers\KpiController;
 use Modules\Performance\Http\Controllers\PerformanceAppealController;
 use Modules\Performance\Http\Controllers\PerformanceCalibrationController;
@@ -14,8 +16,11 @@ use Modules\Performance\Http\Controllers\PerformanceLookupController;
 use Modules\Performance\Http\Controllers\PerformancePlanController;
 use Modules\Performance\Http\Controllers\PerformanceReportController;
 use Modules\Performance\Http\Controllers\PerformanceSettingController;
+use Modules\Performance\Http\Controllers\QuarterlyReviewController;
 use Modules\Performance\Http\Controllers\StrategicGoalController;
+use Modules\Performance\Http\Controllers\StrategicPlanController;
 use Modules\Performance\Http\Controllers\StrategyHierarchyController;
+use Modules\Performance\Http\Controllers\UnitReportController;
 use Modules\Performance\Http\Middleware\EnsurePerformanceEnabled;
 
 /*
@@ -50,6 +55,41 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access', 
 
         // Strategic overview: main strategy → strategy → goal → objective → activity (ADR 0019).
         Route::get('/strategy', [StrategyHierarchyController::class, 'index'])->name('strategy.index');
+        // Plan and Development Bureau Directive 177/2017 (ADR 0064): long and medium-term plans, institution reports, assessment.
+        Route::get('/strategic-plans', [StrategicPlanController::class, 'index'])->name('strategic-plans.index');
+        Route::get('/strategic-plans/create', [StrategicPlanController::class, 'create'])->name('strategic-plans.create');
+        Route::post('/strategic-plans', [StrategicPlanController::class, 'store'])->name('strategic-plans.store');
+        Route::put('/strategic-plans/annual-source', [StrategicPlanController::class, 'link'])->name('strategic-plans.link');
+        Route::get('/strategic-plans/{strategicPlan}/edit', [StrategicPlanController::class, 'edit'])->whereUuid('strategicPlan')->name('strategic-plans.edit');
+        Route::put('/strategic-plans/{strategicPlan}', [StrategicPlanController::class, 'update'])->whereUuid('strategicPlan')->name('strategic-plans.update');
+        Route::delete('/strategic-plans/{strategicPlan}', [StrategicPlanController::class, 'destroy'])->whereUuid('strategicPlan')->name('strategic-plans.destroy');
+
+        Route::get('/institution-reports', [InstitutionReportController::class, 'index'])->name('institution-reports.index');
+        Route::get('/institution-reports/create', [InstitutionReportController::class, 'create'])->name('institution-reports.create');
+        Route::post('/institution-reports', [InstitutionReportController::class, 'store'])->name('institution-reports.store');
+        Route::get('/institution-reports/{report}', [InstitutionReportController::class, 'show'])->whereUuid('report')->name('institution-reports.show');
+        Route::get('/institution-reports/{report}/attachment', [InstitutionReportController::class, 'attachment'])->whereUuid('report')->name('institution-reports.attachment');
+
+        Route::get('/unit-reports', [UnitReportController::class, 'index'])->name('unit-reports.index');
+        Route::get('/unit-reports/create', [UnitReportController::class, 'create'])->name('unit-reports.create');
+        Route::post('/unit-reports', [UnitReportController::class, 'store'])->name('unit-reports.store');
+        Route::get('/unit-reports/{report}', [UnitReportController::class, 'show'])->whereUuid('report')->name('unit-reports.show');
+        Route::put('/unit-reports/{report}/review', [UnitReportController::class, 'review'])->whereUuid('report')->name('unit-reports.review');
+        Route::get('/quarterly-reviews', [QuarterlyReviewController::class, 'index'])->name('quarterly-reviews.index');
+        Route::get('/quarterly-reviews/{quarter}', [QuarterlyReviewController::class, 'form'])->whereNumber('quarter')->name('quarterly-reviews.form');
+        Route::post('/quarterly-reviews/{quarter}', [QuarterlyReviewController::class, 'store'])->whereNumber('quarter')->name('quarterly-reviews.store');
+
+        Route::get('/institution-assessments', [InstitutionAssessmentController::class, 'index'])->name('institution-assessments.index');
+        Route::post('/institution-assessments', [InstitutionAssessmentController::class, 'store'])->name('institution-assessments.store');
+        Route::get('/institution-assessments/{assessment}', [InstitutionAssessmentController::class, 'show'])->whereUuid('assessment')->name('institution-assessments.show');
+        Route::post('/institution-assessments/{assessment}/refresh', [InstitutionAssessmentController::class, 'refresh'])->whereUuid('assessment')->name('institution-assessments.refresh');
+        Route::put('/institution-assessments/{assessment}/field', [InstitutionAssessmentController::class, 'field'])->whereUuid('assessment')->name('institution-assessments.field');
+        Route::post('/institution-assessments/{assessment}/finalize', [InstitutionAssessmentController::class, 'finalize'])->whereUuid('assessment')->name('institution-assessments.finalize');
+        Route::post('/institution-assessments/{assessment}/release', [InstitutionAssessmentController::class, 'release'])->whereUuid('assessment')->name('institution-assessments.release');
+        Route::post('/institution-assessments/{assessment}/cancel', [InstitutionAssessmentController::class, 'cancel'])->whereUuid('assessment')->name('institution-assessments.cancel');
+        Route::post('/institution-assessments/{assessment}/complaints', [InstitutionAssessmentController::class, 'complain'])->whereUuid('assessment')->name('institution-assessments.complaints.store');
+        Route::put('/institution-assessment-complaints/{complaint}', [InstitutionAssessmentController::class, 'decideComplaint'])->whereUuid('complaint')->name('institution-assessments.complaints.decide');
+
         Route::get('/strategy/main-strategies', [StrategyHierarchyController::class, 'mainIndex'])->name('strategy.main.index');
         Route::get('/strategy/main-strategies/create', [StrategyHierarchyController::class, 'createMain'])->name('strategy.main.create');
         Route::get('/strategy/main-strategies/{mainStrategy}', [StrategyHierarchyController::class, 'showMain'])->whereUuid('mainStrategy')->name('strategy.main.show');

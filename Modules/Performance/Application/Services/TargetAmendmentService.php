@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Performance\Contracts\Data\AgreementStatus;
 use Modules\Performance\Contracts\Data\PlanStatus;
 use Modules\Performance\Domain\Enums\AmendmentStatus;
+use Modules\Performance\Domain\Enums\KpiDirection;
 use Modules\Performance\Domain\Models\EmployeePerformanceItem;
 use Modules\Performance\Domain\Models\KpiTarget;
 use Modules\Performance\Domain\Models\PerformanceTargetAmendment;
@@ -43,6 +44,7 @@ final class TargetAmendmentService
         if ($proposed === [] || trim($reason) === '') {
             throw ValidationException::withMessages(['reason' => __('performance.errors.reason_required')]);
         }
+        $this->assertTargetNotLowered($subject, $proposed);
 
         $amendment = PerformanceTargetAmendment::query()->create([
             'subject_type' => $subject instanceof KpiTarget ? 'TARGET' : 'ITEM',
@@ -59,6 +61,35 @@ final class TargetAmendmentService
         }
 
         return $amendment;
+    }
+
+    /**
+     * Directive 177/2017, Article 10(2): a revision of the plan does not lower
+     * the targets set for the budget year. "Lower" follows the KPI's direction:
+     * a smaller figure where more is better, a larger one where less is better.
+     * Agreement items are the employee's own and are not covered by that rule.
+     *
+     * @param  array<string, mixed>  $proposed
+     */
+    private function assertTargetNotLowered(KpiTarget|EmployeePerformanceItem $subject, array $proposed): void
+    {
+        if (! $subject instanceof KpiTarget || ! $this->settings->forbidTargetReduction()) {
+            return;
+        }
+        $old = Dec::of($subject->target_value);
+        $new = Dec::of($proposed['target_value'] ?? null);
+        if ($old === null || $new === null) {
+            return;
+        }
+        $direction = $subject->kpi?->direction;
+        $lowered = match ($direction) {
+            KpiDirection::HigherIsBetter => $new->isLessThan($old),
+            KpiDirection::LowerIsBetter => $new->isGreaterThan($old),
+            default => false,
+        };
+        if ($lowered) {
+            throw ValidationException::withMessages(['target_value' => __('performance.directive.target_lowered', ['current' => Dec::str($old, 2)])]);
+        }
     }
 
     public function decide(PerformanceTargetAmendment $amendment, bool $approve, User $actor, bool $bypassSeparation = false): PerformanceTargetAmendment

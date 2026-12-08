@@ -10,11 +10,12 @@ use App\Enums\EstablishmentStatus;
 use App\Models\PositionEstablishment;
 use App\Models\User;
 use App\Services\Positions\PositionLockService;
+use App\Services\Positions\PositionSeatSplitter;
 use Illuminate\Validation\ValidationException;
 
 readonly class ApprovePositionEstablishmentAction
 {
-    public function __construct(private WriteAuditLogAction $writeAuditLogAction, private PositionLockService $locks) {}
+    public function __construct(private WriteAuditLogAction $writeAuditLogAction, private PositionLockService $locks, private PositionSeatSplitter $seats) {}
 
     public function execute(PositionEstablishment $establishment, User $actor): PositionEstablishment
     {
@@ -45,6 +46,10 @@ readonly class ApprovePositionEstablishmentAction
         // user with the unlock authority opens it when someone is to be placed.
         // A position that already has its employee carries no lock.
         $this->locks->settle($establishment->position_id === null ? null : (string) $establishment->position_id, $actor, 'approval');
+
+        // One position, one employee: every further seat becomes a position of
+        // its own, with its own code and its own approved record.
+        $this->seats->split($establishment->fresh(), $actor);
 
         return $establishment->fresh();
     }

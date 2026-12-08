@@ -12,6 +12,7 @@ use App\Http\Requests\StorePositionEstablishmentRequest;
 use App\Http\Requests\UpdatePositionEstablishmentRequest;
 use App\Models\PositionEstablishment;
 use App\Models\User;
+use App\Services\Positions\PositionSeatSplitter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -91,6 +92,10 @@ class PositionEstablishmentController extends Controller
         PositionEstablishment $positionEstablishment,
     ): RedirectResponse {
         $positionEstablishment->update($request->validated());
+        // Seats added to an approved record become positions of their own.
+        /** @var User $user */
+        $user = Auth::user();
+        app(PositionSeatSplitter::class)->split($positionEstablishment->fresh(), $user);
 
         return to_route('position-establishments.show', $positionEstablishment)
             ->with('flash', ['message' => __('position-establishments.updated'), 'type' => 'success']);

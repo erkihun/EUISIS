@@ -7,13 +7,14 @@ import { useLocale } from '@/hooks/useLocale';
 import { Head, Link, router } from '@inertiajs/react';
 
 import { TableTools } from '@/Components/ui';
+import { WeightSplit, type Split } from '@/Components/performance/strategy';
 
 type Named = { id: string; name_en: string; name_am?: string | null };
 type Cycle = Named & { code: string; organization_id: string | null; status: string; is_current: boolean };
 type GoalSummary = { id: string; code: string; status: string; objectives_count: number; activities_count: number; objectives_total: string };
 type StrategyRow = { id: string; number: string; title: string; description: string | null; weight_percent: string; share_of_main: string | null; goal: GoalSummary | null };
 type MainRow = { id: string; number: number; title: string; description: string | null; weight_percent: string; strategies_total: string; strategies: StrategyRow[] };
-type Summary = { main_count: number; strategy_count: number; goal_count: number; objective_count: number; activity_count: number; main_total: string; remaining: string };
+type Summary = { main_count: number; strategy_count: number; goal_count: number; objective_count: number; activity_count: number; main_total: string; remaining: string; split: Split };
 type Props = {
     mains: MainRow[]; summary: Summary | null; filters: { cycle_id: string; organization_id: string };
     cycles: Cycle[]; organizations: Named[]; can: { create: boolean; update: boolean; delete: boolean; plan: boolean };
@@ -70,6 +71,8 @@ export default function StrategyIndex({ mains, summary, filters, cycles, organiz
                 </section>
 
                 {!contextSelected && <Empty>{t('performance.strategy.selectContext')}</Empty>}
+
+                {contextSelected && summary && <WeightSplit split={summary.split} />}
 
                 {contextSelected && summary && (
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 2xl:grid-cols-7">

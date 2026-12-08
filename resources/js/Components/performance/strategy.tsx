@@ -16,7 +16,7 @@ export type Context = { organization_id: string; cycle_id: string; organization:
 
 export type StrategyRow = { id: string; order_no: number; title: string; description: string | null; weight_percent: string; normalized: string | null; has_goal: boolean };
 export type MainRow = {
-    id: string; number: number; title: string; description: string | null; weight_percent: string;
+    id: string; number: number; title: string; description: string | null; weight_percent: string; category: Category;
     strategies: StrategyRow[]; strategies_total: string; normalized_total: string | null; balanced: boolean;
 };
 /** spent_minutes, entries and completed come from final daily-work logs that name the activity. */
@@ -59,6 +59,44 @@ export function BalanceBadge({ balanced, labels }: { balanced: boolean; labels: 
         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${balanced ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'}`}>
             {balanced ? labels.balanced : labels.needsFix}
         </span>
+    );
+}
+
+export type Split = { enforced: boolean; institutional: { limit: number; used: string }; sector: { limit: number; used: string } };
+export type Category = 'SECTOR' | 'INSTITUTIONAL';
+
+/**
+ * Directive 177/2017, Article 9(6): the plan's 100 is shared between the
+ * sector's main goals and institutional work. Two bars show what is used.
+ */
+export function WeightSplit({ split }: { split: Split }) {
+    const { t } = useLocale();
+    const rows: { key: 'sector' | 'institutional'; category: Category }[] = [{ key: 'sector', category: 'SECTOR' }, { key: 'institutional', category: 'INSTITUTIONAL' }];
+    return (
+        <section className="rounded-panel border border-(--app-border) bg-(--app-surface) p-4" aria-label={t('performance.directive.splitTitle')}>
+            <h3 className="text-sm font-semibold text-(--app-foreground)">{t('performance.directive.splitTitle')}</h3>
+            <p className="mt-1 text-xs text-(--app-muted-foreground)">{t('performance.directive.splitHelp')}</p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                {rows.map(({ key, category }) => {
+                    const { limit, used } = split[key];
+                    const full = units(used) === units(limit);
+                    const over = units(used) > units(limit);
+                    const width = limit > 0 ? Math.min(100, (Number(used) / limit) * 100) : 0;
+                    return (
+                        <div key={key}>
+                            <div className="flex items-baseline justify-between gap-2 text-sm">
+                                <span className="font-medium text-(--app-foreground)">{t(`performance.directive.categories.${category}`)}</span>
+                                <span className={`tabular-nums ${full ? ok : over ? off : 'text-(--app-muted-foreground)'}`}>{pct(used)}% / {limit}%</span>
+                            </div>
+                            <div className="mt-1 h-2 overflow-hidden rounded-full bg-(--app-surface-muted)" role="presentation">
+                                <div className={`h-full rounded-full ${full ? 'bg-emerald-600' : over ? 'bg-red-600' : 'bg-(--app-primary)'}`} style={{ width: `${width}%` }} />
+                            </div>
+                            <p className="mt-1 text-xs text-(--app-muted-foreground)">{t(`performance.directive.categoryHelp.${category}`)}</p>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
     );
 }
 

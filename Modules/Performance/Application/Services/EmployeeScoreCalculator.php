@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Performance\Application\Services;
 
+use App\Enums\OrganizationUnitStatus;
+use App\Models\OrganizationUnit;
+use App\Models\Position;
 use App\Support\Math\Dec;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -12,11 +15,14 @@ use Illuminate\Support\Collection;
 use Modules\Performance\Application\Services\Calculation\KpiAchievementCalculator;
 use Modules\Performance\Application\Services\Calculation\KpiAggregationService;
 use Modules\Performance\Application\Services\Calculation\Observation;
+use Modules\Performance\Contracts\Data\PlanStatus;
 use Modules\Performance\Domain\Enums\KpiDataSource;
 use Modules\Performance\Domain\Enums\KpiMeasurementType;
+use Modules\Performance\Domain\Enums\PlanType;
 use Modules\Performance\Domain\Models\EmployeePerformanceAgreement;
 use Modules\Performance\Domain\Models\EmployeePerformanceItem;
 use Modules\Performance\Domain\Models\KpiActual;
+use Modules\Performance\Domain\Models\PerformancePlan;
 use Modules\Performance\Domain\Models\PerformanceRatingBand;
 use Modules\Performance\Domain\Models\PerformanceRatingScale;
 
@@ -40,6 +46,7 @@ final class EmployeeScoreCalculator
         private readonly KpiAchievementCalculator $achievement,
         private readonly KpiAggregationService $aggregation,
         private readonly EpmsSettings $settings,
+        private readonly PerformanceAggregationService $plans,
     ) {}
 
     /** @return array<string, mixed> */
@@ -57,6 +64,16 @@ final class EmployeeScoreCalculator
         }
 
         [$competencyScore, $competencyRows, $competencyComplete] = $this->competency($agreement);
+
+        // Directive 177/2017, Article 36(10): the head of the institution is scored on the
+        // institution's plan, and a director, coordinator or team leader on the result of
+        // the unit they lead, at the weight set for leaders.
+        $ownResults = $results;
+        $leader = $this->leaderUnitResult($agreement);
+        if ($leader !== null) {
+            $results = $leader['score'];
+            $weights = $this->settings->leaderWeights();
+        }
 
         $final = $results->multipliedBy($weights['results'])->dividedBy(100, 10, RoundingMode::HalfUp);
         if ($weights['competency'] > 0 && $competencyScore !== null) {
@@ -76,6 +93,8 @@ final class EmployeeScoreCalculator
             'period' => [$agreement->effective_from?->toDateString(), $agreement->effective_to?->toDateString()],
             'items' => $itemRows,
             'results_score' => Dec::str($results),
+            'results_source' => $leader === null ? 'OWN_ITEMS' : $leader['source'],
+            'unit_plan' => $leader === null ? null : ['plan_id' => $leader['plan_id'], 'as_of' => $leader['as_of'], 'own_items_score' => Dec::str($ownResults)],
             'competencies' => $competencyRows,
             'competency_score' => Dec::str($competencyScore),
             'competency_complete' => $competencyComplete,
@@ -88,6 +107,58 @@ final class EmployeeScoreCalculator
             'complete' => $competencyComplete && collect($itemRows)->every(fn ($row) => $row['achievement_status'] !== 'NO_ACTUAL'),
             'calculated_at' => now()->toIso8601String(),
         ];
+    }
+
+    /**
+     * The published plan score a leader is scored on, when the rules are on.
+     *
+     * The head of the institution takes the institution's plan, which adds up
+     * the sectors they are responsible for (Article 36(10)(a)); any other head
+     * takes the plan of the unit they lead (Article 36(10)(d)). Null leaves the
+     * employee on their own items: not a head, no published plan, or nothing
+     * reported on it yet.
+     *
+     * @return array{score: BigDecimal, plan_id: string, as_of: string, source: string}|null
+     */
+    private function leaderUnitResult(EmployeePerformanceAgreement $agreement): ?array
+    {
+        if ($agreement->position_id === null || ! Position::query()->whereKey($agreement->position_id)->where('is_unit_head', true)->exists()) {
+            return null;
+        }
+        $published = fn () => PerformancePlan::query()->where('cycle_id', $agreement->cycle_id)->where('status', PlanStatus::Published->value)->orderByDesc('version_no');
+        $plan = null;
+        $source = 'INSTITUTION_PLAN';
+        if ($this->settings->headScoreFromInstitution() && $this->leadsInstitution($agreement)) {
+            $plan = $published()->where('organization_id', $agreement->organization_id)->where('plan_type', PlanType::Organization->value)->first();
+        }
+        if ($plan === null && $this->settings->leaderScoreFromUnit() && $agreement->organization_unit_id !== null) {
+            $source = 'UNIT_PLAN';
+            $plan = $published()->where('organization_unit_id', $agreement->organization_unit_id)->where('plan_type', PlanType::Unit->value)->first();
+        }
+        if ($plan === null) {
+            return null;
+        }
+        $end = $agreement->effective_to === null ? now() : Carbon::parse($agreement->effective_to);
+        $asOf = now()->min($end);
+        $score = Dec::of($this->plans->planScore($plan, $asOf, persist: false)['score']);
+
+        return $score === null ? null : ['score' => $score, 'plan_id' => (string) $plan->getKey(), 'as_of' => $asOf->toDateString(), 'source' => $source];
+    }
+
+    /**
+     * The head of the institution: a head position that sits in no unit, or the
+     * head of the one unit at the top of the institution's structure. Where the
+     * top level holds several units, none of their heads leads the institution.
+     */
+    private function leadsInstitution(EmployeePerformanceAgreement $agreement): bool
+    {
+        if ($agreement->organization_unit_id === null) {
+            return true;
+        }
+        $top = OrganizationUnit::query()->where('organization_id', $agreement->organization_id)->whereNull('parent_unit_id')
+            ->where('status', OrganizationUnitStatus::Active->value)->pluck('id');
+
+        return $top->count() === 1 && (string) $top->first() === (string) $agreement->organization_unit_id;
     }
 
     /** @return array<string, mixed> */

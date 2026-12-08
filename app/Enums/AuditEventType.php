@@ -160,6 +160,13 @@ enum AuditEventType: string
     case PerformanceAppealFiled = 'performance_appeal_filed';
     case PerformanceAppealDecided = 'performance_appeal_decided';
     case PerformanceDevelopmentPlanChanged = 'performance_development_plan_changed';
+    case PerformanceInstitutionReportSubmitted = 'performance_institution_report_submitted';
+    case PerformanceUnitReportSubmitted = 'performance_unit_report_submitted';
+    case PerformanceUnitReportReviewed = 'performance_unit_report_reviewed';
+    case PerformanceQuarterlyReviewRecorded = 'performance_quarterly_review_recorded';
+    case PerformanceInstitutionAssessmentChanged = 'performance_institution_assessment_changed';
+    case PerformanceAssessmentComplaintChanged = 'performance_assessment_complaint_changed';
+    case PerformanceStrategicPlanChanged = 'performance_strategic_plan_changed';
     case AdminPasswordReset = 'admin_password_reset';
     case DefaultPasswordConfigured = 'default_password_configured';
     case UserDeactivated = 'user_deactivated';

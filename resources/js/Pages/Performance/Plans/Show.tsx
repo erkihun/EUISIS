@@ -2,7 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import LocalizedDatePicker from '@/Components/Calendar/LocalizedDatePicker';
-import { Bar, Empty, Field, Pill, Problems, Section, Table, formatScore, inputCls, nameOf, pageCls, primaryBtn, secondaryBtn, smallBtn, tdCls, thCls, titleOf, useEnumLabel } from '@/Components/performance/ui';
+import { Bar, Empty, Field, Pill, Problems, Section, Table, fill, formatScore, inputCls, nameOf, pageCls, primaryBtn, secondaryBtn, smallBtn, tdCls, thCls, titleOf, useEnumLabel } from '@/Components/performance/ui';
 import { ActualForm, AmendmentDiff, AmendmentForm, nullify } from '@/Components/performance/forms';
 import { ActionPlanTable, quarterLabel, useCycleMonths } from '@/Components/performance/actionPlan';
 import type { PlanSummary } from '@/Pages/Performance/Plans/Index';
@@ -40,12 +40,13 @@ type Props = {
     plan: PlanSummary & { change_reason: string | null; return_reason: string | null; parent: { id: string; title: string } | null; supersedes_plan_id: string | null; effective_from: string | null; effective_to: string | null; editable: boolean; cycle_period: [string | null, string | null] };
     objectives: Objective[];
     positionServices: PositionService[];
-    parentObjectives: { id: string; code: string; title_en: string; title_am: string | null; weight: string; is_mandatory: boolean; cascaded: boolean }[];
+    parentObjectives: { id: string; code: string; title_en: string; title_am: string | null; weight: string; is_mandatory: boolean; cascaded: boolean; share: { given: number; suggested: number; targets: { kpi_code: string; kpi_name_en: string; kpi_name_am: string | null; value: number; handed_down: number; whole: boolean }[] } }[];
     childPlans: PlanSummary[];
     cascades: { parent: string | null; child_code: string | null; child_title_en: string | null; child_plan: string | null; type: string }[];
     versions: { id: string; version_no: number; status: string; published_at: string | null; change_reason: string | null }[];
     versionParents: { id: string; title: string; version_no: number; organization_unit_id: string | null }[];
     validation: string[];
+    shareNotes: string[];
     score: { as_of: string; score: string | null; trace: PlanTrace } | null;
     pendingAmendments: { id: string; subject_id: string; original_values: Record<string, unknown> | null; proposed_values: Record<string, unknown> | null; reason: string; effective_date: string; requested_by: number }[];
     kpis: { id: string; code: string; name_en: string; name_am: string | null; direction: string; unit_of_measure: string | null }[];
@@ -110,6 +111,7 @@ export default function PlanShow(props: Props) {
                 {plan.return_reason && plan.status === 'DRAFT' && <Problems title={t('performance.enums.plan.DRAFT')} problems={[plan.return_reason]} />}
                 {!plan.editable && plan.status === 'PUBLISHED' && <p className="text-xs text-(--app-muted-foreground)">{t('performance.plans.editLocked')}</p>}
                 <Problems title={t('performance.plans.validation')} problems={validation} />
+                <Problems title={t('performance.plans.shareNotes')} problems={props.shareNotes} />
 
                 {objectives.length > 0 && (
                     <Section title={t('performance.plans.actionPlan')} description={t('performance.plans.actionPlanHelp')} flush>
@@ -438,12 +440,21 @@ function TargetForm({ objectiveId, target, kpis, parentTargets, onDone }: { obje
     );
 }
 
+/** The part of a target that adds up, as the server will hand it down: a count in whole numbers, the last plan takes what is left. */
+function partOf(target: { value: number; handed_down: number; whole: boolean }, share: number, given: number): number {
+    const left = Math.round((target.value - target.handed_down) * 10000) / 10000;
+    if (Math.abs(given + share - 100) < 0.005 && left > 0) return left;
+    const exact = Math.round(target.value * share * 100) / 10000;
+    const part = target.whole ? Math.round((target.value * share) / 100) : exact;
+    return part > 0 ? part : exact;
+}
+
 function CascadeRow({ planId, parent, modes, canEdit }: { planId: string; parent: Props['parentObjectives'][number]; modes: string[]; canEdit: boolean }) {
     const { t, locale } = useLocale();
     const label = useEnumLabel();
     const { confirm } = useConfirm();
     const [open, setOpen] = useState(false);
-    const form = useForm({ parent_objective_id: parent.id, mode: 'ACCEPT', title_en: '', title_am: '', weight: '', copy_targets: true, parts: [] as { title_en: string; weight: string }[] });
+    const form = useForm({ parent_objective_id: parent.id, mode: 'ACCEPT', title_en: '', title_am: '', weight: '', copy_targets: true, share_percent: String(parent.share.suggested), parts: [] as { title_en: string; weight: string }[] });
     const errors = form.errors as Record<string, string | undefined>;
 
     async function decline() {
@@ -453,7 +464,7 @@ function CascadeRow({ planId, parent, modes, canEdit }: { planId: string; parent
 
     function submit(e: FormEvent) {
         e.preventDefault();
-        form.transform((data) => ({ ...nullify({ ...data, parts: undefined }), copy_targets: data.copy_targets, parts: data.mode === 'SPLIT' ? data.parts : null }));
+        form.transform((data) => ({ ...nullify({ ...data, parts: undefined }), copy_targets: data.copy_targets, share_percent: data.mode === 'SPLIT' ? null : data.share_percent, parts: data.mode === 'SPLIT' ? data.parts : null }));
         form.post(route('performance.plans.cascade', planId), { preserveScroll: true, onSuccess: () => setOpen(false) });
     }
 
@@ -495,6 +506,25 @@ function CascadeRow({ planId, parent, modes, canEdit }: { planId: string; parent
                         </div>
                     )}
                     <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.data.copy_targets} onChange={(e) => form.setData('copy_targets', e.target.checked)} />{t('performance.fields.copyTargets')}</label>
+                    {form.data.mode !== 'SPLIT' && (() => {
+                        const share = Number(form.data.share_percent);
+                        return (
+                            <div className="sm:col-span-3">
+                                <Field label={t('performance.plans.sharePercent')} htmlFor={`share-${parent.id}`} error={errors.share_percent}
+                                    help={fill(t('performance.plans.shareGiven'), { given: formatScore(parent.share.given) })}>
+                                    <input id={`share-${parent.id}`} className={`${inputCls} sm:max-w-48`} inputMode="decimal" required value={form.data.share_percent} onChange={(e) => form.setData('share_percent', e.target.value)} />
+                                </Field>
+                                {form.data.copy_targets && parent.share.targets.length > 0 && Number.isFinite(share) && share > 0 && (
+                                    <ul className="mt-2 space-y-1 text-xs text-(--app-muted-foreground)">
+                                        {parent.share.targets.map((target) => (
+                                            <li key={target.kpi_code}>{fill(t('performance.plans.shareOfTarget'), { kpi: `${target.kpi_code} — ${(locale === 'am' && target.kpi_name_am) || target.kpi_name_en}`, target: formatScore(target.value), part: formatScore(partOf(target, share, parent.share.given)) })}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                                <p className="mt-2 text-xs text-(--app-muted-foreground)">{t('performance.plans.sharesHelp')}</p>
+                            </div>
+                        );
+                    })()}
                     <div className="flex justify-end gap-2">
                         <button type="button" className={smallBtn} onClick={() => setOpen(false)}>{t('performance.actions.cancel')}</button>
                         <button type="submit" className={smallBtn} disabled={form.processing}>{t('performance.actions.cascade')}</button>

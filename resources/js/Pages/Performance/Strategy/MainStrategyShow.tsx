@@ -28,7 +28,7 @@ export default function MainStrategyShow({ main, can, context }: { main: MainRow
             <div className="min-w-0 space-y-4">
                 <div className="grid gap-3 rounded-panel border border-(--app-border) bg-(--app-surface) p-4 text-sm sm:grid-cols-3">
                     <div><span className="font-medium">{m('mainTitle')}:</span> {main.number}. {main.title}</div>
-                    <div><span className="font-medium">{m('weight')}:</span> <span className="tabular-nums">{pct(main.weight_percent)}%</span></div>
+                    <div><span className="font-medium">{m('weight')}:</span> <span className="tabular-nums">{pct(main.weight_percent)}%</span> · {t(`performance.directive.categories.${main.category}`)}</div>
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{m('strategiesWeightTotal')}:</span>
                         <GivenWeight given={main.strategies_total} share={main.normalized_total} label={m('givenWeight')} />

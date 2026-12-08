@@ -37,6 +37,7 @@ final class StrategyHierarchyService
         private readonly EpmsAudit $audit,
         private readonly StrategicPlanningService $planning,
         private readonly PerformancePlanService $plans,
+        private readonly EpmsSettings $settings,
     ) {}
 
     // ── Main strategies ──────────────────────────────────────────────────
@@ -66,14 +67,28 @@ final class StrategyHierarchyService
                 throw ValidationException::withMessages(['weight_percent' => __('performance.hierarchy.main_total', ['remaining' => Dec::str($remaining, 2)])]);
             }
 
-            $old = $main?->only(['title', 'description', 'weight_percent']);
+            // Directive 177/2017, Article 9(6): each kind of work has its own share of the 100.
+            $category = $data['category'] ?? $main?->category ?? MainStrategy::SECTOR;
+            if ($this->settings->enforceGoalWeightSplit()) {
+                $limit = Dec::of((string) $this->settings->goalWeightSplit()[$category === MainStrategy::INSTITUTIONAL ? 'institutional' : 'sector']);
+                $used = Dec::sum($others->where('category', $category)->map(fn (MainStrategy $row) => Dec::of($row->weight_percent)));
+                if ($used->plus($weight)->isGreaterThan($limit)) {
+                    throw ValidationException::withMessages(['weight_percent' => __('performance.directive.category_total', [
+                        'category' => __('performance.directive.categories.'.$category),
+                        'limit' => Dec::str($limit, 2),
+                        'remaining' => Dec::str($limit->minus($used), 2),
+                    ])]);
+                }
+            }
+
+            $old = $main?->only(['title', 'description', 'weight_percent', 'category']);
             $main ??= new MainStrategy([
                 'cycle_id' => $cycleId,
                 'organization_id' => $organizationId,
                 'sort_order' => (int) $siblings->max('sort_order') + 1,
                 'created_by' => $actor->getKey(),
             ]);
-            $main->fill(['title' => $data['title'], 'description' => $data['description'] ?? null, 'weight_percent' => Dec::str($weight)])->save();
+            $main->fill(['category' => $category, 'title' => $data['title'], 'description' => $data['description'] ?? null, 'weight_percent' => Dec::str($weight)])->save();
             $this->syncStrategies($main, $strategies);
             $this->audit->record(AuditEventType::StrategicGoalChanged, $actor, $main, [
                 'main_strategy' => $main->only(['title', 'weight_percent']),

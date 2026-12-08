@@ -131,6 +131,8 @@ class PerformancePlanController extends PerformanceController
                 ? $plan->parentPlan->objectives()->where('status', 'ACTIVE')->get()->map(fn ($o) => [
                     ...$o->only(['id', 'code', 'title_en', 'title_am', 'weight', 'is_mandatory']),
                     'cascaded' => in_array($o->getKey(), $cascadedParentIds, true),
+                    // The part of the objective this plan would carry.
+                    'share' => $this->cascades->share($o, $plan),
                 ])->all()
                 : [],
             'positionServices' => $plan->plan_type === PlanType::Position
@@ -144,6 +146,7 @@ class PerformancePlanController extends PerformanceController
             'versionParents' => $plan->parentPlan ? PerformancePlan::query()->where('lineage_key', $plan->parentPlan->lineage_key)
                 ->where('cycle_id', $plan->cycle_id)->where('organization_id', $plan->organization_id)->where('status', PlanStatus::Published->value)
                 ->get(['id', 'title', 'version_no', 'organization_unit_id'])->toArray() : [],
+            'shareNotes' => $this->cascades->shareNotes($plan),
             'validation' => $plan->status === PlanStatus::Draft || $plan->status === PlanStatus::Approved ? $this->plans->validate($plan) : [],
             'score' => $score ? ['as_of' => $score->as_of->toDateString(), 'score' => $score->score, 'trace' => $score->trace_json] : null,
             'pendingAmendments' => PerformanceTargetAmendment::query()->where('subject_type', 'TARGET')->where('status', 'PENDING')
@@ -231,6 +234,7 @@ class PerformancePlanController extends PerformanceController
             'weight' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'contribution_weight' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'copy_targets' => ['boolean'],
+            'share_percent' => ['nullable', 'numeric', 'gt:0', 'max:100'],
             'parts' => ['nullable', 'array', 'required_if:mode,SPLIT', 'max:20'],
             'parts.*.title_en' => ['required', 'string', 'max:500'],
             'parts.*.title_am' => ['nullable', 'string', 'max:500'],

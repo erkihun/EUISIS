@@ -68,6 +68,39 @@ final class KpiAggregationService
         return $this->aggregate($method, $observations, $percentage);
     }
 
+    /**
+     * Contributors that each carry a stated part of the parent (30, 30 and 40
+     * for three positions): the parent's value is their values weighed by
+     * those parts. Used for a plain average only: a count simply adds up, and
+     * a rate that records its volume is weighed by that volume instead.
+     *
+     * @param  list<array{0: AggregateValue, 1: string}>  $children  value and share
+     */
+    public function combineByShare(KpiAggregation $method, array $children, bool $percentage = false): AggregateValue
+    {
+        $weighted = Dec::zero();
+        $shares = Dec::zero();
+        $count = 0;
+        $observations = [];
+        foreach ($children as [$child, $share]) {
+            $observation = $child->toObservation('');
+            $value = $this->valueOf($observation, $percentage);
+            $weight = Dec::of($share);
+            if ($value === null || $weight === null) {
+                continue;
+            }
+            $weighted = $weighted->plus($value->multipliedBy($weight));
+            $shares = $shares->plus($weight);
+            $observations[] = $observation;
+            $count++;
+        }
+        if ($count === 0 || $shares->isZero()) {
+            return new AggregateValue(null, $method->value, 'no contributors');
+        }
+
+        return new AggregateValue(Dec::str(Dec::div($weighted, $shares)), $method->value, 'Σ(contributor value × its share) ÷ Σ shares', $count, null, null, Dec::str($shares), null, $this->lastPeriod($observations));
+    }
+
     /** Value of one observation: its own value, or numerator ÷ denominator. */
     public function valueOf(Observation $observation, bool $percentage = false): ?BigDecimal
     {

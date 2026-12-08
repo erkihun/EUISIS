@@ -22,6 +22,7 @@ class SaveMainStrategyRequest extends FormRequest
         return [
             'cycle_id' => [$creating ? 'required' : 'prohibited', 'uuid', 'exists:performance_cycles,id'],
             'organization_id' => [$creating ? 'required' : 'prohibited', 'uuid', 'exists:organizations,id'],
+            'category' => ['sometimes', 'string', 'in:SECTOR,INSTITUTIONAL'],
             'title' => ['required', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:5000'],
             'weight_percent' => $weight,

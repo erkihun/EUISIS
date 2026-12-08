@@ -187,6 +187,7 @@ const permissions = {
         'performance_cycles': 'የአፈጻጸም ዑደቶች',
         'performance_plans': 'የአፈጻጸም ዕቅዶች',
         'performance_reports': 'የአፈጻጸም ሪፖርቶች',
+        'institution_performance': 'የተቋም ሪፖርትና ምዘና',
         'performance_reviews': 'የአፈጻጸም ግምገማዎች',
         'performance_settings': 'የአፈጻጸም ቅንብሮች',
         'permissions': 'የመዳረሻ መብቶች',

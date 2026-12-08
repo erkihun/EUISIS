@@ -9,20 +9,23 @@ use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Support\Math\Dec;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Performance\Domain\Enums\StrategicGoalStatus;
 use Modules\Performance\Domain\Models\KpiPeriodTarget;
 use Modules\Performance\Domain\Models\KpiTarget;
+use Modules\Performance\Domain\Models\MainStrategy;
 use Modules\Performance\Domain\Models\PerformanceCycle;
 use Modules\Performance\Domain\Models\PerformanceObjective;
 use Modules\Performance\Domain\Models\PerformancePlan;
 use Modules\Performance\Domain\Models\StrategicGoal;
 use Modules\Performance\Domain\Models\StrategicGoalAllocation;
+use Modules\Performance\Domain\Models\Strategy;
 
 final class StrategicPlanningService
 {
-    public function __construct(private readonly EpmsAccess $access, private readonly EpmsAudit $audit) {}
+    public function __construct(private readonly EpmsAccess $access, private readonly EpmsAudit $audit, private readonly EpmsSettings $settings) {}
 
     /** @param array<string, mixed> $data */
     public function createGoal(array $data, User $actor): StrategicGoal
@@ -206,6 +209,9 @@ final class StrategicPlanningService
         } elseif (! $total->isEqualTo(100)) {
             $problems[] = __('performance.validation.goal_weights', ['total' => Dec::str($total, 2)]);
         }
+        foreach ($this->weightSplitProblems($goals) as $problem) {
+            $problems[] = $problem;
+        }
         foreach ($goals as $goal) {
             foreach ($this->readiness($goal, $plan)['problems'] as $problem) {
                 $problems[] = $goal->code.': '.$problem;
@@ -213,6 +219,58 @@ final class StrategicPlanningService
         }
 
         return ['total' => Dec::str($total), 'remaining' => Dec::str(Dec::hundred()->minus($total)), 'ready' => $problems === [], 'problems' => $problems];
+    }
+
+    /**
+     * Directive 177/2017, Article 9(6): institutional work and the sector's
+     * main goals each carry a fixed share. It applies to goals registered
+     * through main strategies, which is where the kind of work is recorded.
+     *
+     * @param  Collection<int, StrategicGoal>  $goals
+     * @return array{institutional:string,sector:string,expected:array{institutional:int,sector:int},applies:bool}
+     */
+    public function weightSplit(Collection $goals): array
+    {
+        $kinds = MainStrategy::query()
+            ->whereIn('id', Strategy::query()->whereIn('id', $goals->pluck('strategy_id')->filter()->unique())->select('main_strategy_id'))
+            ->with('strategies:id,main_strategy_id')->get()
+            ->flatMap(fn (MainStrategy $main) => $main->strategies->mapWithKeys(fn (Strategy $strategy) => [$strategy->getKey() => $main->category]));
+        $institutional = Dec::zero();
+        $sector = Dec::zero();
+        foreach ($goals as $goal) {
+            if (($kinds[$goal->strategy_id] ?? MainStrategy::SECTOR) === MainStrategy::INSTITUTIONAL) {
+                $institutional = $institutional->plus(Dec::of($goal->weight_percent));
+            } else {
+                $sector = $sector->plus(Dec::of($goal->weight_percent));
+            }
+        }
+
+        return [
+            'institutional' => Dec::str($institutional),
+            'sector' => Dec::str($sector),
+            'expected' => $this->settings->goalWeightSplit(),
+            'applies' => $this->settings->enforceGoalWeightSplit() && $goals->contains(fn (StrategicGoal $goal) => $goal->strategy_id !== null),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, StrategicGoal>  $goals
+     * @return list<string>
+     */
+    private function weightSplitProblems(Collection $goals): array
+    {
+        $split = $this->weightSplit($goals);
+        if (! $split['applies']) {
+            return [];
+        }
+        $problems = [];
+        foreach (['institutional', 'sector'] as $kind) {
+            if (! Dec::of($split[$kind])->isEqualTo($split['expected'][$kind])) {
+                $problems[] = __('performance.directive.split_'.$kind, ['total' => Dec::str(Dec::of($split[$kind]), 2), 'expected' => $split['expected'][$kind]]);
+            }
+        }
+
+        return $problems;
     }
 
     public function transition(StrategicGoal $goal, StrategicGoalStatus $to, User $actor): StrategicGoal
