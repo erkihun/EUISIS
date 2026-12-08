@@ -58,7 +58,13 @@ export default function OrganizationsIndex({
         statuses: string[];
         categories: string[];
     };
-    stats: { total: number; active: number; inactive: number; types: number };
+    stats: {
+        total: number;
+        active: number;
+        inactive: number;
+        types: number;
+        by_type: Array<{ code: string; name_en: string; name_am: string | null; count: number }>;
+    };
     publishedVersion: { id: string; version_name: string; approval_date: string | null } | null;
     hierarchyVersions: HierarchyVersion[];
     can: { create: boolean; manageHierarchy: boolean };
@@ -176,6 +182,19 @@ export default function OrganizationsIndex({
                 <StatCard label={t('organizations.kpiInactive')} value={stats.inactive} tone="warning" icon={<XCircle className="h-4 w-4" />} />
                 <StatCard label={t('organizations.kpiTypes')} value={stats.types} tone="neutral" icon={<Layers className="h-4 w-4" />} />
             </div>
+
+            {!arranging && stats.by_type.length > 0 && (
+                <section aria-label={t('organizations.byTypeTitle')} className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    {stats.by_type.map((type) => (
+                        <StatCard
+                            key={type.code}
+                            label={localizedName(type.name_en, type.name_am, locale)}
+                            value={type.count}
+                            icon={<Layers className="h-4 w-4" />}
+                        />
+                    ))}
+                </section>
+            )}
 
             {!arranging && (
             <FilterPanel onSubmit={submit} onReset={resetFilters} hasActiveFilters={filtersActive} className="mt-4">

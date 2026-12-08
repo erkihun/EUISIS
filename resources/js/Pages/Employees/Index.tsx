@@ -107,7 +107,7 @@ type EmployeeSummary = {
     female: number;
     male: number;
     without_card: number;
-    duplicates: number;
+    with_disability: number;
 };
 
 export default function EmployeesIndex({
@@ -333,15 +333,10 @@ export default function EmployeesIndex({
                             hint={shareOf(employeeSummary.without_card, employeeSummary.active, 'employees.summaryOfActive')}
                         />
                         <StatCard
-                            label={t('employees.summaryDuplicates')}
-                            value={employeeSummary.duplicates.toLocaleString()}
-                            tone={employeeSummary.duplicates > 0 ? 'warning' : 'neutral'}
-                            icon={<AlertTriangle className="h-4 w-4" />}
-                            hint={employeeSummary.duplicates > 0 ? (
-                                <Link href={route('employees.duplicates')} className="font-medium text-primary hover:underline">
-                                    {t('employees.summaryDuplicatesReview')}
-                                </Link>
-                            ) : t('employees.summaryDuplicatesNone')}
+                            label={t('employees.summaryDisability')}
+                            value={employeeSummary.with_disability.toLocaleString()}
+                            icon={<UserIcon className="h-4 w-4" />}
+                            hint={shareOf(employeeSummary.with_disability, employeeSummary.total, 'employees.summaryShareOfAll')}
                         />
                     </section>
                 )}

@@ -467,12 +467,11 @@ class EmployeeController extends Controller
      */
     /**
      * The figures on the cards above the employee list, for the place the
-     * list is showing. One pass over the people for the head counts; the two
-     * follow-up figures (no ID card, possible duplicate) each need their own
-     * look at another table.
+     * list is showing. One pass over the people for the head counts; the
+     * follow-up figure (no ID card) needs its own look at another table.
      *
      * @param  Closure(): Builder<Employee>  $placeQuery
-     * @return array{total: int, active: int, female: int, male: int, without_card: int, duplicates: int}
+     * @return array{total: int, active: int, female: int, male: int, without_card: int, with_disability: int}
      */
     private function employeeSummary(Closure $placeQuery): array
     {
@@ -483,6 +482,8 @@ class EmployeeController extends Controller
             ->selectRaw('sum(case when status = ? then 1 else 0 end) as active', [$active])
             ->selectRaw('sum(case when gender = ? then 1 else 0 end) as female', ['female'])
             ->selectRaw('sum(case when gender = ? then 1 else 0 end) as male', ['male'])
+            // A head count only: who declared a disability stays behind employees.viewPii.
+            ->selectRaw('sum(case when has_disability = ? then 1 else 0 end) as with_disability', [true])
             ->first();
 
         return [
@@ -492,9 +493,7 @@ class EmployeeController extends Controller
             'male' => (int) ($counts->male ?? 0),
             // Only people at work are expected to carry a card.
             'without_card' => $placeQuery()->where('status', $active)->whereDoesntHave('activeIdCard')->count(),
-            'duplicates' => $placeQuery()
-                ->whereHas('employeeDuplicateFlags', fn ($query) => $query->where('status', RefreshDuplicateFlagsAction::OPEN))
-                ->count(),
+            'with_disability' => (int) ($counts->with_disability ?? 0),
         ];
     }
 

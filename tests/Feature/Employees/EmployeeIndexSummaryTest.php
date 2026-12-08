@@ -75,8 +75,17 @@ it('counts the people of the institution on the list, with no gender recorded co
     expect($summary)->toBe([
         'total' => 1, 'active' => 1, 'female' => 0, 'male' => 0,
         // Nobody holds a card here, so every active employee is without one.
-        'without_card' => 1, 'duplicates' => 0,
+        'without_card' => 1, 'with_disability' => 0,
     ]);
+});
+
+it('counts the people who declared a disability', function (): void {
+    Employee::query()->where('employee_number', 'ES-EMP-1')->update(['has_disability' => true]);
+    Employee::query()->where('employee_number', 'ES-EMP-2')->update(['has_disability' => false]);
+
+    $summary = $this->get(route('employees.index', ['organization_id' => $this->bureau->id]))->assertOk()->inertiaProps('employeeSummary');
+
+    expect($summary['with_disability'])->toBe(1);
 });
 
 it('follows the chosen institution', function (): void {

@@ -78,6 +78,9 @@ it('renders the index with KPI summary counts', function (): void {
             ->where('stats.active', 2)
             ->where('stats.inactive', 1)
             ->where('stats.types', 1)
+            ->has('stats.by_type', 1)
+            ->where('stats.by_type.0.count', 3)
+            ->has('stats.by_type.0.code')
             ->has('organizations.data.0', fn (Assert $row) => $row
                 ->has('created_at')
                 ->has('can')
