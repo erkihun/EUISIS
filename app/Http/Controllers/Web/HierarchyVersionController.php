@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Actions\Organizations\ArchiveHierarchyVersionAction;
 use App\Actions\Organizations\CreateHierarchyVersionAction;
+use App\Actions\Organizations\DeleteHierarchyVersionAction;
 use App\Actions\Organizations\PublishHierarchyVersionAction;
 use App\Actions\Organizations\ReturnHierarchyVersionToDraftAction;
 use App\Actions\Organizations\UpdateHierarchyVersionAction;
@@ -186,6 +187,19 @@ class HierarchyVersionController extends Controller
 
         return to_route('hierarchy-versions.show', $hierarchyVersion)
             ->with('flash', ['message' => __('hierarchy-versions.archived_successfully'), 'type' => 'success']);
+    }
+
+    public function destroy(
+        Request $request,
+        HierarchyVersion $hierarchyVersion,
+        DeleteHierarchyVersionAction $deleteHierarchyVersionAction,
+    ): RedirectResponse {
+        $this->authorize('delete', $hierarchyVersion);
+
+        $deleteHierarchyVersionAction->execute($hierarchyVersion, $request->user());
+
+        return to_route('hierarchy-versions.index')
+            ->with('flash', ['message' => __('hierarchy-versions.deleted_successfully'), 'type' => 'success']);
     }
 
     public function tree(

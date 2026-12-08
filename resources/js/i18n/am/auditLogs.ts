@@ -201,6 +201,7 @@ const auditLogs = {
         hierarchy_version_updated: 'የመዋቅር ስሪት ተዘምኗል',
         hierarchy_version_archived: 'የመዋቅር ስሪት ወደ ማህደር ገብቷል',
         hierarchy_version_returned_to_draft: 'የጸደቀ የመዋቅር ስሪት ወደ ረቂቅ ተመልሷል',
+        hierarchy_version_deleted: 'የመዋቅር ስሪት ተሰርዟል',
         hierarchy_relation_created: 'የመዋቅር ግንኙነት ተፈጥሯል',
         hierarchy_relation_updated: 'የመዋቅር ግንኙነት ተዘምኗል',
         hierarchy_relation_removed: 'የመዋቅር ግንኙነት ተወግዷል',

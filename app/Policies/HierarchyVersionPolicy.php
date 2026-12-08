@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Actions\Organizations\DeleteHierarchyVersionAction;
 use App\Enums\HierarchyVersionStatus;
 use App\Models\HierarchyVersion;
 use App\Models\User;
@@ -43,6 +44,13 @@ class HierarchyVersionPolicy
     {
         return $user->can('hierarchy-versions.archive')
             && $hierarchyVersion->status === HierarchyVersionStatus::Draft;
+    }
+
+    /** Whoever may archive a version may remove an archived one that holds no relationship. */
+    public function delete(User $user, HierarchyVersion $hierarchyVersion): bool
+    {
+        return $user->can('hierarchy-versions.archive')
+            && DeleteHierarchyVersionAction::isDeletable($hierarchyVersion);
     }
 
     public function publish(User $user, HierarchyVersion $hierarchyVersion): bool

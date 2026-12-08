@@ -19,6 +19,7 @@ export default {
     archived: 'Archived',
     publishVersion: 'Publish Version',
     archiveVersion: 'Archive Version',
+    deleteVersion: 'Delete Version',
     returnToDraft: 'Return to draft',
     returnToDraftConfirmTitle: 'Return this published version to draft?',
     returnToDraftConfirmDescription: 'The version stops being the structure in force and can be edited again. The version it replaced goes back in force; if there is none, the latest draft is used until a version is published.',

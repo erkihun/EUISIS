@@ -26,6 +26,7 @@ type Version = {
         view: boolean;
         update: boolean;
         archive: boolean;
+        delete: boolean;
         publish: boolean;
         manageTree: boolean;
     };
@@ -224,6 +225,24 @@ export default function HierarchyVersionsIndex({
                                                         className={buttonClassName({ variant: 'outline', size: 'sm' })}
                                                     >
                                                         {t('hierarchyVersions.archiveVersion')}
+                                                    </button>
+                                                )}
+                                                {version.can.delete && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={async () => {
+                                                            const { confirmed } = await confirm({
+                                                                title: t('confirmations.confirmDeleteTitle'),
+                                                                description: t('confirmations.deleteWarning'),
+                                                                confirmLabel: t('confirmations.delete'),
+                                                                cancelLabel: t('confirmations.cancel'),
+                                                                variant: 'danger',
+                                                            });
+                                                            if (confirmed) router.delete(route('hierarchy-versions.destroy', { hierarchyVersion: version.id }), { preserveScroll: true });
+                                                        }}
+                                                        className={buttonClassName({ variant: 'destructiveOutline', size: 'sm' })}
+                                                    >
+                                                        {t('hierarchyVersions.deleteVersion')}
                                                     </button>
                                                 )}
                                             </div>
