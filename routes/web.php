@@ -814,6 +814,7 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::post('/hierarchy-versions/{hierarchyVersion}/publish', [HierarchyVersionController::class, 'publish'])->name('hierarchy-versions.publish');
     Route::post('/hierarchy-versions/{hierarchyVersion}/return-to-draft', [HierarchyVersionController::class, 'returnToDraft'])->name('hierarchy-versions.return-to-draft');
     Route::post('/hierarchy-versions/{hierarchyVersion}/archive', [HierarchyVersionController::class, 'archive'])->name('hierarchy-versions.archive');
+    Route::delete('/hierarchy-versions/{hierarchyVersion}', [HierarchyVersionController::class, 'destroy'])->name('hierarchy-versions.destroy');
     Route::get('/hierarchy-versions/{hierarchyVersion}/tree', [HierarchyVersionController::class, 'tree'])->name('hierarchy-versions.tree');
     Route::get('/hierarchy-versions/{hierarchyVersion}/tree/edit', [HierarchyVersionController::class, 'editTree'])->name('hierarchy-versions.tree.edit');
     Route::get('/hierarchy-versions/{hierarchyVersion}/organization-options', [HierarchyVersionController::class, 'organizationOptions'])->name('hierarchy-versions.organization-options');

@@ -50,6 +50,10 @@ class HierarchyVersionResource extends JsonResource
                 'view' => $request->user()?->can('hierarchy-versions.view') ?? false,
                 'update' => ($request->user()?->can('hierarchy-versions.update') ?? false) && $isEditable,
                 'archive' => ($request->user()?->can('hierarchy-versions.archive') ?? false) && $isDraft,
+                // Spelled out, not asked of the policy: an administrator passes every policy.
+                'delete' => ($request->user()?->can('hierarchy-versions.archive') ?? false)
+                    && $this->status === HierarchyVersionStatus::Archived
+                    && (int) ($this->resource->edges_count ?? $this->resource->edges()->count()) === 0,
                 'publish' => ($request->user()?->can('hierarchy-versions.publish') ?? false) && $isDraft,
                 'manageTree' => ($request->user()?->can('hierarchy-versions.manageTree') ?? false) && $isEditable,
             ],

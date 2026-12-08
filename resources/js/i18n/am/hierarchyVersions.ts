@@ -19,6 +19,7 @@ export default {
     archived: 'ወደ ማህደር የገባ',
     publishVersion: 'ስሪት ይፋ ያድርጉ',
     archiveVersion: 'ስሪት ያስቀምጡ',
+    deleteVersion: 'ስሪቱን ይሰርዙ',
     returnToDraft: 'ወደ ረቂቅ ይመልሱ',
     returnToDraftConfirmTitle: 'ይህ የጸደቀ ስሪት ወደ ረቂቅ ይመለስ?',
     returnToDraftConfirmDescription: 'ስሪቱ በሥራ ላይ ያለ መዋቅር መሆኑ ይቀራል፤ እንደገናም ሊስተካከል ይችላል። ከእሱ በፊት የነበረው ስሪት ተመልሶ በሥራ ላይ ይውላል፤ እንደዚህ ያለ ስሪት ከሌለ አዲስ ስሪት ይፋ እስኪሆን ድረስ የቅርብ ጊዜው ረቂቅ ጥቅም ላይ ይውላል።',
