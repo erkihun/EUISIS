@@ -180,8 +180,9 @@ it('lists occupancy by work unit in the order of the structure once an instituti
                 '1 Alpha Directorate',
                 '1 Breakdown Unit',
             ])
-                // The row of an institution is keyed so the page can match it to the list by institution.
-                ->and($heads[1]['total'])->toBe(1)
+                // The institution's row carries the figure of the whole institution, and is keyed
+                // so the page can match it to the list by institution.
+                ->and($heads[1]['total'])->toBe(5)
                 ->and($heads->pluck('key')->all())->each->toStartWith('organization:');
         });
 
@@ -193,14 +194,16 @@ it('lists occupancy by work unit in the order of the structure once an instituti
             $rows = collect($props['breakdowns']['by_unit']);
 
             expect($rows->map(fn (array $row): string => $row['depth'].' '.$row['label_en'].' '.$row['total'])->all())->toBe([
-                '0 Breakdown Organization 1',
+                // Five with the one position placed in no unit, which has no row: only real units are listed.
+                '0 Breakdown Organization 5',
                 '1 Zebra Directorate 0',
                 '2 Zebra Team 1',
                 '1 Alpha Directorate 0',
                 '1 Breakdown Unit 3',
             ])
                 ->and($rows->first()['kind'])->toBe('organization')
-                ->and($rows->sum('total'))->toBe($props['summary']['total_positions']);
+                ->and($rows->pluck('kind')->unique()->values()->all())->toBe(['organization', 'unit'])
+                ->and($rows->first()['total'])->toBe($props['summary']['total_positions']);
         });
 
     // A filter narrows the positions: only the units that hold a match, with the units above them.
@@ -210,7 +213,8 @@ it('lists occupancy by work unit in the order of the structure once an instituti
         ->assertInertia(function (Assert $page): void {
             $rows = collect($page->toArray()['props']['breakdowns']['by_unit']);
 
-            expect($rows->pluck('label_en')->all())->toBe(['Breakdown Organization', 'Zebra Directorate', 'Zebra Team']);
+            expect($rows->pluck('label_en')->all())->toBe(['Breakdown Organization', 'Zebra Directorate', 'Zebra Team'])
+                ->and($rows->first()['total'])->toBe(2);
         });
 });
 
