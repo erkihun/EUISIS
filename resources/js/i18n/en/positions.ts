@@ -118,7 +118,7 @@ const positions = {
     occupancy: 'Occupancy',
     occupancyRate: 'Occupancy Rate',
     occupancyBreakdown: 'Occupancy Breakdown',
-    clickInstitutionForUnits: 'Click an institution in the list beside this one to see its work units.',
+    noWorkUnitsToList: 'No work units to list.',
     notSpecified: 'Not specified',
     positionTitle: 'Title',
     unassignedDepartment: 'Unassigned Department',
