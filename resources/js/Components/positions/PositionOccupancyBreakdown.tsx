@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocale } from '@/hooks/useLocale';
 import { Card, EmptyState, cx } from '@euisis/ui';
 
@@ -9,13 +9,17 @@ export type BreakdownSlice = {
     total: number;
     filled: number;
     vacant: number;
+    /** Only in the list by work unit: the institution's own row, or a unit and how deep it sits. */
+    kind?: 'organization' | 'unit';
+    depth?: number;
 };
 
 export type Breakdowns = {
     grouping: 'organization' | 'unit';
     by_group: BreakdownSlice[];
+    /** Every institution in view, each followed by its units in the order of its structure. */
+    by_unit: BreakdownSlice[];
     by_grade_level: BreakdownSlice[];
-    by_job_family: BreakdownSlice[];
 };
 
 type Props = {
@@ -26,8 +30,10 @@ const FILLED = 'bg-emerald-500 dark:bg-emerald-400';
 const VACANT = 'bg-amber-400 dark:bg-amber-500';
 
 /**
- * Occupancy by institution (or unit), by grade level and by job family, the three lists side by side
- * and each one complete: every group is a row, none is rolled into "other". A list longer than its
+ * Occupancy by institution, by work unit and by grade level, the lists side by side and each one
+ * complete: every group is a row, none is rolled into "other". The list by work unit follows the
+ * structure: the institution, then its units in tree order, each level one step in. With several
+ * institutions in view it shows one at a time: the one clicked in the list by institution. A list longer than its
  * panel scrolls inside it. Each bar's length is the group's size relative to the largest group in its
  * list, and its split is filled vs vacant within that group. Full labels wrap instead of being truncated.
  */
@@ -35,7 +41,30 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
     const { locale, t } = useLocale();
     const useAmharic = locale === 'am';
 
+    const [picked, setPicked] = useState<string | null>(null);
+
+    // The institution whose units are shown: the clicked one, else the first of the list by institution.
+    const institutionIds = useMemo(
+        () => breakdowns.by_unit.filter((slice) => slice.kind === 'organization').map((slice) => slice.key.replace('organization:', '')),
+        [breakdowns.by_unit],
+    );
+    const pickable = breakdowns.grouping !== 'unit' && institutionIds.length > 1;
+    const shownInstitution = !pickable
+        ? null
+        : picked !== null && institutionIds.includes(picked)
+            ? picked
+            : breakdowns.by_group.find((slice) => institutionIds.includes(slice.key))?.key ?? institutionIds[0];
+
     const sections = useMemo(() => {
+        // One institution's rows: from its own row up to the next institution's.
+        const unitsOf = (institutionId: string | null) => {
+            if (institutionId === null) return breakdowns.by_unit;
+            const start = breakdowns.by_unit.findIndex((slice) => slice.key === `organization:${institutionId}`);
+            if (start < 0) return [];
+            const next = breakdowns.by_unit.findIndex((slice, index) => index > start && slice.kind === 'organization');
+            return breakdowns.by_unit.slice(start, next < 0 ? undefined : next);
+        };
+
         const rowsFor = (data: BreakdownSlice[]) => {
             const largest = Math.max(1, ...data.map((slice) => slice.total));
             return data.map((slice) => {
@@ -51,20 +80,24 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                     filledPercent: share(slice.filled),
                     vacantPercent: share(slice.vacant),
                     scale: (slice.total / largest) * 100,
+                    depth: slice.depth ?? 0,
+                    heading: slice.kind === 'organization',
                 };
             });
         };
 
         return [
+            // One institution only: its row heads the list by work unit, so a list by institution adds nothing.
+            ...(breakdowns.grouping === 'unit' ? [] : [{ key: 'group', label: t('positions.organization'), rows: rowsFor(breakdowns.by_group), hint: null as string | null }]),
             {
-                key: 'group',
-                label: breakdowns.grouping === 'unit' ? t('positions.organizationUnit') : t('positions.organization'),
-                rows: rowsFor(breakdowns.by_group),
+                key: 'unit',
+                label: t('positions.organizationUnit'),
+                rows: rowsFor(unitsOf(shownInstitution)),
+                hint: pickable ? t('positions.clickInstitutionForUnits') : null,
             },
-            { key: 'grade_level', label: t('positions.gradeLevel'), rows: rowsFor(breakdowns.by_grade_level) },
-            { key: 'job_family', label: t('positions.jobFamily'), rows: rowsFor(breakdowns.by_job_family) },
+            { key: 'grade_level', label: t('positions.gradeLevel'), rows: rowsFor(breakdowns.by_grade_level), hint: null },
         ];
-    }, [breakdowns, useAmharic, t]);
+    }, [breakdowns, useAmharic, t, shownInstitution, pickable]);
 
     return (
         <Card className="p-5">
@@ -76,22 +109,29 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                 </p>
             </div>
 
-            <div className="grid gap-x-8 gap-y-6 lg:grid-cols-3">
+            <div className={cx('grid gap-x-8 gap-y-6', sections.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-3')}>
                 {sections.map((section) => (
                     <section key={section.key} aria-labelledby={`occupancy-${section.key}`} className="min-w-0">
                         <h3 id={`occupancy-${section.key}`} className="mb-3 flex items-baseline justify-between gap-3 border-b border-(--app-border) pb-2 text-xs font-semibold tracking-wide text-(--app-muted-foreground) uppercase">
                             {section.label}
                             <span className="tabular-nums font-normal">{section.rows.length.toLocaleString()}</span>
                         </h3>
+                        {section.hint !== null && <p className="mb-3 text-xs text-(--app-muted-foreground)">{section.hint}</p>}
                         {section.rows.length === 0 ? (
                             <EmptyState title={t('positions.noPositionStatusFound')} />
                         ) : (
                             <ul className="max-h-[26rem] space-y-3.5 overflow-y-auto pr-2">
                                 {section.rows.map((row) => (
-                                    <li key={row.key}>
+                                    <li key={row.key} style={row.depth > 0 ? { paddingInlineStart: `${Math.min(row.depth, 6) * 0.875}rem` } : undefined}
+                                        className={cx(section.key === 'group' && pickable && 'relative -mx-2 rounded-lg px-2 py-1.5 hover:bg-(--app-surface-muted)', section.key === 'group' && pickable && row.key === shownInstitution && 'bg-(--app-surface-muted) ring-1 ring-(--app-border)')}>
+                                        {/* The whole row of an institution is the button that shows its work units. */}
+                                        {section.key === 'group' && pickable && (
+                                            <button type="button" className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" aria-pressed={row.key === shownInstitution}
+                                                aria-label={`${row.label}: ${t('positions.organizationUnit')}`} onClick={() => setPicked(row.key)} />
+                                        )}
                                         {/* A long name keeps the full line; its figures drop to the next one. */}
                                         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm">
-                                            <span className={cx('font-medium', row.total > 0 ? 'text-(--app-foreground)' : 'text-(--app-muted-foreground)')}>{row.label}</span>
+                                            <span className={cx(row.heading ? 'font-semibold' : 'font-medium', row.total > 0 ? 'text-(--app-foreground)' : 'text-(--app-muted-foreground)')}>{row.label}</span>
                                             <span className="ml-auto shrink-0 tabular-nums text-(--app-muted-foreground)">
                                                 {row.filled.toLocaleString()} / {row.total.toLocaleString()}{row.total > 0 ? ` · ${Math.round(row.filledPercent)}%` : ''}
                                             </span>
