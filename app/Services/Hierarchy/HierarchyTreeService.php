@@ -140,6 +140,10 @@ class HierarchyTreeService
             $unitsByOrg = $allUnits->groupBy('organization_id');
         }
 
+        // Children looked up by parent, once: scanning every unit for each unit
+        // made a large structure take minutes.
+        $unitsByParent = $allUnits->whereNotNull('parent_unit_id')->groupBy('parent_unit_id');
+
         // ── 4. Load counts per org in bulk ──────────────────────────────────
         // unit_count: number of top-level (root) units per org
         $unitCountByOrg = $includeUnits
@@ -193,12 +197,12 @@ class HierarchyTreeService
         // ── 7. Build unit sub-tree helper ────────────────────────────────────
         $buildUnitNode = function (OrganizationUnit $unit, int $depth) use (
             &$buildUnitNode,
-            $allUnits,
+            $unitsByParent,
             $unitTypeMap,
             $positionCountByUnit,
             $employeeCountByUnit,
         ): array {
-            $childUnits = $allUnits->filter(fn (OrganizationUnit $u) => $u->parent_unit_id === $unit->id);
+            $childUnits = $unitsByParent->get($unit->id, collect());
 
             $unitType = $unit->organization_unit_type_id ? $unitTypeMap->get($unit->organization_unit_type_id) : null;
 
@@ -252,6 +256,14 @@ class HierarchyTreeService
             ];
         };
 
+        // The same answer for every node, so asked once.
+        $editable = $version->status->isEditable();
+        $canEditEdge = $editable && ($user?->can('organization-edges.update') ?? false);
+        $canRemoveEdge = $editable && ($user?->can('organization-edges.remove') ?? false);
+        $canAddChild = $editable
+            && ($user?->can('organization-edges.create') ?? false)
+            && ($user?->can('hierarchy-versions.manageTree') ?? false);
+
         // ── 8. Build org node ─────────────────────────────────────────────────
         $buildOrgNode = function (string $orgId, int $depth, ?string $edgeId, ?string $parentOrgId, ?string $relationshipType, ?string $edgeFrom, ?string $edgeTo) use (
             &$buildOrgNode,
@@ -263,8 +275,9 @@ class HierarchyTreeService
             $unitCountByOrg,
             $includeUnits,
             $buildUnitNode,
-            $version,
-            $user,
+            $canEditEdge,
+            $canRemoveEdge,
+            $canAddChild,
         ): array {
             $org = $organizations->get($orgId);
 
@@ -342,15 +355,9 @@ class HierarchyTreeService
                 'effective_from' => $edgeFrom,
                 'effective_to' => $edgeTo,
                 'can' => [
-                    'edit' => ($user?->can('organization-edges.update') ?? false)
-                        && $version->status->isEditable()
-                        && $edgeId !== null,
-                    'remove' => ($user?->can('organization-edges.remove') ?? false)
-                        && $version->status->isEditable()
-                        && $edgeId !== null,
-                    'addChild' => ($user?->can('organization-edges.create') ?? false)
-                        && ($user?->can('hierarchy-versions.manageTree') ?? false)
-                        && $version->status->isEditable(),
+                    'edit' => $canEditEdge && $edgeId !== null,
+                    'remove' => $canRemoveEdge && $edgeId !== null,
+                    'addChild' => $canAddChild,
                 ],
             ];
         };
