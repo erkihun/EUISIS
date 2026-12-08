@@ -116,8 +116,10 @@ class PositionController extends Controller
     /**
      * Occupancy by work unit, laid out as the structure is: each institution,
      * then its units in tree order, a unit's own units right below it one step
-     * in. A row counts the positions placed in that unit itself; positions
-     * placed in no unit are counted on the institution's row.
+     * in. The institution's row carries the figures of the whole institution.
+     * A unit's row counts the positions placed in that unit itself. Positions
+     * placed in no unit are counted in the institution's figure only: the list
+     * names real work units and nothing else (owner, 2026-12-08).
      *
      * With `$everyUnit` the whole structure is listed, empty units as well.
      * Without it (a filter narrows the positions) only the units that hold a
@@ -206,7 +208,8 @@ class PositionController extends Controller
                 return $lines;
             };
 
-            $rows[] = $slice('organization:'.$organizationId, 'organization', 0, $organization->name_en, $organization->name_am, $unitCounts[''] ?? [0, 0]);
+            $whole = [array_sum(array_column($unitCounts, 0)), array_sum(array_column($unitCounts, 1))];
+            $rows[] = $slice('organization:'.$organizationId, 'organization', 0, $organization->name_en, $organization->name_am, $whole);
             array_push($rows, ...$walk('', 1));
         }
 
