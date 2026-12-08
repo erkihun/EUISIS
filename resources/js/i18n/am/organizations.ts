@@ -104,6 +104,8 @@ const organizations = {
     kpiInactive: 'ንቁ ያልሆኑ',
     kpiTypes: 'የተቋም ዓይነቶች',
     byTypeTitle: 'ተቋማት በዓይነት',
+    byTypeShowAll: 'ሁሉንም ዓይነቶች አሳይ ({count})',
+    byTypeCollapse: 'ይሰብስቡ',
 
     // Index — filter bar + table
     searchByCodeOrName: 'በኮድ ወይም በስም ይፈልጉ…',
