@@ -84,6 +84,11 @@ it('returns occupancy breakdowns that reconcile with the summary tiles', functio
 
             $grades = collect($breakdowns['by_grade_level'])->pluck('total', 'key');
             expect($grades['X'])->toBe(2)->and($grades['Y'])->toBe(1);
+
+            // The same grade levels for the institution on its own, for when it is picked in the list.
+            $own = $breakdowns['by_grade_level_of'][(string) $this->breakdownOrganization->id];
+            expect(collect($own)->pluck('total', 'key')->all())->toBe(['X' => 2, 'Y' => 1])
+                ->and(collect($breakdowns['by_grade_level_of'])->flatten(1)->sum('total'))->toBe($summary['total_positions']);
         });
 });
 

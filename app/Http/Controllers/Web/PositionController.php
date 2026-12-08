@@ -398,6 +398,28 @@ class PositionController extends Controller
 
         $groupingKey = $isOrganizationScoped ? 'unit' : 'organization';
 
+        // Grade levels within each institution, each list ordered as the city-wide one: largest first.
+        $gradeLevelsByOrganization = function () use ($statusRows): array {
+            $key = "COALESCE(NULLIF(ps.grade_level, ''), '__unassigned__')";
+
+            return DB::query()->fromSub($statusRows, 'ps')
+                ->selectRaw("ps.organization_id, {$key} AS group_key, SUM(ps.total) AS total, SUM(ps.filled) AS filled, MIN(ps.sort_key) AS first_seen")
+                ->groupBy('ps.organization_id')
+                ->groupByRaw($key)
+                ->get()
+                ->sortBy([['total', 'desc'], ['first_seen', 'asc']])
+                ->groupBy(fn ($row): string => (string) $row->organization_id)
+                ->map(fn ($rows): array => $rows->map(fn ($row): array => [
+                    'key' => (string) $row->group_key,
+                    'label_en' => $row->group_key === '__unassigned__' ? null : (string) $row->group_key,
+                    'label_am' => $row->group_key === '__unassigned__' ? null : (string) $row->group_key,
+                    'total' => (int) $row->total,
+                    'filled' => (int) $row->filled,
+                    'vacant' => max(0, (int) $row->total - (int) $row->filled),
+                ])->values()->all())
+                ->all();
+        };
+
         // "All institutions" means the ones with no position yet as well. They
         // are added as empty rows unless a filter narrows the positions, where
         // a wall of zeros would only hide the matches.
@@ -454,6 +476,8 @@ class PositionController extends Controller
                 ? []
                 : $withEmptyOrganizations($buildBreakdown('organization_id', $namesFor(Organization::class))),
             'by_grade_level' => $buildBreakdown('grade_level', fn (array $keys): array => []),
+            // The same list for each institution on its own, for the one picked in the list by institution.
+            'by_grade_level_of' => $groupingKey === 'unit' ? [] : $gradeLevelsByOrganization(),
         ];
 
         return Inertia::render('Positions/Status', [
