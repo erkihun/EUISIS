@@ -25,6 +25,9 @@ final class PerformanceRoles
 
     public const CALIBRATOR_ROLE = 'Performance Calibrator';
 
+    /** Plan and Development Bureau staff who assess institutions (Directive 177/2017, Article 35(1)). */
+    public const INSTITUTION_ASSESSOR_ROLE = 'Performance Institution Assessor';
+
     /** City-level assessment oversight: reviews, returns and verifies institutional submissions. */
     public const ASSESSMENT_OVERSIGHT_ROLE = 'Assessment Oversight Officer';
 
@@ -50,6 +53,23 @@ final class PerformanceRoles
         'performance_reports.view', 'performance_reports.export',
         'performance_settings.view',
         'assessment_forms.view', 'assessment_forms.create', 'assessment_forms.edit_draft',
+        ...self::INSTITUTION_REPORTING_PERMISSIONS,
+    ];
+
+    /** What an institution does itself under Directive 177/2017: report, see its assessment, complain. */
+    public const INSTITUTION_REPORTING_PERMISSIONS = [
+        'institution_performance.view_reports', 'institution_performance.submit_report',
+        'institution_performance.view_assessments', 'institution_performance.complain',
+        'institution_performance.submit_unit_report', 'institution_performance.review_unit_reports',
+        'institution_performance.record_quarterly_review',
+    ];
+
+    /** The Bureau's side: receive reports, assess, release and decide complaints. Never the institution's own plan work. */
+    public const INSTITUTION_ASSESSOR_PERMISSIONS = [
+        'performance_cycles.view', 'strategic_goals.view', 'performance_plans.view', 'performance_objectives.view', 'kpis.view', 'kpi_targets.view',
+        'institution_performance.view_reports', 'institution_performance.view_assessments',
+        'institution_performance.assess', 'institution_performance.decide_complaint',
+        'performance_reports.view',
     ];
 
     /** Reviews and approves what officers prepare; verifies reported actuals. No publishing, no calibration. */
@@ -60,6 +80,7 @@ final class PerformanceRoles
         'performance_objectives.view',
         'kpis.view', 'kpi_targets.view', 'kpi_actuals.verify',
         'performance_reports.view',
+        'institution_performance.view_reports', 'institution_performance.view_assessments',
     ];
 
     /** Calibration panel work only; no plan, agreement or HR record rights. */
@@ -92,6 +113,8 @@ final class PerformanceRoles
         'performance_checkins.manage',
         'performance_reviews.manage',
         'performance_calibration.view',
+        // A unit head hands in the monthly report of the unit they belong to (ADR 0064).
+        'institution_performance.submit_unit_report',
     ];
 
     /** @var list<string> */
@@ -115,6 +138,7 @@ final class PerformanceRoles
         'performance_calibration.view',
         'performance_reports.view', 'performance_reports.export',
         'performance_settings.view',
+        'institution_performance.view_reports', 'institution_performance.view_assessments',
     ];
 
     /** @var list<string> */
@@ -135,6 +159,7 @@ final class PerformanceRoles
         'performance_reports.view', 'performance_reports.export',
         'performance_settings.view',
         'assessment_forms.view', 'assessment_forms.create', 'assessment_forms.edit_draft', 'assessment_forms.publish', 'assessment_forms.archive',
+        ...self::INSTITUTION_REPORTING_PERMISSIONS,
     ];
 
     /*

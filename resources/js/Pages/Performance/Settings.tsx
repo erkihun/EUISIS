@@ -11,13 +11,29 @@ type Scale = { id: string; code: string; name_en: string; name_am: string | null
 
 type Props = { fields: SettingField[]; scales: Scale[]; can: { update: boolean } };
 
+/** Which setting sits under which heading; a setting not listed here falls under "Other". */
+const GROUPS: [string, string[]][] = [
+    ['scoring', ['enabled', 'results_weight', 'competency_weight', 'default_achievement_cap', 'pip_threshold', 'at_risk_threshold', 'off_track_threshold']],
+    ['steps', ['checkin_frequency', 'appeal_window_days', 'require_employee_acknowledgement', 'require_midyear_review', 'require_yearend_self_assessment', 'require_calibration', 'require_result_release']],
+    ['controls', ['allow_manual_kpi_actual', 'allow_score_adjustment', 'amendment_requires_approval', 'allow_self_approval', 'prorate_transfer_results', 'forbid_target_reduction']],
+    ['planShares', ['institutional_goal_weight', 'enforce_goal_weight_split']],
+    ['reportDays', ['monthly_report_from_day', 'monthly_report_to_day', 'quarterly_report_from_day', 'quarterly_report_to_day', 'annual_report_due_day', 'unit_report_from_day', 'unit_report_to_day']],
+    ['assessment', ['field_verification_weight', 'late_report_penalty_per_day', 'late_report_max_days', 'missing_report_penalty', 'complaint_decision_days', 'recognized_top_ranks']],
+    ['leaders', ['leader_unit_result_weight', 'leader_score_from_unit', 'head_score_from_institution']],
+];
+
 /** Performance policy (System Settings group "performance") and the rating scales. */
 export default function PerformanceSettings({ fields, scales, can }: Props) {
     const { t, locale } = useLocale();
     type Value = string | number | boolean | null;
     const form = useForm<Record<string, Value>>(Object.fromEntries(fields.map((f) => [f.key, (f.value ?? null) as Value])));
     const errors = form.errors as Record<string, string | undefined>;
-    const text = (f: SettingField, key: 'label' | 'description') => (locale === 'am' && f[`${key}_am`]) || f[`${key}_en`];
+    // The section heading already names the directive, so the label does not repeat it.
+    const text = (f: SettingField, key: 'label' | 'description') => ((locale === 'am' && f[`${key}_am`]) || f[`${key}_en`])?.replace(/^(Directive 177:|መመሪያ 177፦)\s*/, '') ?? null;
+    // Numbers and choices first, switches after, so each section reads top to bottom.
+    const groups = [...GROUPS, ['other', fields.map((f) => f.key).filter((key) => !GROUPS.some(([, keys]) => keys.includes(key)))] as [string, string[]]]
+        .map(([group, keys]) => [group, fields.filter((f) => keys.includes(f.key)).sort((x, y) => Number(x.type === 'boolean') - Number(y.type === 'boolean'))] as const)
+        .filter(([, list]) => list.length > 0);
 
     function submit(e: FormEvent) {
         e.preventDefault();
@@ -62,17 +78,21 @@ export default function PerformanceSettings({ fields, scales, can }: Props) {
             <Head title={t('performance.settings.title')} />
             <div className={pageCls}>
                 <form onSubmit={submit}>
-                    <Section title={t('performance.settings.title')}>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            {fields.map((f) => (
-                                <div key={f.key}>
-                                    {control(f)}
-                                    {errors[f.key] && <p id={`ps-${f.key}-error`} role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">{errors[f.key]}</p>}
+                    <div className="space-y-4">
+                        {groups.map(([group, groupFields]) => (
+                            <Section key={group} title={t(`performance.settings.groups.${group}`)}>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    {groupFields.map((f) => (
+                                        <div key={f.key}>
+                                            {control(f)}
+                                            {errors[f.key] && <p id={`ps-${f.key}-error`} role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">{errors[f.key]}</p>}
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
-                        {can.update ? <div className="mt-4 flex items-center justify-end gap-3"><span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{form.recentlySuccessful ? t('performance.settings.saved') : ''}</span><button type="submit" className={primaryBtn} disabled={form.processing || !form.isDirty}>{t('performance.actions.save')}</button></div> : <p className="mt-4 text-sm text-(--app-muted-foreground)">{t('performance.cycles.readOnly')}</p>}
-                    </Section>
+                            </Section>
+                        ))}
+                        {can.update ? <div className="flex items-center justify-end gap-3"><span role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{form.recentlySuccessful ? t('performance.settings.saved') : ''}</span><button type="submit" className={primaryBtn} disabled={form.processing || !form.isDirty}>{t('performance.actions.save')}</button></div> : <p className="text-sm text-(--app-muted-foreground)">{t('performance.cycles.readOnly')}</p>}
+                    </div>
                 </form>
 
                 <Section title={t('performance.settings.scales')}>

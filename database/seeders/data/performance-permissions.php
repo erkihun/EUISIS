@@ -81,6 +81,16 @@ return [
     $entry('performance_settings.update', 'performance_settings', 20, 'Update performance settings', 'የአፈጻጸም ቅንብሮችን ያዘምኑ'),
 
     // Assessment Form Builder (docs/assessment-form-builder.md)
+    // Institutional reports and assessment (Plan and Development Bureau Directive 177/2017, ADR 0064).
+    $entry('institution_performance.view_reports', 'institution_performance', 10, 'View institution plan reports', 'የተቋም የዕቅድ አፈጻጸም ሪፖርቶችን ይመልከቱ'),
+    $entry('institution_performance.submit_report', 'institution_performance', 20, 'Submit institution plan reports', 'የተቋም የዕቅድ አፈጻጸም ሪፖርት ያቅርቡ'),
+    $entry('institution_performance.view_assessments', 'institution_performance', 30, 'View institution assessments', 'የተቋም ምዘና ውጤቶችን ይመልከቱ'),
+    $entry('institution_performance.assess', 'institution_performance', 40, 'Assess institutions and release results', 'ተቋማትን ይመዝኑ እና ውጤት ይልቀቁ'),
+    $entry('institution_performance.complain', 'institution_performance', 50, 'File a complaint about an institution assessment', 'በተቋም ምዘና ላይ ቅሬታ ያቅርቡ'),
+    $entry('institution_performance.submit_unit_report', 'institution_performance', 70, 'Submit a work unit monthly report', 'የሥራ ክፍል ወርሃዊ ሪፖርት ያቅርቡ'),
+    $entry('institution_performance.review_unit_reports', 'institution_performance', 80, 'Review work unit monthly reports', 'የሥራ ክፍሎችን ወርሃዊ ሪፖርት ይገምግሙ'),
+    $entry('institution_performance.record_quarterly_review', 'institution_performance', 90, 'Record the quarterly review', 'የሩብ ዓመት ግምገማ ይመዝግቡ'),
+    $entry('institution_performance.decide_complaint', 'institution_performance', 60, 'Decide complaints about institution assessments', 'በተቋም ምዘና ላይ የቀረቡ ቅሬታዎችን ይወስኑ'),
     $entry('assessment_forms.view', 'assessment_forms', 10, 'View assessment forms', 'የምዘና ቅጾችን ይመልከቱ'),
     $entry('assessment_forms.create', 'assessment_forms', 20, 'Create and clone assessment forms', 'የምዘና ቅጾችን ይፍጠሩ እና ይቅዱ'),
     $entry('assessment_forms.edit_draft', 'assessment_forms', 30, 'Edit draft assessment form versions', 'ረቂቅ የምዘና ቅጽ ስሪቶችን ያስተካክሉ'),

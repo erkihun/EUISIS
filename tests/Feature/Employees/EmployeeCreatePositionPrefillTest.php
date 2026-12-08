@@ -370,9 +370,9 @@ function ecpOccupy(Position $position, string $number): void
     ]);
 }
 
-it('registers up to the approved establishment slots and refuses the next person', function (): void {
+it('registers one person on a position and refuses the next, whatever number its approved record carries', function (): void {
+    // One position, one employee (ADR 0065).
     ecpEstablish($this->positionA, 2);
-    ecpOccupy($this->positionA, 'ECP-CAP-1');
     $store = fn (string $first) => $this->actingAs(ecpManager())->post(route('employees.store'), [
         'first_name' => $first, 'last_name' => 'Capacity', 'status' => EmployeeStatus::Active->value,
         'organization_id' => $this->orgA->id, 'organization_unit_id' => $this->unitA->id,
@@ -380,20 +380,20 @@ it('registers up to the approved establishment slots and refuses the next person
     ]);
 
     $this->actingAs(ecpManager())->get(route('employees.create', ['position_id' => $this->positionA->id]))->assertOk();
-    $store('Second')->assertSessionHasNoErrors();
-    $store('Third')->assertSessionHasErrors('position_id');
+    $store('First')->assertSessionHasNoErrors();
+    $store('Second')->assertSessionHasErrors('position_id');
 
-    expect(EmployeeAssignment::query()->where('position_id', $this->positionA->id)->where('is_current', true)->count())->toBe(2);
+    expect(EmployeeAssignment::query()->where('position_id', $this->positionA->id)->where('is_current', true)->count())->toBe(1);
 });
 
-it('shows a position with a free establishment slot as vacant', function (): void {
+it('shows a held position as occupied even when its approved record carries more seats', function (): void {
     ecpEstablish($this->positionA, 2);
     ecpOccupy($this->positionA, 'ECP-CAP-V');
 
     $this->actingAs(ecpManager())
         ->get(route('employees.index', ['organization_id' => $this->orgA->id, 'position_id' => $this->positionA->id]))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->where('selectedPosition.occupancy_status', 'vacant'));
+        ->assertInertia(fn (Assert $page) => $page->where('selectedPosition.occupancy_status', 'occupied'));
 });
 
 it('refuses a second person in the locked registration path when there is no establishment', function (): void {

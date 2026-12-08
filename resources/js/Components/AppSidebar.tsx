@@ -495,6 +495,7 @@ const navGroups: NavGroup[] = [
             // Line managers (agreements) use the dashboard for their teams, as the page allows.
             { routeName: 'performance.dashboard', labelKey: 'nav.performanceDashboard', icon: LayoutDashboard, anyPermission: ['performance_reports.view', 'employee_performance_agreements.manage'] },
             { routeName: 'performance.cycles.index', labelKey: 'nav.performanceCycles', icon: CalendarIcon, permission: 'performance_cycles.view' },
+            { routeName: 'performance.strategic-plans.index', labelKey: 'nav.strategicPlans', icon: Layers, permission: 'strategic_goals.view' },
             { routeName: 'performance.strategy.index', labelKey: 'nav.strategicOverview', icon: PieChartIcon, permission: 'strategic_goals.view' },
             { routeName: 'performance.strategy.main.index', labelKey: 'nav.mainStrategies', icon: Layers, permission: 'strategic_goals.view' },
             { routeName: 'performance.strategy.goals.index', labelKey: 'nav.strategicGoalEntry', icon: FlagIcon, permission: 'strategic_goals.view' },
@@ -504,6 +505,10 @@ const navGroups: NavGroup[] = [
             { routeName: 'performance.agreements.index', labelKey: 'nav.performanceAgreements', icon: HandshakeIcon, permission: 'employee_performance_agreements.manage' },
             { routeName: 'performance.calibration.index', labelKey: 'nav.performanceCalibration', icon: TuningIcon, permission: 'performance_calibration.view' },
             { routeName: 'performance.appeals.index', labelKey: 'nav.performanceAppeals', icon: AppealIcon, anyPermission: ['performance_appeals.review', 'performance_appeals.decide'] },
+            { routeName: 'performance.institution-reports.index', labelKey: 'nav.institutionReports', icon: FileChartIcon, permission: 'institution_performance.view_reports' },
+            { routeName: 'performance.unit-reports.index', labelKey: 'nav.unitReports', icon: FileChartIcon, anyPermission: ['institution_performance.view_reports', 'institution_performance.submit_unit_report', 'institution_performance.review_unit_reports'] },
+            { routeName: 'performance.quarterly-reviews.index', labelKey: 'nav.quarterlyReviews', icon: FileChartIcon, anyPermission: ['institution_performance.view_reports', 'institution_performance.record_quarterly_review'] },
+            { routeName: 'performance.institution-assessments.index', labelKey: 'nav.institutionAssessments', icon: SpeedometerIcon, permission: 'institution_performance.view_assessments' },
             { routeName: 'performance.reports.index', labelKey: 'nav.performanceReports', icon: FileChartIcon, permission: 'performance_reports.view' },
             { routeName: 'performance.settings.index', labelKey: 'nav.performanceSettings', icon: SettingsIcon, permission: 'performance_settings.view' },
         ],
@@ -1018,6 +1023,14 @@ const GROUP_CLUSTERS: Record<string, { labelKey: string; routes: string[] }[]> =
         { labelKey: 'nav.designClusterStructure', routes: ['organization-design.studies.index', 'organization-design.responsibilities.index', 'organization-design.structure.index'] },
         { labelKey: 'nav.designClusterWorkforce', routes: ['organization-design.methodologies.index', 'organization-design.manpower-plans.index', 'organization-design.position-design.index'] },
         { labelKey: 'nav.designClusterQuality', routes: ['organization-design.reports.index', 'organization-design.mapping.index'] },
+    ],
+    // Performance grew to eighteen pages (ADR 0064); the dashboard leads, unlabeled.
+    performance: [
+        { labelKey: 'nav.performanceClusterStrategy', routes: ['performance.strategic-plans.index', 'performance.strategy.index', 'performance.strategy.main.index', 'performance.strategy.goals.index', 'performance.strategic-goals.index'] },
+        { labelKey: 'nav.performanceClusterPlans', routes: ['performance.cycles.index', 'performance.plans.index', 'performance.kpis.index'] },
+        { labelKey: 'nav.performanceClusterEmployees', routes: ['performance.agreements.index', 'performance.calibration.index', 'performance.appeals.index'] },
+        { labelKey: 'nav.performanceClusterInstitution', routes: ['performance.institution-reports.index', 'performance.unit-reports.index', 'performance.quarterly-reviews.index', 'performance.institution-assessments.index'] },
+        { labelKey: 'nav.performanceClusterReports', routes: ['performance.reports.index', 'performance.settings.index'] },
     ],
     // The court as a tribunal registry works (ADR 0020); the dashboard and the notices lead, unlabeled.
     tribunalCourt: [

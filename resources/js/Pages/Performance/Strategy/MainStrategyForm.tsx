@@ -1,6 +1,6 @@
 import PageHeader from '@/Components/PageHeader';
 import { FieldError, Problems, dangerLinkBtn, inputCls, labelCls, primaryBtn, secondaryBtn, smallBtn, textareaCls } from '@/Components/performance/ui';
-import { boxCls, contextLine, off, ok, pct, units, wTable, wTd, wTh, type Context } from '@/Components/performance/strategy';
+import { boxCls, contextLine, off, ok, pct, units, wTable, wTd, wTh, type Category, type Context, type Split } from '@/Components/performance/strategy';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { useLocale } from '@/hooks/useLocale';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -10,8 +10,9 @@ import { TableTools } from '@/Components/ui';
 
 type StrategyInput = { key: string; id: string | null; title: string; description: string; weight_percent: string; goal_status: string | null };
 type Props = {
-    main: { id: string; title: string; description: string | null; weight_percent: string; strategies: { id: string; title: string; description: string | null; weight_percent: string; goal_status: string | null }[] } | null;
+    main: { id: string; title: string; description: string | null; weight_percent: string; category: Category; strategies: { id: string; title: string; description: string | null; weight_percent: string; goal_status: string | null }[] } | null;
     remaining: string;
+    split: Split;
     context: Context;
 };
 
@@ -19,7 +20,7 @@ let counter = 0;
 const newKey = () => `row-${++counter}`;
 
 /** WLMS "Create / Edit Main Strategy": the main strategy, then its strategies table with a live total. */
-export default function MainStrategyForm({ main, context }: Props) {
+export default function MainStrategyForm({ main, split, context }: Props) {
     const { t, locale } = useLocale();
     const m = (key: string) => t(`performance.strategy.main.${key}`);
     const c = (key: string) => t(`performance.strategy.common.${key}`);
@@ -27,6 +28,7 @@ export default function MainStrategyForm({ main, context }: Props) {
     const form = useForm({
         cycle_id: context.cycle_id,
         organization_id: context.organization_id,
+        category: (main?.category ?? 'SECTOR') as Category,
         title: main?.title ?? '',
         description: main?.description ?? '',
         weight_percent: main ? String(Number(main.weight_percent)) : '',
@@ -54,6 +56,7 @@ export default function MainStrategyForm({ main, context }: Props) {
         e.preventDefault();
         form.transform((data) => ({
             ...(main ? {} : { cycle_id: data.cycle_id, organization_id: data.organization_id }),
+            category: data.category,
             title: data.title,
             description: data.description || null,
             weight_percent: data.weight_percent,
@@ -63,6 +66,12 @@ export default function MainStrategyForm({ main, context }: Props) {
         else form.post(route('performance.strategy.main.store'));
     }
 
+    // What is still free in the chosen kind of work, counting the other main strategies only.
+    const share = form.data.category === 'INSTITUTIONAL' ? split.institutional : split.sector;
+    const free = (units(share.limit) - units(share.used)) / 10000;
+    const tooMuch = split.enforced && units(form.data.weight_percent) > units(share.limit) - units(share.used);
+    const kinds: Category[] = ['SECTOR', 'INSTITUTIONAL'];
+
     const heading = main ? m('editTitle') : m('createTitle');
     const lastRemovable = strategies.length > 1 && strategies[strategies.length - 1].goal_status === null;
 
@@ -70,7 +79,28 @@ export default function MainStrategyForm({ main, context }: Props) {
         <AuthenticatedLayout header={<PageHeader title={heading} description={`${m('createSubtitle')} · ${contextLine(context, locale)}`}
             actions={<Link href={list} className={secondaryBtn}>{m('backToList')}</Link>} />}>
             <Head title={heading} />
-            <form onSubmit={submit} className="grid min-w-0 gap-4 rounded-panel border border-(--app-border) bg-(--app-surface) p-5">
+            <form onSubmit={submit} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-panel border border-(--app-border) bg-(--app-surface) p-5">
+                <fieldset className="min-w-0">
+                    <legend className={labelCls}>{t('performance.directive.kindOfWork')}</legend>
+                    <div className="mt-1 grid gap-3 md:grid-cols-2">
+                        {kinds.map((kind) => {
+                            const part = kind === 'INSTITUTIONAL' ? split.institutional : split.sector;
+                            const chosen = form.data.category === kind;
+                            return (
+                                <label key={kind} className={`flex min-w-0 cursor-pointer gap-3 rounded-card border p-3 ${chosen ? 'border-(--app-primary) bg-(--app-surface-muted)' : 'border-(--app-border)'}`}>
+                                    <input type="radio" name="ms-category" className="mt-1" value={kind} checked={chosen} onChange={() => form.setData('category', kind)} />
+                                    <span className="min-w-0">
+                                        <span className="block text-sm font-medium text-(--app-foreground)">{t(`performance.directive.categories.${kind}`)} · {part.limit}%</span>
+                                        <span className="block text-xs text-(--app-muted-foreground)">{t(`performance.directive.categoryHelp.${kind}`)}</span>
+                                        <span className="mt-1 block text-xs tabular-nums text-(--app-muted-foreground)">{t('performance.directive.usedByOthers')}: {pct(part.used)}%</span>
+                                    </span>
+                                </label>
+                            );
+                        })}
+                    </div>
+                    <FieldError message={errors.category} />
+                </fieldset>
+
                 <div className="grid gap-3 md:grid-cols-2">
                     <div>
                         <label htmlFor="ms-title" className={labelCls}>{m('mainTitle')}</label>
@@ -83,6 +113,7 @@ export default function MainStrategyForm({ main, context }: Props) {
                             <input id="ms-weight" type="number" step="0.01" min="0.01" max="100" className={inputCls} value={form.data.weight_percent} onChange={(e) => form.setData('weight_percent', e.target.value)} required />
                             <span>%</span>
                         </div>
+                        {split.enforced && <p className={`mt-1 text-xs tabular-nums ${tooMuch ? off : 'text-(--app-muted-foreground)'}`}>{t('performance.directive.freeInShare')}: {pct(free)}%</p>}
                         <FieldError message={errors.weight_percent} />
                     </div>
                 </div>

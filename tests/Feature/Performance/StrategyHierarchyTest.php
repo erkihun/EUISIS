@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Actions\SystemSettings\UpdateSystemSettingsGroupAction;
 use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
+use App\Services\SystemSettings\SystemSettingsRegistry;
+use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +41,9 @@ beforeEach(function (): void {
     UserOrganizationScope::query()->create(['user_id' => $this->planner->id, 'organization_id' => $this->org->id, 'scope_type' => 'self', 'is_active' => true]);
     $this->cycle = PerformanceCycle::query()->create(['code' => 'SH-FY', 'name_en' => 'FY', 'organization_id' => $this->org->id, 'start_date' => '2026-01-01', 'end_date' => '2026-12-31']);
     $this->service = app(StrategyHierarchyService::class);
+    // These tests cover the ADR 0019 weight rules alone; the 15 / 85 split of Directive 177 has its own tests (Directive177Test).
+    $fields = collect(app(SystemSettingsService::class)->getGroupForAdmin(SystemSettingsRegistry::GROUP_PERFORMANCE))->mapWithKeys(fn ($f) => [$f['key'] => $f['value']])->all();
+    app(UpdateSystemSettingsGroupAction::class)->execute(SystemSettingsRegistry::GROUP_PERFORMANCE, [...$fields, 'enforce_goal_weight_split' => false], $this->planner);
 });
 
 function hierarchyMain($test, string $weight = '60', array $strategies = [['title' => 'Digital services', 'weight_percent' => '40'], ['title' => 'Staff skills', 'weight_percent' => '20']]): MainStrategy

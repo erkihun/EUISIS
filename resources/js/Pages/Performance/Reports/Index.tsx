@@ -1,7 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
-import { Empty, Pager, Section, Table, compactInputCls, formatScore, nameOf, pageCls, secondaryBtn, tdCls, thCls, useEnumLabel, type Paginator } from '@/Components/performance/ui';
+import { Empty, Field, formatScore, inputCls, nameOf, pageCls, Pager, panelCls, secondaryBtn, Section, Table, tdCls, thCls, type Paginator, useEnumLabel } from '@/Components/performance/ui';
 import { useLocale } from '@/hooks/useLocale';
 import { Head, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -50,20 +50,19 @@ export default function ReportsIndex({ reports, report, filters, cycles, rows, c
             actions={can.export && <a className={secondaryBtn} href={exportUrl}>{t('performance.actions.export')}</a>} />}>
             <Head title={`${t(`performance.reports.names.${report}`)} · ${t('performance.reports.title')}`} />
             <div className={pageCls}>
-                <div className="flex flex-wrap items-start gap-3">
-                    <nav className="flex min-w-0 flex-1 flex-wrap gap-1" aria-label={t('performance.reports.title')}>
-                        {reports.map((name) => (
-                            <button key={name} type="button" onClick={() => go({ report: name })} aria-current={name === report ? 'page' : undefined}
-                                className={`rounded-lg px-3 py-1.5 text-sm ${name === report ? 'bg-primary text-white' : 'border border-(--app-border-strong) text-(--app-foreground) hover:bg-(--app-surface-muted)'}`}>
-                                {t(`performance.reports.names.${name}`)}
-                            </button>
-                        ))}
-                    </nav>
-                    <select aria-label={t('performance.fields.cycle')} className={compactInputCls} value={filters.cycle_id ?? ''} onChange={(e) => go({ cycle_id: e.target.value || null })}>
-                        <option value="">{t('performance.fields.cycle')}: —</option>
-                        {cycles.map((c) => <option key={c.id} value={c.id}>{nameOf(c, locale)}</option>)}
-                    </select>
-                </div>
+                <section className={`${panelCls} grid gap-4 p-4 sm:grid-cols-2`} aria-label={t('performance.reports.title')}>
+                    <Field label={t('performance.reports.choose')} htmlFor="pr-report">
+                        <select id="pr-report" className={inputCls} value={report} onChange={(e) => go({ report: e.target.value })}>
+                            {reports.map((name) => <option key={name} value={name}>{t(`performance.reports.names.${name}`)}</option>)}
+                        </select>
+                    </Field>
+                    <Field label={t('performance.fields.cycle')} htmlFor="pr-cycle">
+                        <select id="pr-cycle" className={inputCls} value={filters.cycle_id ?? ''} onChange={(e) => go({ cycle_id: e.target.value || null })}>
+                            <option value="">{t('performance.reports.allCycles')}</option>
+                            {cycles.map((c) => <option key={c.id} value={c.id}>{nameOf(c, locale)}</option>)}
+                        </select>
+                    </Field>
+                </section>
 
                 <Section title={t(`performance.reports.names.${report}`)} description={t(`performance.reports.help.${report}`)} flush>
                     {rows.data.length === 0 ? <Empty>{t('performance.reports.empty')}</Empty> : (

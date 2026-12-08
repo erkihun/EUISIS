@@ -187,6 +187,7 @@ const permissions = {
         'performance_cycles': 'Performance cycles',
         'performance_plans': 'Performance plans',
         'performance_reports': 'Performance reports',
+        'institution_performance': 'Institution reports and assessment',
         'performance_reviews': 'Performance reviews',
         'performance_settings': 'Performance settings',
         'permissions': 'Permissions',

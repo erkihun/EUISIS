@@ -73,3 +73,19 @@ Files (evidence, appeal attachments) sit on the private disk. Download routes re
 - **Files:** evidence and appeal attachments are served to managers only under the full management middleware (verified e-mail, MFA when required, admin access); the employee downloads their own evidence under My Portal.
 - **Kill switch:** `performance.enabled` is enforced by middleware on every performance route (settings excepted), not only on pages.
 - **Audit:** every state change is audited, with before and after values and the reason where one applies.
+
+## Institution reports and assessment (ADR 0064)
+
+| Permission | Who has it by default |
+|---|---|
+| `institution_performance.view_reports` | Performance Officer, Reviewer, HR, Organizational Admin, Institution Assessor |
+| `institution_performance.submit_report` | Performance Officer, Organizational Admin |
+| `institution_performance.view_assessments` | the same as view reports; the institution sees a result only after release |
+| `institution_performance.complain` | Performance Officer, Organizational Admin |
+| `institution_performance.submit_unit_report` | Performance Manager (own unit only), Performance Officer and Organizational Admin (any unit) |
+| `institution_performance.review_unit_reports` | Performance Officer, Organizational Admin; never the person who handed the report in |
+| `institution_performance.record_quarterly_review` | Performance Officer, Organizational Admin |
+| `institution_performance.assess` | Performance Institution Assessor (Plan and Development Bureau) |
+| `institution_performance.decide_complaint` | Performance Institution Assessor; never the person who assessed or finalized that result |
+
+Long and medium-term plans reuse `strategic_goals.view / create / update / delete_draft`.

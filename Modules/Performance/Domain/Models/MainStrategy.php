@@ -20,7 +20,17 @@ class MainStrategy extends Model
 
     protected $table = 'performance_main_strategies';
 
-    protected $fillable = ['cycle_id', 'organization_id', 'title', 'description', 'weight_percent', 'sort_order', 'created_by'];
+    /** The sector's own main goals (85% in Directive 177/2017, Article 9(6)). */
+    public const SECTOR = 'SECTOR';
+
+    /** Plan and report preparation, initiatives, anti-corruption and budget use (15%). */
+    public const INSTITUTIONAL = 'INSTITUTIONAL';
+
+    public const CATEGORIES = [self::SECTOR, self::INSTITUTIONAL];
+
+    protected $fillable = ['cycle_id', 'organization_id', 'category', 'title', 'description', 'weight_percent', 'sort_order', 'created_by'];
+
+    protected $attributes = ['category' => self::SECTOR];
 
     protected function casts(): array
     {

@@ -194,6 +194,8 @@ export function Problems({ title, problems }: { title: string; problems: string[
 export const tableCls = cx(tableClassName, 'min-w-full');
 export const thCls = cx(tableHeaderCellClassName, 'text-left');
 export const tdCls = cx(tableCellClassName, 'align-top');
+export const theadCls = tableHeadClassName;
+export const tbodyCls = tableBodyClassName;
 
 /**
  * Admin table: gray header row, bordered rows, px-4 py-3 cells. Place it in a

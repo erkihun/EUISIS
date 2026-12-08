@@ -94,6 +94,8 @@ For a plan target, the actual is:
    - child-plan targets whose `parent_target_id` is this target (each measured recursively by the same rule), and
    - employee items whose `position_target_id` is this target.
 
+When every contributing child target was handed down with a share (ADR 0065) and the KPI is a plain average (`AVERAGE`), the children are weighed by their shares: Σ(child value × share) ÷ Σ shares, over the children that reported. A rate that records its volume is weighed by the work actually done instead: `RATIO_FROM_TOTALS` adds up numerators and denominators (95 of 100, 54 of 60 and 32 of 40 give 181 ÷ 200 = 90.5%), and `WEIGHTED_AVERAGE` uses the recorded weight. Counts (`SUM`) are added up whatever the shares, and children handed down without a share are combined by the plain method.
+
 Only direct children are read. A grandchild reaches the parent only through its child's value, so nothing is counted twice. Each contributing actual is recorded in `kpi_contributions`, unique per (parent target, source actual), and the combined value is persisted as an `aggregate` actual. Circular lineage is detected with a visited set and ignored.
 
 ```
@@ -130,3 +132,23 @@ The seeded bands have no forced distribution or quota.
 - the result row cannot be updated, except for its release fields, and cannot be deleted;
 - the agreement becomes FINALIZED;
 - an appeal decision writes a new revision (`revision_no + 1`, `is_current`) and leaves the original row intact.
+
+## 8. Institution assessment and the leader rule (Directive 177/2017, ADR 0064)
+
+`InstitutionAssessmentService` scores an institution for the half year or the year:
+
+```
+sector result     = reported sector score × (100 − field share) ÷ 100 + field score × field share ÷ 100
+before deduction  = sector result × sector weight ÷ 100 + institutional score × institutional weight ÷ 100
+final score       = before deduction − points lost on late and missing reports   (never below 0)
+level             = band of the INSTITUTION rating scale that holds the final score
+```
+
+- The reported scores are the organization's published plan score (§5), with each objective counted as sector or institutional work by the kind of the main strategy its goal belongs to. A plan with no institutional work gives the sector result the whole weight.
+- Points lost come from `InstitutionReportService::deductions()`: the per-day figure for each day a report was late, and the fixed figure for each report that was never handed in, for reports due up to the end of the period.
+- Without reported results, or without a field score while the field share is above zero, there is no final score.
+- Every figure (weights, field share, deductions, report days, complaint days, number recognized) is a setting in System Settings → Performance; the levels are the bands of the scale.
+
+Leader rule (`EmployeeScoreCalculator::leaderUnitResult`): when "score leaders on their unit" is on and the agreement's position is a unit head, the results score is the score of the unit's published plan and the weights are the leader weights (80 / 20 by default). The trace records `results_source` (`UNIT_PLAN` or `OWN_ITEMS`) and keeps the own-items score beside it. With no published unit plan, or nothing reported on it, the employee stays on their own items.
+
+Head of the institution (Article 36(10)(a)): when "head of institution scored on the institution plan" is on and the unit head position sits in no unit, or heads the one unit at the top of the structure, the results score is the score of the institution's published plan (`results_source` = `INSTITUTION_PLAN`) at the same leader weights. Without a published institution plan the unit rule above applies, then the employee's own items.

@@ -169,7 +169,9 @@ test('golden path: an organization is designed end to end through the routes, by
     $requirement->refresh();
     $position = Position::query()->findOrFail($requirement->position_id);
     expect($requirement->status)->toBe('implemented')->and($position->organization_unit_id)->toBe($hr->id)->and($position->occupation_id)->toBe($occupation->id)
-        ->and((int) PositionEstablishment::query()->where('position_id', $position->id)->where('status', 'approved')->sum('approved_slots'))->toBe(2);
+        // Two approved people are two positions of one seat each (ADR 0065).
+        ->and((int) PositionEstablishment::query()->where('position_id', $position->id)->where('status', 'approved')->sum('approved_slots'))->toBe(1)
+        ->and((int) PositionEstablishment::query()->whereIn('position_id', Position::query()->where('organization_unit_id', $hr->id)->where('occupation_id', $occupation->id)->select('id'))->where('status', 'approved')->sum('approved_slots'))->toBe(2);
 
     // 7. Position design: links, derived requirements, published profile, published job description.
     $this->actingAs($designer)->put(route('organization-design.position-work-links.sync', $position), ['items' => [['object_type' => 'task', 'object_id' => $task->id, 'is_primary' => true]]])->assertRedirect();

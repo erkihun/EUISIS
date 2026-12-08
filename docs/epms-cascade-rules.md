@@ -28,6 +28,13 @@ Each child objective stores `parent_objective_id`, and each decision is written 
 
 When "copy targets" is on, the parent's KPI targets are copied as child targets with `parent_target_id` set. This link is what later rolls the child's measurement up into the parent (see the [calculation rules](epms-calculation-rules.md) §5).
 
+**Shares (ADR 0065).** When an objective is handed down, the cascade states the part of it the child plan carries, in percent (`performance_cascades.contribution_weight`): 30, 30 and 40 for three positions of a team. The form suggests an equal part among the plans under the parent, or what is left when earlier plans took more; a share is above 0 and at most 100. A split takes no share, because its parts carry their own weights.
+
+- **A target that adds up** (KPI aggregated by `SUM`) is divided by the share: 30 repairs at 40% is 12. The baseline, minimum, stretch and period targets are reduced in the same proportion.
+- **A rate, an average or a quality level** is not divided: 90% satisfaction is 90% for every child plan. When the parent's value is combined from its children, a rate that records its volume is weighed by the work actually done, and a plain average by the shares (see the [calculation rules](epms-calculation-rules.md) §5).
+- **Inside the child plan nothing changes.** The child weighs its objectives out of 100 as before; the share is a statement of the parent about the child, and the holder of the position never sees a "30" in place of their 100.
+- When the shares of an objective do not add up to 100, the parent plan page says so under "Shares given to the plans below". The note does not block anything, because child plans are usually written one after another.
+
 The following are refused with a validation error:
 
 - cascading into the objective's own plan, a sibling, or a grandchild (skipping a level);

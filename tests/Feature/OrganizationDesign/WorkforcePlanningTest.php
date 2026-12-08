@@ -309,13 +309,14 @@ test('requirements are rolled up from approved lines by unit and occupation, and
     expect($position->organization_unit_id)->toBe($unit->id)->and($position->occupation_id)->toBe($accountant->id)->and($position->is_active)->toBeTrue()
         ->and($position->job_position_code)->toStartWith($plan->reference_number);
     $establishment = PositionEstablishment::query()->where('position_id', $position->id)->firstOrFail();
-    expect($establishment->approved_slots)->toBe(4)->and($establishment->status instanceof BackedEnum ? $establishment->status->value : $establishment->status)->toBe('approved')->and($establishment->approval_reference)->toBe($plan->reference_number);
-    expect(Position::query()->where('organization_id', $organization->id)->count())->toBe(3)
+    // One position, one employee (ADR 0065): four approved people are four positions of one seat each.
+    expect($establishment->approved_slots)->toBe(1)->and(Position::query()->where('organization_unit_id', $unit->id)->where('occupation_id', $accountant->id)->count())->toBe(4)->and($establishment->status instanceof BackedEnum ? $establishment->status->value : $establishment->status)->toBe('approved')->and($establishment->approval_reference)->toBe($plan->reference_number);
+    expect(Position::query()->where('organization_id', $organization->id)->count())->toBe(6)
         ->and(EmployeeAssignment::query()->where('organization_id', $organization->id)->count())->toBe(0);
 
     // Running again creates nothing new.
     $this->actingAs($approver)->post(route('organization-design.manpower-plans.implement', $plan))->assertRedirect();
-    expect(Position::query()->where('organization_id', $organization->id)->count())->toBe(3)->and(PositionEstablishment::query()->where('organization_id', $organization->id)->count())->toBe(3);
+    expect(Position::query()->where('organization_id', $organization->id)->count())->toBe(6)->and(PositionEstablishment::query()->where('organization_id', $organization->id)->count())->toBe(6);
 });
 
 // 55 ─────────────────────────────────────────────────────────────────────────
@@ -364,7 +365,7 @@ test('a line may plan a proposed unit of an approved study; its requirement wait
     $proposal->forceFill(['resulting_unit_id' => $unit->id, 'status' => 'implemented'])->save();
     $this->actingAs($approver)->post(route('organization-design.manpower-plans.implement', $plan))->assertRedirect();
     expect($requirement->fresh()->status)->toBe('implemented')->and($requirement->fresh()->organization_unit_id)->toBe($unit->id)
-        ->and(Position::query()->where('organization_unit_id', $unit->id)->count())->toBe(1);
+        ->and(Position::query()->where('organization_unit_id', $unit->id)->count())->toBe(2);
 });
 
 // 57 ─────────────────────────────────────────────────────────────────────────

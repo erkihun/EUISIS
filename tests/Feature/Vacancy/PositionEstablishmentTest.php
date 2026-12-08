@@ -135,6 +135,29 @@ it('super admin can approve a draft establishment', function (): void {
     expect($establishment->fresh()->status)->toBe(EstablishmentStatus::Approved);
 });
 
+it('turns an approval for three seats into three positions, each with its own code and one seat', function (): void {
+    $user = superAdminForEstablishment();
+    $establishment = makeEstablishment(['approved_slots' => 3]);
+    $origin = Position::query()->findOrFail($establishment->position_id);
+
+    $this->actingAs($user)->post(route('position-establishments.approve', $establishment))->assertSessionHasNoErrors();
+
+    $positions = Position::query()->where('organization_id', $origin->organization_id)->where('title_en', $origin->title_en)->get();
+    $capacity = app(PositionCapacityService::class);
+
+    expect($positions)->toHaveCount(3)
+        ->and($positions->pluck('job_position_code')->unique())->toHaveCount(3)
+        ->and($positions->pluck('job_position_code'))->toContain($origin->job_position_code)
+        ->and($establishment->fresh()->approved_slots)->toBe(1);
+    foreach ($positions as $position) {
+        $records = PositionEstablishment::query()->where('position_id', $position->id)->get();
+        expect($records)->toHaveCount(1)
+            ->and($records->first()->status)->toBe(EstablishmentStatus::Approved)
+            ->and($records->first()->approved_slots)->toBe(1)
+            ->and($capacity->capacity($position->id))->toBe(1);
+    }
+});
+
 it('cannot approve an already-approved establishment', function (): void {
     $user = superAdminForEstablishment();
     $establishment = makeEstablishment(['status' => EstablishmentStatus::Approved->value]);

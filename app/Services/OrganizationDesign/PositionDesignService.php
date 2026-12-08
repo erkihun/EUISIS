@@ -13,6 +13,7 @@ use App\Models\ManpowerPlan;
 use App\Models\OrganizationUnit;
 use App\Models\PositionRequirement;
 use App\Models\User;
+use App\Services\Positions\PositionSeatSplitter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -28,6 +29,7 @@ class PositionDesignService
     public function __construct(
         private readonly CreatePositionAction $positions,
         private readonly StorePositionEstablishmentAction $establishments,
+        private readonly PositionSeatSplitter $seats,
         private readonly OrganizationDesignAudit $audit,
     ) {}
 
@@ -77,6 +79,9 @@ class PositionDesignService
                     'notes' => __('organization-design.establishment_note', ['reference' => $plan->reference_number]),
                 ], $actor);
                 $establishment->forceFill(['status' => EstablishmentStatus::Approved->value, 'approved_by' => $plan->approved_by, 'approved_at' => $plan->approved_at ?? now()])->save();
+                // A headcount above one becomes that many positions, each with its own code.
+                $base = $position->job_position_code;
+                $this->seats->split($establishment->fresh(), $actor, fn (int $seat): string => $base.'-'.$seat);
                 $requirement->forceFill(['organization_unit_id' => $unitId, 'status' => 'implemented', 'position_id' => $position->getKey(), 'establishment_id' => $establishment->getKey(), 'implemented_at' => now()])->save();
                 $this->audit->record(AuditEventType::PositionRequirementImplemented, $actor, $requirement, ['position_id' => $position->getKey(), 'establishment_id' => $establishment->getKey(), 'approved_slots' => $requirement->approved_headcount]);
                 $implemented++;

@@ -411,8 +411,8 @@ it('rejects the same position claimed twice in one file', function (): void {
         ->and($batch->failed_rows)->toBe(1);
 });
 
-it('fills a position up to its approved establishment slots across rows', function (): void {
-    // Capacity rule (CON-5): approved slots, or one person without an establishment.
+it('places one employee on a position whatever number its approved record carries', function (): void {
+    // One position, one employee (ADR 0065): a record left with several seats opens one.
     PositionEstablishment::query()->create([
         'establishment_number' => 'EST-IMP-1',
         'organization_id' => $this->alpha['org']->id,
@@ -428,8 +428,8 @@ it('fills a position up to its approved establishment slots across rows', functi
         importRow($this->alpha, 1, ['first_name' => 'Third']),
     ]), $this->admin);
 
-    expect($batch->valid_rows)->toBe(2)
-        ->and($batch->failed_rows)->toBe(1);
+    expect($batch->valid_rows)->toBe(1)
+        ->and($batch->failed_rows)->toBe(2);
 
     $template = $this->actingAs($this->admin)->get(route('employees.import.template', ['organization_id' => $this->alpha['org']->id]))->assertOk()->getContent();
     expect($template)->toContain($this->alpha['positions'][1]->id);

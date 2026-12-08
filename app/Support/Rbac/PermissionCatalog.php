@@ -65,7 +65,7 @@ final class PermissionCatalog
         'Pay & Benefits' => ['pay'],
         'Performance Management' => [
             'performance_cycles', 'strategic_goals', 'performance_plans', 'kpis', 'performance_agreements', 'performance_reviews',
-            'performance_calibration', 'performance_appeals', 'performance_reports', 'performance_settings',
+            'performance_calibration', 'performance_appeals', 'performance_reports', 'performance_settings', 'institution_performance',
             'assessment_forms', 'assessment_oversight', 'assessment_exclusions', 'assessment_submissions', 'assessment_reports',
             'assessments', 'assessment_assignments', 'assessment_results',
         ],

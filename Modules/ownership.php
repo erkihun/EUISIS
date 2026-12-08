@@ -388,9 +388,15 @@ return [
     'Performance' => [
         'home' => 'Modules/Performance',
         'models' => [
+            'Modules\Performance\Domain\Models\AssessmentComplaint',
+            'Modules\Performance\Domain\Models\AnnualPlanSource',
             'Modules\Performance\Domain\Models\EmployeePerformanceAgreement',
             'Modules\Performance\Domain\Models\EmployeePerformanceItem',
             'Modules\Performance\Domain\Models\IndividualDevelopmentPlan',
+            'Modules\Performance\Domain\Models\InstitutionReport',
+            'Modules\Performance\Domain\Models\UnitReport',
+            'Modules\Performance\Domain\Models\QuarterlyReview',
+            'Modules\Performance\Domain\Models\InstitutionAssessment',
             'Modules\Performance\Domain\Models\Kpi',
             'Modules\Performance\Domain\Models\KpiActual',
             'Modules\Performance\Domain\Models\KpiContribution',
@@ -417,6 +423,7 @@ return [
             'Modules\Performance\Domain\Models\PerformanceTargetAmendment',
             'Modules\Performance\Domain\Models\StrategicGoal',
             'Modules\Performance\Domain\Models\StrategicGoalAllocation',
+            'Modules\Performance\Domain\Models\StrategicPlan',
             'Modules\Performance\Domain\Models\Strategy',
         ],
     ],

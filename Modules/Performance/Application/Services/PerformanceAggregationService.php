@@ -22,6 +22,7 @@ use Modules\Performance\Domain\Models\EmployeePerformanceItem;
 use Modules\Performance\Domain\Models\KpiActual;
 use Modules\Performance\Domain\Models\KpiContribution;
 use Modules\Performance\Domain\Models\KpiTarget;
+use Modules\Performance\Domain\Models\PerformanceCascade;
 use Modules\Performance\Domain\Models\PerformancePlan;
 use Modules\Performance\Domain\Models\PerformancePlanScore;
 
@@ -93,6 +94,8 @@ final class PerformanceAggregationService
         }
 
         $childAggregates = [];
+        // The part of the parent each child plan carries, when one was stated (ADR 0065).
+        $shares = [];
         $consumed = collect();
         $contributors = [];
 
@@ -109,6 +112,7 @@ final class PerformanceAggregationService
                 continue;
             }
             $childAggregates[] = $childAggregate;
+            $shares[] = PerformanceCascade::query()->where('child_objective_id', $child->objective_id)->value('contribution_weight');
             $consumed = $consumed->merge($rows->map(fn ($row) => ['row' => $row, 'type' => 'UNIT', 'id' => $child->performance_plan_id]));
             $contributors[] = ['type' => 'UNIT', 'target_id' => $child->getKey(), 'value' => $childAggregate->value];
         }
@@ -131,6 +135,7 @@ final class PerformanceAggregationService
                 continue;
             }
             $childAggregates[] = $this->aggregation->aggregate($kpi->aggregation_method, $this->observations($rows), $percentage);
+            $shares[] = null;
             $consumed = $consumed->merge($rows->map(fn ($row) => ['row' => $row, 'type' => 'EMPLOYEE', 'id' => $item->agreement->employee_id]));
             $contributors[] = ['type' => 'EMPLOYEE', 'employee_id' => $item->agreement->employee_id, 'value' => end($childAggregates)->value];
         }
@@ -139,7 +144,15 @@ final class PerformanceAggregationService
             return [new AggregateValue(null, $kpi->aggregation_method->value, 'nothing reported yet'), collect(), ['source' => 'none']];
         }
 
-        $combined = $this->aggregation->combine($kpi->aggregation_method, $childAggregates, $percentage);
+        // A rate is weighed by the work actually done, when that is recorded: a
+        // RATIO_FROM_TOTALS or WEIGHTED_AVERAGE KPI carries its volume (181
+        // satisfied of 200 served is 90.5%, whoever served how many). Only a
+        // plain average has no volume, so it is weighed by the planned shares
+        // when every contributor has one. A count adds up whatever the shares.
+        $byShare = $kpi->aggregation_method === KpiAggregation::Average && ! in_array(null, $shares, true);
+        $combined = $byShare
+            ? $this->aggregation->combineByShare($kpi->aggregation_method, array_map(null, $childAggregates, array_map('strval', $shares)), $percentage)
+            : $this->aggregation->combine($kpi->aggregation_method, $childAggregates, $percentage);
         $row = $this->persistAggregate($target, $start, $end, $combined, $consumed);
 
         return [$combined, collect([$row]), ['source' => 'contributors', 'contributors' => $contributors]];

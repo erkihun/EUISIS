@@ -20,7 +20,8 @@ class UpdatePositionEstablishmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'approved_slots' => ['required', 'integer', 'min:1'],
+            // Several seats become that many positions on approval (PositionSeatSplitter).
+            'approved_slots' => ['required', 'integer', 'min:1', 'max:200'],
             'effective_from' => ['required', 'date'],
             'effective_to' => ['nullable', 'date', 'after_or_equal:effective_from'],
             'approval_reference' => ['nullable', 'string', 'max:255'],

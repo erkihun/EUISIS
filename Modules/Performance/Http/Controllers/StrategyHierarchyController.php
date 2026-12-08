@@ -16,6 +16,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\DailyWork\Contracts\DailyWorkOutputs;
 use Modules\Performance\Application\Services\EpmsAccess;
+use Modules\Performance\Application\Services\EpmsSettings;
 use Modules\Performance\Application\Services\PerformanceCycleService;
 use Modules\Performance\Application\Services\PerformancePlanService;
 use Modules\Performance\Application\Services\StrategyHierarchyService;
@@ -40,6 +41,7 @@ class StrategyHierarchyController extends PerformanceController
         private readonly OrganizationScopeService $scope,
         private readonly EpmsAccess $access,
         private readonly DailyWorkOutputs $dailyWork,
+        private readonly EpmsSettings $epmsSettings,
     ) {}
 
     public function index(Request $request): Response
@@ -70,7 +72,7 @@ class StrategyHierarchyController extends PerformanceController
             });
 
             return [
-                ...$main->only(['id', 'title', 'description', 'weight_percent']),
+                ...$main->only(['id', 'title', 'description', 'weight_percent', 'category']),
                 'number' => $index + 1,
                 'strategies_total' => Dec::str(Dec::sum($main->strategies->map(fn (Strategy $s) => Dec::of($s->weight_percent))), 2),
                 'strategies' => $strategies->all(),
@@ -90,6 +92,7 @@ class StrategyHierarchyController extends PerformanceController
                 'activity_count' => $goals->sum('activities_count'),
                 'main_total' => Dec::str($mainTotal, 2),
                 'remaining' => Dec::str(Dec::hundred()->minus($mainTotal), 2),
+                'split' => $this->split($mains),
             ],
             ...$this->listProps($user, $organizations, $cycles, $organizationId, $cycleId),
         ]);
@@ -111,6 +114,7 @@ class StrategyHierarchyController extends PerformanceController
                 'main_count' => $mains->count(),
                 'strategy_count' => $mains->sum(fn (MainStrategy $main) => $main->strategies->count()),
                 'main_total' => Dec::str(Dec::sum($mains->map(fn (MainStrategy $main) => Dec::of($main->weight_percent))), 2),
+                'split' => $this->split($mains),
             ],
             ...$this->listProps($user, $organizations, $cycles, $organizationId, $cycleId),
         ]);
@@ -306,6 +310,25 @@ class StrategyHierarchyController extends PerformanceController
         return Dec::sum($goal->objectives->map(fn (PerformanceObjective $o) => Dec::of($o->absolute_weight_percent ?? $o->weight)));
     }
 
+    /**
+     * The two shares of Directive 177/2017, Article 9(6), and how much of each is used.
+     *
+     * @param  iterable<MainStrategy>  $mains
+     * @return array{enforced: bool, institutional: array{limit: int, used: string}, sector: array{limit: int, used: string}}
+     */
+    private function split(iterable $mains): array
+    {
+        $limits = $this->epmsSettings->goalWeightSplit();
+        $rows = collect($mains);
+        $used = fn (string $category): string => Dec::str(Dec::sum($rows->where('category', $category)->map(fn (MainStrategy $main) => Dec::of($main->weight_percent))), 2);
+
+        return [
+            'enforced' => $this->epmsSettings->enforceGoalWeightSplit(),
+            'institutional' => ['limit' => $limits['institutional'], 'used' => $used(MainStrategy::INSTITUTIONAL)],
+            'sector' => ['limit' => $limits['sector'], 'used' => $used(MainStrategy::SECTOR)],
+        ];
+    }
+
     /** @return array<string, mixed> a main strategy as the WLMS list and detail pages show it */
     private function mainRow(MainStrategy $main, int $number): array
     {
@@ -313,7 +336,7 @@ class StrategyHierarchyController extends PerformanceController
         $normalized = StrategyHierarchyService::share($total, $main->weight_percent);
 
         return [
-            ...$main->only(['id', 'title', 'description', 'weight_percent']),
+            ...$main->only(['id', 'title', 'description', 'weight_percent', 'category']),
             'number' => $number,
             'strategies' => $main->strategies->map(fn (Strategy $strategy) => [
                 ...$strategy->only(['id', 'title', 'description', 'weight_percent']),
@@ -383,19 +406,22 @@ class StrategyHierarchyController extends PerformanceController
 
     private function mainForm(?MainStrategy $main, string $organizationId, string $cycleId): Response
     {
-        $others = MainStrategy::query()->where('cycle_id', $cycleId)->where('organization_id', $organizationId)
-            ->when($main !== null, fn ($query) => $query->whereKeyNot($main->getKey()))->pluck('weight_percent');
+        $siblings = MainStrategy::query()->where('cycle_id', $cycleId)->where('organization_id', $organizationId)
+            ->when($main !== null, fn ($query) => $query->whereKeyNot($main->getKey()))->get();
+        $others = $siblings->pluck('weight_percent');
         $main?->load(['strategies.goals' => fn ($query) => $query->where('status', '!=', StrategicGoalStatus::Superseded->value)->orderByDesc('version_no')]);
 
         return Inertia::render('Performance/Strategy/MainStrategyForm', [
             'main' => $main === null ? null : [
-                ...$main->only(['id', 'title', 'description', 'weight_percent']),
+                ...$main->only(['id', 'title', 'description', 'weight_percent', 'category']),
                 'strategies' => $main->strategies->map(fn (Strategy $strategy) => [
                     ...$strategy->only(['id', 'title', 'description', 'weight_percent']),
                     'goal_status' => $strategy->goals->first()?->status->value,
                 ])->all(),
             ],
             'remaining' => Dec::str(Dec::hundred()->minus(Dec::sum($others->map(fn ($weight) => Dec::of($weight)))), 2),
+            // What the other main strategies already use of each share (Directive 177/2017, Article 9(6)).
+            'split' => $this->split($siblings),
             'context' => $this->contextNames($organizationId, $cycleId),
         ]);
     }
