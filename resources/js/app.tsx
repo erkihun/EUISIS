@@ -8,6 +8,7 @@ import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import SelectSearch from '@/Components/ui/SelectSearch';
 import { route as ziggyRoute, type Config as ZiggyConfig } from 'ziggy-js';
 import { Ziggy } from './ziggy';
 import { LocaleProvider, resolveInitialLocale } from '@/contexts/LocaleContext';
@@ -145,6 +146,8 @@ function mount() {
                             <Suspense fallback={<AppPageLoader />}>
                                 <App {...props} />
                             </Suspense>
+                            {/* Every drop-down on every page is searchable in place. */}
+                            <SelectSearch />
                             <SessionTimeoutManager initialPolicy={(initialProps.session_policy as SessionPolicy | null | undefined) ?? null} />
                         </ConfirmProvider>
                     </AppErrorBoundary>
