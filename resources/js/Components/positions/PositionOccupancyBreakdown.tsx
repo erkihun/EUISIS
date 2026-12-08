@@ -20,6 +20,8 @@ export type Breakdowns = {
     /** Every institution in view, each followed by its units in the order of its structure. */
     by_unit: BreakdownSlice[];
     by_grade_level: BreakdownSlice[];
+    /** Grade levels within each institution, keyed by institution id. */
+    by_grade_level_of: Record<string, BreakdownSlice[]>;
 };
 
 type Props = {
@@ -54,6 +56,13 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
         : picked !== null && institutionIds.includes(picked)
             ? picked
             : breakdowns.by_group.find((slice) => institutionIds.includes(slice.key))?.key ?? institutionIds[0];
+
+    // Only a click narrows the grade levels: before it they cover every institution, as the tiles above do.
+    const pickedInstitution = pickable && picked !== null && institutionIds.includes(picked) ? picked : null;
+    const institutionName = (institutionId: string): string | null => {
+        const slice = breakdowns.by_unit.find((candidate) => candidate.key === `organization:${institutionId}`);
+        return slice === undefined ? null : (useAmharic ? slice.label_am : slice.label_en) ?? slice.label_en;
+    };
 
     const sections = useMemo(() => {
         // One institution's rows: from its own row up to the next institution's.
@@ -95,9 +104,15 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                 rows: rowsFor(unitsOf(shownInstitution)),
                 hint: pickable ? t('positions.clickInstitutionForUnits') : null,
             },
-            { key: 'grade_level', label: t('positions.gradeLevel'), rows: rowsFor(breakdowns.by_grade_level), hint: null },
+            {
+                key: 'grade_level',
+                label: t('positions.gradeLevel'),
+                // Every institution together until one is clicked; then that institution's own grade levels.
+                rows: rowsFor(pickedInstitution === null ? breakdowns.by_grade_level : breakdowns.by_grade_level_of[pickedInstitution] ?? []),
+                hint: pickedInstitution === null ? null : institutionName(pickedInstitution),
+            },
         ];
-    }, [breakdowns, useAmharic, t, shownInstitution, pickable]);
+    }, [breakdowns, useAmharic, t, shownInstitution, pickedInstitution, pickable]);
 
     return (
         <Card className="p-5">
@@ -126,8 +141,8 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                                         className={cx(section.key === 'group' && pickable && 'relative -mx-2 rounded-lg px-2 py-1.5 hover:bg-(--app-surface-muted)', section.key === 'group' && pickable && row.key === shownInstitution && 'bg-(--app-surface-muted) ring-1 ring-(--app-border)')}>
                                         {/* The whole row of an institution is the button that shows its work units. */}
                                         {section.key === 'group' && pickable && (
-                                            <button type="button" className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" aria-pressed={row.key === shownInstitution}
-                                                aria-label={`${row.label}: ${t('positions.organizationUnit')}`} onClick={() => setPicked(row.key)} />
+                                            <button type="button" className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" aria-pressed={row.key === picked}
+                                                aria-label={`${row.label}: ${t('positions.organizationUnit')}`} onClick={() => setPicked(row.key === picked ? null : row.key)} />
                                         )}
                                         {/* A long name keeps the full line; its figures drop to the next one. */}
                                         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm">
