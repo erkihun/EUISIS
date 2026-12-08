@@ -34,7 +34,7 @@ const VACANT = 'bg-amber-400 dark:bg-amber-500';
 /**
  * Occupancy by institution, by work unit and by grade level, the lists side by side and each one
  * complete: every group is a row, none is rolled into "other". The list by work unit follows the
- * structure: the institution, then its units in tree order, each level one step in. With several
+ * structure: an institution's units in tree order, each level one step in. With several
  * institutions in view it shows one at a time: the one clicked in the list by institution. A list longer than its
  * panel scrolls inside it. Each bar's length is the group's size relative to the largest group in its
  * list, and its split is filled vs vacant within that group. Full labels wrap instead of being truncated.
@@ -65,13 +65,16 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
     };
 
     const sections = useMemo(() => {
-        // One institution's rows: from its own row up to the next institution's.
+        // One institution's units: the rows after its own row, up to the next institution's. The
+        // institution itself is not a work unit and is not listed (owner, 2026-12-08); it is named under the heading.
         const unitsOf = (institutionId: string | null) => {
-            if (institutionId === null) return breakdowns.by_unit;
-            const start = breakdowns.by_unit.findIndex((slice) => slice.key === `organization:${institutionId}`);
-            if (start < 0) return [];
-            const next = breakdowns.by_unit.findIndex((slice, index) => index > start && slice.kind === 'organization');
-            return breakdowns.by_unit.slice(start, next < 0 ? undefined : next);
+            const start = institutionId === null ? -1 : breakdowns.by_unit.findIndex((slice) => slice.key === `organization:${institutionId}`);
+            if (institutionId !== null && start < 0) return [];
+            const next = institutionId === null ? -1 : breakdowns.by_unit.findIndex((slice, index) => index > start && slice.kind === 'organization');
+            return breakdowns.by_unit
+                .slice(start + 1, next < 0 ? undefined : next)
+                .filter((slice) => slice.kind !== 'organization')
+                .map((slice) => ({ ...slice, depth: Math.max(0, (slice.depth ?? 1) - 1) }));
         };
 
         const rowsFor = (data: BreakdownSlice[]) => {
@@ -90,7 +93,6 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                     vacantPercent: share(slice.vacant),
                     scale: (slice.total / largest) * 100,
                     depth: slice.depth ?? 0,
-                    heading: slice.kind === 'organization',
                 };
             });
         };
@@ -102,7 +104,7 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                 key: 'unit',
                 label: t('positions.organizationUnit'),
                 rows: rowsFor(unitsOf(shownInstitution)),
-                hint: pickable ? t('positions.clickInstitutionForUnits') : null,
+                hint: shownInstitution === null ? null : institutionName(shownInstitution),
             },
             {
                 key: 'grade_level',
@@ -133,7 +135,7 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                         </h3>
                         {section.hint !== null && <p className="mb-3 text-xs text-(--app-muted-foreground)">{section.hint}</p>}
                         {section.rows.length === 0 ? (
-                            <EmptyState title={t('positions.noPositionStatusFound')} />
+                            <EmptyState title={section.key === 'unit' ? t('positions.noWorkUnitsToList') : t('positions.noPositionStatusFound')} />
                         ) : (
                             <ul className="max-h-[26rem] space-y-3.5 overflow-y-auto pr-2">
                                 {section.rows.map((row) => (
@@ -146,7 +148,7 @@ export default function PositionOccupancyBreakdown({ breakdowns }: Props) {
                                         )}
                                         {/* A long name keeps the full line; its figures drop to the next one. */}
                                         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm">
-                                            <span className={cx(row.heading ? 'font-semibold' : 'font-medium', row.total > 0 ? 'text-(--app-foreground)' : 'text-(--app-muted-foreground)')}>{row.label}</span>
+                                            <span className={cx('font-medium', row.total > 0 ? 'text-(--app-foreground)' : 'text-(--app-muted-foreground)')}>{row.label}</span>
                                             <span className="ml-auto shrink-0 tabular-nums text-(--app-muted-foreground)">
                                                 {row.filled.toLocaleString()} / {row.total.toLocaleString()}{row.total > 0 ? ` · ${Math.round(row.filledPercent)}%` : ''}
                                             </span>
