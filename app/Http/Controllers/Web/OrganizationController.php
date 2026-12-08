@@ -306,11 +306,31 @@ class OrganizationController extends Controller
             return $query;
         };
 
+        // How many institutions the user can see under each type, largest first.
+        $countsByType = $scoped()
+            ->whereNotNull('organization_type_id')
+            ->groupBy('organization_type_id')
+            ->selectRaw('organization_type_id, count(*) as aggregate')
+            ->pluck('aggregate', 'organization_type_id');
+        $byType = OrganizationType::query()
+            ->whereIn('id', $countsByType->keys())
+            ->get(['id', 'code', 'name_en', 'name_am'])
+            ->map(fn (OrganizationType $type): array => [
+                'code' => $type->code,
+                'name_en' => $type->name_en,
+                'name_am' => $type->name_am,
+                'count' => (int) $countsByType->get($type->id),
+            ])
+            ->sort(fn (array $a, array $b): int => [$b['count'], $a['name_en']] <=> [$a['count'], $b['name_en']])
+            ->values()
+            ->all();
+
         return [
             'total' => $scoped()->count(),
             'active' => $scoped()->where('status', OrganizationStatus::Active->value)->count(),
             'inactive' => $scoped()->where('status', OrganizationStatus::Inactive->value)->count(),
             'types' => $scoped()->distinct()->count('organization_type_id'),
+            'by_type' => $byType,
         ];
     }
 

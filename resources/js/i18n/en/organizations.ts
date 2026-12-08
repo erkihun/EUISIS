@@ -103,6 +103,7 @@ const organizations = {
     kpiActive: 'Active',
     kpiInactive: 'Inactive',
     kpiTypes: 'Organization Types',
+    byTypeTitle: 'Organizations by type',
 
     // Index — filter bar + table
     searchByCodeOrName: 'Search by code or name…',
