@@ -71,6 +71,8 @@ export default {
     treePreview: 'Tree Preview',
     treeEditor: 'Tree Editor',
     treeView: 'Tree View',
+    expand: 'Expand',
+    collapse: 'Collapse',
     expandAll: 'Expand All',
     collapseAll: 'Collapse All',
     showDetails: 'Show Details',
