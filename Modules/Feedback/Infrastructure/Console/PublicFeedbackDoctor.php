@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Feedback\Application\Services\PublicFeedbackSettings;
 use Modules\Feedback\Domain\Models\EmployeeFeedbackToken;
 use Modules\Feedback\Domain\Models\OrganizationFeedbackQrCode;
+use Modules\Feedback\Domain\Models\PublicCaseHandlingUnit;
+use Modules\Feedback\Domain\Models\PublicCaseHandlingUnitMember;
 use Modules\Feedback\Domain\Models\PublicFeedbackRoutingRule;
 use Throwable;
 
@@ -88,6 +90,45 @@ class PublicFeedbackDoctor extends Command
 
         $rule = CodeRule::query()->where('active_scope_key', CodeRule::buildActiveScopeKey(CodeRuleEntityType::PublicServiceComplaint))->exists();
         $this->add('Complaint numbering rule', $rule ? 'OK' : 'FAIL', $rule ? 'Code rule for public complaints is active' : 'Missing: a complaint cannot be saved. Run php artisan migrate --force (2026_10_10_000200 creates it) or add a code rule for Public service complaint');
+        // Every type takes its reference from its own code rule; without it the submission is not saved.
+        foreach (['Tip-off' => CodeRuleEntityType::PublicTipOff, 'Feedback' => CodeRuleEntityType::PublicServiceFeedback] as $label => $entity) {
+            $exists = CodeRule::query()->where('active_scope_key', CodeRule::buildActiveScopeKey($entity))->exists();
+            $this->add("{$label} numbering rule", $exists ? 'OK' : 'FAIL', $exists ? "Code rule for public {$label} references is active" : "Missing: a {$label} cannot be saved. Run php artisan migrate --force or add a code rule for {$entity->value}");
+        }
+
+        $enabled = app(PublicFeedbackSettings::class)->enabledTypes();
+        foreach (['suggestion' => 'Tip-off', 'complaint' => 'Complaint'] as $type => $label) {
+            if (in_array($type, $enabled, true)) {
+                $this->checkHandlers($type, $label);
+            }
+        }
+    }
+
+    /**
+     * Who receives a Tip-off or a complaint: without a handling body or a routing rule every one
+     * waits unrouted, and a body whose members cannot sign in is never worked on.
+     */
+    private function checkHandlers(string $type, string $label): void
+    {
+        $units = PublicCaseHandlingUnit::query()->where('case_type', $type)->where('status', 'active')->pluck('id');
+        $rules = PublicFeedbackRoutingRule::query()->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('submission_type')->orWhere('submission_type', $type))->count();
+
+        if ($units->isEmpty() && $rules === 0) {
+            $this->add("{$label} handlers", 'WARN', "No active {$label} handling body and no routing rule: every {$label} arrives UNROUTED and waits for a coordinator to assign it by hand");
+
+            return;
+        }
+        if ($units->isEmpty()) {
+            $this->add("{$label} handlers", 'OK', "{$rules} routing rule(s); no designated handling body");
+
+            return;
+        }
+
+        $employees = PublicCaseHandlingUnitMember::query()->whereIn('handling_unit_id', $units)->servingOn(now())->pluck('employee_id')->unique();
+        $accounts = $employees->isEmpty() ? 0 : DB::table('users')->whereIn('employee_id', $employees)->where('status', 'active')->distinct()->count('employee_id');
+        $detail = sprintf('%d active body(ies), %d serving member(s), %d with an active user account', $units->count(), $employees->count(), $accounts);
+        $this->add("{$label} handlers", $accounts > 0 ? 'OK' : 'WARN', $accounts > 0 ? $detail : $detail.': nobody in the handling body can sign in to work on a case or be notified');
     }
 
     private function checkInfrastructure(): void

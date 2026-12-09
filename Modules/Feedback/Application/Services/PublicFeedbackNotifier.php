@@ -50,7 +50,7 @@ final class PublicFeedbackNotifier
     /** Brief §88 "Resolution": whoever handed the submission over, and its handlers, other than the one acting. */
     public function resolved(EmployeeServiceFeedback $submission, ?User $actor): void
     {
-        $assignment = $submission->currentAssignment()->first() ?? $submission->assignments()->latest('assigned_at')->first();
+        $assignment = $submission->currentAssignment()->first() ?? $submission->assignments()->reorder()->latest('assigned_at')->first();
         $users = $assignment === null ? [] : $this->handlerUsers($submission, $assignment);
 
         if ($assignment?->assigned_by !== null) {

@@ -48,12 +48,19 @@ final class PublicCaseDashboardService implements PublicCaseDashboard
         // Last six months, counted in PHP so the query is the same on every database.
         $since = now()->subMonths(5)->startOfMonth();
         $months = collect(range(5, 0))->mapWithKeys(fn (int $back) => [now()->subMonths($back)->format('Y-m') => 0])->all();
-        foreach ($query()->where('created_at', '>=', $since)->pluck('created_at') as $at) {
-            $key = Carbon::parse($at)->format('Y-m');
-            if (array_key_exists($key, $months)) {
+        // The page groups the days into months of the reader's own calendar (an Ethiopian month
+        // is not a Gregorian one), so the days reach one month further back than the six shown.
+        $daysSince = now()->subMonths(6)->startOfMonth();
+        $days = [];
+        foreach ($query()->where('created_at', '>=', $daysSince)->pluck('created_at') as $at) {
+            $at = Carbon::parse($at);
+            $days[$at->format('Y-m-d')] = ($days[$at->format('Y-m-d')] ?? 0) + 1;
+            $key = $at->format('Y-m');
+            if ($at->gte($since) && array_key_exists($key, $months)) {
                 $months[$key]++;
             }
         }
+        ksort($days);
 
         $byOrganization = $query()->whereNotNull('organization_id')->selectRaw('organization_id, COUNT(*) AS total')->groupBy('organization_id')->orderByDesc('total')->limit(8)->pluck('total', 'organization_id');
         $names = $this->names($byOrganization->keys()->all(), $locale);
@@ -77,6 +84,7 @@ final class PublicCaseDashboardService implements PublicCaseDashboard
             ],
             'byStatus' => collect($statusOrder)->mapWithKeys(fn (string $s) => [$s => (int) ($counts[$s] ?? 0)])->all(),
             'months' => $months,
+            'days' => ['since' => $daysSince->format('Y-m-d'), 'until' => now()->format('Y-m-d'), 'counts' => $days],
             'byOrganization' => $byOrganization->map(fn ($total, $id) => ['id' => (string) $id, 'name' => $names[$id] ?? '—', 'total' => (int) $total])->values()->all(),
             'recent' => $recent->map(fn ($row): array => [
                 'id' => (string) $row->getKey(),

@@ -79,35 +79,59 @@ class PublicSubmissionTrackingController extends Controller
     /** The complainant accepts the latest decision or appeals it (ADR 0035). */
     public function respond(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'reference' => ['required', 'string', 'max:40'],
-            'action' => ['required', Rule::in(['accept', 'appeal'])],
-            'reason' => ['nullable', 'required_if:action,appeal', 'string', 'min:10', 'max:2000'],
-        ], [
-            'reason.required_if' => __('service-feedback.stages.appeal_reason_required'),
-            'reason.min' => __('service-feedback.stages.appeal_reason_required'),
-        ]);
-        $reference = strtoupper(trim($data['reference']));
-        $verified = $request->session()->get(self::VERIFIED);
-        $entry = is_array($verified) && ($verified['reference'] ?? null) === $reference && (int) ($verified['until'] ?? 0) >= now()->getTimestamp()
-            ? EmployeeServiceFeedback::query()->where('reference_number', $reference)->where('type', ServiceFeedbackType::Complaint->value)->first()
-            : null;
-        if ($entry === null) {
-            throw ValidationException::withMessages(['reference' => __('service-feedback.stages.verify_again')]);
-        }
+        $entry = $this->verifiedComplaint($request, strtoupper(trim((string) $request->input('reference'))));
 
-        if ($data['action'] === 'accept') {
-            $this->stages->accept($entry, $request);
-        } else {
-            $this->stages->appeal($entry, (string) $data['reason'], $request);
+        try {
+            $data = $request->validate([
+                'reference' => ['required', 'string', 'max:40'],
+                'action' => ['required', Rule::in(['accept', 'appeal'])],
+                'reason' => ['nullable', 'required_if:action,appeal', 'string', 'min:10', 'max:2000'],
+            ], [
+                'reason.required_if' => __('service-feedback.stages.appeal_reason_required'),
+                'reason.min' => __('service-feedback.stages.appeal_reason_required'),
+            ]);
+            if ($entry === null) {
+                throw ValidationException::withMessages(['reference' => __('service-feedback.stages.verify_again')]);
+            }
+
+            if ($data['action'] === 'accept') {
+                $this->stages->accept($entry, $request);
+            } else {
+                $this->stages->appeal($entry, (string) $data['reason'], $request);
+            }
+        } catch (ValidationException $exception) {
+            // The page goes back to the tracking address: keep the complaint and its responses on it,
+            // so the refusal is read beside the form it belongs to and not on an emptied page.
+            if ($entry !== null) {
+                $request->session()->flash('tracking_result', $this->result($entry->refresh()));
+            }
+
+            throw $exception;
         }
 
         return $this->showResult($entry->refresh())->with('success', __('service-feedback.stages.'.($data['action'] === 'accept' ? 'accepted_done' : 'appealed_done')));
     }
 
+    /** The complaint this session looked up with its phone number within the last half hour. */
+    private function verifiedComplaint(Request $request, string $reference): ?EmployeeServiceFeedback
+    {
+        $verified = $request->session()->get(self::VERIFIED);
+
+        return $reference !== '' && is_array($verified) && ($verified['reference'] ?? null) === $reference && (int) ($verified['until'] ?? 0) >= now()->getTimestamp()
+            ? EmployeeServiceFeedback::query()->where('reference_number', $reference)->where('type', ServiceFeedbackType::Complaint->value)->first()
+            : null;
+    }
+
     private function showResult(EmployeeServiceFeedback $entry): RedirectResponse
     {
-        $lastChange = $entry->statusHistory()->latest('transitioned_at')->value('transitioned_at');
+        return redirect()->route('public-submissions.track', ['reference' => $entry->reference_number])->with('tracking_result', $this->result($entry));
+    }
+
+    /** @return array<string, mixed> */
+    private function result(EmployeeServiceFeedback $entry): array
+    {
+        // The relation is ordered oldest first; without reorder() "latest" would only add a second sort key.
+        $lastChange = $entry->statusHistory()->reorder()->latest('transitioned_at')->value('transitioned_at');
         $hearing = null;
         if ($entry->type === ServiceFeedbackType::Complaint) {
             // Only what the complainant was told, never who decided.
@@ -117,14 +141,14 @@ class PublicSubmissionTrackingController extends Controller
             ];
         }
 
-        return redirect()->route('public-submissions.track', ['reference' => $entry->reference_number])->with('tracking_result', [
+        return [
             'reference' => $entry->reference_number,
             'type' => $entry->type->value,
             'stage' => self::stage($entry->status),
             'received_at' => $entry->submitted_at?->toIso8601String(),
             'updated_at' => ($lastChange ? Carbon::parse($lastChange) : $entry->updated_at)?->toIso8601String(),
             'hearing' => $hearing,
-        ]);
+        ];
     }
 
     /** The four stages a member of the public sees; internal steps are not shown. */

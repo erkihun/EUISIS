@@ -13,6 +13,10 @@ export default {
     publicTitle: 'አስተያየት፣ ጥቆማ እና ቅሬታ',
     publicLandingTitle: 'የሠራተኛ አገልግሎት አስተያየት',
     chooseType: 'ምን ማቅረብ ይፈልጋሉ?',
+    choiceActions: {
+        submit: { suggestion: 'ጥቆማ ለማቅረብ', complaint: 'ቅሬታ ለማቅረብ' },
+        track: { suggestion: 'ጥቆማ ለመከታተል', complaint: 'ቅሬታ ለመከታተል' },
+    },
     employeeChoosePrompt: 'ለዚህ ሠራተኛ ምን ማቅረብ ይፈልጋሉ?',
     employeePhotoAlt: 'የሠራተኛው መገለጫ ፎቶ',
     // በስልክ ላይ የታችኛው የተግባር አሞሌ
@@ -346,7 +350,7 @@ export default {
     contact: 'መገናኛ',
     notProvided: 'አልቀረበም',
     review: 'ግምገማ',
-    reviewHint: 'የተወሰደውን እርምጃ ይመዝግቡ። ማስታወሻው ለአስተዳዳሪዎች ብቻ ይታያል — ለሠራተኛው ወይም ለተገልጋይው አይታይም።',
+    reviewHint: 'የተወሰደውን እርምጃ ይመዝግቡ። ማስታወሻው ለአስተዳዳሪዎች ብቻ ይታያል — ለሠራተኛው ወይም ለተገልጋዩ አይታይም።',
     outcome: 'ውጤት',
     reviewedHint: 'ተነቦ ተመዝግቧል። ተጨማሪ እርምጃ አያስፈልግም።',
     resolvedHint: 'ጉዳዩ ክትትል ተደርጎበት ተዘግቷል።',
