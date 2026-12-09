@@ -143,7 +143,9 @@ it('sends a complaint to the committee, then an appeal to the appeal committee a
     $this->get(route('public-submissions.track', ['reference' => $complaint->reference_number]))
         ->assertInertia(fn (Assert $page) => $page->where('result.hearing.stages.0.response', 'Your request will be served this week.')
             ->missing('result.hearing.stages.0.decided_by')->where('result.hearing.can_appeal', true)->where('result.hearing.next', 2));
-    $this->post(route('public-submissions.track.respond'), ['reference' => $complaint->reference_number, 'action' => 'appeal', 'reason' => 'short'])->assertSessionHasErrors('reason');
+    $this->post(route('public-submissions.track.respond'), ['reference' => $complaint->reference_number, 'action' => 'appeal', 'reason' => 'short'])->assertSessionHasErrors('reason')
+        // The refusal comes back beside the responses and the appeal form, not on an emptied page.
+        ->assertSessionHas('tracking_result', fn ($result) => $result['reference'] === $complaint->reference_number && $result['hearing']['can_appeal'] === true);
     $this->post(route('public-submissions.track.respond'), ['reference' => $complaint->reference_number, 'action' => 'appeal', 'reason' => 'Nothing was served after a week.'])->assertSessionHasNoErrors();
 
     $complaint->refresh();

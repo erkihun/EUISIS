@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Feedback\Contracts\Data\ServiceFeedbackStatus;
 use Modules\Feedback\Domain\Models\EmployeeServiceFeedback;
+use Modules\Feedback\Domain\Models\PublicFeedbackStatusHistory;
 use Tests\Support\PublicFeedbackScenario;
 
 /*
@@ -71,8 +72,14 @@ it('lets the public track a Tip-off by reference and a complaint by reference an
 
     // The public stage follows the workflow.
     $complaint->forceFill(['status' => ServiceFeedbackStatus::Resolved])->save();
+    // "Last change" is the newest step of the history, not the day the complaint arrived.
+    $decidedAt = now()->addDays(3)->startOfSecond();
+    PublicFeedbackStatusHistory::query()->create([
+        'submission_id' => $complaint->getKey(), 'from_status' => ServiceFeedbackStatus::UnderReview, 'to_status' => ServiceFeedbackStatus::Resolved, 'transitioned_at' => $decidedAt,
+    ]);
     $this->post(route('public-submissions.track.lookup'), ['reference' => $complaint->reference_number, 'phone' => '0911223344']);
-    $this->get(route('public-submissions.track'))->assertInertia(fn (Assert $page) => $page->where('result.stage', 'decided'));
+    $this->get(route('public-submissions.track'))->assertInertia(fn (Assert $page) => $page->where('result.stage', 'decided')
+        ->where('result.updated_at', $decidedAt->toIso8601String()));
 });
 
 it('gives Tip-offs and complaints each their own dashboard under their own permission', function (): void {
@@ -88,7 +95,10 @@ it('gives Tip-offs and complaints each their own dashboard under their own permi
             ->where('insights.identity.anonymous', 1)->where('insights.daily.0.received', 1)->where('insights.handling.still_open', 1));
     $this->actingAs($this->admin)->get(route('public-complaints.dashboard'))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('type', 'complaint')->where('figures.total', 1)->where('byTipType', null)
-            ->where('months', fn ($months) => collect($months)->sum() === 1));
+            ->where('months', fn ($months) => collect($months)->sum() === 1)
+            // The days the page groups into months of the reader's own calendar.
+            ->where('days.until', now()->format('Y-m-d'))
+            ->where('days.counts', fn ($counts) => collect($counts)->all() === [now()->format('Y-m-d') => 1]));
 
     // Tip-off rights do not open the complaint dashboard.
     $tipOnly = User::factory()->create();

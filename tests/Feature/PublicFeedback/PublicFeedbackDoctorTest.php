@@ -9,6 +9,8 @@ use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Support\Str;
 use Modules\Feedback\Application\Services\OrganizationFeedbackQrService;
 use Modules\Feedback\Domain\Models\OrganizationFeedbackQrCode;
+use Modules\Feedback\Domain\Models\PublicCaseHandlingUnit;
+use Modules\Feedback\Domain\Models\PublicCaseHandlingUnitMember;
 use Tests\Support\PublicFeedbackScenario;
 
 /*
@@ -28,6 +30,34 @@ it('reports a healthy module after migrations with an active institution QR code
         ->expectsOutputToContain('Code rule for public complaints is active')
         ->expectsOutputToContain('Active institution QR codes')
         ->expectsOutputToContain('0 failed')
+        ->assertSuccessful();
+});
+
+it('warns when nobody is set to receive a complaint and when a handling body has no member who can sign in', function (): void {
+    $target = PublicFeedbackScenario::employeeTarget('DOCH');
+
+    $this->artisan('public-feedback:doctor')
+        ->expectsOutputToContain('every Complaint arrives UNROUTED')
+        ->assertSuccessful();
+
+    $unit = PublicCaseHandlingUnit::query()->create([
+        'organization_id' => $target->organization->getKey(), 'case_type' => 'complaint', 'kind' => 'committee',
+        'stage' => 'first_instance', 'name_en' => 'Complaint committee', 'status' => 'active',
+    ]);
+    PublicCaseHandlingUnitMember::query()->create([
+        'handling_unit_id' => $unit->getKey(), 'employee_id' => $target->employee->getKey(), 'responsibility' => 'head',
+        'effective_from' => now()->subDay()->toDateString(), 'status' => 'active',
+        'signature_path' => 'employee-signatures/doctor-test.png', 'signature_sha256' => str_repeat('0', 64), 'signature_recorded_at' => now(),
+    ]);
+
+    $this->artisan('public-feedback:doctor')
+        ->expectsOutputToContain('nobody in the handling body can sign in')
+        ->assertSuccessful();
+
+    User::factory()->create(['employee_id' => $target->employee->getKey(), 'status' => 'active']);
+
+    $this->artisan('public-feedback:doctor')
+        ->expectsOutputToContain('1 active body(ies), 1 serving member(s), 1 with an active user account')
         ->assertSuccessful();
 });
 

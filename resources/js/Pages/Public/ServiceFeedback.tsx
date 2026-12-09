@@ -716,6 +716,7 @@ function ChoiceScreen({ target, links, enabledTypes, call }: { target: TargetDis
     const organization = target.target_type === 'organization';
     const hrefs: Record<SubmissionKind, string> = { feedback: links.feedback, suggestion: links.suggestion, complaint: links.complaint };
     const offered = offeredKinds(enabledTypes);
+    const [opened, setOpened] = useState<SubmissionKind | null>(null);
 
     return (
         <FeedbackAppLayout
@@ -735,20 +736,51 @@ function ChoiceScreen({ target, links, enabledTypes, call }: { target: TargetDis
                     <ul className="mt-3 grid gap-3 md:grid-cols-3">
                         {offered.map((kind) => {
                             const { Icon, label, hint, tone } = KINDS[kind];
+                            const cardClass = 'flex h-full min-h-[84px] w-full items-center gap-4 rounded-2xl border border-(--app-border) bg-(--app-surface) p-4 text-left shadow-xs transition active:scale-[0.99] hover:border-primary md:flex-col md:items-start md:gap-3 md:p-5 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+                            const face = (
+                                <>
+                                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`} aria-hidden="true">
+                                        <Icon className="h-6 w-6" />
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-base font-semibold text-(--app-foreground)">{t(label)}</span>
+                                        <span className={`mt-0.5 block text-sm leading-snug ${mutedClass}`}>{t(hint)}</span>
+                                    </span>
+                                </>
+                            );
+
+                            // A Tip-off and a complaint can be followed afterwards, so tapping either one
+                            // first asks which: file a new one, or follow one already filed (owner, 2026-12-10).
+                            if (kind !== 'feedback') {
+                                const open = opened === kind;
+                                const actionClass = 'flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) px-4 py-3 text-base font-semibold text-(--app-foreground) hover:border-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
+                                return (
+                                    <li key={kind}>
+                                        <button type="button" aria-expanded={open} aria-controls={`choice-${kind}`} onClick={() => setOpened(open ? null : kind)} className={`${cardClass.replace('h-full ', '')} ${open ? 'border-primary' : ''}`}>
+                                            {face}
+                                            <ChevronRight className={`h-5 w-5 shrink-0 transition-transform ${mutedClass} ${open ? 'rotate-90' : ''} md:hidden`} aria-hidden="true" />
+                                        </button>
+                                        {open && (
+                                            <div id={`choice-${kind}`} className="mt-2 grid gap-2">
+                                                <Link href={hrefs[kind]} className={actionClass}>
+                                                    {t(`serviceFeedback.choiceActions.submit.${kind}`)}
+                                                    <ChevronRight className={`h-5 w-5 shrink-0 ${mutedClass}`} aria-hidden="true" />
+                                                </Link>
+                                                <Link href={route('public-submissions.track')} className={actionClass}>
+                                                    {t(`serviceFeedback.choiceActions.track.${kind}`)}
+                                                    <ChevronRight className={`h-5 w-5 shrink-0 ${mutedClass}`} aria-hidden="true" />
+                                                </Link>
+                                            </div>
+                                        )}
+                                    </li>
+                                );
+                            }
 
                             return (
                                 <li key={kind}>
-                                    <Link
-                                        href={hrefs[kind]}
-                                        className="flex h-full min-h-[84px] items-center gap-4 rounded-2xl border border-(--app-border) bg-(--app-surface) p-4 shadow-xs transition active:scale-[0.99] hover:border-primary md:flex-col md:items-start md:gap-3 md:p-5 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                                    >
-                                        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone}`} aria-hidden="true">
-                                            <Icon className="h-6 w-6" />
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block text-base font-semibold text-(--app-foreground)">{t(label)}</span>
-                                            <span className={`mt-0.5 block text-sm leading-snug ${mutedClass}`}>{t(hint)}</span>
-                                        </span>
+                                    <Link href={hrefs[kind]} className={cardClass}>
+                                        {face}
                                         <ChevronRight className={`h-5 w-5 shrink-0 ${mutedClass} md:hidden`} aria-hidden="true" />
                                     </Link>
                                 </li>

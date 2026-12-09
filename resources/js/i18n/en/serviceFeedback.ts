@@ -18,6 +18,10 @@ export default {
     publicTitle: 'Feedback, Tip-off and Complaint',
     publicLandingTitle: 'Employee Service Feedback',
     chooseType: 'Choose a response type',
+    choiceActions: {
+        submit: { suggestion: 'Submit a Tip-off', complaint: 'Submit a complaint' },
+        track: { suggestion: 'Track a Tip-off', complaint: 'Track a complaint' },
+    },
     employeeChoosePrompt: 'What would you like to submit for this employee?',
     employeePhotoAlt: 'Employee profile photo',
     // Bottom action dock on phones

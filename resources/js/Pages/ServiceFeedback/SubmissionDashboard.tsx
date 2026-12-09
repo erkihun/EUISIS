@@ -6,7 +6,10 @@ import { statusLabelKey } from '@/Components/ServiceFeedback/feedbackUi';
 import { useLocale } from '@/hooks/useLocale';
 import { cx } from '@euisis/ui';
 import { Head, Link } from '@inertiajs/react';
-import type { JSX, ReactNode } from 'react';
+import { useMemo, type JSX, type ReactNode } from 'react';
+import { useCalendarSystem } from '@/lib/calendar/calendarSystem';
+import { ethiopianMonthName } from '@/lib/calendar/dateFormat';
+import { gregorianToEthiopian } from '@/lib/calendar/ethiopianCalendar';
 import { caseRoute } from '@/Components/ServiceFeedback/caseRoutes';
 
 type Row = { id: string; reference: string | null; status: string; tip_type: string | null; organization?: string | null; target_name?: string | null; created_at?: string | null; submitted_at?: string | null };
@@ -18,6 +21,7 @@ type Props = {
     byTipType: { total: number; CORRUPTION: number; IMPROPER_PRACTICE: number; UNCLASSIFIED_LEGACY: number } | null;
     violations: Record<string, number> | null;
     months: Record<string, number>;
+    days?: { since: string; until: string; counts: Record<string, number> };
     byOrganization: { id: string; name: string; total: number }[];
     recent: Row[];
     canManageRouting: boolean;
@@ -28,13 +32,36 @@ const heading = 'text-[15px] font-semibold text-(--app-foreground)';
 const muted = 'text-(--app-muted-foreground)';
 
 /** A Tip-off's or a complaint's own dashboard (ServiceSubmissionController::dashboard). */
-export default function SubmissionDashboard({ type, figures, byStatus, byTipType, violations, months, byOrganization, recent, canManageRouting }: Props): JSX.Element {
-    const { t } = useLocale();
+export default function SubmissionDashboard({ type, figures, byStatus, byTipType, violations, months, days, byOrganization, recent, canManageRouting }: Props): JSX.Element {
+    const { t, locale } = useLocale();
+    const calendar = useCalendarSystem();
     const d = (key: string) => t(`serviceFeedback.typeDashboard.${key}`);
     const tipOff = type === 'suggestion';
     const list = caseRoute(type, 'cases.index');
     const title = d(tipOff ? 'tipTitle' : 'complaintTitle');
-    const maxMonth = Math.max(...Object.values(months), 1);
+    // Days into the last six months of the reader's own calendar (an Ethiopian month is not a Gregorian one).
+    const monthRows = useMemo(() => {
+        if (!days) return Object.entries(months).map(([month, n]) => ({ key: month, label: month, value: n }));
+        const keyOf = (iso: string): { key: string; label: string } => {
+            const [year, month, day] = iso.split('-').map(Number);
+            if (calendar === 'ethiopian') {
+                const eth = gregorianToEthiopian(year, month, day);
+                return { key: `${eth.year}-${String(eth.month).padStart(2, '0')}`, label: `${ethiopianMonthName(eth.month, locale)} ${eth.year}` };
+            }
+            return { key: iso.slice(0, 7), label: new Intl.DateTimeFormat(locale === 'am' ? 'am' : 'en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)) };
+        };
+        const buckets = new Map<string, { key: string; label: string; value: number }>();
+        const end = new Date(`${days.until}T00:00:00Z`);
+        for (const day = new Date(`${days.since}T00:00:00Z`); day <= end; day.setUTCDate(day.getUTCDate() + 1)) {
+            const iso = day.toISOString().slice(0, 10);
+            const { key, label } = keyOf(iso);
+            const bucket = buckets.get(key) ?? { key, label, value: 0 };
+            bucket.value += days.counts[iso] ?? 0;
+            buckets.set(key, bucket);
+        }
+        return [...buckets.values()].slice(-6);
+    }, [days, months, calendar, locale]);
+    const maxMonth = Math.max(...monthRows.map((row) => row.value), 1);
     const maxStatus = Math.max(...Object.values(byStatus), 1);
 
     return (
@@ -56,7 +83,7 @@ export default function SubmissionDashboard({ type, figures, byStatus, byTipType
                     </section>
                     <section aria-labelledby="by-month" className={cx(panel, 'space-y-4 p-5')}>
                         <h2 id="by-month" className={heading}>{d('byMonth')}</h2>
-                        <Bars rows={Object.entries(months).map(([month, n]) => ({ key: month, label: month, value: n }))} max={maxMonth} />
+                        <Bars rows={monthRows} max={maxMonth} />
                     </section>
                 </div>
 
