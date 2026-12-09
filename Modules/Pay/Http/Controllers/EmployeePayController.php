@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Pay\Http\Controllers;
 
 use App\Actions\Audit\WriteAuditLogAction;
+use App\Backbone\Contracts\FloatingStatus;
 use App\Enums\AuditEventType;
 use App\Enums\EmployeeStatus;
 use App\Http\Controllers\Controller;
@@ -55,7 +56,7 @@ class EmployeePayController extends Controller
         $query = Employee::query()->where('status', EmployeeStatus::Active->value)
             ->when($search !== '', function (Builder $q) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn (Builder $inner) => $inner->where('employee_number', 'like', $like)->orWhere('full_name', 'like', $like)->orWhere('name_en', 'like', $like));
+                $q->where(fn (Builder $inner) => $inner->where('employee_number', ci_like_operator(), $like)->orWhere('full_name', ci_like_operator(), $like)->orWhere('name_en', ci_like_operator(), $like));
             });
         $this->access->constrainEmployees($query, $user);
         if ($only === 'without_pay') {
@@ -69,11 +70,13 @@ class EmployeePayController extends Controller
 
         $current = EmployeePayRecord::query()->whereIn('employee_id', $ids)->covering($today)->orderByDesc('effective_from')->get()->unique('employee_id')->keyBy('employee_id');
         $allowances = EmployeeAllowance::query()->whereIn('employee_id', $ids)->covering($today)->with('type')->get()->groupBy('employee_id');
+        // A floating employee is paid the salary without allowances (ADR 0071).
+        $floating = array_flip(app(FloatingStatus::class)->floatingAmong($ids, $today));
 
         return Inertia::render('modules/pay/Employees', [
-            'payEmployees' => $page->through(function (Employee $employee) use ($current, $allowances): array {
+            'payEmployees' => $page->through(function (Employee $employee) use ($current, $allowances, $floating): array {
                 $record = $current->get($employee->id);
-                $estimate = $record === null ? null : $this->calculator->estimate((float) $record->basic_salary, $allowances->get($employee->id, collect()));
+                $estimate = $record === null ? null : $this->calculator->estimate((float) $record->basic_salary, isset($floating[$employee->id]) ? collect() : $allowances->get($employee->id, collect()));
 
                 return [
                     ...(array) $this->presenter->employee($employee),
@@ -103,6 +106,8 @@ class EmployeePayController extends Controller
         $allowances = EmployeeAllowance::query()->where('employee_id', $employee->id)->with('type')->orderByDesc('effective_from')->get();
         $currentAllowances = $allowances->filter(fn (EmployeeAllowance $a) => $a->effective_from->toDateString() <= $today && ($a->effective_to === null || $a->effective_to->toDateString() >= $today));
         $basic = $current === null ? null : (float) $current->basic_salary;
+        // A floating employee is paid the salary without allowances (ADR 0071).
+        $isFloating = app(FloatingStatus::class)->isFloatingOn((string) $employee->id, $today);
 
         $scale = PayScale::query()->inForceOn($today)->with('steps')->orderByDesc('effective_from')->first();
 
@@ -113,7 +118,8 @@ class EmployeePayController extends Controller
                 'position' => $employee->currentAssignment?->position === null ? null : ['title_en' => $employee->currentAssignment->position->title_en, 'title_am' => $employee->currentAssignment->position->title_am, 'grade_level' => $employee->currentAssignment->position->grade_level],
             ],
             'payCurrent' => $current === null ? null : $this->presenter->record($current),
-            'payEstimate' => $current === null ? null : $this->calculator->estimate($basic ?? 0.0, $currentAllowances),
+            'payEstimate' => $current === null ? null : $this->calculator->estimate($basic ?? 0.0, $isFloating ? collect() : $currentAllowances),
+            'payAllowancesSuspended' => $isFloating,
             'payRecords' => $history->map(fn (EmployeePayRecord $r) => $this->presenter->record($r))->values()->all(),
             'payAllowances' => $allowances->map(fn (EmployeeAllowance $a) => $this->presenter->allowance($a, $basic))->values()->all(),
             'payScale' => $scale === null ? null : $this->presenter->scale($scale, withSteps: true),

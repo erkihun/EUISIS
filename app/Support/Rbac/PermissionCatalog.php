@@ -55,14 +55,20 @@ final class PermissionCatalog
         // Employee leave: requests, balances and the legal figures (ADR 0039).
         'Employee Leave' => ['leave'],
         'Work Experience' => ['work_experience'],
+        // Knowledge employees and institutions share, approved by the central institution (ADR 0068).
+        'Knowledge Sharing' => ['knowledge_sharing'],
         // Personnel files and the central archive (ADR 0059).
         'Personnel Files' => ['personnel_files'],
+        // Human resource audit: the audit unit's work and the institutions' answers (ADR 0070).
+        'Human Resource Audit' => ['hr_audit'],
         // Attendance: devices, check-ins, corrections and the settings per institution (ADR 0062).
         'Attendance' => ['attendance'],
         // Face verification: consent, enrolment, the check log and the city-wide settings (ADR 0063).
         'Face Verification' => ['face_verification'],
         // Salary scales, pay lines, allowances and the monthly estimate (ADR 0054).
         'Pay & Benefits' => ['pay'],
+        // Training: needs rounds, the yearly plan, sessions and the figures (ADR 0069).
+        'Training' => ['training'],
         'Performance Management' => [
             'performance_cycles', 'strategic_goals', 'performance_plans', 'kpis', 'performance_agreements', 'performance_reviews',
             'performance_calibration', 'performance_appeals', 'performance_reports', 'performance_settings', 'institution_performance',

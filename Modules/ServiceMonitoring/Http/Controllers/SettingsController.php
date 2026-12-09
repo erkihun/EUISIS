@@ -34,7 +34,7 @@ final class SettingsController extends Controller
             ],
             'occupations' => Occupation::query()->where('is_active', true)->orderBy('name_en')->limit(2000)->get(['id', 'code', 'name_en', 'name_am'])
                 ->map(fn (Occupation $o): array => ['id' => $o->id, 'code' => $o->code, 'name_en' => $o->name_en, 'name_am' => $o->name_am])->all(),
-            'organizations' => Organization::query()->where('status', 'active')->orderBy('name_en')->limit(2000)->get(['id', 'name_en', 'name_am'])
+            'organizations' => Organization::query()->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am'])
                 ->map(fn (Organization $o): array => ['id' => $o->id, 'name_en' => $o->name_en, 'name_am' => $o->name_am])->all(),
         ]);
     }

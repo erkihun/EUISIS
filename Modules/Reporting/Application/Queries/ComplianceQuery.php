@@ -65,7 +65,7 @@ final readonly class ComplianceQuery
             ->when($filters['search'] ?? null, function (Builder $q, string $term): void {
                 $like = '%'.addcslashes(mb_strtolower(trim($term)), '%_\\').'%';
                 $q->where(fn (Builder $w) => $w->whereRaw('LOWER(organization_name_en) LIKE ?', [$like])
-                    ->orWhere('organization_name_am', 'like', $like)->orWhereRaw('LOWER(unit_name_en) LIKE ?', [$like])->orWhere('unit_name_am', 'like', $like)->orWhereRaw('LOWER(organization_code) LIKE ?', [$like]));
+                    ->orWhere('organization_name_am', ci_like_operator(), $like)->orWhereRaw('LOWER(unit_name_en) LIKE ?', [$like])->orWhere('unit_name_am', ci_like_operator(), $like)->orWhereRaw('LOWER(organization_code) LIKE ?', [$like]));
             });
 
         if ($historical) {

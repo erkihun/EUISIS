@@ -159,7 +159,7 @@ class GrievanceCaseController extends Controller
             'options' => [
                 'statuses' => GrievanceStatus::values(),
                 'categories' => GrievanceCategory::query()->orderBy('name_en')->get(['id', 'name_en', 'name_am']),
-                'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->limit(500)->get(['id', 'name_en', 'name_am']),
+                'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']),
                 'handlerTypes' => [GrievanceHandlerType::Committee->value, GrievanceHandlerType::OrganizationUnit->value, GrievanceHandlerType::ExternalAuthority->value],
                 'slaStates' => GrievanceSlaState::values(),
                 'confidentiality' => GrievanceConfidentiality::values(),
@@ -631,8 +631,8 @@ class GrievanceCaseController extends Controller
         if ($request->filled('search')) {
             // Search by identifiers only; confidential narrative is never full-text searched.
             $term = trim((string) $request->string('search'));
-            $query->where(fn ($q) => $q->where('reference_number', 'like', "%{$term}%")
-                ->orWhereHas('employee', fn ($e) => $e->where('employee_number', 'like', "%{$term}%")));
+            $query->where(fn ($q) => $q->where('reference_number', ci_like_operator(), "%{$term}%")
+                ->orWhereHas('employee', fn ($e) => $e->where('employee_number', ci_like_operator(), "%{$term}%")));
         }
         foreach (['status', 'category_id', 'organization_id', 'confidentiality_level' => 'confidentiality'] as $column => $param) {
             $column = is_int($column) ? $param : $column;

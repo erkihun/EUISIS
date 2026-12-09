@@ -147,7 +147,7 @@ class GrievanceSettingsController extends Controller
                 ]),
             'statutory' => $this->statutoryReadiness($user),
             'options' => [
-                'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->limit(2000)->get(['id', 'name_en', 'name_am']),
+                'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']),
                 'committees' => $this->scope->applyOrganizationScope(GrievanceCommittee::query(), $user)->orderBy('name_en')->limit(2000)->get(['id', 'name_en', 'name_am', 'organization_id', 'status']),
                 'reason_code_types' => GrievanceReasonCodeType::values(),
                 'confidentiality' => GrievanceConfidentiality::values(),

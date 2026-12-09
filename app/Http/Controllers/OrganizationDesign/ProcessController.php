@@ -98,7 +98,7 @@ class ProcessController extends Controller
                 ->with('actor:id,name')->orderByDesc('created_at')->get()
                 ->map(fn ($h) => ['from' => $h->from_status, 'to' => $h->to_status, 'actor' => $h->actor?->name, 'reason' => $h->reason, 'at' => $h->created_at->toISOString()]),
             'services' => Service::query()->where('organization_id', $process->organization_id)->orderBy('code')->get(['id', 'code', 'name_en', 'name_am', 'version_no'])->map->only(['id', 'code', 'name_en', 'name_am', 'version_no']),
-            'organizationUnits' => OrganizationUnit::query()->where('organization_id', $process->organization_id)->orderBy('name_en')->limit(500)->get(['id', 'code', 'name_en', 'name_am'])->map->only(['id', 'code', 'name_en', 'name_am']),
+            'organizationUnits' => OrganizationUnit::query()->where('organization_id', $process->organization_id)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_am'])->map->only(['id', 'code', 'name_en', 'name_am']),
             'processTypes' => ProcessType::values(),
             'ioKinds' => WorkItemIoKind::values(),
             'qualitySources' => TaskQualitySource::values(),

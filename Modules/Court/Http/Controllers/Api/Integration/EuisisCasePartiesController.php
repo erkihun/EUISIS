@@ -143,8 +143,8 @@ class EuisisCasePartiesController extends Controller
         $q = trim((string) ($data['q'] ?? ''));
 
         $lawyers = Applicant::query()->where('is_lawyer', true)->where('is_active', true)->whereNotNull('lawyer_verified_at')
-            ->when($q !== '', fn ($query) => $query->where(fn ($inner) => $inner->where('lawyer_license_number', 'like', "%{$q}%")
-                ->orWhere('first_name', 'like', "%{$q}%")->orWhere('last_name', 'like', "%{$q}%")))
+            ->when($q !== '', fn ($query) => $query->where(fn ($inner) => $inner->where('lawyer_license_number', ci_like_operator(), "%{$q}%")
+                ->orWhere('first_name', ci_like_operator(), "%{$q}%")->orWhere('last_name', ci_like_operator(), "%{$q}%")))
             ->orderBy('first_name')->limit(50)
             ->get(['first_name', 'middle_name', 'last_name', 'lawyer_license_number']);
 

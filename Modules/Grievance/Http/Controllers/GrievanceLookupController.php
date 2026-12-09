@@ -65,7 +65,7 @@ class GrievanceLookupController extends Controller
                 ->where('committee_id', (string) $request->string('exclude_committee_id'))->select('employee_id'));
         }
         if ($term !== '') {
-            $query->where(fn ($q) => $q->where('full_name', 'like', "%{$term}%")->orWhere('name_en', 'like', "%{$term}%")->orWhere('employee_number', 'like', "%{$term}%"));
+            $query->where(fn ($q) => $q->where('full_name', ci_like_operator(), "%{$term}%")->orWhere('name_en', ci_like_operator(), "%{$term}%")->orWhere('employee_number', ci_like_operator(), "%{$term}%"));
         }
 
         // The work unit is shown with each match: a committee draws its members
@@ -84,7 +84,7 @@ class GrievanceLookupController extends Controller
         $request->validate(['organization_id' => ['required', 'uuid']]);
 
         return response()->json(OrganizationUnit::query()->where('organization_id', (string) $request->string('organization_id'))
-            ->where('status', 'active')->orderBy('name_en')->limit(500)->get(['id', 'name_en', 'name_am', 'unit_type', 'parent_unit_id']));
+            ->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am', 'unit_type', 'parent_unit_id']));
     }
 
     public function positions(Request $request): JsonResponse
@@ -96,7 +96,7 @@ class GrievanceLookupController extends Controller
             $query->where('organization_id', (string) $request->string('organization_id'));
         }
         if ($term !== '') {
-            $query->where(fn ($q) => $q->where('title_en', 'like', "%{$term}%")->orWhere('title_am', 'like', "%{$term}%")->orWhere('job_position_code', 'like', "%{$term}%"));
+            $query->where(fn ($q) => $q->where('title_en', ci_like_operator(), "%{$term}%")->orWhere('title_am', ci_like_operator(), "%{$term}%")->orWhere('job_position_code', ci_like_operator(), "%{$term}%"));
         }
 
         return response()->json($query->orderBy('title_en')->limit(25)->get(['id', 'title_en', 'title_am', 'job_position_code', 'organization_id']));
@@ -108,7 +108,7 @@ class GrievanceLookupController extends Controller
         $term = trim((string) $request->string('q'));
 
         return response()->json(User::query()->where('status', 'active')
-            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%")))
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', ci_like_operator(), "%{$term}%")->orWhere('email', ci_like_operator(), "%{$term}%")))
             ->orderBy('name')->limit(25)->get(['id', 'name']));
     }
 

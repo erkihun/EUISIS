@@ -23,6 +23,7 @@ export default {
         inForce: 'In force',
         ratesMissing: 'The pension and tax rates are not entered yet, so only the gross figure is shown.',
         ratesMissingLink: 'Enter the rates',
+        allowancesSuspended: 'This employee is floating (without a position). The salary is paid; allowances are not paid until the employee is placed on a position, so they are left out of the monthly figure.',
         yes: 'Yes',
         no: 'No',
     },

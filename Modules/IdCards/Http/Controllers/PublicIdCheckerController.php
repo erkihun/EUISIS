@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\IdCards\Application\Services\CardQrSigner;
 use Modules\IdCards\Application\Services\PublicIdCheckerService;
 use Modules\IdCards\Contracts\CheckerPageGuidance;
 
@@ -28,7 +29,15 @@ class PublicIdCheckerController extends Controller
     public function __construct(
         private readonly PublicIdCheckerService $checker,
         private readonly CheckerPageGuidance $content,
+        private readonly CardQrSigner $signer,
     ) {}
+
+    /** The public keys an offline checker verifies card QR signatures with. */
+    public function keys(): JsonResponse
+    {
+        return response()->json(['keys' => $this->signer->publicJwks()])
+            ->header('Cache-Control', 'public, max-age=3600');
+    }
 
     /**
      * Administrator-written guidance for this page (Public Site Management →
@@ -50,10 +59,27 @@ class PublicIdCheckerController extends Controller
         ]);
     }
 
-    /** The page a scanned QR opens. Shows card state only — never the holder. */
-    public function show(Request $request, string $cardUuid): Response
+    /**
+     * The offline checker (ADR 0067). It carries the public keys and verifies
+     * a QR's signature in the browser; a service worker keeps the page on the
+     * device, so it opens with no network. Nothing about any card is sent.
+     */
+    public function offline(): Response
     {
-        $resolved = $this->checker->resolveCard($cardUuid, $request);
+        return Inertia::render('Public/IdCheckerOffline', [
+            'keys' => $this->signer->publicJwks(),
+        ]);
+    }
+
+    /** The page a scanned QR opens. Shows card state only — never the holder. */
+    public function show(Request $request, string $cardUuid, ?string $signature = null): Response
+    {
+        // A QR without a signature (cards printed before ADR 0067, or a
+        // reference typed by hand) is looked up as always. One that carries a
+        // signature must carry a genuine one.
+        $resolved = $signature !== null && ! $this->signer->verify($cardUuid, $signature)
+            ? $this->checker->rejectBadSignature($request)
+            : $this->checker->resolveCard($cardUuid, $request);
 
         return Inertia::render('Public/IdChecker', [
             'cardUuid' => $cardUuid,

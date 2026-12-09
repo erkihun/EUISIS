@@ -48,7 +48,7 @@ class GrievanceReportController extends Controller
             'filters' => $filters,
             'minGroupSize' => $this->settings->reportMinGroupSize(),
             'options' => [
-                'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->limit(2000)->get(['id', 'name_en', 'name_am']),
+                'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']),
                 'categories' => GrievanceCategory::query()->orderBy('name_en')->get(['id', 'name_en', 'name_am']),
             ],
             'can' => ['export' => $user->can('grievance_reports.export')],

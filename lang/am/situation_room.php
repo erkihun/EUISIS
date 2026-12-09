@@ -651,6 +651,26 @@ return [
             'tip_offs_unclassified_legacy' => 'የሕዝብ አስተያየት › ጥቆማዎች',
             'organizations_not_in_hierarchy' => 'ተቋም › የመዋቅር ስሪቶች',
         ],
+        'detail' => [
+            'intro' => 'ይህ ፍተሻ የቆጠራቸው መዛግብት ዝርዝር ነው። ስሙን በመጫን መዝገቡን ከፍተው ማስተካከል ይችላሉ።',
+            'empty' => 'በዚህ ፍተሻ የተገኘ መዝገብ የለም።',
+            'total' => 'ጠቅላላ',
+            'not_recorded' => 'አልተመዘገበም',
+            'columns' => [
+                'employee' => 'ሠራተኛ',
+                'employee_number' => 'የሠራተኛ ቁጥር',
+                'organization' => 'ተቋም',
+                'recorded_gender' => 'የተመዘገበው ጾታ',
+                'recorded_birth_date' => 'የተመዘገበው የትውልድ ቀን',
+                'position' => 'የሥራ መደብ',
+                'code' => 'የመደብ ኮድ',
+                'capacity' => 'የጸደቀ አቅም',
+                'occupied' => 'የተያዘ',
+                'over' => 'ከአቅም በላይ',
+                'reference_number' => 'የመለያ ቁጥር',
+                'received_on' => 'የደረሰበት ቀን',
+            ],
+        ],
     ],
 
     'scope' => [

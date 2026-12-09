@@ -12,7 +12,17 @@ import { useLocale } from '@/hooks/useLocale';
 const ROUTE_LABEL_KEYS: Record<string, string> = {
     'working-days.calendar': 'nav.workingDaysCalendar',
     'work-weeks.index': 'nav.workWeeks',
+    'floating-employees.index': 'nav.floatingEmployees',
+    'floating-employees.place': 'floatingEmployees.placement.title',
+    'employees.correct-position': 'floatingEmployees.correction.title',
     'cafeteria.holidays.index': 'nav.publicHolidays',
+    // Human resource audit: the printed report and the one-step pages of an audit or a finding.
+    'hr-audit.engagements.report': 'hrAudit.report.title',
+    'hr-audit.engagements.action': 'common.details',
+    'hr-audit.findings.action': 'common.details',
+    // Training: an institution's list of needs in one round, and its sub-pages.
+    'training.needs.round': 'common.details',
+    'training.rounds.decide': 'common.details',
     // Intelligence areas are reached from the module's own tabs, not from the menu.
     'intelligence.alerts.index': 'intelligence.areas.alerts.title',
     'intelligence.recommendations.index': 'intelligence.areas.recommendations.title',

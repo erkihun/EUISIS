@@ -26,6 +26,7 @@ return [
             'App\Models\EducationLevel',
             'App\Models\Employee',
             'App\Models\EmployeeAssignment',
+            'App\Models\EmployeeFloatingPeriod',
             'App\Models\EmployeeCompetencyAssessment',
             'App\Models\EmployeeContactVerification',
             'App\Models\EmployeeCorrectionRequest',
@@ -305,6 +306,19 @@ return [
             'Modules\WorkExperience\Domain\Models\WorkExperienceRequest',
         ],
     ],
+    'KnowledgeSharing' => [
+        'home' => 'Modules/KnowledgeSharing',
+        // Knowledge shared by employees and institutions, its versions, review and readers' marks and reports (ADR 0068).
+        'models' => [
+            'Modules\KnowledgeSharing\Domain\Models\KnowledgeAttachment',
+            'Modules\KnowledgeSharing\Domain\Models\KnowledgeCategory',
+            'Modules\KnowledgeSharing\Domain\Models\KnowledgeItem',
+            'Modules\KnowledgeSharing\Domain\Models\KnowledgeMark',
+            'Modules\KnowledgeSharing\Domain\Models\KnowledgeReport',
+            'Modules\KnowledgeSharing\Domain\Models\KnowledgeRevision',
+            'Modules\KnowledgeSharing\Domain\Models\KnowledgeSetting',
+        ],
+    ],
     'PersonnelFiles' => [
         'home' => 'Modules/PersonnelFiles',
         // Personnel files: documents, movements of the paper, the central archive (ADR 0059).
@@ -316,6 +330,23 @@ return [
             'Modules\PersonnelFiles\Domain\Models\PersonnelFileSetting',
         ],
     ],
+    'HrAudit' => [
+        'home' => 'Modules/HrAudit',
+        // Human resource audit: plans, audits, checklist, samples, findings and the automatic checks' observations (ADR 0070).
+        'models' => [
+            'Modules\HrAudit\Domain\Models\HrAuditAttachment',
+            'Modules\HrAudit\Domain\Models\HrAuditChecklistItem',
+            'Modules\HrAudit\Domain\Models\HrAuditEngagement',
+            'Modules\HrAudit\Domain\Models\HrAuditEngagementCheck',
+            'Modules\HrAudit\Domain\Models\HrAuditEngagementMember',
+            'Modules\HrAudit\Domain\Models\HrAuditFinding',
+            'Modules\HrAudit\Domain\Models\HrAuditFindingEvent',
+            'Modules\HrAudit\Domain\Models\HrAuditObservation',
+            'Modules\HrAudit\Domain\Models\HrAuditPlan',
+            'Modules\HrAudit\Domain\Models\HrAuditSample',
+            'Modules\HrAudit\Domain\Models\HrAuditSetting',
+        ],
+    ],
     'Attendance' => [
         'home' => 'Modules/Attendance',
         // Employee attendance: devices, check-ins, the calculated day, corrections and settings (ADR 0062).
@@ -325,6 +356,19 @@ return [
             'Modules\Attendance\Domain\Models\AttendanceDevice',
             'Modules\Attendance\Domain\Models\AttendancePunch',
             'Modules\Attendance\Domain\Models\AttendanceSetting',
+        ],
+    ],
+    'Training' => [
+        'home' => 'Modules/Training',
+        // Training: needs rounds, the yearly plan, sessions, participants and evaluations (ADR 0069).
+        'models' => [
+            'Modules\Training\Domain\Models\TrainingEvaluation',
+            'Modules\Training\Domain\Models\TrainingNeed',
+            'Modules\Training\Domain\Models\TrainingParticipant',
+            'Modules\Training\Domain\Models\TrainingProgram',
+            'Modules\Training\Domain\Models\TrainingRound',
+            'Modules\Training\Domain\Models\TrainingSession',
+            'Modules\Training\Domain\Models\TrainingTopic',
         ],
     ],
     'FaceVerification' => [

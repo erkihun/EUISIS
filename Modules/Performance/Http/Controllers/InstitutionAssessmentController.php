@@ -34,6 +34,8 @@ class InstitutionAssessmentController extends PerformanceController
     {
         $this->ensureEnabled();
         $user = $request->user();
+        // Without an institution in context the page is an empty shell; it still belongs to these roles only.
+        abort_unless($user->canAny(['institution_performance.view_assessments', 'institution_performance.assess', 'institution_performance.decide_complaint', 'institution_performance.complain']), 403);
         $context = $this->institutionContext($request, $user);
         $period = in_array($request->string('period')->toString(), InstitutionAssessment::PERIODS, true) ? $request->string('period')->toString() : InstitutionAssessment::ANNUAL;
         $cycle = $context['cycle'];

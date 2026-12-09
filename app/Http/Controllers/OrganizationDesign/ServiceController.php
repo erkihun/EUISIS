@@ -266,7 +266,7 @@ class ServiceController extends Controller
     private function unitsInHierarchyOrder(string $organizationId): array
     {
         $units = OrganizationUnit::query()->where('organization_id', $organizationId)
-            ->orderBy('sort_order')->orderBy('code')->limit(500)
+            ->orderBy('sort_order')->orderBy('code')
             ->get(['id', 'parent_unit_id', 'code', 'name_en', 'name_am']);
         $ids = $units->pluck('id')->flip();
         $children = $units->groupBy(fn (OrganizationUnit $u) => $u->parent_unit_id !== null && $ids->has($u->parent_unit_id) ? $u->parent_unit_id : '');

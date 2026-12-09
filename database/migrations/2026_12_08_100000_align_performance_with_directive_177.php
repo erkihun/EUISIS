@@ -25,7 +25,10 @@ return new class extends Migration
         });
 
         Schema::create('performance_strategic_plans', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
+            $table->uuid('id');
+            // Declared before this table's own foreign keys: PostgreSQL adds a
+            // fluent ->primary() after them, and a self-reference then has no key.
+            $table->primary('id');
             $table->foreignUuid('organization_id')->constrained('organizations')->restrictOnDelete();
             // LONG_TERM (ten years) | MEDIUM_TERM (five years)
             $table->string('plan_type', 16);

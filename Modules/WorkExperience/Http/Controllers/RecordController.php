@@ -55,7 +55,7 @@ class RecordController extends Controller
             ->when($service === 'left', fn (Builder $q) => $q->whereIn('employees.status', $left))
             ->when($search !== '', function (Builder $q) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn (Builder $w) => $w->where('employees.employee_number', 'like', $like)->orWhere('employees.full_name', 'like', $like)->orWhere('employees.name_en', 'like', $like));
+                $q->where(fn (Builder $w) => $w->where('employees.employee_number', ci_like_operator(), $like)->orWhere('employees.full_name', ci_like_operator(), $like)->orWhere('employees.name_en', ci_like_operator(), $like));
             })
             ->orderBy('employees.full_name')->orderBy('employees.id');
 

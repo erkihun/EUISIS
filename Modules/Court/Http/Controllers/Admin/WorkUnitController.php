@@ -58,7 +58,7 @@ class WorkUnitController extends Controller
             ->with('employee:id,full_name,name_en,employee_number')->latest('updated_at')->limit(10)->get();
 
         $organizations = $this->scope->applyOrganizationScope(Organization::query(), $account, 'id')
-            ->where('status', 'active')->orderBy('name_en')->limit(2000)->get(['id', 'name_en', 'name_am']);
+            ->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']);
 
         return Inertia::render('Court/WorkUnit/Index', [
             'work_unit' => $designation === null ? null : [
@@ -107,7 +107,7 @@ class WorkUnitController extends Controller
         abort_unless($this->workUnits->canDesignateIn($this->account($request), $data['organization_id']), 403);
 
         $units = OrganizationUnit::query()->where('organization_id', $data['organization_id'])->where('status', 'active')
-            ->with('parent:id,name_en,name_am')->orderBy('name_en')->limit(3000)->get(['id', 'name_en', 'name_am', 'parent_unit_id']);
+            ->with('parent:id,name_en,name_am')->orderBy('name_en')->get(['id', 'name_en', 'name_am', 'parent_unit_id']);
 
         return response()->json($units->map(fn (OrganizationUnit $u): array => [
             'id' => $u->getKey(), 'name_en' => $u->name_en, 'name_am' => $u->name_am,

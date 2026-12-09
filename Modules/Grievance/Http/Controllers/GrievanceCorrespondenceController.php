@@ -60,7 +60,7 @@ class GrievanceCorrespondenceController extends Controller
         }
         if ($request->filled('search')) {
             $term = trim((string) $request->string('search'));
-            $query->where(fn ($q) => $q->where('reference_number', 'like', "%{$term}%")->orWhereHas('grievance', fn ($g) => $g->where('reference_number', 'like', "%{$term}%")));
+            $query->where(fn ($q) => $q->where('reference_number', ci_like_operator(), "%{$term}%")->orWhereHas('grievance', fn ($g) => $g->where('reference_number', ci_like_operator(), "%{$term}%")));
         }
 
         $page = $query->latest()->paginate(25)->withQueryString();

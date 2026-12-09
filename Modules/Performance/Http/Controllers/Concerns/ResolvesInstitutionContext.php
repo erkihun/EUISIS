@@ -23,7 +23,7 @@ trait ResolvesInstitutionContext
     {
         $scope = app(OrganizationScopeService::class);
         $allowed = $scope->allowedOrganizationIds($user);
-        $organizations = $scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->limit(300)->get(['id', 'name_en', 'name_am']);
+        $organizations = $scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->get(['id', 'name_en', 'name_am']);
         $cycles = PerformanceCycle::query()->where('status', '!=', 'CANCELLED')
             ->where(fn ($q) => $q->whereNull('organization_id')->orWhereIn('organization_id', $allowed))
             ->orderByDesc('is_current')->orderByDesc('start_date')

@@ -134,7 +134,7 @@ class CommunityVoiceRoomController extends Controller
         }
         if ($term !== '') {
             $like = '%'.mb_strtolower($term).'%';
-            $query->where(fn ($q) => $q->whereRaw('LOWER(name_en) LIKE ?', [$like])->orWhere('name_am', 'like', '%'.$term.'%')->orWhereRaw('LOWER(code) LIKE ?', [$like]));
+            $query->where(fn ($q) => $q->whereRaw('LOWER(name_en) LIKE ?', [$like])->orWhere('name_am', ci_like_operator(), '%'.$term.'%')->orWhereRaw('LOWER(code) LIKE ?', [$like]));
         }
 
         return response()->json($query->orderBy('name_en')->limit(20)->get(['id', 'code', 'name_en', 'name_am'])

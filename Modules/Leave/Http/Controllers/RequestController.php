@@ -121,8 +121,8 @@ class RequestController extends Controller
             ->when($filters['to'] !== '', fn (Builder $q) => $q->whereDate('starts_on', '<=', $filters['to']))
             ->when($filters['search'] !== '', function (Builder $q) use ($filters): void {
                 $like = '%'.addcslashes($filters['search'], '%_\\').'%';
-                $q->where(fn (Builder $inner) => $inner->where('reference_number', 'like', $like)
-                    ->orWhereHas('employee', fn (Builder $e) => $e->where('employee_number', 'like', $like)->orWhere('full_name', 'like', $like)->orWhere('name_en', 'like', $like)));
+                $q->where(fn (Builder $inner) => $inner->where('reference_number', ci_like_operator(), $like)
+                    ->orWhereHas('employee', fn (Builder $e) => $e->where('employee_number', ci_like_operator(), $like)->orWhere('full_name', ci_like_operator(), $like)->orWhere('name_en', ci_like_operator(), $like)));
             });
     }
 

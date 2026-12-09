@@ -11,9 +11,12 @@ import enServiceMonitoring from '@/i18n/en/serviceMonitoring';
 import enLetters from '@/i18n/en/letters';
 import enLeave from '@/modules/leave/i18n/en';
 import enPay from '@/modules/pay/i18n/en';
+import enKnowledgeSharing from '@/modules/knowledge-sharing/i18n/en';
 import enWorkExperience from '@/modules/work-experience/i18n/en';
 import enPersonnelFiles from '@/modules/personnel-files/i18n/en';
+import enHrAudit from '@/modules/hr-audit/i18n/en';
 import enAttendance from '@/modules/attendance/i18n/en';
+import enTraining from '@/modules/training/i18n/en';
 import enFaceVerification from '@/modules/face-verification/i18n/en';
 import enReporting from '@/modules/reporting/i18n/en';
 import enPerformance from '@/i18n/en/performance';
@@ -38,6 +41,7 @@ import enSecurity from '@/i18n/en/security';
 import enReportingLines from '@/i18n/en/reportingLines';
 import enCommitteeSeats from '@/i18n/en/committeeSeats';
 import enWorkWeeks from '@/i18n/en/workWeeks';
+import enFloatingEmployees from '@/i18n/en/floatingEmployees';
 import enCodeRules from '@/i18n/en/codeRules';
 import enDashboard from '@/i18n/en/dashboard';
 import enEmployees from '@/i18n/en/employees';
@@ -108,8 +112,11 @@ const tree: TranslationTree = {
     leave: enLeave,
     pay: enPay,
     workExperience: enWorkExperience,
+    knowledgeSharing: enKnowledgeSharing,
     personnelFiles: enPersonnelFiles,
+    hrAudit: enHrAudit,
     attendance: enAttendance,
+    training: enTraining,
     faceVerification: enFaceVerification,
     dailyActivities: enDailyActivities,
     performance: enPerformance,
@@ -183,6 +190,7 @@ const tree: TranslationTree = {
     reportingLines: enReportingLines,
     committeeSeats: enCommitteeSeats,
     workWeeks: enWorkWeeks,
+    floatingEmployees: enFloatingEmployees,
 };
 
 export default tree;

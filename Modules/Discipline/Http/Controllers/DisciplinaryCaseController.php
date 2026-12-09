@@ -63,8 +63,8 @@ class DisciplinaryCaseController extends Controller
             $query->where('track', $request->string('track')->toString());
         }
         if (($search = trim($request->string('search')->toString())) !== '') {
-            $query->where(fn ($q) => $q->where('case_number', 'like', "%{$search}%")
-                ->orWhereHas('accused', fn ($a) => $a->where('employee_number', 'like', "%{$search}%")));
+            $query->where(fn ($q) => $q->where('case_number', ci_like_operator(), "%{$search}%")
+                ->orWhereHas('accused', fn ($a) => $a->where('employee_number', ci_like_operator(), "%{$search}%")));
         }
 
         return Inertia::render('Discipline/Index', [

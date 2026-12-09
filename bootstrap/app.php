@@ -323,6 +323,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // ── Database Errors ──────────────────────────────────────────────────
 
         $exceptions->render(function (QueryException $e, Request $request) use ($isApi, $apiError, $inertiaError) {
+            // PostgreSQL refuses to compare a uuid or number column with text that is not one
+            // (SQLSTATE 22P02), where MySQL simply finds no row. A lookup by a malformed id from
+            // the address is "not found" on both, not a server error. Reads only: a write that
+            // fails this way is a defect and stays a 500.
+            if ((string) $e->getCode() === '22P02' && $request->isMethodSafe() && str_starts_with(ltrim(strtolower($e->getSql())), 'select')) {
+                return $isApi($request) ? $apiError(__('errors.not_found'), 404) : $inertiaError($request, 404, 'not_found');
+            }
+
             $errorId = app(ErrorLoggingService::class)->log($e, $request);
 
             if ($isApi($request)) {

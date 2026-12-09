@@ -7,6 +7,8 @@ namespace App\Backbone\Commands;
 use App\Enums\AssignmentStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
+use App\Models\EmployeeFloatingPeriod;
+use App\Services\Floating\FloatingPeriods;
 use App\Services\Positions\PositionCapacityService;
 use App\Services\Positions\PositionLockService;
 use Carbon\CarbonInterface;
@@ -64,6 +66,8 @@ final readonly class EndAssignment
         $this->capacity->releaseOccupancyForAssignment((string) $current->getKey(), $reason, Carbon::instance($endDate));
         // The vacated position locks again (ADR 0055).
         app(PositionLockService::class)->settle($current->position_id === null ? null : (string) $current->position_id);
+        // Employment ended while the employee was floating: the period ends with it (ADR 0071).
+        app(FloatingPeriods::class)->closeFor((string) $employee->getKey(), EmployeeFloatingPeriod::END_SEPARATED, $endDate);
 
         return $current;
     }

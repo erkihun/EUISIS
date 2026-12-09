@@ -84,6 +84,7 @@ const navigation = {
     myApplications: 'My Applications',
     positions: 'Positions',
     newJobPositionsStatus: 'Job Positions Status',
+    floatingEmployees: 'Floating Employees',
     gradeLevels: 'Grade Levels',
     occupations: 'Occupations',
     isicActivities: 'ISIC Activities',

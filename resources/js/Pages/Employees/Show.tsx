@@ -204,6 +204,11 @@ export default function EmployeesShow({
                                     {t('common.edit')}
                                 </Link>
                             )}
+                            {can('employees.correctPosition') && employee.current_assignment?.position && (
+                                <Link href={route('employees.correct-position', employee.id)} className={buttonClassName({ variant: 'outline', size: 'sm' })}>
+                                    {t('floatingEmployees.correction.action')}
+                                </Link>
+                            )}
                             {can('employees.delete') && (
                                 <button type="button" onClick={handleDelete} className={buttonClassName({ variant: 'destructiveOutline', size: 'sm' })}>
                                     {t('common.delete')}

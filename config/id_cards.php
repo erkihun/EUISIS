@@ -44,6 +44,15 @@ return [
 
         // Path segment used when the short URL is enabled: /c/{uuid}.
         'short_path' => 'c',
+        // Signature inside the QR (ADR 0067). Off until a key id and a private
+        // key are set; `php artisan id-cards:qr-signing-key` makes a pair.
+        // retired_public_keys keeps cards printed under replaced keys
+        // verifying: "keyId=base64Pem,keyId=base64Pem".
+        'signing' => [
+            'key_id' => env('ID_CARD_QR_SIGNING_KEY_ID'),
+            'private_key' => env('ID_CARD_QR_SIGNING_PRIVATE_KEY'),
+            'retired_public_keys' => env('ID_CARD_QR_RETIRED_PUBLIC_KEYS'),
+        ],
     ],
 
     // Card-request picker: candidates loaded per page view, searched on the

@@ -81,7 +81,7 @@ class DesignStudyController extends Controller
             'impact' => $this->impactByProposal($study),
             'history' => OrganizationDesignStatusHistory::query()->where('entity_type', $study->getMorphClass())->where('entity_id', $study->getKey())->with('actor:id,name')->orderByDesc('created_at')->get()
                 ->map(fn ($h) => ['from' => $h->from_status, 'to' => $h->to_status, 'actor' => $h->actor?->name, 'reason' => $h->reason, 'at' => $h->created_at->toISOString()]),
-            'units' => OrganizationUnit::query()->where('organization_id', $study->organization_id)->whereIn('status', ['active', 'draft'])->orderBy('code')->limit(1000)->get(['id', 'code', 'name_en', 'name_am', 'parent_unit_id'])->map->only(['id', 'code', 'name_en', 'name_am', 'parent_unit_id']),
+            'units' => OrganizationUnit::query()->where('organization_id', $study->organization_id)->whereIn('status', ['active', 'draft'])->orderBy('code')->get(['id', 'code', 'name_en', 'name_am', 'parent_unit_id'])->map->only(['id', 'code', 'name_en', 'name_am', 'parent_unit_id']),
             'unitTypes' => OrganizationUnitType::query()->where('is_active', true)->orderBy('sort_order')->orderBy('code')->get(['id', 'code', 'name_en', 'name_am'])->map->only(['id', 'code', 'name_en', 'name_am']),
             'hierarchyVersions' => HierarchyVersion::query()->orderByDesc('created_at')->limit(50)->get(['id', 'version_name', 'status'])->map(fn ($v) => ['id' => $v->id, 'version_name' => $v->version_name, 'status' => $v->status instanceof \BackedEnum ? $v->status->value : $v->status]),
             'objects' => $this->responsibilities->objects($study->organization_id),

@@ -25,6 +25,8 @@ class QuarterlyReviewController extends PerformanceController
     {
         $this->ensureEnabled();
         $user = $request->user();
+        // Without an institution in context the page is an empty shell; it still belongs to these roles only.
+        abort_unless($user->canAny(['institution_performance.view_reports', 'institution_performance.record_quarterly_review']), 403);
         $context = $this->institutionContext($request, $user);
         $ready = $context['cycle'] !== null && $context['organization_id'] !== '';
         if ($ready) {

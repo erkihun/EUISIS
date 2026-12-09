@@ -63,7 +63,7 @@ class GrievanceCommitteeController extends Controller
         }
         if ($request->filled('search')) {
             $term = trim((string) $request->string('search'));
-            $query->where(fn ($q) => $q->where('name_en', 'like', "%{$term}%")->orWhere('name_am', 'like', "%{$term}%"));
+            $query->where(fn ($q) => $q->where('name_en', ci_like_operator(), "%{$term}%")->orWhere('name_am', ci_like_operator(), "%{$term}%"));
         }
 
         // Counts for the summary row: everything the viewer may see, before filters.
@@ -416,6 +416,6 @@ class GrievanceCommitteeController extends Controller
     /** @return mixed */
     private function organizations(Request $request)
     {
-        return $this->scope->applyOrganizationScope(Organization::query(), $request->user(), 'id')->where('status', 'active')->orderBy('name_en')->limit(1000)->get(['id', 'name_en', 'name_am']);
+        return $this->scope->applyOrganizationScope(Organization::query(), $request->user(), 'id')->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']);
     }
 }

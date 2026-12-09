@@ -132,7 +132,7 @@ class InstitutionCourtCaseController extends Controller
         $user = $request->user();
         abort_unless(InstitutionCourtCaseInbox::canRead($user), 403);
         $organizations = $scope->applyOrganizationScope(Organization::query(), $user, 'id')
-            ->where('status', 'active')->orderBy('name_en')->limit(300)->get(['id', 'name_en', 'name_am']);
+            ->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']);
         $assigned = CourtCaseOfficer::query()->whereIn('organization_id', $organizations->pluck('id'))->with('user:id,name')->get()->keyBy('organization_id');
 
         return Inertia::render('AdministrativeTribunal/CourtCaseOfficers', [

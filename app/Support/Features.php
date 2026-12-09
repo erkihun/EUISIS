@@ -65,8 +65,12 @@ final class Features
             'leave' => self::enabled('leave'),
             'work_experience' => self::enabled('work_experience'),
             'personnel_files' => self::enabled('personnel_files'),
+            'hr_audit' => self::enabled('hr_audit'),
             'attendance' => self::enabled('attendance'),
             'face_verification' => self::enabled('face_verification'),
+            'pay' => self::enabled('pay'),
+            'knowledge_sharing' => self::enabled('knowledge_sharing'),
+            'training' => self::enabled('training'),
             // My Portal > My court cases (court-ms Flow 4): the connection is configured and the portal section switched on.
             'court_portal' => app(CourtMsClient::class)->employeePortalEnabled(),
         ];

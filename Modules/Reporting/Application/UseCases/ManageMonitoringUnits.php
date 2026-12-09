@@ -75,7 +75,7 @@ final readonly class ManageMonitoringUnits
         $like = '%'.addcslashes(mb_strtolower($search), '%_\\').'%';
         $page = $this->reachable($actor)
             ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereRaw('LOWER(unit_name_en) LIKE ?', [$like])
-                ->orWhere('unit_name_am', 'like', $like)->orWhereRaw('LOWER(unit_code) LIKE ?', [$like])))
+                ->orWhere('unit_name_am', ci_like_operator(), $like)->orWhereRaw('LOWER(unit_code) LIKE ?', [$like])))
             ->orderBy('unit_code')->orderBy('id')->paginate(max(5, min($perPage, 50)));
         $names = $this->organizations->findMany($page->getCollection()->pluck('organization_id')->all());
 

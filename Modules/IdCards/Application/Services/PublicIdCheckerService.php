@@ -86,6 +86,19 @@ class PublicIdCheckerService
     }
 
     /**
+     * A scanned QR whose signature does not verify (ADR 0067): somebody made
+     * or altered it. Answered exactly like an unknown card.
+     *
+     * @return array{found: bool, checkable: bool, status_code: string, card: IdCard|null}
+     */
+    public function rejectBadSignature(?Request $request = null): array
+    {
+        $this->audit(AuditEventType::PublicIdCheckBlocked, null, 'Public ID check with a QR signature that does not verify', $request);
+
+        return ['found' => false, 'checkable' => false, 'status_code' => 'invalid', 'card' => null];
+    }
+
+    /**
      * Issue a code and send it to the card holder.
      *
      * @return array{sent: bool, reason: string, channels: array<int, string>}

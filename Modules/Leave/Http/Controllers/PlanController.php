@@ -59,7 +59,7 @@ class PlanController extends Controller
             ->when($status !== '', fn (Builder $q) => $q->where('status', $status))
             ->when($search !== '', function (Builder $q) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->whereHas('employee', fn (Builder $e) => $e->where('employee_number', 'like', $like)->orWhere('full_name', 'like', $like)->orWhere('name_en', 'like', $like));
+                $q->whereHas('employee', fn (Builder $e) => $e->where('employee_number', ci_like_operator(), $like)->orWhere('full_name', ci_like_operator(), $like)->orWhere('name_en', ci_like_operator(), $like));
             });
 
         $withPlan = $visible(LeavePlan::query())->where('budget_year', $year)->distinct()->count('employee_id');

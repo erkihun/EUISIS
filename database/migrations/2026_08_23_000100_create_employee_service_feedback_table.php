@@ -21,6 +21,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // A later migration turns this name into a view (ADR 0032). MySQL keeps views when
+        // `migrate:fresh` drops the tables, so a second run met the old view here and stopped.
+        if (Schema::hasView('employee_service_feedback')) {
+            Schema::getConnection()->statement('DROP VIEW employee_service_feedback');
+        }
+
         Schema::create('employee_service_feedback', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('employee_id')->constrained('employees')->cascadeOnDelete();

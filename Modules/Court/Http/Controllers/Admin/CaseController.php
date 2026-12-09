@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Court\Http\Controllers\Admin;
 
+use App\Services\Calendar\CalendarService;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -85,10 +86,10 @@ class CaseController extends Controller
 
         if ($q !== '') {
             $builder->where(function ($w) use ($q) {
-                $w->where('c.case_number', 'like', "%{$q}%")
-                    ->orWhere('c.title', 'like', "%{$q}%")
+                $w->where('c.case_number', ci_like_operator(), "%{$q}%")
+                    ->orWhere('c.title', ci_like_operator(), "%{$q}%")
 
-                    ->orWhere('ct.name', 'like', "%{$q}%");
+                    ->orWhere('ct.name', ci_like_operator(), "%{$q}%");
             });
         }
 
@@ -211,10 +212,10 @@ class CaseController extends Controller
 
         if ($q !== '') {
             $builder->where(function ($w) use ($q) {
-                $w->where('c.case_number', 'like', "%{$q}%")
-                    ->orWhere('c.title', 'like', "%{$q}%")
+                $w->where('c.case_number', ci_like_operator(), "%{$q}%")
+                    ->orWhere('c.title', ci_like_operator(), "%{$q}%")
 
-                    ->orWhere('ct.name', 'like', "%{$q}%");
+                    ->orWhere('ct.name', ci_like_operator(), "%{$q}%");
             });
         }
         if ($status !== '') {
@@ -1101,8 +1102,8 @@ class CaseController extends Controller
                 'category' => $row->category,
                 'status' => $row->status,
                 'description' => $row->description,
-                'submitted_at' => $row->submitted_at ? Carbon::parse($row->submitted_at)->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock(Carbon::parse($row->submitted_at)) : null,
-                'closed_at' => $row->closed_at ? Carbon::parse($row->closed_at)->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock(Carbon::parse($row->closed_at)) : null,
+                'submitted_at' => $row->submitted_at ? Carbon::parse($row->submitted_at)->format('Y-m-d').' '.CalendarService::clock(Carbon::parse($row->submitted_at)) : null,
+                'closed_at' => $row->closed_at ? Carbon::parse($row->closed_at)->format('Y-m-d').' '.CalendarService::clock(Carbon::parse($row->closed_at)) : null,
                 'responses' => array_map(fn (array $r): array => [
                     'body' => (string) ($r['body'] ?? ''),
                     'at' => $r['at'] ?? null,
@@ -1151,7 +1152,7 @@ class CaseController extends Controller
                 'complainant_name' => $referral->complainant_name ?? null,
                 'complainant_contact' => collect([$referral->complainant_phone ?? null, $referral->complainant_email ?? null])->filter()->implode(' · ') ?: null,
                 'referring_officer' => $referral->referring_officer ?? null,
-                'received_at' => $referral->created_at ? $referral->created_at->format('Y-m-d').' '.\App\Services\Calendar\CalendarService::clock($referral->created_at) : null,
+                'received_at' => $referral->created_at ? $referral->created_at->format('Y-m-d').' '.CalendarService::clock($referral->created_at) : null,
             ] : null,
             'organization' => $organization ? [
                 'name' => $organization->displayName(),
@@ -2042,8 +2043,14 @@ class CaseController extends Controller
 
         return collect($audits)->map(function ($a) use ($iso, $metas, $teams, $users, $label, $known, $blank) {
             $meta = $metas[(int) $a->id];
+            // MySQL stores a JSON object with its keys re-sorted (shortest first), so "to" came
+            // back before "from". The lines follow one reading order on every database.
+            $reading = array_flip(['assigned_team_id', 'assigned_user_id', 'assigned_member_user_id', 'from', 'to', 'decision', 'by', 'when', 'respondent', 'label', 'sections', 'note', 'body']);
+            $stored = array_flip(array_keys($meta));
+            $ordered = $meta;
+            uksort($ordered, fn ($x, $y) => ($reading[$x] ?? 100 + $stored[$x]) <=> ($reading[$y] ?? 100 + $stored[$y]));
             $details = [];
-            foreach ($meta as $key => $value) {
+            foreach ($ordered as $key => $value) {
                 if ($blank($value) || is_array($value) || in_array($key, ['path', 'hearing_id'], true)) {
                     continue;
                 }

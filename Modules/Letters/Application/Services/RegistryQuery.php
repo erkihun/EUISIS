@@ -48,9 +48,9 @@ class RegistryQuery
         }
         if (($filters['q'] ?? '') !== '') {
             $q = $filters['q'];
-            $query->where(fn (Builder $w) => $w->where('registry_number', 'like', "%{$q}%")
-                ->orWhereHas('letter', fn (Builder $l) => $l->where('subject', 'like', "%{$q}%")->orWhere('external_party_name', 'like', "%{$q}%")
-                    ->orWhere('external_reference', 'like', "%{$q}%")->orWhere('file_code', 'like', "%{$q}%")));
+            $query->where(fn (Builder $w) => $w->where('registry_number', ci_like_operator(), "%{$q}%")
+                ->orWhereHas('letter', fn (Builder $l) => $l->where('subject', ci_like_operator(), "%{$q}%")->orWhere('external_party_name', ci_like_operator(), "%{$q}%")
+                    ->orWhere('external_reference', ci_like_operator(), "%{$q}%")->orWhere('file_code', ci_like_operator(), "%{$q}%")));
         }
 
         return $query->orderByDesc($inboxOnly ? 'created_at' : 'registered_at');

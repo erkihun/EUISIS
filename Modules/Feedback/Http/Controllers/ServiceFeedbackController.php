@@ -538,7 +538,6 @@ class ServiceFeedbackController extends Controller
         $units = $organizationId === null || ! $organizations->contains('id', $organizationId) ? collect() : OrganizationUnit::query()->withTrashed()
             ->where('organization_id', $organizationId)
             ->orderBy('name_en')
-            ->limit(500)
             ->get(['id', 'name_en', 'name_am']);
 
         return [

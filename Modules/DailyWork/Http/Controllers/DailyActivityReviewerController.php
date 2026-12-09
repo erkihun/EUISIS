@@ -275,7 +275,7 @@ class DailyActivityReviewerController extends Controller
     /** @return array<int, array<string, mixed>> organizations in scope that set their own policy */
     private function policies(User $user): array
     {
-        $organizationIds = $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->limit(500)->pluck('id');
+        $organizationIds = $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->pluck('id');
 
         return DailyActivityReviewPolicy::query()
             ->whereIn('organization_id', $organizationIds)
@@ -317,7 +317,6 @@ class DailyActivityReviewerController extends Controller
 
         $organizations = $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')
             ->orderBy('name_en')
-            ->limit(500)
             ->get(['id', 'name_en', 'name_am']);
 
         return [

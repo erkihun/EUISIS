@@ -201,7 +201,7 @@ class WorkWeekController extends Controller
         $today = now('Africa/Addis_Ababa')->toDateString();
 
         $units = OrganizationUnit::query()->where('organization_id', $organizationId)
-            ->orderBy('name_en')->limit(1000)->get(['id', 'name_en', 'name_am', 'parent_unit_id'])
+            ->orderBy('name_en')->get(['id', 'name_en', 'name_am', 'parent_unit_id'])
             ->map(fn (OrganizationUnit $u): array => ['id' => (string) $u->id, 'name_en' => $u->name_en, 'name_am' => $u->name_am, 'schedule' => $this->resolver->resolve($today, unitId: (string) $u->id, organizationId: $organizationId)['schedule']->displayName()])
             ->all();
 
@@ -210,7 +210,7 @@ class WorkWeekController extends Controller
             $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
             $employees = Employee::query()
                 ->whereIn('current_assignment_id', EmployeeAssignment::query()->select('id')->where('organization_id', $organizationId))
-                ->where(fn (Builder $q) => $q->where('full_name', 'like', $like)->orWhere('name_en', 'like', $like)->orWhere('employee_number', 'like', $like))
+                ->where(fn (Builder $q) => $q->where('full_name', ci_like_operator(), $like)->orWhere('name_en', ci_like_operator(), $like)->orWhere('employee_number', ci_like_operator(), $like))
                 ->orderBy('full_name')->limit(20)->get(['id', 'full_name', 'name_en', 'employee_number', 'metadata'])
                 ->map(fn (Employee $e): array => ['id' => (string) $e->id, 'name_en' => $e->name_en ?: $e->full_name, 'name_am' => $e->fullNameAm(), 'employee_number' => $e->employee_number])
                 ->all();

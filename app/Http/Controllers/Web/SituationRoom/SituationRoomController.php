@@ -12,6 +12,7 @@ use App\Models\OrganizationUnit;
 use App\Models\User;
 use App\Services\Intelligence\IntelligencePermissions;
 use App\Services\OrganizationScope\OrganizationScopeService;
+use App\Services\SituationRoom\Analytics\DataQualityAnalytics;
 use App\Services\SituationRoom\OrganizationRollup;
 use App\Services\SituationRoom\SituationBriefing;
 use App\Services\SituationRoom\SituationCategory;
@@ -107,6 +108,23 @@ final class SituationRoomController extends Controller
 
                 return $result;
             }),
+        ]);
+    }
+
+    /** The records behind one data-quality check: who or what is missing, a page at a time. */
+    public function dataQuality(Request $request, string $check, DataQualityAnalytics $analytics): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless(SituationCategory::DataQuality->visibleTo($user), 403);
+        $context = $this->room->context($user, $request);
+        $detail = $analytics->detail($context, $check, $context->filters->page());
+        abort_if($detail === null, 403);
+
+        return Inertia::render('SituationRoom/QualityCheck', [
+            ...$this->frame($context),
+            'check' => $check,
+            'detail' => $detail,
         ]);
     }
 
@@ -210,7 +228,6 @@ final class SituationRoomController extends Controller
             $options['units'] = OrganizationUnit::query()
                 ->where('organization_id', $focus)
                 ->orderBy('name_en')
-                ->limit(500)
                 ->get(['id', 'name_en', 'name_am'])
                 ->map(fn ($u): array => ['id' => (string) $u->id, 'label' => SituationLabel::names($u->name_en, $u->name_am)])
                 ->all();

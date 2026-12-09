@@ -120,8 +120,8 @@ class SituationRoomActionController extends Controller
         $term = trim((string) $request->query('q', ''));
 
         $units = OrganizationUnit::query()->where('organization_id', $organizationId)
-            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->whereRaw('LOWER(name_en) LIKE ?', ['%'.mb_strtolower($term).'%'])->orWhere('name_am', 'like', '%'.$term.'%')))
-            ->orderBy('name_en')->limit(20)->get(['id', 'name_en', 'name_am'])
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->whereRaw('LOWER(name_en) LIKE ?', ['%'.mb_strtolower($term).'%'])->orWhere('name_am', ci_like_operator(), '%'.$term.'%')))
+            ->orderBy('name_en')->get(['id', 'name_en', 'name_am'])
             ->map(fn ($u): array => ['id' => (string) $u->id, 'name_en' => $u->name_en, 'name_am' => $u->name_am])->all();
 
         // Accounts whose home institution is this one; the server re-checks scope on save.

@@ -495,6 +495,6 @@ class AssessmentOversightController extends Controller
     {
         return OrganizationUnit::query()->where('organization_id', $organizationId)
             ->when($scope->unitIds !== null, fn ($q) => $q->whereIn('id', $scope->unitIds))
-            ->orderBy('name_en')->limit(500)->get(['id', 'name_en', 'name_am'])->all();
+            ->orderBy('name_en')->get(['id', 'name_en', 'name_am'])->all();
     }
 }

@@ -50,7 +50,7 @@ class GrievanceHandlerUnitController extends Controller
         }
         if ($request->filled('search')) {
             $term = trim((string) $request->string('search'));
-            $query->whereHas('organizationUnit', fn ($u) => $u->where('name_en', 'like', "%{$term}%")->orWhere('name_am', 'like', "%{$term}%"));
+            $query->whereHas('organizationUnit', fn ($u) => $u->where('name_en', ci_like_operator(), "%{$term}%")->orWhere('name_am', ci_like_operator(), "%{$term}%"));
         }
 
         $page = $query->orderBy('kind')->orderBy('created_at')->paginate(12)->withQueryString();
@@ -98,7 +98,7 @@ class GrievanceHandlerUnitController extends Controller
             'units' => $page,
             'filters' => $request->only(['organization_id', 'status', 'search']),
             'options' => [
-                'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->limit(1000)->get(['id', 'name_en', 'name_am']),
+                'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']),
                 'kinds' => GrievanceHandlerUnit::KINDS,
                 'responsibilities' => GrievanceUnitResponsibility::values(),
             ],

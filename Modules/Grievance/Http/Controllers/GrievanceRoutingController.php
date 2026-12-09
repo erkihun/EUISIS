@@ -347,7 +347,7 @@ class GrievanceRoutingController extends Controller
         return [
             'movement_types' => GrievanceMovementType::values(),
             'handler_types' => GrievanceHandlerType::values(),
-            'organizations' => Organization::query()->where('status', 'active')->orderBy('name_en')->limit(2000)->get(['id', 'name_en', 'name_am']),
+            'organizations' => Organization::query()->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']),
             'committees' => GrievanceCommittee::query()->whereIn('committee_type', GrievanceHandlerRegistry::grievanceCommitteeTypes())
                 ->where('status', '!=', 'inactive')->with('organization:id,name_en,name_am')->orderBy('name_en')->get(['id', 'name_en', 'name_am', 'organization_id', 'status']),
             'external_authorities' => GrievanceExternalAuthority::query()->where('is_active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_am']),

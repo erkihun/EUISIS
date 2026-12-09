@@ -42,7 +42,7 @@ class PerformanceCalibrationController extends PerformanceController
             'cycles' => PerformanceCycle::query()->whereIn('status', ['YEAR_END_REVIEW', 'CALIBRATION'])
                 ->where(fn ($q) => $q->whereNull('organization_id')->orWhereIn('organization_id', $this->scope->allowedOrganizationIds($user)))
                 ->get(['id', 'name_en', 'name_am'])->toArray(),
-            'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->limit(200)->get(['id', 'name_en', 'name_am'])->toArray(),
+            'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->get(['id', 'name_en', 'name_am'])->toArray(),
             'committees' => $this->scope->applyOrganizationScope(GrievanceCommitteeRecord::query(), $user)
                 ->where('committee_type', CommitteeType::PerformanceCalibration->value)->get(['id', 'name_en', 'name_am', 'organization_id'])->toArray(),
             'can' => ['manage' => $user->can('performance_calibration.manage')],

@@ -104,7 +104,7 @@ class ManpowerPlanController extends Controller
             'validation' => $this->planning->validatePlan($plan),
             'history' => OrganizationDesignStatusHistory::query()->where('entity_type', $plan->getMorphClass())->where('entity_id', $plan->getKey())->with('actor:id,name')->orderByDesc('created_at')->get()
                 ->map(fn ($h) => ['from' => $h->from_status, 'to' => $h->to_status, 'actor' => $h->actor?->name, 'reason' => $h->reason, 'at' => $h->created_at->toISOString()]),
-            'units' => OrganizationUnit::query()->where('organization_id', $plan->organization_id)->whereIn('status', ['active', 'draft'])->orderBy('code')->limit(1000)->get(['id', 'code', 'name_en', 'name_am'])->map->only(['id', 'code', 'name_en', 'name_am']),
+            'units' => OrganizationUnit::query()->where('organization_id', $plan->organization_id)->whereIn('status', ['active', 'draft'])->orderBy('code')->get(['id', 'code', 'name_en', 'name_am'])->map->only(['id', 'code', 'name_en', 'name_am']),
             'proposals' => $plan->study_id ? UnitDesignProposal::query()->where('study_id', $plan->study_id)->where('proposal_type', 'create')->orderBy('sequence')->get(['id', 'name_en', 'name_am', 'status'])->map->only(['id', 'name_en', 'name_am', 'status']) : [],
             // Tasks and occupations are searched on the server (organization-design.lookups), never shipped whole.
             'methodologies' => $this->methodologyOptions(),

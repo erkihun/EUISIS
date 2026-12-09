@@ -1,5 +1,5 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Button, Card, StatusBadge, TBody, THead, Table, Td, Th, Tr, cx, type Tone } from '@euisis/ui';
 import ListPagination from '@/Components/ui/ListPagination';
 import { formatDateDisplay } from '@/lib/calendar/dateFormat';
@@ -293,9 +293,21 @@ function PanelTable({ columns, rows, pagination }: { columns: SrColumn[]; rows: 
                 <Table>
                     <THead><Tr>{columns.map((c) => <Th key={c.key} align={c.type === 'number' || c.type === 'percent' ? 'right' : 'left'}>{label(c.label)}</Th>)}</Tr></THead>
                     <TBody>
-                        {rows.map((row, i) => (
-                            <Tr key={i}>{columns.map((c) => <Td key={c.key} numeric={c.type === 'number' || c.type === 'percent'}>{cell(c, row[c.key])}</Td>)}</Tr>
-                        ))}
+                        {rows.map((row, i) => {
+                            // A row with an address opens the records behind it: the first cell is the link, the whole row is the target.
+                            const href = typeof row.href === 'string' ? row.href : null;
+                            return (
+                                <Tr key={i} className={href ? 'cursor-pointer hover:bg-(--app-surface-muted)' : undefined} onClick={href ? () => router.visit(href) : undefined}>
+                                    {columns.map((c, ci) => (
+                                        <Td key={c.key} numeric={c.type === 'number' || c.type === 'percent'}>
+                                            {href && ci === 0
+                                                ? <Link href={href} onClick={(e) => e.stopPropagation()} className="font-medium text-primary hover:underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary">{cell(c, row[c.key])}</Link>
+                                                : cell(c, row[c.key])}
+                                        </Td>
+                                    ))}
+                                </Tr>
+                            );
+                        })}
                     </TBody>
                 </Table>
             </div>

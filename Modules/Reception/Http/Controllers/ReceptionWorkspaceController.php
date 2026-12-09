@@ -63,7 +63,7 @@ final class ReceptionWorkspaceController extends Controller
                 $q->whereIn('from_organization_id', $allowedOrganizationIds)->orWhereIn('to_organization_id', $allowedOrganizationIds);
             })->with('visit.visitor:id,name')->latest('referred_at')->limit(200)->get(),
             'organizations' => $access->scope(Organization::query(), $user, 'id')->where('status', 'active')->orderBy('name_en')->get(['id', 'name_en', 'name_am']),
-            'units' => OrganizationUnit::query()->whereIn('organization_id', $desks->pluck('organization_id'))->where('status', 'active')->orderBy('name_en')->limit(2000)->get(['id', 'organization_id', 'name_en', 'name_am']),
+            'units' => OrganizationUnit::query()->whereIn('organization_id', $desks->pluck('organization_id'))->where('status', 'active')->orderBy('name_en')->get(['id', 'organization_id', 'name_en', 'name_am']),
             'services' => Service::query()->whereIn('organization_id', $desks->pluck('organization_id'))->where('status', OrganizationDesignStatus::Published->value)->where(fn (Builder $q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', today()))->orderBy('name_en')->limit(2000)->get(['id', 'organization_id', 'owner_organization_unit_id', 'name_en', 'name_am', 'description_en', 'description_am', 'delivery_channel']),
             'users' => $organizationScope->applyUserScope(User::query(), $user)->where('status', 'active')->orderBy('name')->limit(1000)->get(['id', 'name', 'email']),
             'visitors' => ReceptionVisitor::query()->whereHas('visits', fn (Builder $q) => $access->scope($q, $user))->orderBy('name')->limit(1000)->get(['id', 'name', 'category']),
@@ -82,7 +82,7 @@ final class ReceptionWorkspaceController extends Controller
             $query->whereDate('checked_in_at', today());
         }
         if ($search = trim((string) $request->query('search'))) {
-            $query->where(fn (Builder $q) => $q->where('reference', 'like', "%{$search}%")->orWhereHas('visitor', fn (Builder $v) => $v->where('name', 'like', "%{$search}%")));
+            $query->where(fn (Builder $q) => $q->where('reference', ci_like_operator(), "%{$search}%")->orWhereHas('visitor', fn (Builder $v) => $v->where('name', ci_like_operator(), "%{$search}%")));
         }
 
         return $query->paginate(30)->through(fn (ReceptionVisit $v): array => [

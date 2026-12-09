@@ -231,6 +231,16 @@ export default function IdChecker({ cardUuid, card, autoSend = false, sections =
                         </div>
                     )}
 
+                    {/* A plain link, not an in-app visit: the offline page must
+                        load as a document for its service worker to keep it. */}
+                    {!cardUuid && (
+                        <p className="mt-4 text-sm">
+                            <a href="/id-checker/offline" className="font-semibold text-primary underline-offset-4 hover:underline">
+                                {t('idChecker.offlineLink')}
+                            </a>
+                        </p>
+                    )}
+
                     {/* ── Step 1: choose a card ── */}
                     {!cardUuid && (
                         <section className={`mt-5 ${cardCls}`}>

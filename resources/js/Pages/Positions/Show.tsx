@@ -25,11 +25,13 @@ type PositionService = Named & { id: string; service_no: string; description: st
 /** Derived from the plan's lineage on the server; a position never stores a goal. */
 type ContributingGoal = { id: string; code: string; name_en: string; name_am: string | null; weight_percent: string; unit: string | null; unit_am: string | null; allocation_percent: string | null };
 type PositionPlan = { id: string; title: string; status: string; version: number; organization: Named | null; unit: Named | null; cycle: Named | null; effective_from: string | null; effective_to: string | null; goals: ContributingGoal[] };
-type Props = { position: any; movementHistory: Movement[]; positionServices: PositionService[]; currentPerformancePlans: PositionPlan[]; historicalPerformancePlans: PositionPlan[]; canViewPerformancePlans: boolean; canViewPositionServices: boolean;
+/** Floating employees of the institution, shown on a vacant position (ADR 0071): a priority, never an obligation. */
+type FloatingCandidate = { id: string; employee_number: string | null; name_en: string | null; name_am: string | null; from_title_en: string | null; from_title_am: string | null; grade_level: string | null; started_on: string };
+type Props = { position: any; movementHistory: Movement[]; floatingCandidates?: FloatingCandidate[]; canPlaceFloating?: boolean; positionServices: PositionService[]; currentPerformancePlans: PositionPlan[]; historicalPerformancePlans: PositionPlan[]; canViewPerformancePlans: boolean; canViewPositionServices: boolean;
     /** Core only (ADR 0010): the lifecycle status, job masters, seats and history. */
     lifecycle?: PositionLifecycle };
 
-export default function PositionsShow({ position, movementHistory, positionServices, currentPerformancePlans, historicalPerformancePlans, canViewPerformancePlans, canViewPositionServices, lifecycle }: Props) {
+export default function PositionsShow({ position, movementHistory, positionServices, currentPerformancePlans, historicalPerformancePlans, canViewPerformancePlans, canViewPositionServices, lifecycle, floatingCandidates = [], canPlaceFloating = false }: Props) {
     const { t, locale } = useLocale();
     const { confirm } = useConfirm();
     const standardName = localizedName(position.title_en, position.title_am, locale);
@@ -79,6 +81,26 @@ export default function PositionsShow({ position, movementHistory, positionServi
             }
         >
             <Head title={standardName} />
+            {floatingCandidates.length > 0 && (
+                <section className="mb-6 rounded-panel border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200" aria-label={t('floatingEmployees.candidates.title')}>
+                    <h2 className="font-semibold">{t('floatingEmployees.candidates.title')}</h2>
+                    <p className="mt-1">{t('floatingEmployees.candidates.hint')}</p>
+                    <ul className="mt-3 divide-y divide-amber-200/70 dark:divide-amber-900/50">
+                        {floatingCandidates.map((candidate) => (
+                            <li key={candidate.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                                <span>
+                                    <span className="font-medium">{localizedName(candidate.name_en ?? '', candidate.name_am, locale)}</span>
+                                    <span className="ml-2 font-mono text-xs">{candidate.employee_number}</span>
+                                    <span className="mt-0.5 block text-xs">
+                                        {t('floatingEmployees.candidates.from')}: {localizedName(candidate.from_title_en ?? '', candidate.from_title_am, locale) || '—'}{candidate.grade_level ? ` · ${candidate.grade_level}` : ''} · {t('floatingEmployees.candidates.since')} <LocalizedDateDisplay value={candidate.started_on} />
+                                    </span>
+                                </span>
+                                {canPlaceFloating && <Link href={route('floating-employees.place', candidate.id)} className={buttonClassName({ variant: 'outline' })}>{t('floatingEmployees.place')}</Link>}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
             <div className="grid gap-6 lg:grid-cols-3">
                 <section className="rounded-panel border border-(--app-border) bg-(--app-surface) p-5 lg:col-span-2">
                     <div className="grid gap-4 md:grid-cols-2 text-sm">

@@ -59,9 +59,9 @@ export default function EmojiPicker({ emoji, label, onPick, onClose, align = 'st
             role="dialog"
             aria-label={label}
             onKeyDown={move}
-            className={`absolute z-30 rounded-control border border-(--app-border) bg-(--app-surface) p-1.5 shadow-lg ${placement === 'above' ? 'bottom-full mb-2' : 'top-full mt-1'} ${align === 'end' ? 'inset-e-0' : 'inset-s-0'}`}
+            className={`absolute z-30 w-max rounded-control border border-(--app-border) bg-(--app-surface) p-1.5 shadow-lg ${placement === 'above' ? 'bottom-full mb-2' : 'top-full mt-1'} ${align === 'end' ? 'inset-e-0' : 'inset-s-0'}`}
         >
-            <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${columns}, 2.25rem)` }}>
                 {emoji.map((item) => (
                     <button
                         key={item}

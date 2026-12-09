@@ -21,13 +21,13 @@ class ApplicantController extends Controller
         $applicants = Applicant::query()
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($builder) use ($q) {
-                    $builder->where('first_name', 'like', "%{$q}%")
-                        ->orWhere('middle_name', 'like', "%{$q}%")
-                        ->orWhere('last_name', 'like', "%{$q}%")
-                        ->orWhere('email', 'like', "%{$q}%")
-                        ->orWhere('phone', 'like', "%{$q}%")
-                        ->orWhere('organization_name', 'like', "%{$q}%")
-                        ->orWhere('position', 'like', "%{$q}%");
+                    $builder->where('first_name', ci_like_operator(), "%{$q}%")
+                        ->orWhere('middle_name', ci_like_operator(), "%{$q}%")
+                        ->orWhere('last_name', ci_like_operator(), "%{$q}%")
+                        ->orWhere('email', ci_like_operator(), "%{$q}%")
+                        ->orWhere('phone', ci_like_operator(), "%{$q}%")
+                        ->orWhere('organization_name', ci_like_operator(), "%{$q}%")
+                        ->orWhere('position', ci_like_operator(), "%{$q}%");
                 });
             })
             ->when($status === 'active', fn ($query) => $query->where('is_active', true))

@@ -112,7 +112,7 @@ final class LetterController extends Controller
             $query->where('organization_id', $filters['organization_id']);
         }
         if ($filters['q'] !== '') {
-            $query->where(fn (Builder $w) => $w->where('subject', 'like', "%{$filters['q']}%")->orWhere('file_code', 'like', "%{$filters['q']}%"));
+            $query->where(fn (Builder $w) => $w->where('subject', ci_like_operator(), "%{$filters['q']}%")->orWhere('file_code', ci_like_operator(), "%{$filters['q']}%"));
         }
 
         return $query->orderByDesc('updated_at')->paginate(25)->withQueryString()

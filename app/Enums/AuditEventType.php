@@ -1115,6 +1115,25 @@ enum AuditEventType: string
     case WorkExperienceSettingsChanged = 'work_experience.settings_changed';
 
     /*
+     * Knowledge sharing (Modules/KnowledgeSharing, ADR 0068): what the author
+     * sent, took back or discarded; what the central institution approved,
+     * sent back, refused, took down or put back; readers' reports and their
+     * answers; and the settings.
+     */
+    case KnowledgeSubmitted = 'knowledge_sharing.submitted';
+    case KnowledgeWithdrawn = 'knowledge_sharing.withdrawn';
+    case KnowledgeDiscarded = 'knowledge_sharing.discarded';
+    case KnowledgeApproved = 'knowledge_sharing.approved';
+    case KnowledgeReturned = 'knowledge_sharing.returned';
+    case KnowledgeRejected = 'knowledge_sharing.rejected';
+    case KnowledgeRemoved = 'knowledge_sharing.removed';
+    case KnowledgeRestored = 'knowledge_sharing.restored';
+    case KnowledgeReported = 'knowledge_sharing.reported';
+    case KnowledgeReportResolved = 'knowledge_sharing.report_resolved';
+    case KnowledgeSettingsChanged = 'knowledge_sharing.settings_changed';
+    case KnowledgeCategorySaved = 'knowledge_sharing.category_saved';
+
+    /*
      * Personnel files (Modules/PersonnelFiles, ADR 0059): every file opened or
      * registered, every document scanned, replaced, removed or opened, every
      * movement of the paper, closures, shelf locations and the settings.
@@ -1169,4 +1188,61 @@ enum AuditEventType: string
     case PayAllowanceChanged = 'pay.allowance_changed';
     case PayScaleChanged = 'pay.scale_changed';
     case PaySettingsChanged = 'pay.settings_changed';
+
+    /*
+     * Training (Modules/Training, ADR 0069): every needs round saved, opened
+     * or closed, every list of needs an institution sent, every decision on a
+     * need, the yearly plan, every session scheduled, cancelled or finished,
+     * and every participant put forward, confirmed or removed.
+     */
+    case TrainingRoundSaved = 'training.round_saved';
+    case TrainingRoundOpened = 'training.round_opened';
+    case TrainingRoundClosed = 'training.round_closed';
+    case TrainingNeedsSubmitted = 'training.needs_submitted';
+    case TrainingNeedDecided = 'training.need_decided';
+    case TrainingProgramSaved = 'training.program_saved';
+    case TrainingProgramCancelled = 'training.program_cancelled';
+    case TrainingSessionSaved = 'training.session_saved';
+    case TrainingSessionCancelled = 'training.session_cancelled';
+    case TrainingSessionCompleted = 'training.session_completed';
+    case TrainingParticipantNominated = 'training.participant_nominated';
+    case TrainingParticipantConfirmed = 'training.participant_confirmed';
+    case TrainingParticipantRemoved = 'training.participant_removed';
+
+    /*
+     * Human resource audit (Modules/HrAudit, ADR 0070): the yearly plan, every
+     * audit opened, started, reported, closed or cancelled, its team and
+     * working papers, every employee record an auditor opened, every step of
+     * a finding, the evidence, the automatic checks and the settings.
+     */
+    case HrAuditPlanSaved = 'hr_audit.plan_saved';
+    case HrAuditPlanApproved = 'hr_audit.plan_approved';
+    case HrAuditEngagementOpened = 'hr_audit.engagement_opened';
+    case HrAuditEngagementChanged = 'hr_audit.engagement_changed';
+    case HrAuditTeamChanged = 'hr_audit.team_changed';
+    case HrAuditEngagementStarted = 'hr_audit.engagement_started';
+    case HrAuditCheckRecorded = 'hr_audit.check_recorded';
+    case HrAuditSampleDrawn = 'hr_audit.sample_drawn';
+    case HrAuditSampleReviewed = 'hr_audit.sample_reviewed';
+    case HrAuditEmployeeRecordViewed = 'hr_audit.employee_record_viewed';
+    case HrAuditEngagementReported = 'hr_audit.engagement_reported';
+    case HrAuditEngagementClosed = 'hr_audit.engagement_closed';
+    case HrAuditEngagementCancelled = 'hr_audit.engagement_cancelled';
+    case HrAuditFindingDrafted = 'hr_audit.finding_drafted';
+    case HrAuditFindingChanged = 'hr_audit.finding_changed';
+    case HrAuditFindingDiscarded = 'hr_audit.finding_discarded';
+    case HrAuditFindingIssued = 'hr_audit.finding_issued';
+    case HrAuditFindingResponded = 'hr_audit.finding_responded';
+    case HrAuditFindingResponseReviewed = 'hr_audit.finding_response_reviewed';
+    case HrAuditFindingImplemented = 'hr_audit.finding_implemented';
+    case HrAuditFindingVerified = 'hr_audit.finding_verified';
+    case HrAuditFindingWithdrawn = 'hr_audit.finding_withdrawn';
+    case HrAuditFindingEscalated = 'hr_audit.finding_escalated';
+    case HrAuditAttachmentAdded = 'hr_audit.attachment_added';
+    case HrAuditAttachmentViewed = 'hr_audit.attachment_viewed';
+    case HrAuditObservationDismissed = 'hr_audit.observation_dismissed';
+    case HrAuditObservationConverted = 'hr_audit.observation_converted';
+    case HrAuditChecksRun = 'hr_audit.checks_run';
+    case HrAuditSettingsChanged = 'hr_audit.settings_changed';
+    case HrAuditChecklistChanged = 'hr_audit.checklist_changed';
 }

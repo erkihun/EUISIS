@@ -13,11 +13,13 @@ use App\Http\Controllers\Api\V1\OrganizationDirectoryController;
 use App\Http\Controllers\Api\V1\OrganizationUnitApiController;
 use App\Http\Controllers\Api\V1\PositionApiController;
 use App\Http\Controllers\Api\V1\WebhookSubscriptionApiController;
+use App\Http\Controllers\TelegramWebhookController;
 use Illuminate\Support\Facades\Route;
 use Modules\Entitlements\Http\Controllers\Api\V1\EmployeeEntitlementController;
 use Modules\Entitlements\Http\Controllers\Api\V1\ProviderSettlementController;
 use Modules\Entitlements\Http\Controllers\Api\V1\ServiceAuthorizationController;
 use Modules\Entitlements\Http\Controllers\Api\V1\ServiceTransactionController;
+use Modules\IdCards\Application\Services\CardQrSigner;
 use Modules\IdCards\Http\Controllers\Api\CardStatusApiController;
 use Modules\IdCards\Http\Controllers\Api\IdCardVerificationApiController;
 use Modules\IdCards\Http\Controllers\Api\NfcController;
@@ -31,7 +33,7 @@ use Modules\Transport\Http\Controllers\Api\TripController as TransportTripContro
  * Telegram bot webhook (ADR 0060). Telegram proves itself with the secret
  * header set by `telegram:webhook set`; there is no user session here.
  */
-Route::post('/telegram/webhook', \App\Http\Controllers\TelegramWebhookController::class)
+Route::post('/telegram/webhook', TelegramWebhookController::class)
     ->middleware('throttle:300,1')
     ->name('telegram.webhook');
 
@@ -110,6 +112,13 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'api.external'])->prefix('v1'
     Route::get('/id-cards/verify/{token}', [IdCardVerificationApiController::class, 'show'])
         ->middleware('api.scope:id_cards.verify')
         ->name('api.v1.id-cards.verify');
+    // A signed QR (ADR 0067) ends in one more segment after the card reference.
+    // A partner that passes on everything after the page address still gets
+    // its answer: the reference decides, the signature segment is not read.
+    Route::get('/id-cards/verify/{token}/{signature}', [IdCardVerificationApiController::class, 'show'])
+        ->where('signature', CardQrSigner::SEGMENT_PATTERN)
+        ->middleware('api.scope:id_cards.verify')
+        ->name('api.v1.id-cards.verify-signed');
     Route::get('/employees/{employee}/service-eligibility', [IdCardVerificationApiController::class, 'eligibility'])
         ->middleware('api.scope:service_eligibility.check')
         ->name('api.v1.employees.service-eligibility');
