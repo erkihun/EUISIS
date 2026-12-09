@@ -47,6 +47,17 @@ are still accepted, so existing provider-portal integrations continue to work.
 The UUID is opaque and stable: it does not change when services, settings or
 card layout change. It changes only when the card itself is replaced.
 
+**Signed QR (ADR 0067).** Once signing is turned on, newly printed cards and
+the digital card carry one more segment after the UUID:
+`https://<domain>/id-checker/{public_card_uuid}/{keyId}.{signature}`.
+Cards printed earlier keep the address without it, and both kinds are in use at
+the same time. When extracting the UUID, take the segment that is a UUID — not
+"the last segment" — and ignore what follows it. The API also answers
+`GET /api/v1/id-cards/verify/{public_card_uuid}/{keyId}.{signature}` with the
+same result, so passing on everything after the page address still works. The
+signature is for checkers with no network (public keys:
+`/.well-known/id-card-qr-keys.json`); an online integration does not need it.
+
 ## 4. Endpoints
 
 ### `GET /api/v1/id-cards/verify/{token}`

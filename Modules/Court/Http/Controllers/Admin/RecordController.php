@@ -84,9 +84,9 @@ class RecordController extends Controller
 
         if ($q !== '') {
             $builder->where(function ($inner) use ($q) {
-                $inner->where('c.case_number', 'like', "%{$q}%")
-                    ->orWhere('c.title', 'like', "%{$q}%")
-                    ->orWhere('ct.name', 'like', "%{$q}%");
+                $inner->where('c.case_number', ci_like_operator(), "%{$q}%")
+                    ->orWhere('c.title', ci_like_operator(), "%{$q}%")
+                    ->orWhere('ct.name', ci_like_operator(), "%{$q}%");
             });
         }
 

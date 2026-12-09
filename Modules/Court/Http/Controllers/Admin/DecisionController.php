@@ -48,10 +48,10 @@ class DecisionController extends Controller
                 ->has('copies', '<', count(DecisionCopy::PARTIES))->orderBy('decision_date'))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('case_number', 'like', "%{$search}%")
-                        ->orWhere('case_file_number', 'like', "%{$search}%")
-                        ->orWhere('decision_content', 'like', "%{$search}%");
+                    $query->where('name', ci_like_operator(), "%{$search}%")
+                        ->orWhere('case_number', ci_like_operator(), "%{$search}%")
+                        ->orWhere('case_file_number', ci_like_operator(), "%{$search}%")
+                        ->orWhere('decision_content', ci_like_operator(), "%{$search}%");
                 });
             })
             ->tap(fn ($query) => $this->scopeToUserTeam($query))

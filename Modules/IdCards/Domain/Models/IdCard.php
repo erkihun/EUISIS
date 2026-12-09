@@ -52,6 +52,7 @@ class IdCard extends Model implements PartnerVisibleCard
         'qr_version',
         'qr_error_correction',
         'qr_payload_hash',
+        'qr_signature',
         'reprint_required',
         'reprint_reasons',
         'reprint_required_at',

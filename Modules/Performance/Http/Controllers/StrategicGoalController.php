@@ -38,7 +38,7 @@ class StrategicGoalController extends PerformanceController
         $user = $request->user();
         abort_unless($user->can('strategic_goals.view'), 403);
         $allowedOrganizationIds = $this->scope->allowedOrganizationIds($user);
-        $organizations = $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->limit(200)->get(['id', 'name_en', 'name_am']);
+        $organizations = $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->get(['id', 'name_en', 'name_am']);
         $cycles = PerformanceCycle::query()->whereNotIn('status', ['CLOSED', 'CANCELLED'])
             ->where(fn ($q) => $q->whereNull('organization_id')->orWhereIn('organization_id', $allowedOrganizationIds))
             ->orderByDesc('is_current')->orderByDesc('start_date')
@@ -128,7 +128,7 @@ class StrategicGoalController extends PerformanceController
             ])->values()->all(),
             'organizations' => $organizations->toArray(),
             'units' => OrganizationUnit::query()->whereIn('organization_id', $allowedOrganizationIds)
-                ->when($organizationId, fn ($q) => $q->where('organization_id', $organizationId))->orderBy('name_en')->limit(500)->get(['id', 'organization_id', 'name_en', 'name_am'])->toArray(),
+                ->when($organizationId, fn ($q) => $q->where('organization_id', $organizationId))->orderBy('name_en')->get(['id', 'organization_id', 'name_en', 'name_am'])->toArray(),
             'allocationTypes' => GoalAllocationType::values(),
             'can' => [
                 'create' => $user->can('strategic_goals.create'), 'update' => $user->can('strategic_goals.update'),

@@ -92,7 +92,8 @@ it('lets an intake return be corrected with the change recorded as an amendment'
     $this->cases->updateDraft($g, $this->s->complainant, ['subject' => 'New']);
 
     expect($g->amendments()->count())->toBe(1)
-        ->and($g->amendments()->first()->changes['subject'])->toBe(['from' => 'Old', 'to' => 'New']);
+        // toEqual, not toBe: MySQL returns a JSON object with its keys re-sorted.
+        ->and($g->amendments()->first()->changes['subject'])->toEqual(['from' => 'Old', 'to' => 'New']);
     $number = $g->refresh()->reference_number;
     expect($this->cases->submit($g, $this->s->complainant)->reference_number)->toBe($number);
 });

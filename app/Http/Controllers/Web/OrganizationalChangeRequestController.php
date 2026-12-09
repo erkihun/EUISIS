@@ -501,7 +501,6 @@ class OrganizationalChangeRequestController extends Controller
                 ->when($target !== null, fn (Builder $q) => $q->where('organization_id', $target))
                 ->when($target === null, fn (Builder $q) => $q->whereIn('organization_id', $organizationIds))
                 ->orderBy('name_en')
-                ->limit(1000)
                 ->get(['id', 'organization_id', 'parent_unit_id', 'name_en', 'name_am', 'code', 'status']),
             'positions' => Position::query()
                 ->when($target !== null, fn (Builder $q) => $q->where('organization_id', $target))

@@ -191,6 +191,10 @@ const MODULE_TABLE_READERS = [
         // Situation Room's recruitment panel counts vacancies and positions (counts only).
         'app/Services/SituationRoom/Analytics/RecruitmentAnalytics.php' => 'reporting',
     ],
+    'PersonnelFiles' => [
+        // Human resource audit's automatic check lists serving employees with no personnel file (employee ids only).
+        'Modules/HrAudit/Application/Rules/NoPersonnelFileRule.php' => 'reporting',
+    ],
     'PublicSite' => [
         // The public assistant checks the public FAQ and service tables exist before reading them
         // through the read models (published rows only).

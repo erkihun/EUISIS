@@ -70,7 +70,7 @@ class LookupController extends Controller
             'positions' => $match(Position::query()->where('organization_id', $organizationId)->where('is_active', true), ['job_position_code', 'title_en', 'title_am'])
                 ->orderBy('job_position_code')->limit(self::LIMIT)->get()->map(fn ($p) => $row($p, $p->job_position_code, $p->title_en, $p->title_am)),
             'units' => $match(OrganizationUnit::query()->where('organization_id', $organizationId)->where('status', 'active'), ['code', 'name_en', 'name_am'])
-                ->orderBy('code')->limit(self::LIMIT)->get()->map(fn ($u) => $row($u, $u->code, $u->name_en, $u->name_am)),
+                ->orderBy('code')->get()->map(fn ($u) => $row($u, $u->code, $u->name_en, $u->name_am)),
             'occupations' => $match(Occupation::query()->where('is_active', true)->with(['professions' => fn ($p) => $p->where('is_active', true)]), ['code', 'isco_code', 'name_en', 'name_am'])
                 ->orderBy('isco_code')->limit(self::LIMIT)->get()->map(fn ($o) => $row($o, $o->isco_code ?? $o->code, $o->name_en ?? $o->code, $o->name_am, ['professions' => $o->professions->map->only(['id', 'code', 'name_en', 'name_am'])->values()->all()])),
             'competencies' => $match(Competency::query()->where('is_active', true)->with('framework:id,code'), ['code', 'name_en', 'name_am'])

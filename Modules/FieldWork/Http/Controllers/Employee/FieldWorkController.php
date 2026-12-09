@@ -219,7 +219,6 @@ class FieldWorkController extends Controller
             ->where('status', 'active')
             ->where(fn (Builder $q) => $q->where('name_en', $like, $pattern)->orWhere('name_am', $like, $pattern)->orWhere('code', $like, $pattern))
             ->orderBy('name_en')
-            ->limit(20)
             ->get(['id', 'name_en', 'name_am', 'latitude', 'longitude', 'geofence_radius_m']);
 
         // The organization's own point and radius pre-fill the expected location.
@@ -238,7 +237,6 @@ class FieldWorkController extends Controller
             ->where('organization_id', $organization->id)
             ->where('status', 'active')
             ->orderBy('name_en')
-            ->limit(500)
             ->get(['id', 'name_en', 'name_am']);
 
         return response()->json(['data' => $rows->map(fn (OrganizationUnit $u): array => ['id' => $u->id, 'name_en' => $u->name_en, 'name_am' => $u->name_am])->values()]);

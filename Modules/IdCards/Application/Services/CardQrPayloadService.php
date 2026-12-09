@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\IdCards\Application\Services;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\IdCards\Domain\Models\IdCard;
 
@@ -20,6 +21,11 @@ use Modules\IdCards\Domain\Models\IdCard;
  */
 final class CardQrPayloadService
 {
+    public function __construct(
+        private readonly CardQrSigner $signer,
+        private readonly QrCodeVersionResolver $versions,
+    ) {}
+
     /**
      * The payload shape newly issued cards are stamped with.
      *
@@ -70,7 +76,25 @@ final class CardQrPayloadService
         // A dedicated short domain can be configured to keep the payload small,
         // which keeps the printed symbol's version low. Unset, this is exactly
         // the app URL and /id-checker path the cards already carry.
-        return $this->qrBaseUrl().'/'.$card->public_card_uuid;
+        $url = $this->qrBaseUrl().'/'.$card->public_card_uuid;
+        $signature = $this->signatureFor($card);
+        if ($signature === null) {
+            return $url;
+        }
+
+        // The signature is a convenience for offline checkers; the reference
+        // alone still verifies online. So a signed payload too long for the
+        // card's symbol sizes falls back to the plain one instead of stopping
+        // the print. A shorter base URL (ID_CARD_QR_BASE_URL) makes room.
+        try {
+            $this->versions->resolve($url.'/'.$signature);
+        } catch (IdCardQrPayloadTooLongException) {
+            Log::warning('ID card QR printed without its signature: the signed payload exceeds the largest allowed symbol.');
+
+            return $url;
+        }
+
+        return $url.'/'.$signature;
     }
 
     /**
@@ -78,6 +102,30 @@ final class CardQrPayloadService
      * slash. Falls back to the app URL so nothing changes until a short domain
      * is deliberately configured.
      */
+    /**
+     * The card's signature segment, made once and kept. An ECDSA signature
+     * comes out different each time, and a printed QR must not change, so the
+     * kept one is used for as long as one of the known keys verifies it — also
+     * after the signing key is replaced. Null while signing is off.
+     */
+    private function signatureFor(IdCard $card): ?string
+    {
+        if (! $this->signer->enabled()) {
+            return null;
+        }
+
+        $uuid = (string) $card->public_card_uuid;
+        $kept = $card->qr_signature;
+        if (is_string($kept) && $this->signer->verify($uuid, $kept)) {
+            return $kept;
+        }
+
+        $signature = $this->signer->sign($uuid);
+        $card->forceFill(['qr_signature' => $signature])->saveQuietly();
+
+        return $signature;
+    }
+
     public function qrBaseUrl(): string
     {
         $configured = trim((string) config('id_cards.qr.base_url', ''));

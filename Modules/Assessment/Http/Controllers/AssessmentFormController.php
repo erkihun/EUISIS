@@ -303,10 +303,10 @@ class AssessmentFormController extends Controller
                 ->orderBy('title_en')->limit(20)->get(['id', 'title_en', 'title_am', 'job_position_code'])
                 ->map(fn ($p): array => ['id' => $p->id, 'label_en' => trim(($p->job_position_code ? $p->job_position_code.' ' : '').$p->title_en), 'label_am' => $p->title_am]),
             'organization_unit' => $like($scoped(OrganizationUnit::query())->when($data['organization_id'] ?? null, fn ($query, $org) => $query->where('organization_id', $org)), ['name_en', 'name_am', 'code'])
-                ->orderBy('name_en')->limit(20)->get(['id', 'name_en', 'name_am', 'code'])
+                ->orderBy('name_en')->get(['id', 'name_en', 'name_am', 'code'])
                 ->map(fn ($u): array => ['id' => $u->id, 'label_en' => trim(($u->code ? $u->code.' ' : '').$u->name_en), 'label_am' => $u->name_am]),
             'organization' => $like($scoped(Organization::query(), 'id')->when($data['organization_id'] ?? null, fn ($query, $org) => $query->whereKey($org)), ['name_en', 'name_am', 'code'])
-                ->orderBy('name_en')->limit(20)->get(['id', 'name_en', 'name_am'])
+                ->orderBy('name_en')->get(['id', 'name_en', 'name_am'])
                 ->map(fn ($o): array => ['id' => $o->id, 'label_en' => $o->name_en, 'label_am' => $o->name_am]),
             'occupation' => $like(Occupation::query()->where('is_active', true), ['name_en', 'name_am', 'code'])
                 ->orderBy('name_en')->limit(20)->get(['id', 'name_en', 'name_am', 'code'])
@@ -399,6 +399,6 @@ class AssessmentFormController extends Controller
 
         return Organization::query()
             ->when(! $this->scope->isUnrestricted($user), fn ($query) => $query->whereIn('id', $this->scope->accessibleOrganizationIds($user)->all()))
-            ->orderBy('name_en')->limit(500)->get(['id', 'name_en', 'name_am'])->all();
+            ->orderBy('name_en')->get(['id', 'name_en', 'name_am'])->all();
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Pay\Http\Controllers;
 
+use App\Backbone\Contracts\FloatingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use Illuminate\Http\Request;
@@ -34,10 +35,12 @@ class ReportController extends Controller
         $records = $this->access->constrainRecords(EmployeePayRecord::query()->covering($today), $user, 'employee_pay_records.organization_id')
             ->orderByDesc('effective_from')->get()->unique('employee_id');
         $allowances = EmployeeAllowance::query()->whereIn('employee_id', $records->pluck('employee_id'))->covering($today)->with('type')->get()->groupBy('employee_id');
+        // Floating employees are paid the salary without allowances (ADR 0071).
+        $floating = array_flip(app(FloatingStatus::class)->floatingAmong($records->pluck('employee_id')->map(fn ($id): string => (string) $id)->all(), $today));
 
         $totals = [];
         foreach ($records as $record) {
-            $estimate = $this->calculator->estimate((float) $record->basic_salary, $allowances->get($record->employee_id, collect()));
+            $estimate = $this->calculator->estimate((float) $record->basic_salary, isset($floating[$record->employee_id]) ? collect() : $allowances->get($record->employee_id, collect()));
             $row = &$totals[$record->organization_id];
             $row ??= ['organization_id' => $record->organization_id, 'employees' => 0, 'basic' => 0.0, 'allowances' => 0.0, 'gross' => 0.0, 'net' => 0.0];
             $row['employees']++;

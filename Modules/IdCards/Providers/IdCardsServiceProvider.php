@@ -32,6 +32,7 @@ use Modules\IdCards\Application\Policies\IdCardPolicy;
 use Modules\IdCards\Application\Queries\CardDesignCatalog;
 use Modules\IdCards\Application\Queries\CardExportCapability;
 use Modules\IdCards\Application\Queries\CardVerificationRecorder;
+use Modules\IdCards\Application\Queries\DigitalCardService;
 use Modules\IdCards\Application\Queries\EmployeeCardsService;
 use Modules\IdCards\Application\Queries\MistakenRegistrationCardsService;
 use Modules\IdCards\Application\Queries\NfcCardScanResolver;
@@ -39,6 +40,7 @@ use Modules\IdCards\Application\Queries\QrCodeImageRenderer;
 use Modules\IdCards\Contracts\CardDesigns;
 use Modules\IdCards\Contracts\CardExports;
 use Modules\IdCards\Contracts\CardVerificationLog;
+use Modules\IdCards\Contracts\DigitalCards;
 use Modules\IdCards\Contracts\EmployeeCards;
 use Modules\IdCards\Contracts\MistakenRegistrationCards;
 use Modules\IdCards\Contracts\NfcCardScans;
@@ -60,6 +62,7 @@ use Modules\IdCards\Domain\Models\ServiceTerminal;
 use Modules\IdCards\Infrastructure\Console\AuditCardReplacementLinks;
 use Modules\IdCards\Infrastructure\Console\BackfillCardPublicUuids;
 use Modules\IdCards\Infrastructure\Console\BackfillIdCardQrPayloads;
+use Modules\IdCards\Infrastructure\Console\GenerateQrSigningKey;
 use Modules\IdCards\Infrastructure\Console\PruneNfcChallenges;
 
 /**
@@ -87,6 +90,7 @@ final class IdCardsServiceProvider extends ServiceProvider
         $this->app->bind(QrCodeImages::class, QrCodeImageRenderer::class);
         $this->app->bind(NfcCardScans::class, NfcCardScanResolver::class);
         $this->app->bind(EmployeeCards::class, EmployeeCardsService::class);
+        $this->app->bind(DigitalCards::class, DigitalCardService::class);
         $this->app->bind(MistakenRegistrationCards::class, MistakenRegistrationCardsService::class);
         $this->app->bind(CardDesigns::class, CardDesignCatalog::class);
         $this->app->bind(CardExports::class, CardExportCapability::class);
@@ -152,6 +156,7 @@ final class IdCardsServiceProvider extends ServiceProvider
             AuditCardReplacementLinks::class,
             BackfillCardPublicUuids::class,
             BackfillIdCardQrPayloads::class,
+            GenerateQrSigningKey::class,
             PruneNfcChallenges::class,
         ]);
     }

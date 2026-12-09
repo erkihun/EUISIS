@@ -28,6 +28,7 @@ use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\SituationRoom\CommunityVoiceQuery;
 use App\Services\SituationRoom\CommunityVoiceRoomService;
 use App\Services\SituationRoom\SituationCategory;
+use App\Services\SituationRoom\SituationPermissions;
 use App\Services\SituationRoom\SituationRoomFilters;
 use App\Services\SituationRoom\SituationRoomScope;
 use App\Services\SystemSettings\SystemSettingsService;
@@ -562,4 +563,31 @@ it('opens an area page only for a viewer with a page in it, and draws that area 
             expect(SituationCategory::from($chart['category'])->section())->toBe($section);
         }
     }
+});
+
+it('opens the records behind a data-quality check, inside the viewer scope only', function (): void {
+    Permission::findOrCreate(SituationPermissions::WORKFORCE, 'web');
+    $viewer = srUser([...SR_PERMISSIONS, SituationPermissions::WORKFORCE], $this->subcity);
+    $missing = srEmployee($this->woreda, 'Nogender');
+    srEmployee($this->woreda, 'Recorded')->forceFill(['gender' => 'male'])->save();
+    srEmployee($this->sibling, 'Outside');
+
+    $this->actingAs($viewer)->get(route('situation-room.data-quality', 'gender_missing'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('SituationRoom/QualityCheck')
+            ->where('check', 'gender_missing')
+            ->where('detail.kind', 'employees')
+            ->where('detail.total', 1)
+            ->where('detail.rows.0.employee_number', $missing->employee_number)
+            ->where('detail.rows.0.href', route('employees.show', $missing->id)));
+
+    // The Data Quality table links each check to that list, keeping the filters.
+    $this->actingAs($viewer)->get(route('situation-room.category', ['category' => 'data_quality', 'period' => 'month']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(function (Assert $reload): void {
+            $rows = collect($reload->toArray()['props']['result']['payload']['panels'])->firstWhere('key', 'quality_checks')['data']['rows'];
+            expect($rows[0]['href'])->toBe(route('situation-room.data-quality', ['check' => 'gender_missing', 'period' => 'month']));
+        }));
+
+    // Employee checks need the workforce grant; an unknown check is not a page.
+    $this->actingAs($this->woredaHead)->get(route('situation-room.data-quality', 'gender_missing'))->assertForbidden();
+    $this->actingAs($viewer)->get('/situation-room/data-quality/no_such_check')->assertNotFound();
 });

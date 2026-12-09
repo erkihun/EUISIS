@@ -71,7 +71,7 @@ class KpiController extends PerformanceController
                 'measurement_types' => KpiMeasurementType::values(), 'directions' => KpiDirection::values(), 'aggregations' => KpiAggregation::values(),
                 'sources' => KpiDataSource::values(), 'frequencies' => KpiFrequency::values(), 'system_sources' => SystemKpiSourceRegistry::sources(),
             ],
-            'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->limit(200)->get(['id', 'name_en', 'name_am'])->toArray(),
+            'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->get(['id', 'name_en', 'name_am'])->toArray(),
             'can' => ['create' => $user->can('kpis.create'), 'update' => $user->can('kpis.update'), 'global' => $this->scope->isUnrestricted($user)],
         ]);
     }

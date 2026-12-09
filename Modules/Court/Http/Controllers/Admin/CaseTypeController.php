@@ -24,7 +24,7 @@ class CaseTypeController extends Controller
         $hasPrefix = Schema::hasColumn('court_case_types', 'prefix');
 
         $query = DB::table('court_case_types as ct')
-            ->when($q !== '', fn ($w) => $w->where('ct.name', 'like', "%{$q}%"))
+            ->when($q !== '', fn ($w) => $w->where('ct.name', ci_like_operator(), "%{$q}%"))
             ->leftJoin('court_cases as c', 'c.case_type_id', '=', 'ct.id')
             ->groupBy('ct.id', 'ct.name')
             ->select('ct.id', 'ct.name', DB::raw('COUNT(c.id) as cases_count'))

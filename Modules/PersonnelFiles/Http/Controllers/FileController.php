@@ -52,10 +52,10 @@ class FileController extends Controller
             ->when($duty !== '', fn (Builder $q) => $this->presenter->applyDuty($q, $duty))
             ->when($search !== '', function (Builder $q) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn (Builder $w) => $w->where('personnel_files.file_number', 'like', $like)
-                    ->orWhere('personnel_files.holder_name', 'like', $like)
-                    ->orWhere('personnel_files.holder_name_en', 'like', $like)
-                    ->orWhere('personnel_files.holder_employee_number', 'like', $like));
+                $q->where(fn (Builder $w) => $w->where('personnel_files.file_number', ci_like_operator(), $like)
+                    ->orWhere('personnel_files.holder_name', ci_like_operator(), $like)
+                    ->orWhere('personnel_files.holder_name_en', ci_like_operator(), $like)
+                    ->orWhere('personnel_files.holder_employee_number', ci_like_operator(), $like));
             })
             ->orderBy('personnel_files.holder_name')->orderBy('personnel_files.id');
 

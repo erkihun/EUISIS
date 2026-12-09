@@ -178,6 +178,30 @@ test('legacy cards are explicitly snapshot unavailable without invented changes'
     $this->actingAs($f['user'])->get('/my-portal/id-card')->assertInertia(fn (Assert $page) => $page->where('card.snapshot_available', false));
 });
 
+test('the holder sees an active card as a digital card, on its own page only', function () {
+    $f = selfServiceFixture();
+
+    $this->actingAs($f['user'])->get('/my-portal/id-card')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('digital_card.card_number', $f['card']->card_number)
+        ->where('digital_card.orientation', 'landscape')
+        ->where('digital_card.front_image', fn (string $image) => str_starts_with($image, 'data:image/svg+xml;base64,'))
+        ->where('digital_card.back_image', fn (string $image) => str_contains((string) base64_decode(substr($image, 26)), '<svg'))
+        ->where('digital_card.qr_image', fn (string $image) => str_starts_with($image, 'data:image/svg+xml'))
+        ->missing('digital_card.token_hash')
+        ->missing('digital_card.qr_payload'));
+
+    $this->actingAs($f['user'])->get('/my-portal/profile')->assertOk()->assertInertia(fn (Assert $page) => $page->where('digital_card', null));
+});
+
+test('a card that is not active is never shown as a digital card', function (CardStatus $status) {
+    $f = selfServiceFixture();
+    $f['card']->update(['status' => $status]);
+
+    $this->actingAs($f['user'])->get('/my-portal/id-card')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('digital_card', null)
+        ->where('card.status', $status->value));
+})->with([CardStatus::Suspended, CardStatus::Lost, CardStatus::Revoked, CardStatus::Expired, CardStatus::Printed]);
+
 test('employees cannot read others documents or notifications or confirm prints', function () {
     $f = selfServiceFixture();
     $other = Employee::create(['employee_number' => 'OTHER', 'first_name' => 'Other', 'last_name' => 'Employee', 'full_name' => 'Other Employee', 'status' => 'active']);

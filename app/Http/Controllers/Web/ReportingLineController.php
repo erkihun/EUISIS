@@ -50,9 +50,9 @@ class ReportingLineController extends Controller
                 ->when($search, fn (Builder $query) => $query->whereHas(
                     'sourceOffice',
                     fn (Builder $office) => $office
-                        ->where('name_en', 'like', '%'.$search.'%')
-                        ->orWhere('name_am', 'like', '%'.$search.'%')
-                        ->orWhere('office_code', 'like', '%'.$search.'%'),
+                        ->where('name_en', ci_like_operator(), '%'.$search.'%')
+                        ->orWhere('name_am', ci_like_operator(), '%'.$search.'%')
+                        ->orWhere('office_code', ci_like_operator(), '%'.$search.'%'),
                 ))
                 ->get();
 
@@ -67,9 +67,9 @@ class ReportingLineController extends Controller
                 ->when($search, fn (Builder $query) => $query->whereHas(
                     'sourceUnit',
                     fn (Builder $unit) => $unit
-                        ->where('name_en', 'like', '%'.$search.'%')
-                        ->orWhere('name_am', 'like', '%'.$search.'%')
-                        ->orWhere('code', 'like', '%'.$search.'%'),
+                        ->where('name_en', ci_like_operator(), '%'.$search.'%')
+                        ->orWhere('name_am', ci_like_operator(), '%'.$search.'%')
+                        ->orWhere('code', ci_like_operator(), '%'.$search.'%'),
                 ))
                 ->get();
 

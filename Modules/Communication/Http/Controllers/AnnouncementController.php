@@ -243,11 +243,11 @@ class AnnouncementController extends Controller
             AnnouncementTargetType::Organization, AnnouncementTargetType::OrganizationSubtree => $this->scope
                 ->applyOrganizationScope(Organization::query()->select(['id', 'name_en', 'name_am', 'code']), $user, 'id')
                 ->when(mb_strlen($term) >= 2, fn ($q) => $q->where(fn ($w) => $w->where('name_en', ci_like_operator(), $like)->orWhere('name_am', ci_like_operator(), $like)->orWhere('code', ci_like_operator(), $like)))
-                ->orderBy('name_en')->limit(20)->get()->map(fn ($o) => ['id' => $o->id, 'name' => $label($o), 'hint' => $o->code]),
+                ->orderBy('name_en')->get()->map(fn ($o) => ['id' => $o->id, 'name' => $label($o), 'hint' => $o->code]),
             AnnouncementTargetType::OrganizationUnit => $request->filled('organization_id') && $this->scope->canAccessOrganization($user, (string) $request->query('organization_id'))
                 ? OrganizationUnit::query()->where('organization_id', (string) $request->query('organization_id'))->select(['id', 'name_en', 'name_am', 'code'])
                     ->when(mb_strlen($term) >= 2, fn ($q) => $q->where(fn ($w) => $w->where('name_en', ci_like_operator(), $like)->orWhere('name_am', ci_like_operator(), $like)))
-                    ->orderBy('name_en')->limit(30)->get()->map(fn ($u) => ['id' => $u->id, 'name' => $label($u), 'hint' => $u->code])
+                    ->orderBy('name_en')->get()->map(fn ($u) => ['id' => $u->id, 'name' => $label($u), 'hint' => $u->code])
                 : collect(),
             AnnouncementTargetType::Employee => mb_strlen($term) < 2 ? collect() : $this->employeesInScope($user)
                 ->where(fn ($w) => $w->where('employees.full_name', ci_like_operator(), $like)->orWhere('employees.name_en', ci_like_operator(), $like)->orWhere('employees.employee_number', ci_like_operator(), $like))

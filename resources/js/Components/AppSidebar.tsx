@@ -246,6 +246,16 @@ const portalSections: { labelKey: string; groups: NavGroup[] }[] = [
                     { routeName: 'assessment-workspace.index', labelKey: 'nav.assignedAssessments', icon: PenNewRoundIcon, permission: 'assessments.view_assigned', listedInAdmin: true },
                 ],
             },
+            {
+                // Knowledge sharing (ADR 0068): every employee reads what was approved and offers their own for review.
+                key: 'portalKnowledge',
+                labelKey: 'knowledgeSharing.nav.group',
+                icon: BookIcon,
+                items: [
+                    { routeName: 'knowledge-sharing.index', labelKey: 'knowledgeSharing.nav.library', icon: BookIcon, permission: 'knowledge_sharing.view', listedInAdmin: true },
+                    { routeName: 'knowledge-sharing.mine.index', labelKey: 'knowledgeSharing.nav.mine', icon: FileSendIcon, anyPermission: ['knowledge_sharing.share', 'knowledge_sharing.share_for_institution'], listedInAdmin: true },
+                ],
+            },
         ],
     },
     {
@@ -575,6 +585,8 @@ const navGroups: NavGroup[] = [
         items: [
             { routeName: 'employees.index', labelKey: 'nav.employees', icon: Users,              permission: 'employees.view' },
             { routeName: 'employees.import.create', labelKey: 'nav.employeeImport', icon: ImportIcon,  permission: 'employees.import.view' },
+            // Floating employees (ADR 0071): taken off a position by a structure change, not yet placed.
+            { routeName: 'floating-employees.index', labelKey: 'nav.floatingEmployees', icon: UserCircleIcon, permission: 'employees.viewFloating', owns: ['floating-employees.create', 'floating-employees.place'] },
             { routeName: 'vacancy-announcements.index', labelKey: 'nav.vacancyAnnouncements', icon: MegaphoneIcon,      permission: 'vacancy-announcements.viewAny' },
             { routeName: 'vacancy-applications.index', labelKey: 'nav.vacancyApplications', icon: FileUserIcon, permission: 'vacancy-applications.viewAny' },
             { routeName: 'vacancy-applications.my-applications', labelKey: 'nav.myApplications',        icon: FileSendIcon },
@@ -586,6 +598,37 @@ const navGroups: NavGroup[] = [
             { routeName: 'work-experience.records.index', labelKey: 'workExperience.nav.records', icon: FileCheckIcon, permission: 'work_experience.view' },
             { routeName: 'work-experience.requests.index', labelKey: 'workExperience.nav.requests', icon: InboxInIcon, permission: 'work_experience.view' },
             { routeName: 'work-experience.settings', labelKey: 'workExperience.nav.settings', icon: TuningIcon, permission: 'work_experience.settings.manage' },
+        ],
+    },
+    {
+        /*
+         * Knowledge sharing (ADR 0068): what the city's employees and
+         * institutions shared, one's own, and the central institution's
+         * review. Each page re-checks permission.
+         */
+        key: 'knowledgeSharing',
+        labelKey: 'knowledgeSharing.nav.group',
+        icon: BookIcon,
+        items: [
+            { routeName: 'knowledge-sharing.index', labelKey: 'knowledgeSharing.nav.library', icon: BookIcon, permission: 'knowledge_sharing.view' },
+            { routeName: 'knowledge-sharing.mine.index', labelKey: 'knowledgeSharing.nav.mine', icon: FileSendIcon, anyPermission: ['knowledge_sharing.share', 'knowledge_sharing.share_for_institution'] },
+            { routeName: 'knowledge-sharing.review.index', labelKey: 'knowledgeSharing.nav.review', icon: InboxInIcon, anyPermission: ['knowledge_sharing.review', 'knowledge_sharing.manage'] },
+            { routeName: 'knowledge-sharing.settings', labelKey: 'knowledgeSharing.nav.settings', icon: TuningIcon, permission: 'knowledge_sharing.manage' },
+        ],
+    },
+    {
+        // Training (ADR 0069): institutions send their needs, the city's training unit plans and gives the trainings.
+        key: 'training',
+        labelKey: 'training.nav.group',
+        icon: AcademicCapIcon,
+        items: [
+            { routeName: 'training.needs.index', labelKey: 'training.nav.needs', icon: ChecklistIcon, permission: 'training.needs.manage' },
+            { routeName: 'training.collected.index', labelKey: 'training.nav.collected', icon: FileChartIcon, permission: 'training.manage' },
+            { routeName: 'training.rounds.index', labelKey: 'training.nav.rounds', icon: InboxInIcon, permission: 'training.manage' },
+            { routeName: 'training.topics.index', labelKey: 'training.nav.topics', icon: ChecklistIcon, permission: 'training.manage' },
+            { routeName: 'training.programs.index', labelKey: 'training.nav.programs', icon: CalendarMarkIcon, permission: 'training.manage' },
+            { routeName: 'training.sessions.index', labelKey: 'training.nav.sessions', icon: AcademicCapIcon, anyPermission: ['training.manage', 'training.needs.manage'] },
+            { routeName: 'training.report', labelKey: 'training.nav.report', icon: FileChartIcon, permission: 'training.reports.view' },
         ],
     },
     {
@@ -979,6 +1022,24 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
+        /*
+         * Human resource audit (ADR 0070): the audit unit's plans, audits and
+         * automatic checks; institutions see the findings sent to them. Each
+         * page re-checks permission, the audit unit and scope.
+         */
+        key: 'hrAudit',
+        labelKey: 'hrAudit.nav.group',
+        icon: ClipboardCheckIcon,
+        items: [
+            { routeName: 'hr-audit.index', labelKey: 'hrAudit.nav.overview', icon: LayoutDashboard, anyPermission: ['hr_audit.conduct', 'hr_audit.manage', 'hr_audit.findings.view', 'hr_audit.findings.respond', 'hr_audit.settings.manage'] },
+            { routeName: 'hr-audit.plans.index', labelKey: 'hrAudit.nav.plans', icon: CalendarIcon, anyPermission: ['hr_audit.conduct', 'hr_audit.manage'], owns: ['hr-audit.plans.create', 'hr-audit.plans.edit'] },
+            { routeName: 'hr-audit.engagements.index', labelKey: 'hrAudit.nav.engagements', icon: FileSearchIcon, anyPermission: ['hr_audit.conduct', 'hr_audit.manage'], owns: ['hr-audit.engagements.create', 'hr-audit.engagements.show', 'hr-audit.engagements.edit', 'hr-audit.engagements.action', 'hr-audit.engagements.report', 'hr-audit.checks.edit', 'hr-audit.samples.edit', 'hr-audit.findings.create'] },
+            { routeName: 'hr-audit.findings.index', labelKey: 'hrAudit.nav.findings', icon: ClipboardCheckIcon, anyPermission: ['hr_audit.conduct', 'hr_audit.manage', 'hr_audit.findings.view', 'hr_audit.findings.respond'], owns: ['hr-audit.findings.show', 'hr-audit.findings.edit', 'hr-audit.findings.action'] },
+            { routeName: 'hr-audit.observations.index', labelKey: 'hrAudit.nav.observations', icon: SearchIcon, anyPermission: ['hr_audit.conduct', 'hr_audit.manage'], owns: ['hr-audit.observations.show'] },
+            { routeName: 'hr-audit.settings', labelKey: 'hrAudit.nav.settings', icon: SettingsIcon, permission: 'hr_audit.settings.manage', owns: ['hr-audit.settings.checklist.create', 'hr-audit.settings.checklist.edit'] },
+        ],
+    },
+    {
         key: 'auditMonitoring',
         labelKey: 'nav.groupAuditMonitoring',
         icon: EyeScanIcon,
@@ -1079,11 +1140,11 @@ const SIDEBAR_GROUPS_STORAGE_KEY = 'euisis-sidebar-open-groups';
  * button with its submenu.
  */
 const sections: { labelKey?: string; keys: string[] }[] = [
-    { labelKey: 'nav.sidebarPeople', keys: ['organization', 'hrMasterData', 'employeeManagement', 'personnelFiles', 'attendance', 'identity', 'transferManagement', 'leave', 'pay', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'] },
+    { labelKey: 'nav.sidebarPeople', keys: ['organization', 'hrMasterData', 'employeeManagement', 'personnelFiles', 'attendance', 'training', 'knowledgeSharing', 'identity', 'transferManagement', 'leave', 'pay', 'dailyActivity', 'fieldWork', 'performance', 'assessments', 'organizationDesign'] },
     { labelKey: 'nav.sidebarOperations', keys: ['situationRoom', 'intelligence', 'letters', 'reporting', 'serviceMonitoring', 'institutionServices', 'serviceManagement', 'reception', 'providers', 'cafeteria', 'transport'] },
     // What the public sends in: feedback, Tip-offs and complaints — three separate modules, nothing shared.
     { labelKey: 'nav.sidebarPublicVoice', keys: ['serviceFeedback', 'serviceSuggestions', 'serviceComplaints'] },
-    { labelKey: 'nav.sidebarGovernance', keys: ['grievances', 'grievanceSetup', 'discipline', 'tribunalCourt', 'auditMonitoring'] },
+    { labelKey: 'nav.sidebarGovernance', keys: ['grievances', 'grievanceSetup', 'discipline', 'tribunalCourt', 'hrAudit', 'auditMonitoring'] },
     { keys: ['myWork'] },
 ];
 
@@ -1183,7 +1244,10 @@ export default function AppSidebar({ onClose, collapsed = false, onToggleCollaps
         || (!features.leave && (routeName.startsWith('leave.') || routeName.startsWith('employee.leave.')))
         || (!features.work_experience && (routeName.startsWith('work-experience.') || routeName.startsWith('employee.work-experience.')))
         || (!features.personnel_files && routeName.startsWith('personnel-files.'))
+        || (!features.hr_audit && routeName.startsWith('hr-audit.'))
+        || (!features.knowledge_sharing && routeName.startsWith('knowledge-sharing.'))
         || (!features.attendance && (routeName.startsWith('attendance.') || routeName.startsWith('employee.attendance.')))
+        || (!features.training && (routeName.startsWith('training.') || routeName.startsWith('employee.training.')))
         || (!features.face_verification && (routeName.startsWith('face-verification.') || routeName.startsWith('employee.face.')))
         || (!features.court_portal && routeName.startsWith('employee.court-cases'))
     );

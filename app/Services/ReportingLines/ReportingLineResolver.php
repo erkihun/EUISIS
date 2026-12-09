@@ -8,6 +8,7 @@ use App\Backbone\Contracts\ReportingLines;
 use App\Backbone\Data\SupervisorResolution;
 use App\Enums\AssignmentStatus;
 use App\Enums\OccupantBasis;
+use App\Enums\ReportingBasis;
 use App\Enums\ReportingOutcome;
 use App\Models\ActingAppointment;
 use App\Models\Employee;
@@ -79,6 +80,20 @@ class ReportingLineResolver implements ReportingLines
             'subjectUnitUuid' => $unitId,
             'organizationUuid' => $organizationId,
         ];
+
+        // A floating employee (ADR 0071) holds no position and answers to the
+        // head of the work unit named on the assignment.
+        if ($organizationId !== null && $positionId === null && $unitId !== null) {
+            $graph = $this->graphs->forOrganization($organizationId, $day);
+            [$head, $several] = $graph->headOfUnit($unitId);
+            if ($head === null) {
+                return self::make($several ? ReportingOutcome::InvalidHierarchy : ReportingOutcome::UnitHeadNotConfigured, $base, ['explanation' => 'reporting-lines.explanations.no_position']);
+            }
+
+            $link = PositionLink::resolved(ReportingBasis::UnitHead, $head->id, 'reporting-lines.explanations.unit_head', ['unit' => (string) $graph->unit($unitId)?->nameEn, 'position' => $head->titleEn]);
+
+            return $this->resolvePerson($graph, $link, $employeeId, $day, $base, []);
+        }
 
         if ($organizationId === null || $positionId === null) {
             return self::make(ReportingOutcome::NoPosition, $base, ['explanation' => 'reporting-lines.explanations.no_position']);

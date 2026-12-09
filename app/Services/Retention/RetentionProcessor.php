@@ -7,6 +7,7 @@ namespace App\Services\Retention;
 use App\Actions\Audit\WriteAuditLogAction;
 use App\Enums\AuditEventType;
 use App\Services\Audit\AuditLogSealer;
+use App\Support\Database\SqlText;
 use App\Support\Retention\RetentionMatrix;
 use Closure;
 use Illuminate\Database\Query\Builder;
@@ -130,7 +131,7 @@ final readonly class RetentionProcessor
                     ->orWhere('auditable_type', '!=', (new GrievanceRecord)->getMorphClass())
                     ->orWhereNotIn('auditable_id', DB::table('grievances')
                         // auditable_id is a string column (it holds integer and uuid keys).
-                        ->whereNull('archived_at')->orWhere('legal_hold', true)->selectRaw('CAST(id AS VARCHAR(64))')))],
+                        ->whereNull('archived_at')->orWhere('legal_hold', true)->selectRaw(SqlText::idText('id'))))],
                 ['security_events', 'id', 'created_at', null],
             ],
             'verification_logs' => [

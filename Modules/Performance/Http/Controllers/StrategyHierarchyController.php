@@ -480,7 +480,7 @@ class StrategyHierarchyController extends PerformanceController
     private function context(Request $request, User $user): array
     {
         $allowed = $this->scope->allowedOrganizationIds($user);
-        $organizations = $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->limit(200)->get(['id', 'name_en', 'name_am']);
+        $organizations = $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->get(['id', 'name_en', 'name_am']);
         $cycles = PerformanceCycle::query()->whereNotIn('status', ['CLOSED', 'CANCELLED'])
             ->where(fn ($q) => $q->whereNull('organization_id')->orWhereIn('organization_id', $allowed))
             ->orderByDesc('is_current')->orderByDesc('start_date')

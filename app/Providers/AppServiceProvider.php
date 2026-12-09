@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\EmployeeLeaveProvider;
+use App\Contracts\EmployeePartDayLeave;
+use App\Contracts\Identity\NationalIdentityProvider;
 use App\Contracts\SmsGateway;
+use App\Contracts\TelegramBot;
 use App\Models\ActingAppointment;
 use App\Models\AuditLog;
 use App\Models\CodeRule;
@@ -30,10 +33,10 @@ use App\Models\OrganizationPower;
 use App\Models\OrganizationType;
 use App\Models\OrganizationUnit;
 use App\Models\OrganizationUnitType;
-use App\Models\Permission;
+use App\Models\Permission; // alias to avoid clash with Illuminate\Support\ServiceProvider
 use App\Models\Position;
 use App\Models\PositionEstablishment;
-use App\Models\PositionProfile; // alias to avoid clash with Illuminate\Support\ServiceProvider
+use App\Models\PositionProfile;
 use App\Models\PositionService;
 use App\Models\Process;
 use App\Models\PublicHoliday;
@@ -96,7 +99,10 @@ use App\Services\Calendar\EthiopianCalendarService;
 use App\Services\Calendar\LocalizedDateService;
 use App\Services\Employees\EmployeeGradeResolver;
 use App\Services\Employees\NullEmployeeLeaveProvider;
+use App\Services\Employees\NullEmployeePartDayLeave;
+use App\Services\Identity\FaydaEsignetProvider;
 use App\Services\Integration\Events\IntegrationEventContext;
+use App\Services\OrganizationScope\OrganizationScopeService;
 use App\Services\PublicAssistant\PublicAssistantSettings;
 use App\Services\Rbac\ActiveRole;
 use App\Services\ReportingLines\UnitHeadSeats;
@@ -104,6 +110,9 @@ use App\Services\Security\SessionActivityService;
 use App\Services\SituationRoom\SituationMemo;
 use App\Services\Sms\BudgetedSmsGateway;
 use App\Services\SystemSettings\SystemSettingsService;
+use App\Services\Telegram\ForwardNoticesToTelegram;
+use App\Services\Telegram\TelegramBotApi;
+use App\Support\Database\BatchedDropPostgresConnection;
 use App\Support\Mail\RuntimeMailSettings;
 use App\Support\Rbac\ApplicantOwnedRecord;
 use App\Support\Rbac\RoleBypassExemptions;
@@ -111,8 +120,10 @@ use App\Support\Rbac\RoleBypassRule;
 use App\Support\RichText\RichTextSanitizer;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -134,10 +145,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // PostgreSQL: drop all tables in batches; one statement for 500+ tables runs out of locks.
+        Connection::resolverFor('pgsql', static fn ($connection, $database, $prefix, $config) => new BatchedDropPostgresConnection($connection, $database, $prefix, $config));
         // Situation Room: per-request memo of shared figures, never shared across requests or viewers.
         $this->app->scoped(SituationMemo::class);
         // Recorded grades primed for a list live for the request only (ADR 0054, decision 11).
         $this->app->scoped(EmployeeGradeResolver::class);
+        // One per request / job so its request cache and published-version lookup are shared by
+        // every caller; unbound, each resolve built a fresh instance (12 lookups on one page).
+        $this->app->scoped(OrganizationScopeService::class);
         // Event integration: one correlation id and suppression set per request / job.
         $this->app->scoped(IntegrationEventContext::class);
         // One instance per request / job: holds the employees whose membership sync waits for the commit.
@@ -166,14 +182,14 @@ class AppServiceProvider extends ServiceProvider
         // Every SMS passes the spend cap (SBH-003); HttpSmsGateway does the delivery.
         $this->app->bind(SmsGateway::class, BudgetedSmsGateway::class);
         // Fayda national ID (ADR 0058); switched on by FAYDA_ENABLED, not by code.
-        $this->app->bind(\App\Contracts\Identity\NationalIdentityProvider::class, \App\Services\Identity\FaydaEsignetProvider::class);
+        $this->app->bind(NationalIdentityProvider::class, FaydaEsignetProvider::class);
         // Telegram bot (ADR 0060): off until a token is set and Telegram notices are switched on.
-        $this->app->bind(\App\Contracts\TelegramBot::class, \App\Services\Telegram\TelegramBotApi::class);
+        $this->app->bind(TelegramBot::class, TelegramBotApi::class);
 
         // No leave module exists yet; bind the real provider here when one does.
         $this->app->bind(EmployeeLeaveProvider::class, NullEmployeeLeaveProvider::class);
         // Part-day leave (ADR 0062): none until the Leave module binds its own.
-        $this->app->bind(\App\Contracts\EmployeePartDayLeave::class, \App\Services\Employees\NullEmployeePartDayLeave::class);
+        $this->app->bind(EmployeePartDayLeave::class, NullEmployeePartDayLeave::class);
     }
 
     /**
@@ -227,7 +243,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Every in-app notice also reaches a linked Telegram chat (ADR 0060).
-        Event::listen(\Illuminate\Notifications\Events\NotificationSent::class, [\App\Services\Telegram\ForwardNoticesToTelegram::class, 'handle']);
+        Event::listen(NotificationSent::class, [ForwardNoticesToTelegram::class, 'handle']);
 
         Event::listen(DiagnosingHealth::class, function (): void {
             DB::connection()->select('select 1');

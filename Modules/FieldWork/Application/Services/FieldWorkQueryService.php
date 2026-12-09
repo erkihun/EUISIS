@@ -227,7 +227,7 @@ class FieldWorkQueryService
     public function filterOptions(User $user, ?string $organizationId): array
     {
         $organizations = $user->can('field_work.view_org')
-            ? $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->limit(500)->get(['id', 'name_en', 'name_am'])
+            ? $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->get(['id', 'name_en', 'name_am'])
             : collect();
 
         return [
@@ -236,7 +236,7 @@ class FieldWorkQueryService
             'destination_types' => FieldWorkDestinationType::values(),
             'organizations' => $organizations->map(fn (Organization $o): array => ['id' => $o->id, 'name_en' => $o->name_en, 'name_am' => $o->name_am])->values()->all(),
             'units' => $organizationId !== null && $organizations->contains('id', $organizationId)
-                ? OrganizationUnit::query()->where('organization_id', $organizationId)->orderBy('name_en')->limit(1000)->get(['id', 'name_en', 'name_am'])
+                ? OrganizationUnit::query()->where('organization_id', $organizationId)->orderBy('name_en')->get(['id', 'name_en', 'name_am'])
                     ->map(fn (OrganizationUnit $u): array => ['id' => $u->id, 'name_en' => $u->name_en, 'name_am' => $u->name_am])->all()
                 : [],
         ];

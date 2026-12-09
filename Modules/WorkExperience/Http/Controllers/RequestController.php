@@ -48,11 +48,11 @@ class RequestController extends Controller
             ->when($status !== '', fn (Builder $q) => $q->where('status', $status))
             ->when($search !== '', function (Builder $q) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn (Builder $w) => $w->where('reference_number', 'like', $like)
-                    ->orWhere('certificate_number', 'like', $like)
+                $q->where(fn (Builder $w) => $w->where('reference_number', ci_like_operator(), $like)
+                    ->orWhere('certificate_number', ci_like_operator(), $like)
                     // The code printed on a certificate, typed in to check that the paper is genuine.
                     ->orWhere('verification_code', strtoupper($search))
-                    ->orWhereHas('employee', fn (Builder $e) => $e->where('employee_number', 'like', $like)->orWhere('full_name', 'like', $like)->orWhere('name_en', 'like', $like)));
+                    ->orWhereHas('employee', fn (Builder $e) => $e->where('employee_number', ci_like_operator(), $like)->orWhere('full_name', ci_like_operator(), $like)->orWhere('name_en', ci_like_operator(), $like)));
             });
 
         $open = null;
@@ -71,7 +71,7 @@ class RequestController extends Controller
             $like = '%'.addcslashes(trim($term), '%_\\').'%';
             $former = $this->access->constrainEmployees(Employee::query(), $user)
                 ->whereIn('employees.status', [EmployeeStatus::Transferred->value, EmployeeStatus::Retired->value, EmployeeStatus::Terminated->value, EmployeeStatus::Deceased->value])
-                ->where(fn (Builder $w) => $w->where('employees.employee_number', 'like', $like)->orWhere('employees.full_name', 'like', $like)->orWhere('employees.name_en', 'like', $like))
+                ->where(fn (Builder $w) => $w->where('employees.employee_number', ci_like_operator(), $like)->orWhere('employees.full_name', ci_like_operator(), $like)->orWhere('employees.name_en', ci_like_operator(), $like))
                 ->orderBy('employees.full_name')->limit(10)->get()
                 ->map(fn (Employee $employee): array => $this->presenter->employee($employee))->all();
         }

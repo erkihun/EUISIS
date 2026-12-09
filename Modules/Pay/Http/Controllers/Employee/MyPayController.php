@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Pay\Http\Controllers\Employee;
 
+use App\Backbone\Contracts\FloatingStatus;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,12 +37,15 @@ class MyPayController extends Controller
         $allowances = $employee === null ? collect() : EmployeeAllowance::query()->where('employee_id', $employee->id)->with('type')->orderByDesc('effective_from')->get();
         $currentAllowances = $allowances->filter(fn (EmployeeAllowance $a) => $a->effective_from->toDateString() <= $today && ($a->effective_to === null || $a->effective_to->toDateString() >= $today));
         $basic = $current === null ? null : (float) $current->basic_salary;
+        // A floating employee is paid the salary without allowances (ADR 0071).
+        $isFloating = $employee !== null && app(FloatingStatus::class)->isFloatingOn((string) $employee->id, $today);
 
         return Inertia::render('modules/pay/MyPay', [
             'hasEmployee' => $employee !== null,
             'payEmployee' => $this->presenter->employee($employee),
             'payCurrent' => $current === null ? null : $this->presenter->record($current),
-            'payEstimate' => $current === null ? null : $this->calculator->estimate($basic ?? 0.0, $currentAllowances),
+            'payEstimate' => $current === null ? null : $this->calculator->estimate($basic ?? 0.0, $isFloating ? collect() : $currentAllowances),
+            'payAllowancesSuspended' => $isFloating,
             'payRecords' => $history->map(fn (EmployeePayRecord $r) => $this->presenter->record($r))->values()->all(),
             'payAllowances' => $allowances->map(fn (EmployeeAllowance $a) => $this->presenter->allowance($a, $basic))->values()->all(),
             'today' => $today,

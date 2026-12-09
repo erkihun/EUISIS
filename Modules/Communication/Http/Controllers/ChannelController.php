@@ -73,14 +73,14 @@ class ChannelController extends Controller
         return response()->json(['conversation_id' => $channel->conversation_id]);
     }
 
-    /** Organizations a channel manager may bind a channel to (search, never a full list). */
+    /** Organizations a channel manager may bind a channel to (all of them, narrowed by the search term). */
     public function organizations(Request $request): JsonResponse
     {
         $user = $request->user();
         abort_unless($user->can('channels.create'), 403);
         $term = trim($request->string('q')->toString());
         $locale = app()->getLocale();
-        $query = Organization::query()->select(['id', 'name_en', 'name_am', 'code'])->orderBy('name_en')->limit(20);
+        $query = Organization::query()->select(['id', 'name_en', 'name_am', 'code'])->orderBy('name_en');
         $this->scope->applyOrganizationScope($query, $user, 'id');
         if (mb_strlen($term) >= 2) {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $term).'%';
@@ -100,7 +100,7 @@ class ChannelController extends Controller
         abort_unless($user->can('channels.create') && $organizationId !== '' && $this->scope->canAccessOrganization($user, $organizationId), 403);
         $term = trim($request->string('q')->toString());
         $locale = app()->getLocale();
-        $query = OrganizationUnit::query()->where('organization_id', $organizationId)->select(['id', 'name_en', 'name_am', 'code'])->orderBy('name_en')->limit(30);
+        $query = OrganizationUnit::query()->where('organization_id', $organizationId)->select(['id', 'name_en', 'name_am', 'code'])->orderBy('name_en');
         if (mb_strlen($term) >= 2) {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $term).'%';
             $query->where(fn ($q) => $q->where('name_en', ci_like_operator(), $like)->orWhere('name_am', ci_like_operator(), $like));

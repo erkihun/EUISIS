@@ -122,7 +122,9 @@ class SettingsController extends Controller
     public function units(Request $request): JsonResponse
     {
         $this->authorizeSettings($request);
-        $organization = $this->activeOrganizations()->whereKey((string) $request->query('organization'))->first();
+        // Nothing chosen yet (or not an id at all): PostgreSQL refuses to compare that with a uuid column.
+        $organizationId = (string) $request->query('organization');
+        $organization = Str::isUuid($organizationId) ? $this->activeOrganizations()->whereKey($organizationId)->first() : null;
         if ($organization === null) {
             return response()->json(['units' => []]);
         }

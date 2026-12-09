@@ -42,14 +42,14 @@ class LetterLookups
      */
     public function allOrganizations(): array
     {
-        return Organization::query()->where('status', 'active')->orderBy('name_en')->limit(1000)->get(['id', 'code', 'name_en', 'name_am'])
+        return Organization::query()->where('status', 'active')->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_am'])
             ->map(fn (Organization $o): array => ['id' => $o->id, 'code' => $o->code, 'name_en' => $o->name_en, 'name_am' => $o->name_am])->all();
     }
 
     /** @return list<array{id: string, code: string|null, name_en: string, name_am: string|null}> */
     public function units(string $organizationId): array
     {
-        return OrganizationUnit::query()->where('organization_id', $organizationId)->where('status', 'active')->orderBy('name_en')->limit(500)
+        return OrganizationUnit::query()->where('organization_id', $organizationId)->where('status', 'active')->orderBy('name_en')
             ->get(['id', 'code', 'name_en', 'name_am'])->map(fn (OrganizationUnit $u): array => ['id' => $u->id, 'code' => $u->code, 'name_en' => $u->name_en, 'name_am' => $u->name_am])->all();
     }
 

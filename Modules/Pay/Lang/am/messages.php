@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    'placement_after_floating' => 'ከተንሳፋፊነት በኋላ ከፍ ባለ የሥራ መደብ ላይ ተመድቧል።',
+    'placement_other_institution' => 'ከተንሳፋፊነት በኋላ በሌላ ተቋም ተመድቧል፤ ደመወዙ እንደተጠበቀ ነው፣ የሚከፍለውም ተቀባዩ ተቋም ነው።',
     'errors' => [
         'no_assignment' => 'ሠራተኛው የአሁኑ የሥራ ምደባ ስለሌለው ከፋይ ተቋም መሰየም አልተቻለም። እባክዎ የሰው ሀብት ጽሕፈት ቤትን ያነጋግሩ።',
         'scale_not_active' => 'በሥራ ላይ ያለ የደመወዝ ስኬል እርከን ብቻ ነው መመረጥ የሚችለው።',

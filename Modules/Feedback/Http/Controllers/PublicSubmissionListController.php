@@ -128,7 +128,6 @@ class PublicSubmissionListController extends Controller
         return OrganizationUnit::query()->withTrashed()
             ->where('organization_id', $organizationId)
             ->orderBy('name_en')
-            ->limit(500)
             ->get(['id', 'name_en', 'name_am'])
             ->map(fn (OrganizationUnit $unit): array => ['id' => (string) $unit->id, 'name_en' => (string) $unit->name_en, 'name_am' => $unit->name_am])
             ->all();

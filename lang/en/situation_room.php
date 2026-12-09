@@ -652,6 +652,26 @@ return [
             'tip_offs_unclassified_legacy' => 'Public Feedback › Tip-offs',
             'organizations_not_in_hierarchy' => 'Organization › Hierarchy versions',
         ],
+        'detail' => [
+            'intro' => 'The records this check counted. Open one by its name to correct it.',
+            'empty' => 'This check found no records.',
+            'total' => 'Total',
+            'not_recorded' => 'Not recorded',
+            'columns' => [
+                'employee' => 'Employee',
+                'employee_number' => 'Employee number',
+                'organization' => 'Institution',
+                'recorded_gender' => 'Recorded gender',
+                'recorded_birth_date' => 'Recorded birth date',
+                'position' => 'Position',
+                'code' => 'Position code',
+                'capacity' => 'Approved capacity',
+                'occupied' => 'Occupied',
+                'over' => 'Over capacity',
+                'reference_number' => 'Reference number',
+                'received_on' => 'Received on',
+            ],
+        ],
     ],
 
     'scope' => [

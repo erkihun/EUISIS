@@ -7,12 +7,11 @@ namespace App\Providers;
 use App\Backbone\Adapters\ApplicationAuditTrail;
 use App\Backbone\Adapters\CalendarWorkingDays;
 use App\Backbone\Adapters\ClosurePathOrganizationHierarchy;
-use App\Backbone\Adapters\EloquentInstitutionReportingLines;
-use App\Backbone\Contracts\InstitutionReportingLines;
 use App\Backbone\Adapters\DatabaseUserNotifier;
 use App\Backbone\Adapters\EloquentAccessScopeReader;
 use App\Backbone\Adapters\EloquentAssignmentContextReader;
 use App\Backbone\Adapters\EloquentEmployeeDirectory;
+use App\Backbone\Adapters\EloquentInstitutionReportingLines;
 use App\Backbone\Adapters\EloquentOrganizationDirectory;
 use App\Backbone\Adapters\EloquentOrganizationLookup;
 use App\Backbone\Adapters\EloquentPositionDirectory;
@@ -26,6 +25,8 @@ use App\Backbone\Contracts\AuditTrail;
 use App\Backbone\Contracts\EmployeeDirectory;
 use App\Backbone\Contracts\EmployeeFeedbackLinks;
 use App\Backbone\Contracts\EmployeeWorkWeek;
+use App\Backbone\Contracts\FloatingStatus;
+use App\Backbone\Contracts\InstitutionReportingLines;
 use App\Backbone\Contracts\OrganizationDirectory;
 use App\Backbone\Contracts\OrganizationHierarchy;
 use App\Backbone\Contracts\OrganizationLookup;
@@ -39,6 +40,7 @@ use App\Backbone\Observers\BackboneDomainEventObserver;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Services\Calendar\WorkWeekResolver;
+use App\Services\Floating\FloatingPeriods;
 use App\Services\ReportingLines\ReportingGraphRepository;
 use App\Services\ReportingLines\ReportingLineResolver;
 use Illuminate\Support\ServiceProvider;
@@ -70,6 +72,8 @@ class BackboneServiceProvider extends ServiceProvider
         ReportingGraphRepository::class => ReportingGraphRepository::class,
         // The reporting lines that cross from one institution to another (the /reporting-lines page).
         InstitutionReportingLines::class => EloquentInstitutionReportingLines::class,
+        // Who is floating on a day (ADR 0071): pay leaves allowances out, lists mark the employee.
+        FloatingStatus::class => FloatingPeriods::class,
         // Narrow facades for modules that hold references only (no Core model): scope and users by id,
         // organizations in batches, the working calendar, the audit log and notifications.
         AccessScopeReader::class => EloquentAccessScopeReader::class,

@@ -17,6 +17,7 @@ use App\Http\Controllers\Employee\EmployeeCourtPartiesController;
 use App\Http\Controllers\Employee\EmployeePortalController;
 use App\Http\Controllers\Employee\EmployeeReportingLineController;
 use App\Http\Controllers\Employee\EmployeeSelfServiceController;
+use App\Http\Controllers\Identity\FaydaVerificationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileDeviceController;
@@ -31,7 +32,9 @@ use App\Http\Controllers\Web\EmployeeController;
 use App\Http\Controllers\Web\EmployeeDuplicateController;
 use App\Http\Controllers\Web\EmployeeImportController;
 use App\Http\Controllers\Web\EmployeePortalReviewController;
+use App\Http\Controllers\Web\EmployeePositionCorrectionController;
 use App\Http\Controllers\Web\EntitlementController;
+use App\Http\Controllers\Web\FloatingEmployeeController;
 use App\Http\Controllers\Web\GradeLevelController;
 use App\Http\Controllers\Web\HierarchyVersionController;
 use App\Http\Controllers\Web\InstitutionOfficeController;
@@ -63,12 +66,14 @@ use App\Http\Controllers\Web\SituationRoom\SituationReportController;
 use App\Http\Controllers\Web\SituationRoom\SituationRoomController;
 use App\Http\Controllers\Web\SituationRoomActionController;
 use App\Http\Controllers\Web\SystemSettingController;
+use App\Http\Controllers\Web\TelegramLinkController;
 use App\Http\Controllers\Web\TypographyTestController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Controllers\Web\UserOrganizationScopeController;
 use App\Http\Controllers\Web\WorkingDaysController;
 use App\Http\Controllers\Web\WorkStructureController;
 use App\Http\Controllers\Web\WorkWeekController;
+use App\Services\SituationRoom\Analytics\DataQualityAnalytics;
 use App\Services\SituationRoom\SituationCategory;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RedirectController;
@@ -128,6 +133,7 @@ use Modules\Feedback\Http\Controllers\PublicSubmissionTrackingController;
 use Modules\Feedback\Http\Controllers\ServiceFeedbackController;
 use Modules\Feedback\Http\Controllers\ServiceSubmissionController;
 use Modules\Feedback\Http\Middleware\ThrottlePublicSubmissions;
+use Modules\IdCards\Application\Services\CardQrSigner;
 use Modules\IdCards\Domain\Models\IdCard;
 use Modules\IdCards\Http\Controllers\CardPrintBatchController;
 use Modules\IdCards\Http\Controllers\CardPrinterProfileController;
@@ -491,9 +497,9 @@ Route::middleware(['auth', 'force.password', 'admin.access'])->group(function ()
     Route::get('/my-portal/profile/photo', [EmployeeSelfServiceController::class, 'photo'])->name('employee.photo');
     Route::post('/my-portal/profile', [EmployeeSelfServiceController::class, 'update'])->middleware('throttle:30,1')->name('employee.profile.update');
     // Identity confirmed with Fayda (ADR 0058); both answer 404 while the connection is off.
-    Route::get('/my-portal/identity/fayda', [\App\Http\Controllers\Identity\FaydaVerificationController::class, 'start'])->middleware('throttle:10,10')->name('identity.fayda.start');
-    Route::get('/identity/fayda/callback', [\App\Http\Controllers\Identity\FaydaVerificationController::class, 'callback'])->middleware('throttle:20,10')->name('identity.fayda.callback');
-    Route::post('/my-portal/profile/contact',[EmployeeSelfServiceController::class, 'requestContact'])->middleware('throttle:3,10')->name('employee.contact.request');
+    Route::get('/my-portal/identity/fayda', [FaydaVerificationController::class, 'start'])->middleware('throttle:10,10')->name('identity.fayda.start');
+    Route::get('/identity/fayda/callback', [FaydaVerificationController::class, 'callback'])->middleware('throttle:20,10')->name('identity.fayda.callback');
+    Route::post('/my-portal/profile/contact', [EmployeeSelfServiceController::class, 'requestContact'])->middleware('throttle:3,10')->name('employee.contact.request');
     Route::post('/my-portal/profile/contact/confirm', [EmployeeSelfServiceController::class, 'confirmContact'])->middleware('throttle:10,10')->name('employee.contact.confirm');
     Route::post('/my-portal/requests', [EmployeeSelfServiceController::class, 'correction'])->middleware('throttle:10,60')->name('employee.corrections.store');
     Route::get('/my-portal/documents/{document}/download', [EmployeeSelfServiceController::class, 'document'])->whereUuid('document')->name('employee.documents.download');
@@ -585,9 +591,25 @@ Route::get('/id-checker', [PublicIdCheckerController::class, 'index'])
     ->middleware('throttle:30,1')
     ->name('id-checker.index');
 
+// Before the card route, which would read "offline" as a card reference.
+Route::get('/id-checker/offline', [PublicIdCheckerController::class, 'offline'])
+    ->middleware('throttle:30,1')
+    ->name('id-checker.offline');
+
 Route::get('/id-checker/{cardUuid}', [PublicIdCheckerController::class, 'show'])
     ->middleware('throttle:30,1')
     ->name('id-checker.show');
+
+// A signed QR (ADR 0067) ends in a signature segment; the page is the same.
+Route::get('/id-checker/{cardUuid}/{signature}', [PublicIdCheckerController::class, 'show'])
+    ->where('signature', CardQrSigner::SEGMENT_PATTERN)
+    ->middleware('throttle:30,1')
+    ->name('id-checker.show-signed');
+
+// Public keys for checking a card QR's signature without a network.
+Route::get('/.well-known/id-card-qr-keys.json', [PublicIdCheckerController::class, 'keys'])
+    ->middleware('throttle:30,1')
+    ->name('id-checker.keys');
 
 Route::post('/id-checker/{cardUuid}/send-otp', [PublicIdCheckerController::class, 'sendOtp'])
     ->middleware('throttle:id-checker-send-otp')
@@ -994,6 +1016,15 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
     Route::post('/positions/{position}/restore', [PositionController::class, 'restore'])->name('positions.restore');
     Route::post('/positions/{position}/unlock', [PositionController::class, 'unlock'])->name('positions.unlock');
     Route::post('/positions/{position}/lock', [PositionController::class, 'lock'])->name('positions.lock');
+    // Floating employees (ADR 0071): taken off a position by a structure change, not yet placed.
+    Route::get('/floating-employees', [FloatingEmployeeController::class, 'index'])->name('floating-employees.index');
+    Route::get('/floating-employees/create', [FloatingEmployeeController::class, 'create'])->name('floating-employees.create');
+    Route::post('/floating-employees', [FloatingEmployeeController::class, 'store'])->middleware('throttle:30,1')->name('floating-employees.store');
+    Route::get('/floating-employees/{period}/place', [FloatingEmployeeController::class, 'place'])->name('floating-employees.place');
+    Route::post('/floating-employees/{period}/place', [FloatingEmployeeController::class, 'storePlacement'])->middleware('throttle:30,1')->name('floating-employees.place.store');
+    // A placement made on the wrong position is corrected in place (ADR 0072).
+    Route::get('/employees/{employee}/correct-position', [EmployeePositionCorrectionController::class, 'create'])->name('employees.correct-position');
+    Route::post('/employees/{employee}/correct-position', [EmployeePositionCorrectionController::class, 'store'])->middleware('throttle:30,1')->name('employees.correct-position.store');
 
     // Reporting lines and supervisor resolution (ADR 0025, docs/reporting-lines.md). Each page re-checks
     // its permission, the organization scope and — for one employee — the reporting relationship.
@@ -1739,6 +1770,9 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access'])
         Route::post('/actions', [SituationRoomActionController::class, 'store'])->name('actions.store');
         Route::patch('/actions/{action}', [SituationRoomActionController::class, 'update'])->whereUuid('action')->name('actions.update');
 
+        Route::get('/data-quality/{check}', [SituationRoomController::class, 'dataQuality'])->middleware('can:situation_room.view')
+            ->whereIn('check', DataQualityAnalytics::CHECKS)->name('data-quality');
+
         Route::get('/area/{section}', [SituationRoomController::class, 'area'])->middleware('can:situation_room.view')
             ->whereIn('section', SituationCategory::AREAS)->name('area');
 
@@ -1890,9 +1924,9 @@ Route::middleware(['auth', 'force.password', 'admin.access'])->group(function ()
     Route::delete('/profile/devices', [ProfileDeviceController::class, 'destroyOthers'])->middleware('throttle:10,1')->name('profile.devices.destroy-others');
     Route::delete('/profile/devices/{session}', [ProfileDeviceController::class, 'destroy'])->middleware('throttle:10,1')->name('profile.devices.destroy');
     // Telegram notices (ADR 0060): the account's own link, never another person's.
-    Route::post('/profile/telegram/link', [\App\Http\Controllers\Web\TelegramLinkController::class, 'start'])->middleware('throttle:6,1')->name('profile.telegram.link');
-    Route::patch('/profile/telegram', [\App\Http\Controllers\Web\TelegramLinkController::class, 'update'])->middleware('throttle:20,1')->name('profile.telegram.update');
-    Route::delete('/profile/telegram', [\App\Http\Controllers\Web\TelegramLinkController::class, 'destroy'])->middleware('throttle:10,1')->name('profile.telegram.destroy');
+    Route::post('/profile/telegram/link', [TelegramLinkController::class, 'start'])->middleware('throttle:6,1')->name('profile.telegram.link');
+    Route::patch('/profile/telegram', [TelegramLinkController::class, 'update'])->middleware('throttle:20,1')->name('profile.telegram.update');
+    Route::delete('/profile/telegram', [TelegramLinkController::class, 'destroy'])->middleware('throttle:10,1')->name('profile.telegram.destroy');
 });
 
 // Typography check sheet for the PDF renderer (docs/ui-typography.md).

@@ -7,12 +7,14 @@ namespace App\Support\Rbac;
 use App\Support\Intelligence\IntelligenceRoles;
 use InvalidArgumentException;
 use Modules\Attendance\Contracts\Data\AttendanceRoles;
-use Modules\FaceVerification\Contracts\Data\FaceVerificationRoles;
 use Modules\Communication\Contracts\Data\CommunicationRoles;
 use Modules\DailyWork\Contracts\Data\DailyActivityRoles;
 use Modules\Discipline\Contracts\Data\DisciplineRoles;
+use Modules\FaceVerification\Contracts\Data\FaceVerificationRoles;
 use Modules\FieldWork\Contracts\Data\FieldWorkRoles;
 use Modules\Grievance\Contracts\Data\GrievanceRoles;
+use Modules\HrAudit\Contracts\Data\HrAuditRoles;
+use Modules\KnowledgeSharing\Contracts\Data\KnowledgeSharingRoles;
 use Modules\Leave\Contracts\Data\LeaveRoles;
 use Modules\Letters\Contracts\Data\LettersRoles;
 use Modules\Pay\Contracts\Data\PayRoles;
@@ -20,6 +22,7 @@ use Modules\Performance\Contracts\Data\PerformanceRoles;
 use Modules\PersonnelFiles\Contracts\Data\PersonnelFileRoles;
 use Modules\Reporting\Contracts\Data\ReportingRoles;
 use Modules\ServiceMonitoring\Contracts\Data\ServiceMonitoringRoles;
+use Modules\Training\Contracts\Data\TrainingRoles;
 use Modules\WorkExperience\Contracts\Data\WorkExperienceRoles;
 
 /**
@@ -261,7 +264,7 @@ final class DefaultRoleMatrix
                 'position-establishments.viewAny', 'position-establishments.view',
                 'grade-levels.viewAny', 'grade-levels.view',
                 ...self::CHANGE_REQUESTER,
-                'employees.viewAny', 'employees.view', 'employees.manage', 'employees.delete',
+                'employees.viewAny', 'employees.view', 'employees.manage', 'employees.delete', 'employees.viewFloating', 'employees.float', 'employees.correctPosition',
                 'employees.import.view', 'employees.import.upload', 'employees.import.confirm',
                 'id-cards.viewAny', 'id-cards.view', 'id-cards.submitRequest', 'id-cards.previewSvg', 'cards.view',
                 'transfers.viewAny', 'transfers.view', 'transfers.applications.view', 'transfers.applications.screen',
@@ -282,7 +285,9 @@ final class DefaultRoleMatrix
                 ...PayRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 'work_weeks.view', 'work_weeks.assign',
                 ...WorkExperienceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
+                ...KnowledgeSharingRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...PersonnelFileRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
+                ...HrAuditRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...AttendanceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...FaceVerificationRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
                 ...PerformanceRoles::ORGANIZATIONAL_ADMIN_PERMISSIONS,
@@ -298,7 +303,7 @@ final class DefaultRoleMatrix
                 'positions.viewAny', 'positions.view', 'grade-levels.viewAny', 'grade-levels.view',
                 'occupations.viewAny', 'occupations.view', 'occupations.create', 'occupations.update',
                 'isic-activities.viewAny', 'isic-activities.view',
-                'employees.viewAny', 'employees.view', 'employees.manage', 'employees.delete', 'employees.viewPii',
+                'employees.viewAny', 'employees.view', 'employees.manage', 'employees.delete', 'employees.viewFloating', 'employees.float', 'employees.correctPosition', 'employees.viewPii',
                 'employees.import.view', 'employees.import.upload', 'employees.import.confirm',
                 'id-cards.viewAny', 'id-cards.view', 'id-cards.submitRequest', 'id-cards.verifyRequest', 'id-cards.previewSvg', 'cards.view',
                 'entitlements.view', 'entitlements.viewAny', 'service-types.viewAny', 'service-types.view',
@@ -312,9 +317,12 @@ final class DefaultRoleMatrix
                 ...PayRoles::HR_PERMISSIONS,
                 'work_weeks.view', 'work_weeks.assign',
                 ...WorkExperienceRoles::HR_PERMISSIONS,
+                ...KnowledgeSharingRoles::EMPLOYEE_PERMISSIONS,
                 ...PersonnelFileRoles::HR_PERMISSIONS,
+                ...HrAuditRoles::HR_PERMISSIONS,
                 ...AttendanceRoles::HR_PERMISSIONS,
                 ...FaceVerificationRoles::HR_PERMISSIONS,
+                ...TrainingRoles::HR_PERMISSIONS,
                 ...PerformanceRoles::HR_PERMISSIONS,
                 ...PerformanceRoles::ASSESSMENT_HR_PERMISSIONS,
                 ...PerformanceRoles::ASSESSMENT_EXECUTION_HR_PERMISSIONS,
@@ -322,6 +330,19 @@ final class DefaultRoleMatrix
                 ...CommunicationRoles::HR_PERMISSIONS,
             ], 'Keeps employee records, imports, card requests and transfer paperwork within scope. The only default role that sees employee personal identifiers (employees.viewPii).',
                 'በወሰኑ ውስጥ የሠራተኛ መዝገቦችን፣ ማስገባቶችን፣ የመታወቂያ ጥያቄዎችን እና የዝውውር ሰነዶችን ይይዛል። የሠራተኞችን የግል መለያ የሚያይ ብቸኛው ነባሪ ሚና።'),
+
+            // ── Training (ADR 0069): the city's training unit, the one body that plans and gives training ─
+            TrainingRoles::COORDINATOR_ROLE => self::role(self::SCOPE_GLOBAL, TrainingRoles::COORDINATOR_PERMISSIONS,
+                'The city\'s training unit: opens the needs rounds, decides on the needs of every institution, keeps the yearly training plan, schedules trainings, confirms participants and records results.',
+                'የከተማው የሥልጠና ክፍል፡ የፍላጎት መሰብሰቢያ ዙር ይከፍታል፣ በሁሉም ተቋማት ፍላጎት ላይ ይወስናል፣ ዓመታዊ የሥልጠና ዕቅዱን ይይዛል፣ ሥልጠና ያወጣል፣ ተሳታፊዎችን ያረጋግጣል፣ ውጤት ይመዘግባል።'),
+
+            // ── Human resource audit (ADR 0070): the audit unit of the structure; the role opens nothing outside that unit ─
+            HrAuditRoles::AUDITOR_ROLE => self::role(self::SCOPE_SCOPED, ['dashboard.view', ...HrAuditRoles::AUDITOR_PERMISSIONS],
+                'An auditor of the audit work unit: works on the audits whose team they are on, records the checklist, reviews sampled employee records, writes findings and confirms corrections. Opens nothing unless placed in the audit unit.',
+                'የኦዲት የሥራ ክፍሉ ኦዲተር፤ በቡድኑ ውስጥ በተመደበባቸው ኦዲቶች ላይ ይሠራል፣ የፍተሻ ዝርዝሩን ይመዘግባል፣ በናሙና የተመረጡ የሠራተኛ መረጃዎችን ይመረምራል፣ ግኝቶችን ይጽፋል እና እርምቶችን ያረጋግጣል። በኦዲት የሥራ ክፍሉ ካልተመደበ ምንም አይከፍትም።'),
+            HrAuditRoles::HEAD_ROLE => self::role(self::SCOPE_SCOPED, ['dashboard.view', ...HrAuditRoles::HEAD_PERMISSIONS],
+                'The head of the audit work unit: keeps the yearly audit plan, opens audits and names their teams, closes audits, runs the automatic checks and keeps the audit settings and the checklist.',
+                'የኦዲት የሥራ ክፍሉ ኃላፊ፤ ዓመታዊ የኦዲት ዕቅዱን ይይዛል፣ ኦዲቶችን ይከፍታል እና ቡድናቸውን ይሰይማል፣ ኦዲቶችን ይዘጋል፣ አውቶማቲክ ፍተሻዎችን ያስኬዳል እንዲሁም የኦዲት ቅንብሮችን እና የፍተሻ ዝርዝሩን ይይዛል።'),
 
             // ── Personnel files (ADR 0059): an institution's records unit ≠ the city's central archive ─
             PersonnelFileRoles::RECORDS_ROLE => self::role(self::SCOPE_SCOPED, ['dashboard.view', 'employees.viewAny', 'employees.view', ...PersonnelFileRoles::RECORDS_PERMISSIONS],
@@ -431,7 +452,7 @@ final class DefaultRoleMatrix
                 'organization-units.viewAny', 'organization-units.view', 'organization-units.create', 'organization-units.update',
                 'organization-units.archive', 'organization-units.restore', 'organization-units.manageHierarchy',
                 'organization-units.delete', 'organization-units.viewDeleted', 'organization-units.export',
-                'positions.viewAny', 'positions.view', 'positions.create', 'positions.update', 'positions.move', 'positions.unlock',
+                'positions.viewAny', 'positions.view', 'positions.create', 'positions.update', 'positions.move', 'positions.unlock', 'employees.viewFloating', 'employees.float',
                 'positions.archive', 'positions.restore', 'positions.delete', 'positions.viewDeleted', 'positions.export',
                 'position-establishments.viewAny', 'position-establishments.view', 'position-establishments.create',
                 'position-establishments.update', 'position-establishments.archive', 'position-establishments.restore',
@@ -577,6 +598,13 @@ final class DefaultRoleMatrix
                 'dashboard.view', 'recycle-bin.view', 'recycle-bin.viewDetails', 'recycle-bin.restore',
             ], 'Reviews soft-deleted records across modules and restores them. Permanent deletion stays with the administrators.',
                 'በሞጁሎች ውስጥ ለጊዜው የተሰረዙ መዝገቦችን ይገመግማል እና ይመልሳል። ዘላቂ መሰረዝ የአስተዳዳሪዎች ሆኖ ይቀራል።'),
+            // Knowledge sharing (ADR 0068): the central institution's two roles. Global, because shared knowledge is city-wide.
+            KnowledgeSharingRoles::REVIEWER_ROLE => self::role(self::SCOPE_GLOBAL, ['dashboard.view', ...KnowledgeSharingRoles::REVIEWER_PERMISSIONS],
+                'For the central institution: reads the knowledge employees and institutions send for review and approves it, sends it back or refuses it. Never reviews their own.',
+                'ለማዕከላዊው ተቋም፦ ሠራተኞችና ተቋማት ለግምገማ የላኩትን እውቀት አንብቦ ያጸድቃል፣ ይመልሳል ወይም ውድቅ ያደርጋል። የራሱን አይገመግምም።'),
+            KnowledgeSharingRoles::ADMINISTRATOR_ROLE => self::role(self::SCOPE_GLOBAL, ['dashboard.view', ...KnowledgeSharingRoles::ADMINISTRATOR_PERMISSIONS],
+                'For the central institution: reviews shared knowledge, takes published knowledge down or puts it back, answers readers\' reports, and keeps the categories and the review time limit.',
+                'ለማዕከላዊው ተቋም፦ የተጋራ እውቀትን ይገመግማል፣ የወጣ እውቀትን ያነሳል ወይም ይመልሳል፣ የአንባቢዎችን ጥቆማ ይመልሳል፣ ምድቦችን እና የግምገማ ቀነ ገደብን ያስተካክላል።'),
             'Help Desk Agent' => self::role(self::SCOPE_GLOBAL, [
                 'dashboard.view', 'support-tickets.view-all', 'support-tickets.manage',
             ], 'Works the help desk: opens every support ticket with its safe diagnostic context, changes status, assigns it and adds notes. Every change is audited.',
@@ -611,7 +639,7 @@ final class DefaultRoleMatrix
                 'የተገመገሙ የመልሶ ማግኛ ጥያቄዎችን ያጸድቃል፣ የምትኬ ፖሊሲውን ይይዛል። መጠየቅ ወይም መገምገም አይችልም።'),
 
             // ── Employee self-service, teams and performance ─────────────────
-            DailyActivityRoles::EMPLOYEE_ROLE => self::role(self::SCOPE_SCOPED, [...DailyActivityRoles::EMPLOYEE_PERMISSIONS, ...FieldWorkRoles::EMPLOYEE_PERMISSIONS, ...LeaveRoles::EMPLOYEE_PERMISSIONS, ...PayRoles::EMPLOYEE_PERMISSIONS, ...WorkExperienceRoles::EMPLOYEE_PERMISSIONS, ...AttendanceRoles::EMPLOYEE_PERMISSIONS, ...FaceVerificationRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::EMPLOYEE_PERMISSIONS, ...GrievanceRoles::EMPLOYEE_PERMISSIONS, ...DisciplineRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::ASSESSMENT_EVALUATOR_PERMISSIONS, ...CommunicationRoles::EMPLOYEE_PERMISSIONS, ...self::EMPLOYEE_SELF_SERVICE],
+            DailyActivityRoles::EMPLOYEE_ROLE => self::role(self::SCOPE_SCOPED, [...DailyActivityRoles::EMPLOYEE_PERMISSIONS, ...FieldWorkRoles::EMPLOYEE_PERMISSIONS, ...LeaveRoles::EMPLOYEE_PERMISSIONS, ...PayRoles::EMPLOYEE_PERMISSIONS, ...WorkExperienceRoles::EMPLOYEE_PERMISSIONS, ...KnowledgeSharingRoles::EMPLOYEE_PERMISSIONS, ...AttendanceRoles::EMPLOYEE_PERMISSIONS, ...FaceVerificationRoles::EMPLOYEE_PERMISSIONS, ...TrainingRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::EMPLOYEE_PERMISSIONS, ...GrievanceRoles::EMPLOYEE_PERMISSIONS, ...DisciplineRoles::EMPLOYEE_PERMISSIONS, ...PerformanceRoles::ASSESSMENT_EVALUATOR_PERMISSIONS, ...CommunicationRoles::EMPLOYEE_PERMISSIONS, ...self::EMPLOYEE_SELF_SERVICE],
                 'Self-service for the signed-in employee only: own daily activity, own field work requests and GPS check-in/out, own performance agreement, reviews and appeals, own transfer and vacancy applications. My Portal pages are tied to the linked employee record, not to extra permissions.',
                 'ለገባው ሠራተኛ ብቻ የራስ አገልግሎት፡ የራሱ ዕለታዊ እንቅስቃሴ፣ የመስክ ሥራ ጥያቄ፣ የአፈጻጸም ስምምነት፣ ግምገማዎች እና ይግባኞች፣ የራሱ የዝውውር እና የክፍት የሥራ መደብ ማመልከቻዎች።'),
             // ── Communication oversight: who asks for investigation access never approves it ─
@@ -1018,7 +1046,10 @@ final class DefaultRoleMatrix
         'Public Service Bureau Admin' => 'የሲቪል ሰርቪስ ቢሮ አስተዳዳሪ',
         'Organizational Admin' => 'የተቋም አስተዳዳሪ',
         'HR Officer' => 'የሰው ሀብት ባለሙያ',
+        'Training Coordinator' => 'የሥልጠና አስተባባሪ',
         'Personnel Records Officer' => 'የሠራተኛ ማህደር ባለሙያ',
+        'HR Auditor' => 'የሰው ሀብት ኦዲተር',
+        'HR Audit Head' => 'የሰው ሀብት ኦዲት ኃላፊ',
         'Central Records Officer' => 'የማዕከላዊ ሪከርድና ማህደር ባለሙያ',
         'Transfer Vacancy Officer' => 'የዝውውር ክፍት ቦታ ባለሙያ',
         'Transfer Approver' => 'የዝውውር አጽዳቂ',
@@ -1127,6 +1158,8 @@ final class DefaultRoleMatrix
         'Workflow Policy Administrator' => 'የሥራ ፍሰት ፖሊሲ አስተዳዳሪ',
         'Recycle Bin Manager' => 'የመጣያ ቅርጫት አስተዳዳሪ',
         'Help Desk Agent' => 'የእርዳታ ዴስክ ወኪል',
+        'Knowledge Reviewer' => 'የእውቀት ገምጋሚ',
+        'Knowledge Administrator' => 'የእውቀት ማጋሪያ አስተዳዳሪ',
         'Platform Operations Engineer' => 'የመድረክ ኦፕሬሽን መሐንዲስ',
         'Backup Operator' => 'የመጠባበቂያ ቅጂ ኦፕሬተር',
         'Recovery Requester' => 'የመልሶ ማግኛ ጠያቂ',

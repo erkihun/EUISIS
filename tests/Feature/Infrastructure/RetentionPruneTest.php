@@ -164,7 +164,7 @@ it('reports every class with its state and row count', function (): void {
     retentionAudit('-10 days');
 
     $this->artisan('data:retention-report')
-        ->expectsOutputToContain('12 class(es) await the retention decision')
+        ->expectsOutputToContain('15 class(es) await the retention decision')
         ->assertSuccessful();
 });
 

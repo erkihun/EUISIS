@@ -74,8 +74,8 @@ class AssessmentOversightAdminController extends Controller
             'participants' => $cycle->organizations()->with('organization:id,code,name_en,name_am')->orderBy('status')->get()
                 ->map(fn ($row): array => [...$row->only(['id', 'organization_id', 'status', 'submission_status', 'exclusion_reason']), 'organization' => $row->organization?->only(['id', 'code', 'name_en', 'name_am'])])->all(),
             'organizations' => Organization::query()->whereNotIn('id', $cycle->organizations()->where('status', 'included')->select('organization_id'))
-                ->when($search, fn ($q, $v) => $q->where(fn ($w) => $w->where('name_en', 'like', "%{$v}%")->orWhere('name_am', 'like', "%{$v}%")->orWhere('code', 'like', "%{$v}%")))
-                ->orderBy('name_en')->limit(50)->get(['id', 'code', 'name_en', 'name_am']),
+                ->when($search, fn ($q, $v) => $q->where(fn ($w) => $w->where('name_en', ci_like_operator(), "%{$v}%")->orWhere('name_am', ci_like_operator(), "%{$v}%")->orWhere('code', ci_like_operator(), "%{$v}%")))
+                ->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_am']),
             'eligibility' => [
                 'eligible' => $cycle->eligibility()->where('eligibility_status', 'eligible')->count(),
                 'excluded' => $cycle->eligibility()->where('eligibility_status', 'excluded')->count(),

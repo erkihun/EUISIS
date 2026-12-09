@@ -84,6 +84,7 @@ const navigation = {
     myApplications: 'ማመልከቻዎቼ',
     positions: 'የሥራ መደቦች',
     newJobPositionsStatus: 'የሥራ መደቦች ሁኔታ',
+    floatingEmployees: 'ተንሳፋፊ ሠራተኞች',
     gradeLevels: 'የሥራ ደረጃዎች',
     occupations: 'የሙያ ምድቦች (ISCO)',
     isicActivities: 'የኢኮኖሚ ዘርፍ ምደባ',

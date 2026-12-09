@@ -20,6 +20,7 @@ use App\Http\Requests\MovePositionRequest;
 use App\Http\Requests\StorePositionRequest;
 use App\Http\Requests\UpdatePositionRequest;
 use App\Http\Resources\PositionResource;
+use App\Models\EmployeeFloatingPeriod;
 use App\Models\GradeLevel;
 use App\Models\Occupation;
 use App\Models\Organization;
@@ -29,8 +30,10 @@ use App\Models\PositionEstablishment;
 use App\Models\PositionService;
 use App\Models\User;
 use App\Services\CodeGeneration\PositionCodeContextResolver;
+use App\Services\Floating\FloatingPeriods;
 use App\Services\Hierarchy\StructureTree;
 use App\Services\OrganizationScope\OrganizationScopeService;
+use App\Services\Positions\PositionCapacityService;
 use App\Services\Positions\PositionLockService;
 use App\Support\Database\SqlText;
 use Illuminate\Database\Eloquent\Builder;
@@ -975,7 +978,31 @@ class PositionController extends Controller
             'historicalPerformancePlans' => $plans['historical'],
             'canViewPerformancePlans' => $plans['can_view'],
             'canViewPositionServices' => $canViewServices,
+            // Floating employees come first when the position is filled; shown, never enforced (ADR 0071).
+            'floatingCandidates' => $user->can('employees.viewFloating') ? $this->floatingCandidates($position) : [],
+            'canPlaceFloating' => $user->can('employees.float'),
         ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function floatingCandidates(Position $position): array
+    {
+        $capacity = app(PositionCapacityService::class);
+        if (! $position->is_active || ! $capacity->hasFreeSlot((string) $position->getKey())) {
+            return [];
+        }
+
+        return app(FloatingPeriods::class)->candidatesFor($position)
+            ->map(fn (EmployeeFloatingPeriod $period): array => [
+                'id' => (string) $period->id,
+                'employee_number' => $period->employee?->employee_number,
+                'name_en' => $period->employee?->fullNameEn(),
+                'name_am' => $period->employee?->fullNameAm(),
+                'from_title_en' => $period->fromPosition?->title_en,
+                'from_title_am' => $period->fromPosition?->title_am,
+                'grade_level' => $period->fromPosition?->grade_level,
+                'started_on' => $period->started_on->toDateString(),
+            ])->all();
     }
 
     public function move(Position $position): Response

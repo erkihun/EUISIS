@@ -39,6 +39,10 @@ class OrganizationScopeService
     /** @var array<string, Collection> */
     private array $requestCache = [];
 
+    private ?string $publishedVersionId = null;
+
+    private bool $publishedVersionResolved = false;
+
     /** @var WeakMap<User, array{0: WeakReference, 1: bool}>|null */
     private static ?WeakMap $scopeRecords = null;
 
@@ -408,6 +412,8 @@ class OrganizationScopeService
 
     public function clearCache(?User $user = null): void
     {
+        $this->publishedVersionResolved = false;
+
         if ($user !== null) {
             if (self::$scopeRecords !== null) {
                 unset(self::$scopeRecords[$user]);
@@ -420,6 +426,7 @@ class OrganizationScopeService
             }
         } else {
             $this->requestCache = [];
+            $this->publishedVersionResolved = false;
             self::$scopeRecords = null;
         }
     }
@@ -789,9 +796,15 @@ class OrganizationScopeService
 
     private function resolvePublishedVersionId(): ?string
     {
-        return HierarchyVersion::query()
-            ->where('status', HierarchyVersionStatus::Published->value)
-            ->latest('approval_date')
-            ->value('id');
+        if (! $this->publishedVersionResolved) {
+            $value = HierarchyVersion::query()
+                ->where('status', HierarchyVersionStatus::Published->value)
+                ->latest('approval_date')
+                ->value('id');
+            $this->publishedVersionId = $value === null ? null : (string) $value;
+            $this->publishedVersionResolved = true;
+        }
+
+        return $this->publishedVersionId;
     }
 }

@@ -31,7 +31,7 @@ class HearingController extends Controller
             ->select('h.*', 'c.case_number', 'c.title', 'creator.name as creator_name')
             ->leftJoin('court_cases as c', 'c.id', '=', 'h.case_id')
             ->leftJoin('court_staff as creator', 'creator.id', '=', 'h.created_by_user_id')
-            ->when($caseNumber !== '', fn ($query) => $query->where('c.case_number', 'like', '%'.$caseNumber.'%'))
+            ->when($caseNumber !== '', fn ($query) => $query->where('c.case_number', ci_like_operator(), '%'.$caseNumber.'%'))
             ->when($hearingDate !== '', fn ($query) => $query->whereDate('h.hearing_at', $hearingDate))
             ->orderByDesc('h.hearing_at')
             ->paginate(20)

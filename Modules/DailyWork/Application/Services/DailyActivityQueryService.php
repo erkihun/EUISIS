@@ -214,7 +214,6 @@ class DailyActivityQueryService
                 ->orWhereIn('id', OrganizationUnit::query()->whereIn('id', $coverage->unitIds)->select('organization_id'))
                 ->orWhereIn('id', EmployeeAssignment::query()->whereIn('employee_id', $coverage->employeeIds)->where('is_current', true)->select('organization_id'))))
             ->orderBy('name_en')
-            ->limit(500)
             ->get(['id', 'name_en', 'name_am']);
 
         $organizationId ??= $organizations->count() === 1 ? (string) $organizations->first()->id : null;

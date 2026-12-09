@@ -44,3 +44,12 @@ export type SelfServiceCard = {
     changed_field_keys?: string[];
     snapshot_available: boolean;
 };
+
+/** The holder's own card as pictures; sent only to the My ID Card page. */
+export type SelfServiceDigitalCard = {
+    card_number: string;
+    orientation: 'landscape' | 'portrait';
+    front_image: string;
+    back_image: string;
+    qr_image: string;
+};

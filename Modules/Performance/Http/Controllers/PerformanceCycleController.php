@@ -45,7 +45,7 @@ class PerformanceCycleController extends PerformanceController
                 'next' => PerformanceCycleService::nextStatuses($c),
             ]),
             'statuses' => CycleStatus::values(),
-            'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->limit(200)->get(['id', 'name_en', 'name_am'])->toArray(),
+            'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->get(['id', 'name_en', 'name_am'])->toArray(),
             'canCreateGlobal' => $user->hasAnyRole(['Super Admin', 'City Admin', 'System Admin']),
             'can' => [
                 'create' => $user->can('performance_cycles.create'),

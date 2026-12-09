@@ -47,7 +47,7 @@ final class QrPayloadSecurityValidator
      */
     public function assertSafe(string $payload): void
     {
-        $trimmed = trim($payload);
+        $trimmed = $this->withoutSignature(trim($payload));
 
         // A JSON object is the classic way employee data ends up in a QR.
         if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
@@ -72,6 +72,17 @@ final class QrPayloadSecurityValidator
                 throw QrPayloadContainsPiiException::forbiddenField($key);
             }
         }
+    }
+
+    /**
+     * A card QR may end in a signature segment (ADR 0067). It is fixed-length
+     * random-looking base64url, so it cannot carry a readable value, yet by
+     * chance it can spell a field name or a short employee value. It is set
+     * aside here and everything before it is checked as usual.
+     */
+    private function withoutSignature(string $payload): string
+    {
+        return preg_replace('#/'.CardQrSigner::SEGMENT_PATTERN.'$#D', '', $payload) ?? $payload;
     }
 
     /**
@@ -152,7 +163,7 @@ final class QrPayloadSecurityValidator
             $card->card_number,
         ], static fn ($value): bool => is_string($value) && mb_strlen(trim($value)) >= 3);
 
-        $lower = mb_strtolower($payload);
+        $lower = mb_strtolower($this->withoutSignature(trim($payload)));
 
         foreach ($sensitive as $value) {
             if (str_contains($lower, mb_strtolower(trim((string) $value)))) {

@@ -37,7 +37,7 @@ class SettingsController extends Controller
             ->when($allowed !== null, fn (Builder $q) => $q->whereIn('id', $allowed))
             ->when($search !== '', function (Builder $q) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn (Builder $w) => $w->where('name_am', 'like', $like)->orWhere('name_en', 'like', $like));
+                $q->where(fn (Builder $w) => $w->where('name_am', ci_like_operator(), $like)->orWhere('name_en', ci_like_operator(), $like));
             })
             ->orderBy('name_am')->orderBy('id')
             ->paginate(25)->withQueryString();

@@ -58,7 +58,7 @@ final class ParticipantController extends Controller
                 ->map(fn (Participant $p): array => ['id' => $p->id, 'name_en' => $p->organization?->name_en, 'name_am' => $p->organization?->name_am])->all(),
             'organizations' => $manage ? Organization::query()->where('status', 'active')
                 ->whereNotIn('id', Participant::query()->whereNull('active_to')->select('organization_id'))
-                ->orderBy('name_en')->limit(1000)->get(['id', 'name_en', 'name_am'])
+                ->orderBy('name_en')->get(['id', 'name_en', 'name_am'])
                 ->map(fn (Organization $o): array => ['id' => $o->id, 'name_en' => $o->name_en, 'name_am' => $o->name_am])->all() : [],
             'support_candidates' => $manage ? User::query()->where('status', 'active')
                 ->whereHas('roles.permissions', fn ($q) => $q->where('name', 'service_monitoring.support.respond'))

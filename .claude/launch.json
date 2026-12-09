@@ -12,6 +12,12 @@
             "port": 8123
         },
         {
+            "name": "manual-scratch",
+            "runtimeExecutable": "cmd",
+            "runtimeArgs": ["/c", "set DB_DATABASE=agelgay_manual_scratch&& set CACHE_STORE=array&& set APP_LOCALE=am&& set MAIL_MAILER=log&& set QUEUE_CONNECTION=sync&& php artisan serve --port=8127"],
+            "port": 8127
+        },
+        {
             "name": "court-ms",
             "runtimeExecutable": "php",
             "runtimeArgs": ["../court-ms/artisan", "serve", "--port=8200"],

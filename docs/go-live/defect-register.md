@@ -40,7 +40,7 @@ wrong identity or card, or cannot be recovered.
 | ID | Issue | Severity | Workaround | Owner | Target |
 | --- | --- | --- | --- | --- | --- |
 | K-01 | `DesignImportTest` can fail in a parallel test run (passes alone) | LOW | rerun alone | Technical Custodian | next test-infrastructure work |
-| K-02 | Some tests fail only on MySQL/MariaDB (see technical-debt TD-6) | MEDIUM | live host runs MySQL: run the affected suites on MariaDB before each release | Technical Custodian | before go-live |
+| K-02 | Some tests fail only on MySQL/MariaDB (see technical-debt TD-6) | CLOSED 2026-12-09 | the whole suite runs on MySQL 8 and on PostgreSQL 16 in CI and is a release gate (ADR 0066, docs/architecture/dual-database.md) | Technical Custodian | done |
 | K-03 | About 190 service-module files still read Golden Path models directly (frozen by `ServiceModuleCoreDependencyTest`) | LOW | the ratchet stops growth | Enterprise Architect | module by module |
 | K-04 | No web screen for break-glass elevation (`access:elevate` is command-line) | LOW | operations run the command | Information Security Lead | when requested |
 | K-05 | The breached-password check fails closed for privileged accounts when the lookup service is unreachable (local PHP had no CA bundle) | MEDIUM | live host: confirm `curl.cainfo`/`openssl.cafile` point to a CA bundle, or switch the check off only for an air-gapped install (System Settings) | Technical Custodian | before go-live |

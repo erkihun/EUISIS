@@ -13,13 +13,14 @@ interface Props {
     payEmployee: EmployeeRef | null;
     payCurrent: PayRecordRow | null;
     payEstimate: PayEstimate | null;
+    payAllowancesSuspended?: boolean;
     payRecords: PayRecordRow[];
     payAllowances: PayAllowanceRow[];
     today: string;
 }
 
 /** My Portal > My pay: the signed-in employee's own salary, allowances and monthly figure. */
-export default function MyPay({ hasEmployee, payCurrent, payEstimate, payRecords, payAllowances, today }: Props): JSX.Element {
+export default function MyPay({ hasEmployee, payCurrent, payEstimate, payAllowancesSuspended, payRecords, payAllowances, today }: Props): JSX.Element {
     const { pt, money, name } = usePay();
 
     return (
@@ -30,6 +31,7 @@ export default function MyPay({ hasEmployee, payCurrent, payEstimate, payRecords
                 {!hasEmployee &&<Notice tone="warning">{pt('my.noEmployee')}</Notice>}
                 {hasEmployee && !payCurrent && <Notice tone="info">{pt('my.noPay')}</Notice>}
                 {payEstimate && !payEstimate.rates_set && <Notice tone="warning">{pt('common.ratesMissing')}</Notice>}
+                {payAllowancesSuspended && <Notice tone="info">{pt('common.allowancesSuspended')}</Notice>}
                 {payCurrent && (
                     <div className="grid gap-4 lg:grid-cols-2">
                         <section className={cx(panelCls, 'p-4')} aria-label={pt('employee.current')}>

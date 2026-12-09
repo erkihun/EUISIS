@@ -75,7 +75,7 @@ class PerformancePlanController extends PerformanceController
                 ->where('status', PlanStatus::Published->value)->whereIn('plan_type', [PlanType::Organization->value, PlanType::Unit->value])
                 ->with(['organizationUnit:id,name_en,name_am'])->limit(200)->get()
                 ->map(fn ($p) => ['id' => $p->getKey(), 'title' => $p->title, 'type' => $p->plan_type->value, 'cycle_id' => $p->cycle_id, 'organization_id' => $p->organization_id, 'unit' => $p->organizationUnit?->name_en]),
-            'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->limit(200)->get(['id', 'name_en', 'name_am'])->toArray(),
+            'organizations' => $this->scope->applyOrganizationScope(Organization::query(), $user, 'id')->orderBy('name_en')->get(['id', 'name_en', 'name_am'])->toArray(),
             'can' => ['create' => $user->can('performance_plans.create')],
         ]);
     }

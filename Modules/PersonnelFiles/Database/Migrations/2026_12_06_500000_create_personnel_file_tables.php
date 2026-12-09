@@ -76,7 +76,10 @@ return new class extends Migration
         });
 
         Schema::create('personnel_file_documents', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
+            $table->uuid('id');
+            // Declared before this table's own foreign keys: PostgreSQL adds a
+            // fluent ->primary() after them, and a self-reference then has no key.
+            $table->primary('id');
             $table->foreignUuid('personnel_file_id')->constrained('personnel_files')->restrictOnDelete();
             $table->foreignUuid('document_type_id')->constrained('personnel_file_document_types')->restrictOnDelete();
             $table->string('title', 255)->nullable();

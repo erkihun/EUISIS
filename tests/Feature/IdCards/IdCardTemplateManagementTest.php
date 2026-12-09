@@ -314,7 +314,8 @@ it('saves a style for every text role on both sides', function (): void {
     $this->post(route('id-card-templates.store'), templatePayload(['text_style_config' => $config]))
         ->assertSessionHasNoErrors();
 
-    expect(IdCardTemplate::query()->sole()->text_style_config)->toBe($config);
+    // toEqual, not toBe: MySQL returns a JSON object with its keys re-sorted.
+    expect(IdCardTemplate::query()->sole()->text_style_config)->toEqual($config);
 
     // The edit page hands every saved role back to the form.
     $this->get(route('id-card-templates.index'))->assertOk()->assertInertia(fn (Assert $page) => $page

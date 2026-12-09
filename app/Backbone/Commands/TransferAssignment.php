@@ -7,6 +7,8 @@ namespace App\Backbone\Commands;
 use App\Enums\AssignmentStatus;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
+use App\Models\EmployeeFloatingPeriod;
+use App\Services\Floating\FloatingPeriods;
 use App\Services\Integration\Events\TransferEvents;
 use App\Services\Positions\PositionLockService;
 use Carbon\CarbonInterface;
@@ -87,6 +89,10 @@ final readonly class TransferAssignment
         // The position left behind is vacant and locks again.
         if ($current->position_id !== null && (string) $current->position_id !== (string) $next->position_id) {
             $this->locks->settle((string) $current->position_id);
+        }
+        // A floating employee who gets a position is no longer floating (ADR 0071).
+        if ($next->position_id !== null) {
+            app(FloatingPeriods::class)->closeFor((string) $employee->getKey(), EmployeeFloatingPeriod::END_PLACED, $effectiveDate, $next);
         }
 
         return $next;

@@ -34,7 +34,7 @@ final class TemplateController extends Controller
         $this->authorize('viewAny', LetterTemplate::class);
         $user = $request->user();
         $templates = $this->access->scopeTemplates(LetterTemplate::query(), $user)->with('owner:id,code,name_en,name_am')
-            ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('code', 'like', '%'.$request->string('q').'%')->orWhere('title_en', 'like', '%'.$request->string('q').'%')->orWhere('title_am', 'like', '%'.$request->string('q').'%')))
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('code', ci_like_operator(), '%'.$request->string('q').'%')->orWhere('title_en', ci_like_operator(), '%'.$request->string('q').'%')->orWhere('title_am', ci_like_operator(), '%'.$request->string('q').'%')))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->orderByRaw('owner_organization_id is null desc')->orderBy('title_en')->paginate(25)->withQueryString()
             ->through(fn (LetterTemplate $t): array => $this->row($t));

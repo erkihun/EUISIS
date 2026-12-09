@@ -1,6 +1,7 @@
 import PortalPage from '@/Components/employees/portal/PortalPage';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import CardStatusBadge from '@/Components/IdCards/CardStatusBadge';
+import DigitalIdCard from '@/Components/employees/portal/DigitalIdCard';
 import StatusBadge from '@/Components/StatusBadge';
 import InfoList from '@/Components/employees/portal/InfoList';
 import ProfileSection from '@/Components/employees/portal/ProfileSection';
@@ -11,7 +12,7 @@ import TelegramCard, { type TelegramState } from '@/Components/telegram/Telegram
 import { useLocale } from '@/hooks/useLocale';
 import { usePortalLabels, type BilingualLabels } from '@/Components/employees/portal/labels';
 import { Block, FieldErrors, inputCls, labelCls, linkBtn, panelCls, primaryBtn } from '@/Components/employees/portal/ui';
-import type { FieldPolicy, SelfServiceCard, SelfServiceProfile } from '@/Components/employees/portal/types';
+import type { FieldPolicy, SelfServiceCard, SelfServiceDigitalCard, SelfServiceProfile } from '@/Components/employees/portal/types';
 import { Link, router, useForm } from '@inertiajs/react';
 import type { JSX, ReactNode } from 'react';
 
@@ -21,6 +22,7 @@ type Props = {
     labels: BilingualLabels;
     field_policy: FieldPolicy;
     card: SelfServiceCard | null;
+    digital_card?: SelfServiceDigitalCard | null;
     documents: { id: string; type: string; created_at: string }[];
     corrections: { id: string; field: string; field_key?: string; status: string; created_at: string }[];
     notifications: { id: string; title: string; message: string; read: boolean; created_at: string }[];
@@ -54,7 +56,7 @@ function ProfileCommittees({ memberships }: { memberships: CommitteeMembership[]
     );
 }
 
-export default function SelfService({ section, profile, labels, field_policy, card, documents, corrections, notifications, correction_fields, account, committee_memberships = [], national_identity = null, telegram = null }: Props): JSX.Element {
+export default function SelfService({ section, profile, labels, field_policy, card, digital_card = null, documents, corrections, notifications, correction_fields, account, committee_memberships = [], national_identity = null, telegram = null }: Props): JSX.Element {
     const { l, pick } = usePortalLabels(labels);
     const title = l(section);
     const printed = (field: string) => Boolean(field_policy[field]?.card_visible);
@@ -78,7 +80,7 @@ export default function SelfService({ section, profile, labels, field_policy, ca
             content = <OfficialSection section={section} profile={profile} printed={printed} l={l} pick={pick} />;
             break;
         case 'id-card':
-            content = <IdCardSection card={card} l={l} />;
+            content = <IdCardSection card={card} digitalCard={digital_card} l={l} />;
             break;
         case 'documents':
             content = <DocumentsSection documents={documents} l={l} />;
@@ -143,7 +145,7 @@ function OfficialSection({ section, profile, printed, l, pick }: {
     );
 }
 
-function IdCardSection({ card, l }: { card: SelfServiceCard | null; l: Translate }) {
+function IdCardSection({ card, digitalCard, l }: { card: SelfServiceCard | null; digitalCard: SelfServiceDigitalCard | null; l: Translate }) {
     if (!card) {
         return <p className={`${panelCls} p-4 text-sm text-gray-600 dark:text-slate-300`}>{l('no_card')}</p>;
     }
@@ -162,6 +164,10 @@ function IdCardSection({ card, l }: { card: SelfServiceCard | null; l: Translate
                     <p className="mt-2 text-amber-800 dark:text-amber-300">{l('reprint_next_steps')}</p>
                 </section>
             )}
+
+            {digitalCard
+                ? <DigitalIdCard card={digitalCard} l={l} />
+                : <p className={`${panelCls} p-4 text-sm text-gray-600 dark:text-slate-300`}>{l('digital_card_inactive')}</p>}
 
             <Block title={l('id-card')}>
                 <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">

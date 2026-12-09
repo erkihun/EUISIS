@@ -49,7 +49,7 @@ final class FormTemplateController extends Controller
             ->withCount('submissions')
             ->when($filters['search'] ?? null, static function ($query, string $search): void {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
-                $query->where(static fn ($q) => $q->where('code', 'like', $like)->orWhere('name_am', 'like', $like)->orWhere('name_en', 'like', $like));
+                $query->where(static fn ($q) => $q->where('code', ci_like_operator(), $like)->orWhere('name_am', ci_like_operator(), $like)->orWhere('name_en', ci_like_operator(), $like));
             })
             ->when($filters['status'] ?? null, static fn ($query, string $status) => $query->where('status', $status))
             ->orderBy('code')->orderByDesc('version')

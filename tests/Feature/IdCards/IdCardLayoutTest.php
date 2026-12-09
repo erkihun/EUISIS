@@ -144,7 +144,8 @@ it('saves a layout through the controller and reads it back', function (): void 
 
     // The request layer stringifies form values; what matters is the numbers.
     $photo = array_map('floatval', IdCardTemplate::query()->sole()->layout_config['front']['photo']);
-    expect($photo)->toBe(['x' => 70.0, 'y' => 20.0, 'w' => 20.0, 'h' => 40.0]);
+    // toEqual, not toBe: MySQL returns a JSON object with its keys re-sorted.
+    expect($photo)->toEqual(['x' => 70.0, 'y' => 20.0, 'w' => 20.0, 'h' => 40.0]);
 });
 
 it('clamps a stored position that is somehow out of range', function (): void {

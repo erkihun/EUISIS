@@ -137,8 +137,8 @@ class DashboardScopeService
             return [];
         }
 
-        // The list shows the first fifty; the selected institution (opened
-        // from its own page) is always among them so the filter names it.
+        // Every institution the viewer may see is listed; the selected one
+        // (opened from its own page) is added when it is not active.
         $options = $this->firstOrganizationOptions($accessibleOrganizationIds);
 
         if ($selectedOrganizationId !== null && ! collect($options)->contains('id', $selectedOrganizationId)) {
@@ -160,7 +160,6 @@ class DashboardScopeService
             ->whereIn('id', $accessibleOrganizationIds)
             ->when($activeOnly, fn ($query) => $query->where('status', OrganizationStatus::Active->value))
             ->orderBy('name_en')
-            ->limit(50)
             ->get(['id', 'name_en', 'name_am', 'code', 'logo_path'])
             ->map(fn (Organization $organization): array => [
                 'id' => $organization->id,

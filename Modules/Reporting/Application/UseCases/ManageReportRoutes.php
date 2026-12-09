@@ -132,8 +132,8 @@ final readonly class ManageReportRoutes
         $like = '%'.addcslashes(mb_strtolower($search), '%_\\').'%';
         $page = $this->reachable($actor)
             ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $w
-                ->whereRaw('LOWER(from_name_en) LIKE ?', [$like])->orWhere('from_name_am', 'like', $like)->orWhereRaw('LOWER(from_code) LIKE ?', [$like])
-                ->orWhereRaw('LOWER(to_name_en) LIKE ?', [$like])->orWhere('to_name_am', 'like', $like)->orWhereRaw('LOWER(to_code) LIKE ?', [$like])))
+                ->whereRaw('LOWER(from_name_en) LIKE ?', [$like])->orWhere('from_name_am', ci_like_operator(), $like)->orWhereRaw('LOWER(from_code) LIKE ?', [$like])
+                ->orWhereRaw('LOWER(to_name_en) LIKE ?', [$like])->orWhere('to_name_am', ci_like_operator(), $like)->orWhereRaw('LOWER(to_code) LIKE ?', [$like])))
             ->orderBy('from_code')->orderBy('id')->paginate(max(5, min($perPage, 50)));
         $organizations = $this->organizations->findMany($page->getCollection()->pluck('organization_id')->unique()->values()->all());
         $units = [];

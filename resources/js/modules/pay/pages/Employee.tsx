@@ -12,6 +12,7 @@ interface Props {
     payEmployee: EmployeeRef & { organization: OrgRef | null; position: (Bilingual & { title_en?: string | null; title_am?: string | null; grade_level: string | null }) | null };
     payCurrent: PayRecordRow | null;
     payEstimate: PayEstimate | null;
+    payAllowancesSuspended?: boolean;
     payRecords: PayRecordRow[];
     payAllowances: PayAllowanceRow[];
     payScale: PayScaleRow | null;
@@ -22,7 +23,7 @@ interface Props {
 }
 
 /** One employee's pay: the current line and its monthly figure, the history, the allowances, and the forms that open a new line or allowance. */
-export default function Employee({ payEmployee, payCurrent, payEstimate, payRecords, payAllowances, payScale, payTypes, payReasons, can, today }: Props): JSX.Element {
+export default function Employee({ payEmployee, payCurrent, payEstimate, payAllowancesSuspended, payRecords, payAllowances, payScale, payTypes, payReasons, can, today }: Props): JSX.Element {
     const { pt, name, money, am } = usePay();
     const permissions = ((usePage().props.auth as { permissions?: string[] } | undefined)?.permissions) ?? [];
     const title = name(payEmployee);
@@ -35,6 +36,7 @@ export default function Employee({ payEmployee, payCurrent, payEstimate, payReco
             <div className="space-y-4 pb-4">
                 <Link href={route('pay.employees.index')} className="text-sm font-medium text-primary hover:underline">← {pt('employee.back')}</Link>
                 {payEstimate && !payEstimate.rates_set && <RatesMissing canSettings={permissions.includes('pay.settings.manage')} />}
+                {payAllowancesSuspended && <Notice tone="info">{pt('common.allowancesSuspended')}</Notice>}
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     <section className={cx(panelCls, 'p-4')} aria-label={pt('employee.current')}>

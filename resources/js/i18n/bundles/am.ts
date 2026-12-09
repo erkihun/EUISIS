@@ -12,9 +12,12 @@ import amServiceMonitoring from '@/i18n/am/serviceMonitoring';
 import amLetters from '@/i18n/am/letters';
 import amLeave from '@/modules/leave/i18n/am';
 import amPay from '@/modules/pay/i18n/am';
+import amKnowledgeSharing from '@/modules/knowledge-sharing/i18n/am';
 import amWorkExperience from '@/modules/work-experience/i18n/am';
 import amPersonnelFiles from '@/modules/personnel-files/i18n/am';
+import amHrAudit from '@/modules/hr-audit/i18n/am';
 import amAttendance from '@/modules/attendance/i18n/am';
+import amTraining from '@/modules/training/i18n/am';
 import amFaceVerification from '@/modules/face-verification/i18n/am';
 import amReporting from '@/modules/reporting/i18n/am';
 import amPerformance from '@/i18n/am/performance';
@@ -39,6 +42,7 @@ import amSecurity from '@/i18n/am/security';
 import amReportingLines from '@/i18n/am/reportingLines';
 import amCommitteeSeats from '@/i18n/am/committeeSeats';
 import amWorkWeeks from '@/i18n/am/workWeeks';
+import amFloatingEmployees from '@/i18n/am/floatingEmployees';
 import amCodeRules from '@/i18n/am/codeRules';
 import amDashboard from '@/i18n/am/dashboard';
 import amEmployees from '@/i18n/am/employees';
@@ -108,8 +112,11 @@ const tree: TranslationTree = {
     leave: amLeave,
     pay: amPay,
     workExperience: amWorkExperience,
+    knowledgeSharing: amKnowledgeSharing,
     personnelFiles: amPersonnelFiles,
+    hrAudit: amHrAudit,
     attendance: amAttendance,
+    training: amTraining,
     faceVerification: amFaceVerification,
     dailyActivities: amDailyActivities,
     performance: amPerformance,
@@ -183,6 +190,7 @@ const tree: TranslationTree = {
     reportingLines: amReportingLines,
     committeeSeats: amCommitteeSeats,
     workWeeks: amWorkWeeks,
+    floatingEmployees: amFloatingEmployees,
 };
 
 export default tree;

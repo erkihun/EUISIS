@@ -54,7 +54,7 @@ class BalanceController extends Controller
         $query = Employee::query()->where('status', EmployeeStatus::Active->value)
             ->when($search !== '', function (Builder $q) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
-                $q->where(fn (Builder $inner) => $inner->where('employee_number', 'like', $like)->orWhere('full_name', 'like', $like)->orWhere('name_en', 'like', $like));
+                $q->where(fn (Builder $inner) => $inner->where('employee_number', ci_like_operator(), $like)->orWhere('full_name', ci_like_operator(), $like)->orWhere('name_en', ci_like_operator(), $like));
             });
         $inScope = $this->scope->employeeIdsInScope($user);
         if ($inScope !== null) {

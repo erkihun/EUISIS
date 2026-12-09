@@ -1488,13 +1488,19 @@ return [
     ...require database_path('seeders/data/leave-permissions.php'),
     // Work experience (ADR 0040).
     ...require database_path('seeders/data/work-experience-permissions.php'),
+    // Knowledge sharing (ADR 0068).
+    ...require database_path('seeders/data/knowledge-sharing-permissions.php'),
     // Personnel files (ADR 0059).
     ...require database_path('seeders/data/personnel-file-permissions.php'),
+    // Human resource audit (ADR 0070).
+    ...require database_path('seeders/data/hr-audit-permissions.php'),
     // Attendance (ADR 0062).
     ...require database_path('seeders/data/attendance-permissions.php'),
     // Face verification (ADR 0063).
     ...require database_path('seeders/data/face-verification-permissions.php'),
     ...require database_path('seeders/data/pay-permissions.php'),
+    // Training (ADR 0069).
+    ...require database_path('seeders/data/training-permissions.php'),
 
     // Employee Discipline — Regulation 201/2018 (docs/employee-discipline.md).
     ...require database_path('seeders/data/discipline-permissions.php'),
@@ -2096,4 +2102,17 @@ return [
         'label_en' => 'Delete Mistaken Registrations', 'label_am' => 'በስህተት የተመዘገቡ ሠራተኞችን ይሰርዙ',
         'description_en' => 'Remove an employee record registered by mistake. Refused once the record has a card, a transfer, a transaction, a case or recorded work; a person who worked here is separated by employment status, never deleted.',
         'description_am' => 'በስህተት የተመዘገበ የሠራተኛ መዝገብ ያስወግዳል። መዝገቡ መታወቂያ፣ ዝውውር፣ ግብይት፣ ጉዳይ ወይም የተመዘገበ ሥራ ካለው ይከለከላል፤ እዚህ የሠራ ሰው በቅጥር ሁኔታ ይለያል እንጂ በጭራሽ አይሰረዝም።'],
+    // Floating employees (ADR 0071).
+    ['name' => 'employees.viewFloating', 'group' => 'employees', 'sort_order' => 40, 'is_system' => true,
+        'label_en' => 'View Floating Employees', 'label_am' => 'ተንሳፋፊ ሠራተኞችን ይመልከቱ',
+        'description_en' => 'Shows the list of employees who were taken off their position and have no position yet.',
+        'description_am' => 'ከሥራ መደባቸው የተነሱና እስካሁን የሥራ መደብ ያልተሰጣቸውን ሠራተኞች ዝርዝር ያሳያል።'],
+    ['name' => 'employees.float', 'group' => 'employees', 'sort_order' => 41, 'is_system' => true,
+        'label_en' => 'Make Employees Floating and Place Them', 'label_am' => 'ሠራተኛን ተንሳፋፊ ማድረግ እና መመደብ',
+        'description_en' => 'Allows taking an employee off a position without a new one, and placing a floating employee on a vacant position.',
+        'description_am' => 'ሠራተኛን አዲስ የሥራ መደብ ሳይሰጥ ከሥራ መደቡ ማንሳት እና ተንሳፋፊ ሠራተኛን በክፍት የሥራ መደብ ላይ መመደብ ያስችላል።'],
+    ['name' => 'employees.correctPosition', 'group' => 'employees', 'sort_order' => 42, 'is_system' => true,
+        'label_en' => 'Correct a Mistaken Position', 'label_am' => 'በስህተት የተሰጠ የሥራ መደብ ማረም',
+        'description_en' => 'Allows moving an employee who was registered on the wrong position to the right vacant position of the same institution, as a correction and not as a transfer.',
+        'description_am' => 'በስህተት በሌላ የሥራ መደብ ላይ የተመዘገበን ሠራተኛ በዚያው ተቋም ወዳለ ትክክለኛ ክፍት የሥራ መደብ እንደ እርማት እንጂ እንደ ዝውውር ሳይሆን ማዛወር ያስችላል።'],
 ];

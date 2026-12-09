@@ -36,7 +36,7 @@ class PerformanceLookupController extends PerformanceController
 
         return response()->json($this->scope->applyOrganizationScope(Organization::query(), $request->user(), 'id')
             ->when($q !== '', fn ($query) => $query->where(fn ($s) => $s->where('name_en', $like, "%{$q}%")->orWhere('name_am', $like, "%{$q}%")))
-            ->orderBy('name_en')->limit(self::LIMIT)->get(['id', 'name_en', 'name_am']));
+            ->orderBy('name_en')->get(['id', 'name_en', 'name_am']));
     }
 
     public function units(Request $request): JsonResponse
@@ -51,7 +51,7 @@ class PerformanceLookupController extends PerformanceController
 
         return response()->json(OrganizationUnit::query()->where('organization_id', $organizationId)
             ->when($q !== '', fn ($query) => $query->where(fn ($s) => $s->where('name_en', $like, "%{$q}%")->orWhere('name_am', $like, "%{$q}%")))
-            ->orderBy('name_en')->limit(self::LIMIT)->get(['id', 'name_en', 'name_am', 'parent_unit_id']));
+            ->orderBy('name_en')->get(['id', 'name_en', 'name_am', 'parent_unit_id']));
     }
 
     public function positions(Request $request): JsonResponse

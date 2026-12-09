@@ -39,8 +39,8 @@ class LawyerController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $lawyers = Applicant::query()->where('is_lawyer', true)
-            ->when($search !== '', fn ($q) => $q->where(fn ($inner) => $inner->where('lawyer_license_number', 'like', "%{$search}%")
-                ->orWhere('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")))
+            ->when($search !== '', fn ($q) => $q->where(fn ($inner) => $inner->where('lawyer_license_number', ci_like_operator(), "%{$search}%")
+                ->orWhere('first_name', ci_like_operator(), "%{$search}%")->orWhere('last_name', ci_like_operator(), "%{$search}%")->orWhere('email', ci_like_operator(), "%{$search}%")))
             // Applications waiting for the registry first, then the other unverified, then the register.
             ->orderByRaw('(lawyer_verified_at IS NULL AND lawyer_refused_at IS NULL AND lawyer_applied_at IS NOT NULL) DESC')
             ->orderByRaw('lawyer_verified_at IS NULL DESC')->orderByDesc('lawyer_applied_at')->orderBy('first_name')

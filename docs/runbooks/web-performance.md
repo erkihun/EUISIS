@@ -176,3 +176,31 @@ on the upstream port and every module script fails cross-origin).
 Twelve requests and 67 KB of compressed script fewer on both pages. A Super
 Admin, who sees the Tribunal Court group, still downloads the dictionary, but
 after the page has rendered rather than before it.
+
+## Database and request pass (2026-12-07)
+
+**Foreign keys without an index.** PostgreSQL creates no index for a foreign
+key. A schema scan found 1,131 foreign keys that no index leads with; 589 of
+them were relation columns (`employee_id`, `organization_id`, `grievance_id`,
+...), so every "rows of this parent" list and every delete of a parent row (the
+foreign-key check walks the child table) was a sequential scan.
+`2026_12_07_900000_index_unindexed_foreign_keys` indexes each of them
+(`CONCURRENTLY` on PostgreSQL, nothing on MySQL/MariaDB, which index foreign
+keys themselves). Actor columns (`created_by`, `approved_by`, ... any name
+ending in `_by`) are left out on purpose: written on every row, almost never
+filtered. `tests/Feature/Database/ForeignKeyIndexTest.php` fails when a new
+migration adds an unindexed relation foreign key: add `$table->index(...)`
+in that migration.
+
+**Organization scope resolved once per request.** `OrganizationScopeService`
+was not bound in the container, so each caller got a new instance and its
+request cache was never shared: the personnel-files list asked for the
+published hierarchy version 12 times. It is now `scoped` (one per request or
+queued job) and the version lookup is memoized; `clearCache()` resets both,
+and the publish/scope controllers already call it.
+
+**How it was found.** A temporary `DB::listen` hook logged every SQL statement
+that ran six or more times in one request while the feature tests of the
+recent modules ran (940 tests), grouped by route. Remaining repeats are
+bounded: the leave pages ask once per leave type for one employee, served by
+`leave_ledger_bucket_ix`.

@@ -60,12 +60,12 @@ class LetterController extends Controller
             ->when($search !== '', function ($query) use ($search) {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $query->where(function ($inner) use ($like) {
-                    $inner->where('court_letters.reference_number', 'like', $like)
-                        ->orWhere('court_letters.subject', 'like', $like)
-                        ->orWhere('court_letters.case_number', 'like', $like)
-                        ->orWhere('court_letters.recipient_name', 'like', $like)
-                        ->orWhere('c.title', 'like', $like)
-                        ->orWhere('c.respondent_name', 'like', $like);
+                    $inner->where('court_letters.reference_number', ci_like_operator(), $like)
+                        ->orWhere('court_letters.subject', ci_like_operator(), $like)
+                        ->orWhere('court_letters.case_number', ci_like_operator(), $like)
+                        ->orWhere('court_letters.recipient_name', ci_like_operator(), $like)
+                        ->orWhere('c.title', ci_like_operator(), $like)
+                        ->orWhere('c.respondent_name', ci_like_operator(), $like);
                 });
             })
             ->with(['template', 'author'])

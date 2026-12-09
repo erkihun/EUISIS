@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    'placement_after_floating' => 'Placed on a higher position after floating.',
+    'placement_other_institution' => 'Placed in another institution after floating; the salary is kept and the receiving institution pays.',
     'errors' => [
         'no_assignment' => 'The employee has no current work assignment, so no institution can be named as payer. Please contact the HR office.',
         'scale_not_active' => 'Only a step of the salary scale in force can be chosen.',
