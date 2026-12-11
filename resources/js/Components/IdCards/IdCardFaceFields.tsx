@@ -1,9 +1,12 @@
 import type { CSSProperties } from 'react';
 import {
-    BACK_FIELD_KEYS, layoutBox, layoutStyle, printedFieldElements, roleStyle, useIdCardTemplate,
+    layoutBox, layoutStyle, printedFieldElements, roleStyle, useIdCardTemplate,
     type AnyLayoutElement, type LayoutSide,
 } from '@/Components/IdCards/IdCardTemplateContext';
-import IdCardBilingualField, { buildCardFields, type FieldSource } from '@/Components/IdCards/IdCardBilingualField';
+import IdCardBilingualField, { buildCardFields, printedDepth, type FieldSource } from '@/Components/IdCards/IdCardBilingualField';
+
+/** How close to the bottom edge a field's last line may print. Mirrors IdCardSvgRenderer::CARD_EDGE. */
+const CARD_EDGE = 16;
 
 type Props = {
     side: LayoutSide;
@@ -27,10 +30,18 @@ export default function IdCardFaceFields({ side, orientation, source, labelStyle
     const cardTemplate = useIdCardTemplate(orientation);
     const rows = new Map(buildCardFields(source).map((row) => [row.key, row]));
     // Sizes in the template's px, defaulting as IdCardTextStyle::ROLES does.
-    const labelPx = Number.parseFloat(roleStyle(cardTemplate, side, 'label')?.font_size ?? '') || 7;
-    const valuePx = Number.parseFloat(roleStyle(cardTemplate, side, 'value')?.font_size ?? '') || (side === 'back' ? 8 : 10);
-    // Landscape cards are drawn on an 856-unit canvas, portrait on 540.
+    const labelRole = roleStyle(cardTemplate, side, 'label');
+    const valueRole = roleStyle(cardTemplate, side, 'value');
+    const labelPx = Number.parseFloat(labelRole?.font_size ?? '') || 7;
+    const valuePx = Number.parseFloat(valueRole?.font_size ?? '') || (side === 'back' ? 8 : 10);
+    // Bold text prints wider; the printed card measures it so (IdCardSvgRenderer::textWidth).
+    const labelBold = Number.parseInt(labelRole?.font_weight ?? '400', 10) >= 600;
+    const valueBold = Number.parseInt(valueRole?.font_weight ?? '600', 10) >= 600;
+    // Landscape cards are drawn on an 856×540 canvas, portrait on 540×856.
     const canvasWidth = orientation === 'portrait' ? 540 : 856;
+    const canvasHeight = orientation === 'portrait' ? 856 : 540;
+    // The label's baseline sits one line below the box's top edge, as printed.
+    const firstLine = Math.max(16, Math.ceil(labelPx * 2));
 
     return (
         <>
@@ -38,17 +49,25 @@ export default function IdCardFaceFields({ side, orientation, source, labelStyle
                 .filter(({ element }) => element.startsWith('field_'))
                 .map(({ key, element }) => {
                     const row = rows.get(key);
-                    // An emergency contact with no value prints nothing, as on the server.
-                    if (!row || ((BACK_FIELD_KEYS as readonly string[]).includes(key) && !row.valueAm)) return null;
+                    // A field with no value in either language prints nothing, as on the
+                    // server (IdCardSvgRenderer::rowsOn): never a label beside a dash.
+                    if (!row || (!row.valueAm && !row.valueEn)) return null;
                     const { key: fieldKey, ...field } = row;
+                    const box = layoutBox(cardTemplate, element as AnyLayoutElement, side);
+                    const fit = { widthPct: box.w, labelPx, valuePx, canvasWidth, labelBold, valueBold };
+                    // A box too close to the bottom edge is raised until the field's last
+                    // line is on the card, as IdCardSvgRenderer::bilingualField does.
+                    const lowest = canvasHeight - CARD_EDGE - printedDepth(field, fieldKey, fit) - firstLine;
+                    const style = layoutStyle(cardTemplate, element as AnyLayoutElement, side);
+                    if ((box.y / 100) * canvasHeight > lowest) style.top = `${(Math.max(0, lowest) / canvasHeight) * 100}%`;
                     return (
-                        <div key={key} data-card-field={key} className="min-w-0" style={layoutStyle(cardTemplate, element as AnyLayoutElement, side)}>
+                        <div key={key} data-card-field={key} className="min-w-0" style={style}>
                             <IdCardBilingualField
                                 {...field}
                                 fieldKey={fieldKey}
                                 labelStyle={labelStyle}
                                 valueStyle={valueStyle}
-                                fit={{ widthPct: layoutBox(cardTemplate, element as AnyLayoutElement, side).w, labelPx, valuePx, canvasWidth }}
+                                fit={fit}
                             />
                         </div>
                     );

@@ -590,7 +590,7 @@ const am = {
         nationalityLabel: 'ዜግነት',
         ethiopianNationality: 'ኢትዮጵያዊ',
         employmentStatusLabel: 'የቅጥር ሁኔታ',
-        phoneLabel: 'ስ.ቁ',
+        validUntilLabel: 'የሚያበቃበት ቀን',
         idNumberLabel: 'መ.ቁ',
         maleLabel: 'ወንድ',
         femaleLabel: 'ሴት',

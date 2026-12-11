@@ -45,6 +45,23 @@ final class QrPayloadSecurityValidator
      *
      * @throws QrPayloadContainsPiiException
      */
+    /** @var array<string, true> Address-and-path parts of QR texts kept for cards in circulation. */
+    private array $issuedPrefixes = [];
+
+    /**
+     * Records the address a kept QR text was issued under, so the text keeps
+     * passing after the configured address has moved on. Only the part in front
+     * of the card reference is taken; the reference is still checked.
+     */
+    public function trustIssuedPayload(string $payload, string $reference): void
+    {
+        $at = stripos($payload, '/'.$reference);
+
+        if ($at !== false && preg_match('#^https?://[^/?\#\s]+(/[A-Za-z0-9/_-]*)?$#', substr($payload, 0, $at)) === 1) {
+            $this->issuedPrefixes[substr($payload, 0, $at + 1)] = true;
+        }
+    }
+
     public function assertSafe(string $payload): void
     {
         $trimmed = $this->withoutSignature(trim($payload));
@@ -92,6 +109,15 @@ final class QrPayloadSecurityValidator
      */
     private function searchablePart(string $payload): string
     {
+        // A text the system itself issued and kept (ADR 0073) stays valid after
+        // the address it was issued under is no longer the configured one.
+        foreach (array_keys($this->issuedPrefixes) as $prefix) {
+            if (str_starts_with($payload, $prefix)
+                && preg_match('#^[A-Za-z0-9-]{8,128}$#', substr($payload, strlen($prefix))) === 1) {
+                return substr($payload, strlen($prefix));
+            }
+        }
+
         foreach ($this->trustedOrigins() as $origin) {
             if (strcasecmp(substr($payload, 0, strlen($origin)), $origin) !== 0) {
                 continue;

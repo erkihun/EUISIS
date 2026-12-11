@@ -10,7 +10,6 @@ use Illuminate\Support\Carbon;
 use Modules\Cafeteria\Application\Services\CafeteriaSettingsService;
 use Modules\Cafeteria\Application\Services\CafeteriaWeekWindowService;
 use Modules\Cafeteria\Application\Services\WorkingDayCalendarService;
-use Modules\Cafeteria\Domain\Enums\CafeteriaExtraScanPolicy;
 use Modules\Cafeteria\Domain\Enums\CafeteriaOperationalStatus;
 use Modules\Cafeteria\Domain\Enums\CafeteriaTransactionStatus;
 use Modules\Cafeteria\Domain\Enums\CafeteriaUsageMode;
@@ -147,7 +146,10 @@ class CafeteriaEntitlementService
             ));
         }
 
-        $maxUses = max(1, (int) $policy->max_daily_uses);
+        // Owner rule (2026-12-10): one subsidised meal per entitlement day,
+        // whatever an older policy row says. A second scan never adds a meal
+        // to the same day; it takes the next free day of the week (below).
+        $maxUses = self::MEALS_PER_DAY;
         $used = $this->usedSlots($employee, [$todayString, ...$future]);
         $todayFree = ($used[$todayString] ?? 0) < $maxUses;
         $futureFree = array_values(array_filter($future, fn (string $date): bool => ($used[$date] ?? 0) < $maxUses));
@@ -162,9 +164,11 @@ class CafeteriaEntitlementService
             true, $isHoliday, $isExtra, $sequence, $weekStart, $weekEnd,
         );
 
+        $nothingLeft = fn (): CafeteriaEntitlementDecision => $deny('no_available_subsidy', __('cafeteria-policy.denial.no_available_subsidy'));
+
         if ($mode === CafeteriaUsageMode::UseRemainingWeek) {
             if ($available === []) {
-                return $deny('no_available_subsidy');
+                return $nothingLeft();
             }
 
             return $entitled(array_map(
@@ -177,16 +181,17 @@ class CafeteriaEntitlementService
             return $entitled([$claim($todayString, 'service_day')]);
         }
 
-        // Today's entitlement is already used (here or at any other location):
-        // the employee organization's extra-scan policy decides.
-        return match ($policy->extra_scan_policy ?? CafeteriaExtraScanPolicy::Block) {
-            CafeteriaExtraScanPolicy::EmployeePaid => $paid(),
-            CafeteriaExtraScanPolicy::DeductNextAvailable => $futureFree === []
-                ? $deny('no_available_subsidy')
-                : $entitled([$claim($futureFree[0], 'extra_deduction')]),
-            CafeteriaExtraScanPolicy::Block => $deny($isExtra ? 'already_scanned_today' : 'entitlement_already_consumed'),
-        };
+        // Today's meal is already taken (here or at any other location). Owner
+        // rule (2026-12-10): the scan takes the next free day of this week,
+        // e.g. a second scan on Monday uses Tuesday; when no day is left (a
+        // second scan on Friday) it is refused with a message saying so.
+        return $futureFree === []
+            ? $nothingLeft()
+            : $entitled([$claim($futureFree[0], 'extra_deduction')]);
     }
+
+    /** One subsidised meal per entitlement day (owner rule, 2026-12-10). */
+    public const MEALS_PER_DAY = 1;
 
     /**
      * Why the policy does not entitle a meal on this date, or null when it

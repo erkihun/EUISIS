@@ -78,6 +78,10 @@ What was checked before hand-over, and what was not.
 | Browser walk-through in Amharic on MariaDB: choose the unit, plan, audit, team, checklist, sample, automatic checks, finding with evidence, report, institution's answer, correction, confirmation, closing the audit | done; every step left its audit-log event |
 | A reader with the role but outside the unit | sent to the overview, which says why |
 | Architecture, access, menu, route-list and retention tests | passed, except two failures in other modules' strings and icons |
+| `ModulePublicApiTest` | the 70 cases that name this module passed; the whole file runs out of memory (2 GB) on this workstation, with or without this module's cases |
+
+The last change (the redirect to the overview) was run on SQLite only; the
+MariaDB and PostgreSQL runs were made just before it.
 
 Not checked: the whole test suite in one run; real production data; the
 scheduler on the production server; uploading from a phone camera; printing on

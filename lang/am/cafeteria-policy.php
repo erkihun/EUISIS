@@ -20,6 +20,8 @@ return [
         'not_entitlement_day' => 'የተቋምዎ የካፌቴሪያ ፖሊሲ ይህን ቀን አያካትትም።',
         'special_no_subsidy_day' => 'በዚህ ቀን ድጎማ አይሰጥም።',
         'entitlement_already_consumed' => 'ይህ ጥቅማ ጥቅም በሌላ ካፌቴሪያ አስቀድሞ ጥቅም ላይ ውሏል።',
+        'repeat_scan_too_soon' => 'ይህ ካርድ ከአንድ ደቂቃ በፊት ተነቦ ምግብ ተሰጥቷል። በስህተት የተደገመ ንባብ ስለሆነ ምንም አልተቆረጠም።',
+        'no_available_subsidy' => 'ለዚህ ሳምንት የቀረ የድጎማ ሂሳብ የለም። ተጨማሪ መጠቀም አይፈቀድም።',
     ],
 
     'network_saved' => 'የካፌቴሪያ ኔትወርኩ ተቀምጧል።',

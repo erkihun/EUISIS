@@ -15,6 +15,10 @@ Schedule::command('api:prune-logs')->dailyAt('02:30')->withoutOverlapping()->onO
 // Challenge nonces are only meaningful until they expire; keep a short tail.
 Schedule::command('nfc:prune-challenges')->dailyAt('02:45')->withoutOverlapping()->onOneServer();
 
+// ADR 0074: ID cards past their valid-until date become Expired, and holders
+// whose card ends soon are reminded once. Idempotent.
+Schedule::command('id-cards:expire')->dailyAt('00:40')->withoutOverlapping()->onOneServer();
+
 // Retention (config/retention.php; audit logs follow Security → Audit
 // Retention Days). Financial, employee-history and case records are never pruned.
 Schedule::command('data:prune-retention')->dailyAt('03:15')->withoutOverlapping()->onOneServer();

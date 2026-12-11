@@ -47,9 +47,8 @@ final readonly class IdCardLayoutElement
             'field_dob' => ['x' => 28.0, 'y' => 32.0, 'w' => 35.25, 'h' => 10.0],
             'field_nationality' => ['x' => 64.75, 'y' => 32.0, 'w' => 35.25, 'h' => 10.0],
             'field_employment' => ['x' => 28.0, 'y' => 42.0, 'w' => 35.25, 'h' => 10.0],
-            'field_phone' => ['x' => 64.75, 'y' => 42.0, 'w' => 35.25, 'h' => 10.0],
-            'field_email' => ['x' => 28.0, 'y' => 52.0, 'w' => 35.25, 'h' => 10.0],
-            'field_address' => ['x' => 64.75, 'y' => 52.0, 'w' => 35.25, 'h' => 10.0],
+            // The date the card is valid until, beside the employment row.
+            'field_expiry' => ['x' => 64.75, 'y' => 42.0, 'w' => 35.25, 'h' => 10.0],
             'field_idNumber' => ['x' => 2.5, 'y' => 74.5, 'w' => 96.0, 'h' => 12.0],
             // The back's fields, for a template that moves them to the front.
             'field_emergency_contact_name' => ['x' => 28.0, 'y' => 62.0, 'w' => 35.25, 'h' => 10.0],
@@ -78,18 +77,24 @@ final readonly class IdCardLayoutElement
             'field_dob' => ['x' => 41.5, 'y' => 58.0, 'w' => 28.5, 'h' => 8.0],
             'field_nationality' => ['x' => 71.0, 'y' => 58.0, 'w' => 28.5, 'h' => 8.0],
             'field_employment' => ['x' => 41.5, 'y' => 66.0, 'w' => 28.5, 'h' => 8.0],
-            'field_phone' => ['x' => 71.0, 'y' => 66.0, 'w' => 28.5, 'h' => 8.0],
+            'field_expiry' => ['x' => 71.0, 'y' => 66.0, 'w' => 28.5, 'h' => 8.0],
             'field_idNumber' => ['x' => 41.5, 'y' => 74.0, 'w' => 28.5, 'h' => 8.0],
-            'field_email' => ['x' => 71.0, 'y' => 74.0, 'w' => 28.5, 'h' => 8.0],
-            'field_address' => ['x' => 41.5, 'y' => 82.0, 'w' => 28.5, 'h' => 8.0],
         ],
     ];
 
     /** Landscape front fields in the built-in print order; `field_` + key is the element. */
-    public const FRONT_FIELDS = ['name', 'sex', 'dob', 'nationality', 'employment', 'phone', 'idNumber', 'email', 'address'];
+    public const FRONT_FIELDS = ['name', 'sex', 'dob', 'nationality', 'employment', 'expiry', 'idNumber'];
 
     /** Back fields; `field_` + key is the element. */
     public const BACK_FIELDS = ['emergency_contact_name', 'emergency_contact_phone'];
+
+    /**
+     * Fields a card could print before ADR 0074 and never prints now: the
+     * holder's own phone number, email and address. A card is shown to
+     * strangers and gets lost; it must not be a way to reach its holder at
+     * home. Templates that still list one are read as if they did not.
+     */
+    public const REMOVED_FIELDS = ['phone', 'email', 'address'];
 
     /**
      * The face a field prints on: the template's choice (layout_config.faces)
@@ -124,9 +129,7 @@ final readonly class IdCardLayoutElement
             'field_dob' => ['x' => 4.0, 'y' => 31.0, 'w' => 92.0, 'h' => 7.0],
             'field_nationality' => ['x' => 4.0, 'y' => 38.0, 'w' => 92.0, 'h' => 7.0],
             'field_employment' => ['x' => 4.0, 'y' => 45.0, 'w' => 92.0, 'h' => 7.0],
-            'field_phone' => ['x' => 4.0, 'y' => 52.0, 'w' => 92.0, 'h' => 7.0],
-            'field_email' => ['x' => 4.0, 'y' => 59.0, 'w' => 92.0, 'h' => 7.0],
-            'field_address' => ['x' => 4.0, 'y' => 66.0, 'w' => 92.0, 'h' => 7.0],
+            'field_expiry' => ['x' => 4.0, 'y' => 52.0, 'w' => 92.0, 'h' => 7.0],
             'field_emergency_contact_name' => ['x' => 4.0, 'y' => 73.0, 'w' => 92.0, 'h' => 7.0],
             'field_emergency_contact_phone' => ['x' => 4.0, 'y' => 80.0, 'w' => 92.0, 'h' => 7.0],
         ],
@@ -137,9 +140,7 @@ final readonly class IdCardLayoutElement
             'field_dob' => ['x' => 4.0, 'y' => 11.0, 'w' => 92.0, 'h' => 7.0],
             'field_nationality' => ['x' => 4.0, 'y' => 18.0, 'w' => 92.0, 'h' => 7.0],
             'field_employment' => ['x' => 4.0, 'y' => 25.0, 'w' => 92.0, 'h' => 7.0],
-            'field_phone' => ['x' => 4.0, 'y' => 32.0, 'w' => 92.0, 'h' => 7.0],
-            'field_email' => ['x' => 4.0, 'y' => 39.0, 'w' => 92.0, 'h' => 7.0],
-            'field_address' => ['x' => 4.0, 'y' => 46.0, 'w' => 92.0, 'h' => 7.0],
+            'field_expiry' => ['x' => 4.0, 'y' => 32.0, 'w' => 92.0, 'h' => 7.0],
         ],
     ];
 

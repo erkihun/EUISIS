@@ -160,6 +160,17 @@ class CafeteriaQrScanService
             return $this->existingScanResult($existing);
         }
 
+        // Owner decision (2026-12-10): a card read again within a minute of an
+        // accepted meal, at any cafeteria, is a mistaken re-read (the camera
+        // restarts three seconds after each result), never a second meal that
+        // would take tomorrow's day. Nothing is charged; a later scan follows
+        // the normal rule. Fixed in code, not a cafeteria setting. Checked
+        // after the retry checks above, so a resent request still gets its
+        // original answer.
+        if ($this->recentlyServed($employee, $serviceAt)) {
+            return $this->deny('repeat_scan_too_soon', $employee, $card, __('cafeteria-policy.denial.repeat_scan_too_soon'));
+        }
+
         // ── Price from the policy; system-wide safety limits ─────────────────
         $pricing = $this->pricing->price($resolution->policy, count($decision->entitlements), $decision->isEmployeePaid());
 
@@ -248,6 +259,20 @@ class CafeteriaQrScanService
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /** Seconds after an accepted meal during which the same employee's card is not served again. */
+    public const REPEAT_SCAN_SECONDS = 60;
+
+    private function recentlyServed(Employee $employee, Carbon $serviceAt): bool
+    {
+        return CafeteriaTransaction::query()
+            ->where('employee_id', $employee->id)
+            ->where('transaction_date', $serviceAt->toDateString())
+            ->where('status', CafeteriaTransactionStatus::Accepted)
+            ->where('scanned_at', '>', $serviceAt->copy()->subSeconds(self::REPEAT_SCAN_SECONDS))
+            ->where('scanned_at', '<=', $serviceAt)
+            ->exists();
+    }
 
     /**
      * The backbone parses the scan (stable card URL or UUID, "<card id>|<token>",

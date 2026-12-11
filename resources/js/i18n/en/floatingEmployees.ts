@@ -4,7 +4,7 @@
  */
 const floatingEmployees = {
     title: 'Floating employees',
-    description: 'Employees who were taken off their position by a structure change and have not been placed on another. They are paid the salary without allowances, and they come first when a position is filled.',
+    description: 'Every employee who is not placed on a position: those taken off a position by a structure change and those never given one. They are paid the salary without allowances, and they come first when a position is filled.',
     makeFloating: 'Make employees floating',
     showOpen: 'Floating now',
     showEnded: 'Ended',
@@ -31,6 +31,7 @@ const floatingEmployees = {
         position_abolished: 'Position abolished',
         positions_merged: 'Positions merged',
         other: 'Other',
+        unassigned: 'No position given',
     },
     endKinds: {
         placed: 'Placed on a position',

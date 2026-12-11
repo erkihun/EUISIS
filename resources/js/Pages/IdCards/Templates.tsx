@@ -54,17 +54,20 @@ import {
     type CardSizePresetKey,
 } from '@/lib/idCardReadiness';
 
-/** Front-face rows an admin can print, keyed as the server stores them, with their employee label key. */
+/**
+ * Rows an admin can print, keyed as the server stores them, with their
+ * employee label key. The holder's own phone, email and address are not
+ * among them: a card never prints them (ADR 0074).
+ */
 const PRINTED_FIELDS = {
     name: 'fullName',
     sex: 'gender',
     dob: 'dateOfBirth',
     nationality: 'nationality',
     employment: 'employmentType',
-    phone: 'phone',
+    // The card's own valid-until date, not an employee attribute.
+    expiry: null,
     idNumber: 'employeeNumber',
-    email: 'email',
-    address: 'address',
     emergency_contact_name: 'emergencyContactName',
     emergency_contact_phone: 'emergencyContactPhone',
 } as const;
@@ -234,7 +237,9 @@ function TemplateForm({
         height_mm: template?.height_mm ?? 54,
         status: template?.status ?? ('active' as 'active' | 'inactive'),
         is_default: template?.is_default ?? false,
-        employee_fields: template?.employee_fields ?? ['name', 'sex', 'dob', 'nationality', 'employment', 'phone', 'idNumber', 'emergency_contact_name', 'emergency_contact_phone'],
+        // Only fields a card can still print are kept, so a list saved under older rules saves cleanly.
+        employee_fields: (template?.employee_fields ?? ['name', 'sex', 'dob', 'nationality', 'employment', 'expiry', 'idNumber', 'emergency_contact_name', 'emergency_contact_phone'])
+            .filter((key) => key in PRINTED_FIELDS),
         front_background: null as File | null,
         back_background: null as File | null,
         logo_primary: null as File | null,
@@ -299,7 +304,10 @@ function TemplateForm({
     // One selection across both faces, so picking a field in the list
     // highlights its box on the card and the reverse.
     const [selectedBox, setSelectedBox] = useState<{ side: 'front' | 'back'; element: string } | null>(null);
-    const fieldLabel = (key: PrintedField) => t(`employees.${PRINTED_FIELDS[key]}`);
+    const fieldLabel = (key: PrintedField) => {
+        const employeeKey = PRINTED_FIELDS[key];
+        return employeeKey ? t(`employees.${employeeKey}`) : t('idCards.validUntilLabel');
+    };
     const toggleField = (key: PrintedField, on: boolean) => {
         form.setData((data) => {
             const fields = on ? [...printedFields, key] : printedFields.filter((item) => item !== key);
@@ -424,11 +432,10 @@ function TemplateForm({
         nationalityAm: amSettings.templateManager.sample_nationality,
         // A code, not a label: the card translates it into both languages.
         employmentStatus: 'permanent',
-        phoneNumber: '+251 911 000 000',
-        // Long on purpose, so the shrink-to-fit rule for emails shows while designing.
-        email: 'sample.employee@addisababa.gov.et',
-        address: enSettings.templateManager.sample_address,
+        validUntil: enSettings.templateManager.sample_valid_until,
+        validUntilAm: amSettings.templateManager.sample_valid_until,
         emergencyContactName: enSettings.templateManager.sample_emergency_name,
+        emergencyContactPhone: '+251 911 000 000',
         status: 'active',
         // A neutral silhouette, inlined so the preview makes no request and
         // shows no real person. Lets the back-photo controls be judged by eye.
@@ -1188,7 +1195,7 @@ function TemplateForm({
                                         cardNumber={sampleCard.cardNumber}
                                         qrValue="https://example.invalid/id-card-preview"
                                         emergencyContactName={sampleCard.emergencyContactName}
-                                        emergencyContactPhone={sampleCard.phoneNumber}
+                                        emergencyContactPhone={sampleCard.emergencyContactPhone}
                                         photoUrl={sampleCard.photoUrl}
                                         rootStyle={cardRootStyle}
                                     />

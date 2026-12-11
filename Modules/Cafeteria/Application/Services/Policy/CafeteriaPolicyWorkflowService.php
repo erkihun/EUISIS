@@ -441,12 +441,12 @@ class CafeteriaPolicyWorkflowService
             'employee_contribution_amount' => CafeteriaPricing::format(CafeteriaPricing::toCents((string) ($data['employee_contribution_amount'] ?? '0'))),
             'provider_price' => CafeteriaPricing::format(CafeteriaPricing::toCents((string) ($data['provider_price'] ?? '0'))),
             'currency_code' => strtoupper((string) ($data['currency_code'] ?? 'ETB')),
-            'max_daily_uses' => max(1, (int) ($data['max_daily_uses'] ?? 1)),
+            // Fixed by the owner's rule (2026-12-10), not chosen per policy: one
+            // meal a day, and a second scan takes the next free day of the week.
+            'max_daily_uses' => CafeteriaEntitlementService::MEALS_PER_DAY,
             'allow_advance_usage' => (bool) ($data['allow_advance_usage'] ?? false),
             'advance_max_days' => filled($data['advance_max_days'] ?? null) ? (int) $data['advance_max_days'] : null,
-            'extra_scan_policy' => ($data['extra_scan_policy'] ?? null) instanceof CafeteriaExtraScanPolicy
-                ? $data['extra_scan_policy']->value
-                : (CafeteriaExtraScanPolicy::tryFrom((string) ($data['extra_scan_policy'] ?? ''))?->value ?? CafeteriaExtraScanPolicy::Block->value),
+            'extra_scan_policy' => CafeteriaExtraScanPolicy::DeductNextAvailable->value,
             'exclude_public_holidays' => (bool) ($data['exclude_public_holidays'] ?? true),
             'block_employee_leave' => (bool) ($data['block_employee_leave'] ?? true),
         ];

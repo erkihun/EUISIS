@@ -42,8 +42,12 @@ export type TextStyleConfig = {
     back?: Partial<Record<BackRole, TextStyle | null>> | null;
 };
 
-/** Landscape front fields in the built-in print order; `field_` + key is the element. Mirrors IdCardLayoutElement::FRONT_FIELDS. */
-export const FRONT_FIELD_KEYS = ['name', 'sex', 'dob', 'nationality', 'employment', 'phone', 'idNumber', 'email', 'address'] as const;
+/**
+ * Landscape front fields in the built-in print order; `field_` + key is the
+ * element. Mirrors IdCardLayoutElement::FRONT_FIELDS. The holder's own phone,
+ * email and address are not card fields (ADR 0074).
+ */
+export const FRONT_FIELD_KEYS = ['name', 'sex', 'dob', 'nationality', 'employment', 'expiry', 'idNumber'] as const;
 /** Back fields; `field_` + key is the element. Mirrors IdCardLayoutElement::BACK_FIELDS. */
 export const BACK_FIELD_KEYS = ['emergency_contact_name', 'emergency_contact_phone'] as const;
 export type FrontFieldKey = (typeof FRONT_FIELD_KEYS)[number];
@@ -56,8 +60,7 @@ export type BackFieldKey = (typeof BACK_FIELD_KEYS)[number];
  */
 export const LAYOUT_ELEMENTS = [
     'header', 'logo_primary', 'logo_secondary', 'photo', 'employee_name', 'employee_position', 'fields', 'emphasis',
-    'field_name', 'field_sex', 'field_dob', 'field_nationality', 'field_employment', 'field_phone', 'field_idNumber',
-    'field_email', 'field_address',
+    'field_name', 'field_sex', 'field_dob', 'field_nationality', 'field_employment', 'field_expiry', 'field_idNumber',
     // The back's fields, for a template that moves them to the front.
     'field_emergency_contact_name', 'field_emergency_contact_phone',
 ] as const;
@@ -65,8 +68,7 @@ export const BACK_LAYOUT_ELEMENTS = [
     'qr', 'notes', 'seal', 'emergency', 'card_number', 'signature', 'signature_label', 'photo',
     'field_emergency_contact_name', 'field_emergency_contact_phone',
     // The front's fields, for a template that moves them to the back.
-    'field_name', 'field_sex', 'field_dob', 'field_nationality', 'field_employment', 'field_phone', 'field_idNumber',
-    'field_email', 'field_address',
+    'field_name', 'field_sex', 'field_dob', 'field_nationality', 'field_employment', 'field_expiry', 'field_idNumber',
 ] as const;
 /** Landscape elements that are not fields; the designer adds one box per printed field. */
 export const LANDSCAPE_FRONT_LAYOUT_ELEMENTS = ['header', 'logo_primary', 'logo_secondary', 'photo'] as const;
@@ -108,9 +110,8 @@ export const LAYOUT_DEFAULTS: Record<LayoutElement, LayoutBox> = {
     field_dob: { x: 28, y: 32, w: 35.25, h: 10 },
     field_nationality: { x: 64.75, y: 32, w: 35.25, h: 10 },
     field_employment: { x: 28, y: 42, w: 35.25, h: 10 },
-    field_phone: { x: 64.75, y: 42, w: 35.25, h: 10 },
-    field_email: { x: 28, y: 52, w: 35.25, h: 10 },
-    field_address: { x: 64.75, y: 52, w: 35.25, h: 10 },
+    // The date the card is valid until, beside the employment row.
+    field_expiry: { x: 64.75, y: 42, w: 35.25, h: 10 },
     field_idNumber: { x: 2.5, y: 74.5, w: 96, h: 12 },
     // The back's fields, for a template that moves them to the front.
     field_emergency_contact_name: { x: 28, y: 62, w: 35.25, h: 10 },
@@ -138,10 +139,8 @@ export const BACK_LAYOUT_DEFAULTS: Record<BackLayoutElement, LayoutBox> = {
     field_dob: { x: 41.5, y: 58, w: 28.5, h: 8 },
     field_nationality: { x: 71, y: 58, w: 28.5, h: 8 },
     field_employment: { x: 41.5, y: 66, w: 28.5, h: 8 },
-    field_phone: { x: 71, y: 66, w: 28.5, h: 8 },
+    field_expiry: { x: 71, y: 66, w: 28.5, h: 8 },
     field_idNumber: { x: 41.5, y: 74, w: 28.5, h: 8 },
-    field_email: { x: 71, y: 74, w: 28.5, h: 8 },
-    field_address: { x: 41.5, y: 82, w: 28.5, h: 8 },
 };
 
 /** Mirrors IdCardBackPhoto — the back photo is off until a template enables it. */
@@ -164,9 +163,7 @@ export const PORTRAIT_FIELD_DEFAULTS: { front: Record<string, LayoutBox>; back: 
         field_dob: { x: 4, y: 31, w: 92, h: 7 },
         field_nationality: { x: 4, y: 38, w: 92, h: 7 },
         field_employment: { x: 4, y: 45, w: 92, h: 7 },
-        field_phone: { x: 4, y: 52, w: 92, h: 7 },
-        field_email: { x: 4, y: 59, w: 92, h: 7 },
-        field_address: { x: 4, y: 66, w: 92, h: 7 },
+        field_expiry: { x: 4, y: 52, w: 92, h: 7 },
         field_emergency_contact_name: { x: 4, y: 73, w: 92, h: 7 },
         field_emergency_contact_phone: { x: 4, y: 80, w: 92, h: 7 },
     },
@@ -177,9 +174,7 @@ export const PORTRAIT_FIELD_DEFAULTS: { front: Record<string, LayoutBox>; back: 
         field_dob: { x: 4, y: 11, w: 92, h: 7 },
         field_nationality: { x: 4, y: 18, w: 92, h: 7 },
         field_employment: { x: 4, y: 25, w: 92, h: 7 },
-        field_phone: { x: 4, y: 32, w: 92, h: 7 },
-        field_email: { x: 4, y: 39, w: 92, h: 7 },
-        field_address: { x: 4, y: 46, w: 92, h: 7 },
+        field_expiry: { x: 4, y: 32, w: 92, h: 7 },
     },
 };
 
@@ -217,7 +212,7 @@ export function printedFieldElements(
     const shown = [...FRONT_FIELD_KEYS, ...BACK_FIELD_KEYS].filter((key) => {
         if (fieldFace(key, faces, orientation) !== side) return false;
         if (configured) return configured.includes(key);
-        if (!portrait) return (BACK_FIELD_KEYS as readonly string[]).includes(key) || (key !== 'email' && key !== 'address');
+        if (!portrait) return true;
         return key === 'name' || key === 'idNumber';
     });
     return shown.map((key) => ({

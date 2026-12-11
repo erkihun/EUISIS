@@ -55,6 +55,20 @@ return [
         ],
     ],
 
+    // How long a new card is valid, in years (1-10), and how many days before
+    // its valid-until date the holder is reminded (1-365). ADR 0074. A value
+    // outside those bounds falls back to 2 years and 30 days (CardValidity).
+    'validity_years' => env('ID_CARD_VALIDITY_YEARS', 2),
+    'renewal_reminder_days' => env('ID_CARD_RENEWAL_REMINDER_DAYS', 30),
+
+    // Public checker: codes sent to one card's holder per hour and per day,
+    // whoever asks and from wherever (ADR 0074). The per-address ceilings are
+    // in IdCardsServiceProvider.
+    'otp_sends_per_card' => [
+        'hour' => env('ID_CARD_OTP_SENDS_PER_CARD_HOUR', 6),
+        'day' => env('ID_CARD_OTP_SENDS_PER_CARD_DAY', 20),
+    ],
+
     // Card-request picker: candidates loaded per page view, searched on the
     // server (risk register SCL-10). Narrow the search to see the rest.
     'request_picker_limit' => (int) env('ID_CARD_REQUEST_PICKER_LIMIT', 1000),

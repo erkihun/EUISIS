@@ -5,8 +5,8 @@ import { useSystemSettings } from '@/hooks/useSystemSettings';
 import { resolveIdCardTemplate } from '@/Components/IdCards/idCardTemplates';
 import IdCardFaceFields from '@/Components/IdCards/IdCardFaceFields';
 
-// A digital ID: validity is checked live through the QR, so the face prints
-// no issue or expiry date.
+// The face prints the date the card is valid until, so it can be read without
+// a scanner (ADR 0074); the QR still checks validity live. No issue date.
 
 type IdCardFrontProps = {
     cardNumber: string;
@@ -33,9 +33,9 @@ type IdCardFrontProps = {
     dateOfBirthAm?: string | null;
     nationality?: string | null;
     nationalityAm?: string | null;
-    phoneNumber?: string | null;
-    email?: string | null;
-    address?: string | null;
+    /** The date the card is valid until: Gregorian, and Ethiopian for the Amharic row. */
+    validUntil?: string | null;
+    validUntilAm?: string | null;
     /** The emergency contact, for a template that prints it on the front. */
     emergencyContactName?: string | null;
     emergencyContactPhone?: string | null;
@@ -69,9 +69,8 @@ export default function IdCardFront({
     dateOfBirthAm,
     nationality,
     nationalityAm,
-    phoneNumber,
-    email,
-    address,
+    validUntil,
+    validUntilAm,
     emergencyContactName,
     emergencyContactPhone,
     photoUrl,
@@ -157,8 +156,8 @@ export default function IdCardFront({
     // Every field value the card has; the front shows those placed on it.
     const fieldSource = {
         fullName, fullNameAm, gender, dateOfBirth, dateOfBirthAm, nationality, nationalityAm,
-        employmentStatus,
-        phoneNumber, cardNumber, employeeNumber, email, address, emergencyContactName, emergencyContactPhone,
+        employmentStatus, validUntil, validUntilAm,
+        cardNumber, employeeNumber, emergencyContactName, emergencyContactPhone,
     };
 
     const watermarkText = status ? WATERMARK_STATUSES[status] : null;

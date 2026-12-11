@@ -95,6 +95,8 @@ class BackboneServiceProvider extends ServiceProvider
     {
         // Backbone domain events (AssignmentChanged, EmployeeChanged); service modules listen.
         EmployeeAssignment::created(fn (EmployeeAssignment $assignment) => app(BackboneDomainEventObserver::class)->assignmentCreated($assignment));
+        // Every employee who is not placed on a position is floating (ADR 0071, owner's rule of 2026-12-10).
+        EmployeeAssignment::saved(fn (EmployeeAssignment $assignment) => app(FloatingPeriods::class)->ensureOpenFor($assignment));
         EmployeeAssignment::updated(fn (EmployeeAssignment $assignment) => app(BackboneDomainEventObserver::class)->assignmentUpdated($assignment));
         EmployeeAssignment::deleted(fn (EmployeeAssignment $assignment) => app(BackboneDomainEventObserver::class)->assignmentDeleted($assignment));
         Employee::created(fn (Employee $employee) => app(BackboneDomainEventObserver::class)->employeeCreated($employee));
