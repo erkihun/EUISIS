@@ -158,26 +158,24 @@ final readonly class IdCardRenderDataFactory
         $employmentType = $employee?->employment_type;
         $nationality = $employee?->nationality;
         $nationalityKey = 'nationality_values.'.$this->nationalityKey($nationality);
-        $phone = $employee?->phone;
 
+        // The holder's own phone, email and address are never rows (ADR 0074,
+        // IdCardLayoutElement::REMOVED_FIELDS): a template that still lists
+        // one simply finds no row for it below.
         $rows = [
             [$am('name'), $nameAm, $en('name'), $nameEn, 'name'],
             [$am('sex'), $gender ? $am('gender.'.$gender, $gender) : null, $en('sex'), $gender ? $en('gender.'.$gender, $gender) : null, 'sex'],
             [$am('date_of_birth'), $this->formatCardDate($employee?->date_of_birth, 'am'), $en('date_of_birth'), $this->formatCardDate($employee?->date_of_birth, 'en'), 'dob'],
             [$am('nationality'), $nationality ? $am($nationalityKey, $nationality) : null, $en('nationality'), $nationality ? $en($nationalityKey, $nationality) : null, 'nationality'],
             [$am('employment_status'), $employmentType?->label('am'), $en('employment_status'), $employmentType?->label('en'), 'employment'],
-            [$am('phone_number'), $phone, $en('phone_number'), $phone, 'phone'],
+            // The date the card stops being valid, so it can be read without a
+            // scanner: Ethiopian calendar on the Amharic row, Gregorian on the English.
+            [$am('valid_until'), $this->formatCardDate($card->expires_at, 'am'), $en('valid_until'), $this->formatCardDate($card->expires_at, 'en'), 'expiry'],
             // The card number identifies the plastic; the employee number
             // identifies the person, which is what the card face shows.
             [$am('id_number'), $employee?->employee_number, $en('id_number'), $employee?->employee_number, 'idNumber'],
         ];
         if ($configured !== null) {
-            foreach (['email', 'address'] as $field) {
-                if (in_array($field, $configured, true)) {
-                    // Card captions, as the preview shows them (not the portal's "Personal email").
-                    $rows[] = [$am($field, $en($field, ucfirst($field))), $employee?->{$field}, $en($field, ucfirst($field)), $employee?->{$field}, $field];
-                }
-            }
             $rows = array_values(array_filter($rows, fn ($row) => in_array($row[4], $configured, true)));
             // The template's list is also the print order.
             $order = array_flip(array_values($configured));

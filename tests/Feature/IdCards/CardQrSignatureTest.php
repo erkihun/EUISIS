@@ -141,9 +141,13 @@ it('publishes the public keys and keeps a replaced key verifying', function (): 
 
     // Without the retired entry the old card's signature is unknown.
     config()->set('id_cards.qr.signing.retired_public_keys', null);
-    // The card is then signed afresh under the current key.
+    // The card in circulation still carries the QR it was printed with
+    // (ADR 0073); a card not yet printed is signed under the current key.
     expect($signer->verify((string) $card->public_card_uuid, $oldSegment))->toBeFalse()
-        ->and(app(CardQrPayloadService::class)->buildStableQrUrl($card->fresh()))->toContain('/k2.');
+        ->and(app(CardQrPayloadService::class)->buildStableQrUrl($card->fresh()))->toBe($url);
+
+    $card->forceFill(['status' => CardStatus::PendingPrint, 'issued_at' => null])->save();
+    expect(app(CardQrPayloadService::class)->buildStableQrUrl($card->fresh()))->toContain('/k2.');
 });
 
 it('gives a card the same signed QR every time, and a new one when its reference is replaced', function (): void {

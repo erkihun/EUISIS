@@ -164,6 +164,7 @@ const cafeteriaPolicy = {
     providerPriceHelp: 'Must equal the daily subsidy plus the employee contribution.',
     usageRule: 'Usage Rule',
     maxDailyUses: 'Max Daily Uses',
+    dailyUseRule: 'An employee has one subsidised meal a day. A second scan on the same day takes the next free day of the week; a second scan on Monday uses Tuesday, for example. When no day is left in the week the scan is refused and the employee is told that nothing is left.',
     allowAdvanceUsage: 'Advance Usage',
     allowAdvanceUsageHelp: 'Employees may consume the remaining working days of the current week in one scan. Past days and next week are never available.',
     advanceMaxDays: 'Advance Max Days',

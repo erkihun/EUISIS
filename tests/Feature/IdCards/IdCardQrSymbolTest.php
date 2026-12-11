@@ -6,6 +6,7 @@ use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Data\QRMatrix;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Schema;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Modules\IdCards\Application\Services\IdCardQrCodeRenderer;
@@ -104,11 +105,12 @@ it('leaves the feedback QR free to pick its own symbol version', function (): vo
 
 it('does not change the card identity when the QR symbol is generated', function (): void {
     $card = frontCard();
-    $before = $card->getRawOriginal();
+    // The first render keeps the QR text (ADR 0073); nothing else moves.
+    $before = Arr::except($card->getRawOriginal(), 'qr_frozen_payload');
 
     app(IdCardSvgRenderer::class)->renderBack(app(IdCardRenderDataFactory::class)->make($card));
 
-    expect($card->refresh()->getRawOriginal())->toBe($before);
+    expect(Arr::except($card->refresh()->getRawOriginal(), 'qr_frozen_payload'))->toBe($before);
 });
 
 it('still renders both card faces with the pinned QR', function (string $orientation): void {
@@ -194,7 +196,7 @@ it('still refuses employee data on the configured origin and on look-alike hosts
 
 it('keeps the card identity stable when the symbol version changes', function (): void {
     $card = frontCard();
-    $before = $card->getRawOriginal();
+    $before = Arr::except($card->getRawOriginal(), 'qr_frozen_payload');
     $uuid = $card->public_card_uuid;
     $number = $card->card_number;
 
@@ -202,7 +204,7 @@ it('keeps the card identity stable when the symbol version changes', function ()
     config()->set('id_cards.qr.base_url', 'https://a-much-longer-verification-domain.example.gov.et/id-checker');
     app(IdCardSvgRenderer::class)->renderBack(app(IdCardRenderDataFactory::class)->make($card->fresh()));
 
-    expect($card->refresh()->getRawOriginal())->toBe($before)
+    expect(Arr::except($card->refresh()->getRawOriginal(), 'qr_frozen_payload'))->toBe($before)
         ->and($card->public_card_uuid)->toBe($uuid)
         ->and($card->card_number)->toBe($number);
 });

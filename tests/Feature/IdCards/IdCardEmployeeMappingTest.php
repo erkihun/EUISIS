@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\OrganizationType;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -131,7 +132,9 @@ it('preserves an explicitly saved legacy Amharic translation across render paths
 it('preserves every card identity and feedback token after employee and background edits', function (): void {
     Storage::fake('local');
     $token = app(EmployeeFeedbackTokenService::class)->ensureActiveToken($this->employee);
-    $cardBefore = $this->card->refresh()->getRawOriginal();
+    // Freezing the QR text writes the card row once (CardQrPayloadService), so
+    // its timestamp may move with it; everything that identifies the card may not.
+    $cardBefore = Arr::except($this->card->refresh()->getRawOriginal(), ['qr_frozen_payload', 'updated_at']);
     $tokenBefore = $token->refresh()->getRawOriginal();
     $urlBefore = app(CardQrPayloadService::class)->buildStableQrUrl($this->card);
     $this->employee->update(['name_en' => 'Updated Name', 'employment_type' => 'temporary', 'nationality' => 'Kenyan']);
@@ -144,7 +147,7 @@ it('preserves every card identity and feedback token after employee and backgrou
     $data = app(IdCardRenderDataFactory::class)->make($this->card->fresh());
     expect($data->frontBackgroundDataUri)->toStartWith('data:image/png;base64,')
         ->and($data->qrVerificationUrl)->toBe($urlBefore)
-        ->and($this->card->refresh()->getRawOriginal())->toBe($cardBefore)
+        ->and(Arr::except($this->card->refresh()->getRawOriginal(), ['qr_frozen_payload', 'updated_at']))->toBe($cardBefore)
         ->and($token->refresh()->getRawOriginal())->toBe($tokenBefore);
 });
 

@@ -21,13 +21,13 @@ class CafeteriaLedgerService
     public function getBalance(Employee|string $employee): float
     {
         $employeeId = $employee instanceof Employee ? $employee->getKey() : $employee;
-        $latest = CafeteriaSubsidyLedger::query()
-            ->where('employee_id', $employeeId)
-            ->orderByDesc('ledger_date')
-            ->orderByDesc('created_at')
-            ->first('balance_after');
 
-        return $latest ? (float) $latest->balance_after : 0.0;
+        // The sum of the employee's entries, never the balance stored on the
+        // "latest" row: a scan that takes several days writes several rows in
+        // the same second, the latest of them cannot be told apart, and the
+        // next entry then continued from the wrong one (two scans of two days
+        // each read -40, -80, -80, -120 where the ledger held -160).
+        return round((float) CafeteriaSubsidyLedger::query()->where('employee_id', $employeeId)->sum('amount'), 2);
     }
 
     public function getPendingDeduction(Employee $employee): float
@@ -52,7 +52,7 @@ class CafeteriaLedgerService
         ?CafeteriaUsageMode $usageMode = null,
     ): CafeteriaSubsidyLedger {
         $previousBalance = $this->getBalance($employee);
-        $newBalance = $previousBalance + $amount;
+        $newBalance = round($previousBalance + $amount, 2);
 
         return CafeteriaSubsidyLedger::query()->create([
             'employee_id' => $employee->id,

@@ -12,6 +12,11 @@ return [
     'correction' => 'Request correction', 'requested_value' => 'Requested correction', 'request_sent' => 'Your correction request was sent to HR.', 'forbidden_field' => 'Only the displayed personal information fields can be changed here.', 'upload_failed' => 'The file could not be saved.',
     'empty' => 'No records available.', 'download' => 'Download', 'mark_read' => 'Mark as read', 'account_security' => 'Manage password and account security', 'contact_note' => 'These are personal employee contacts. Login and recovery contact settings are managed separately under account security.', 'tasks_note' => 'Use Daily Activity to record your work. No separate employee service-task workflow is configured.',
     'card_number' => 'Card number', 'status' => 'Status', 'issued_at' => 'Issue date', 'expires_at' => 'Expiry date', 'changed_fields' => 'Updated fields', 'date' => 'Date', 'action' => 'Action', 'review' => 'Review', 'reprint_queue' => 'Reprint Required', 'correction_queue' => 'Employee correction requests', 'prepare_print' => 'Prepare frozen print', 'confirm_print' => 'Confirm physical printing succeeded', 'print_instructions' => 'Print both frozen faces below. Confirm only after the physical card has printed successfully. Preview and export alone do not complete printing.', 'print' => 'Print', 'front' => 'Front', 'back' => 'Back', 'invalid_print' => 'This print preparation is expired, already confirmed, or superseded. Prepare a new print.', 'approved' => 'Approved', 'rejected' => 'Rejected', 'pending' => 'Pending', 'approve' => 'Approve correction', 'reject' => 'Reject correction',
+    // Notices from `id-cards:expire` (ADR 0074). :date is worded in the reader's calendar.
+    'card_expiring_title' => 'ID Card expiring soon',
+    'card_expiring' => 'Your Employee ID Card is valid until :date. Tell your ID Card Officer now, so that a renewal is ready when it ends.',
+    'card_expired_title' => 'ID Card expired',
+    'card_expired' => 'Your Employee ID Card expired on :date and is no longer accepted. Ask your ID Card Officer for a renewal.',
     // Portal UI (self-service pages)
     'nav_groups' => ['me' => 'My record', 'work' => 'My work', 'inbox' => 'Requests & messages'],
     'section_intro' => [

@@ -77,6 +77,13 @@ Scope: `id_cards.verify`
 
 Unknown token → `404` with `error_code: card_not_found`.
 
+`status` is the card's own state (`active`, `expired`, `revoked`, `lost`,
+`replaced`, `suspended`…). A card whose holder is no longer an active employee
+answers `valid: false` with `status: "employee_inactive"` — on a suspension
+for as long as it lasts; when employment ends the card is revoked outright
+(ADR 0074). **Branch on `valid`,** and treat any status you do not know as not
+valid.
+
 ### `GET /api/v1/employees/{employee}/service-eligibility?service_type=<type>`
 
 Scope: `service_eligibility.check`

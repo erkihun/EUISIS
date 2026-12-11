@@ -11,7 +11,18 @@ use Modules\IdCards\Domain\Models\IdCardPrintSnapshot;
 /** The physical card's confirmed field list, not today's default template, owns impact. */
 class IdCardFieldImpactService
 {
-    public const ROW_FIELDS = ['name' => 'name', 'sex' => 'gender', 'dob' => 'date_of_birth', 'nationality' => 'nationality', 'employment' => 'employment_type', 'phone' => 'phone', 'idNumber' => 'employee_number', 'email' => 'email', 'address' => 'address', 'emergency_contact_name' => 'emergency_contact_name', 'emergency_contact_phone' => 'emergency_contact_phone'];
+    /**
+     * Card rows that print something from the employee's record, and the
+     * attribute each one prints. The valid-until row is not here: it belongs
+     * to the card, and changes only when a new card is made.
+     */
+    public const ROW_FIELDS = ['name' => 'name', 'sex' => 'gender', 'dob' => 'date_of_birth', 'nationality' => 'nationality', 'employment' => 'employment_type', 'idNumber' => 'employee_number', 'emergency_contact_name' => 'emergency_contact_name', 'emergency_contact_phone' => 'emergency_contact_phone'];
+
+    /**
+     * Attributes a card printed before ADR 0074 took them off the face. A card
+     * printed then still shows them, so a change still asks for a reprint.
+     */
+    private const FORMERLY_PRINTED = ['phone', 'email', 'address'];
 
     public function latest(IdCard $card): ?IdCardPrintSnapshot
     {
@@ -64,7 +75,7 @@ class IdCardFieldImpactService
                 'employment_type' => $employee->employment_type?->value,
                 'organization' => [$employee->currentAssignment?->organization?->name_am, $employee->currentAssignment?->organization?->name_en],
                 'position' => [$employee->currentAssignment?->position?->title_am, $employee->currentAssignment?->position?->title_en],
-                default => in_array($field, array_values(self::ROW_FIELDS), true) ? $employee->getAttribute($field) : null,
+                default => in_array($field, [...array_values(self::ROW_FIELDS), ...self::FORMERLY_PRINTED], true) ? $employee->getAttribute($field) : null,
             };
             $values[$field] = $value;
         }

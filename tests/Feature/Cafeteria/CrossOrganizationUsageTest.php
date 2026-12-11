@@ -62,15 +62,16 @@ test('21 the cafeteria primary organization does not decide the subsidy', functi
     expect(($this->scan)($card, $this->s->main, '2026-09-21 12:00')['subsidy_applied'])->toBe(150.0);
 });
 
-test('22-25 a morning branch meal blocks the same entitlement at the main cafeteria later', function (): void {
+test('22-25 a morning branch meal uses the day everywhere: a noon scan at the main cafeteria takes the next day', function (): void {
     [, $card] = $this->s->employee($this->org2);
 
     $morning = ($this->scan)($card, $this->s->branch, '2026-09-21 08:00');
     $noon = ($this->scan)($card, $this->s->main, '2026-09-21 12:00');
 
+    // Monday is not used twice: the second scan of the day takes Tuesday (owner rule, 2026-12-10).
     expect($morning['allowed'])->toBeTrue()
-        ->and($noon['allowed'])->toBeFalse()
-        ->and($noon['denial_reason'])->toBe('already_scanned_today')
-        ->and(CafeteriaTransaction::query()->count())->toBe(1)
-        ->and(CafeteriaTransactionConsumedDay::query()->whereNotNull('active_key')->count())->toBe(1);
+        ->and($morning['consumed_dates'])->toBe(['2026-09-21'])
+        ->and($noon['allowed'])->toBeTrue()
+        ->and($noon['consumed_dates'])->toBe(['2026-09-22'])
+        ->and(CafeteriaTransactionConsumedDay::query()->whereNotNull('active_key')->where('consumed_date', 'like', '2026-09-21%')->count())->toBe(1);
 });

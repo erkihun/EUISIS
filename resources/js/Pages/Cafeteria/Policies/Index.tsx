@@ -18,7 +18,7 @@ export type PolicySummary = {
 export function usageRule(p: PolicySummary, t: (k: string) => string): string {
     const days = p.working_days.map((d) => t(`cafeteriaPolicy.weekdays.${d}`)).join(' ');
     const advance = p.allow_advance_usage ? ` · ${t('cafeteriaPolicy.allowAdvanceUsage')}${p.advance_max_days !== null ? ` (${p.advance_max_days})` : ''}` : '';
-    return `${days} · ${p.max_daily_uses}×${advance}`;
+    return `${days}${advance}`;
 }
 
 export default function PoliciesIndex({ rows, meta, filters, organizations, providers, can }: {

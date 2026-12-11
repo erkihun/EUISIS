@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Floating;
 
 use App\Backbone\Contracts\FloatingStatus;
+use App\Enums\AssignmentStatus;
+use App\Enums\FloatingReason;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeFloatingPeriod;
 use App\Models\Position;
@@ -13,9 +15,13 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Reads and closes floating periods (ADR 0071). The period row is the only
- * source of "floating": an assignment without a position is not floating by
- * itself.
+ * Opens, reads and closes floating periods (ADR 0071).
+ *
+ * Owner's rule of 2026-12-10: every employee in the system who is not placed on
+ * a position is floating. So the period row is opened by the system itself the
+ * moment a current active assignment names no position (registration, import,
+ * transfer, return to work), and everything that reads "floating" keeps
+ * reading the period.
  */
 class FloatingPeriods implements FloatingStatus
 {
@@ -42,6 +48,84 @@ class FloatingPeriods implements FloatingStatus
     public function openFor(string $employeeId): ?EmployeeFloatingPeriod
     {
         return EmployeeFloatingPeriod::query()->where('employee_id', $employeeId)->open()->latest('started_on')->first();
+    }
+
+    /**
+     * The open period of an employee whose current active assignment names no
+     * position; opened here when there is none yet. Returns null for an
+     * assignment that is not that (it has a position, is closed, is not the
+     * current one, or names no institution).
+     */
+    public function ensureOpenFor(EmployeeAssignment $assignment): ?EmployeeFloatingPeriod
+    {
+        if (! $this->tableExists()
+            || $assignment->position_id !== null
+            || ! $assignment->is_current
+            || $assignment->assignment_status !== AssignmentStatus::Active
+            || $assignment->organization_id === null) {
+            return null;
+        }
+
+        $open = $this->openFor((string) $assignment->employee_id);
+        if ($open instanceof EmployeeFloatingPeriod) {
+            // Still floating, on a newer assignment (moved to another institution or work unit without a position).
+            if ((string) $open->floating_assignment_id !== (string) $assignment->getKey()) {
+                $open->update([
+                    'organization_id' => $assignment->organization_id,
+                    'host_organization_unit_id' => $assignment->organization_unit_id,
+                    'floating_assignment_id' => $assignment->getKey(),
+                ]);
+            }
+
+            return $open;
+        }
+
+        // The position the employee held last, when there was one.
+        $before = EmployeeAssignment::query()
+            ->where('employee_id', $assignment->employee_id)
+            ->whereKeyNot($assignment->getKey())
+            ->whereNotNull('position_id')
+            ->orderByDesc('effective_from')
+            ->first();
+
+        return EmployeeFloatingPeriod::query()->create([
+            'employee_id' => $assignment->employee_id,
+            'organization_id' => $assignment->organization_id,
+            'host_organization_unit_id' => $assignment->organization_unit_id,
+            'from_assignment_id' => $before?->getKey(),
+            'from_position_id' => $before?->position_id,
+            'from_organization_unit_id' => $before?->organization_unit_id,
+            'floating_assignment_id' => $assignment->getKey(),
+            'reason' => FloatingReason::Unassigned->value,
+            'started_on' => $assignment->effective_from?->toDateString() ?? today()->toDateString(),
+            'recorded_by' => auth()->id() === null ? null : (int) auth()->id(),
+        ]);
+    }
+
+    /**
+     * Opens the missing period of every employee who is on a current active
+     * assignment without a position. Returns how many were opened.
+     */
+    public function openMissing(): int
+    {
+        if (! $this->tableExists()) {
+            return 0;
+        }
+        $opened = 0;
+        EmployeeAssignment::query()
+            ->where('is_current', true)
+            ->where('assignment_status', AssignmentStatus::Active->value)
+            ->whereNull('position_id')
+            ->whereNotNull('organization_id')
+            ->whereNotIn('employee_id', EmployeeFloatingPeriod::query()->open()->select('employee_id'))
+            ->orderBy('id')
+            ->chunkById(500, function ($assignments) use (&$opened): void {
+                foreach ($assignments as $assignment) {
+                    $opened += $this->ensureOpenFor($assignment)?->wasRecentlyCreated ? 1 : 0;
+                }
+            });
+
+        return $opened;
     }
 
     /**

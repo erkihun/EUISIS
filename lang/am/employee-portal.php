@@ -12,6 +12,11 @@ return [
     'correction' => 'ማስተካከያ ይጠይቁ', 'requested_value' => 'የተጠየቀ ማስተካከያ', 'request_sent' => 'የማስተካከያ ጥያቄዎ ለሰው ሀብት ክፍል ተልኳል።', 'forbidden_field' => 'እዚህ የሚታዩትን የግል መረጃዎች ብቻ ማስተካከል ይቻላል።', 'upload_failed' => 'ፋይሉን ማስቀመጥ አልተቻለም።',
     'empty' => 'ምንም መረጃ የለም።', 'download' => 'ያውርዱ', 'mark_read' => 'እንደተነበበ ምልክት ያድርጉ', 'account_security' => 'የይለፍ ቃልና የመለያ ደህንነት', 'contact_note' => 'እነዚህ የሠራተኛ የግል መገናኛዎች ናቸው። የመግቢያና የመለያ መመለሻ ቅንብሮች በደህንነት ገጽ ይተዳደራሉ።', 'tasks_note' => 'ሥራዎን በዕለታዊ የሥራ መዝገብ ይመዝግቡ። የተለየ የአገልግሎት ሥራ ሂደት አልተዋቀረም።',
     'card_number' => 'የመታወቂያ ቁጥር', 'status' => 'ሁኔታ', 'issued_at' => 'የተሰጠበት ቀን', 'expires_at' => 'የሚያበቃበት ቀን', 'changed_fields' => 'የተቀየሩ መረጃዎች', 'date' => 'ቀን', 'action' => 'እርምጃ', 'review' => 'ይገምግሙ', 'reprint_queue' => 'እንደገና ማተም ያስፈልጋል', 'correction_queue' => 'የሠራተኛ ማስተካከያ ጥያቄዎች', 'prepare_print' => 'ለሕትመት ያዘጋጁ', 'confirm_print' => 'መታወቂያው በትክክል መታተሙን ያረጋግጡ', 'print_instructions' => 'ከታች ያሉትን ሁለቱንም ገጾች ያትሙ። አካላዊው መታወቂያ በትክክል ከታተመ በኋላ ብቻ ያረጋግጡ።', 'print' => 'ያትሙ', 'front' => 'ፊት', 'back' => 'ጀርባ', 'invalid_print' => 'ይህ የሕትመት ዝግጅት አልፎበታል ወይም ቀድሞ ተረጋግጧል። አዲስ ያዘጋጁ።', 'approved' => 'ጸድቋል', 'rejected' => 'ውድቅ ተደርጓል', 'pending' => 'በመጠባበቅ ላይ', 'approve' => 'ማስተካከያውን ያጽድቁ', 'reject' => 'ጥያቄውን ውድቅ ያድርጉ',
+    // Notices from `id-cards:expire` (ADR 0074). :date is worded in the reader's calendar.
+    'card_expiring_title' => 'መታወቂያዎ ሊያበቃ ነው',
+    'card_expiring' => 'የሠራተኛ መታወቂያዎ የሚያገለግለው እስከ :date ድረስ ነው። ጊዜው ሲያበቃ እድሳቱ ዝግጁ እንዲሆን የመታወቂያ ባለሙያዎን አሁኑኑ ያሳውቁ።',
+    'card_expired_title' => 'የመታወቂያዎ ጊዜ አብቅቷል',
+    'card_expired' => 'የሠራተኛ መታወቂያዎ በ:date ጊዜው አብቅቷል፤ ከዚህ በኋላ ተቀባይነት የለውም። እድሳት እንዲደረግልዎ የመታወቂያ ባለሙያዎን ይጠይቁ።',
     // Portal UI (self-service pages)
     'nav_groups' => ['me' => 'የእኔ መዝገብ', 'work' => 'የእኔ ሥራ', 'inbox' => 'ጥያቄዎችና መልዕክቶች'],
     'section_intro' => [

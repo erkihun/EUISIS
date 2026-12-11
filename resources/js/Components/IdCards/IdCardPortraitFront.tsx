@@ -29,9 +29,8 @@ type Props = {
     dateOfBirthAm?: string | null;
     nationality?: string | null;
     nationalityAm?: string | null;
-    phoneNumber?: string | null;
-    email?: string | null;
-    address?: string | null;
+    validUntil?: string | null;
+    validUntilAm?: string | null;
     /** The emergency contact, for a template that prints it on the front. */
     emergencyContactName?: string | null;
     emergencyContactPhone?: string | null;
@@ -50,7 +49,7 @@ export default function IdCardPortraitFront({
     cardNumber, fullName, fullNameAm, employeeNumber, organizationName, organizationNameAm,
     organizationLogoUrl, positionTitle, positionTitleAm, photoUrl,
     status, rootStyle, gender, dateOfBirth, dateOfBirthAm, nationality, nationalityAm,
-    employmentStatus, phoneNumber, email, address, emergencyContactName, emergencyContactPhone,
+    employmentStatus, validUntil, validUntilAm, emergencyContactName, emergencyContactPhone,
 }: Props) {
     const { t } = useLocale();
     const { getString, getBoolean } = useSystemSettings();
@@ -85,8 +84,8 @@ export default function IdCardPortraitFront({
     const shown = printedFieldElements(cardTemplate?.employee_fields, 'front', 'portrait', cardTemplate?.layout_config?.faces);
     const showsField = (key: string) => shown.some((field) => field.key === key);
     const fieldSource = {
-        gender, dateOfBirth, dateOfBirthAm, nationality, nationalityAm, employmentStatus, phoneNumber,
-        cardNumber, employeeNumber, email, address, emergencyContactName, emergencyContactPhone,
+        gender, dateOfBirth, dateOfBirthAm, nationality, nationalityAm, employmentStatus, validUntil, validUntilAm,
+        cardNumber, employeeNumber, emergencyContactName, emergencyContactPhone,
     };
 
     return (

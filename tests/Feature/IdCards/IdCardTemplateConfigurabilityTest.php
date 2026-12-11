@@ -37,12 +37,12 @@ function configurableTemplatePayload(array $overrides = []): array
 it('prints the front rows in the order the template lists them', function (): void {
     $card = frontCard();
     IdCardTemplate::query()->create(configurableTemplatePayload([
-        'employee_fields' => ['phone', 'idNumber', 'name', 'nationality'],
+        'employee_fields' => ['expiry', 'idNumber', 'name', 'nationality'],
     ]));
 
     $keys = array_column(app(IdCardRenderDataFactory::class)->make($card->fresh())->bilingualFields, 4);
 
-    expect($keys)->toBe(['phone', 'idNumber', 'name', 'nationality']);
+    expect($keys)->toBe(['expiry', 'idNumber', 'name', 'nationality']);
 });
 
 it('keeps the built-in row order for a template that stores no field list', function (): void {
@@ -51,7 +51,7 @@ it('keeps the built-in row order for a template that stores no field list', func
 
     $keys = array_column(app(IdCardRenderDataFactory::class)->make($card->fresh())->bilingualFields, 4);
 
-    expect($keys)->toBe(['name', 'sex', 'dob', 'nationality', 'employment', 'phone', 'idNumber']);
+    expect($keys)->toBe(['name', 'sex', 'dob', 'nationality', 'employment', 'expiry', 'idNumber']);
 });
 
 it('saves the field order exactly as submitted', function (): void {
@@ -107,16 +107,16 @@ it('numbers repeated copies so every code stays unique', function (): void {
 it('gives every printed field its own movable box on the front', function (): void {
     $card = frontCard();
     IdCardTemplate::query()->create(configurableTemplatePayload([
-        'employee_fields' => ['name', 'phone', 'idNumber'],
+        'employee_fields' => ['name', 'expiry', 'idNumber'],
         'layout_config' => ['front' => [
-            'field_phone' => ['x' => 50.0, 'y' => 60.0, 'w' => 40.0, 'h' => 10.0],
+            'field_expiry' => ['x' => 50.0, 'y' => 60.0, 'w' => 40.0, 'h' => 10.0],
         ]],
     ]));
 
     $svg = renderFrontSvg($card);
 
     // 50% of 856 is 428; 60% of 540 is 324, and the label hangs one line (16) lower.
-    expect($svg)->toMatch('/<text x="428" y="340"[^>]*>ስ\.ቁ \/ Phone No\.</u')
+    expect($svg)->toMatch('/<text x="428" y="340"[^>]*>የሚያበቃበት ቀን</u')
         // Unmoved fields keep their default box: name at 28% / 22%.
         ->and($svg)->toMatch('/<text x="240" y="135"[^>]*>ስም</u');
 });
@@ -187,61 +187,24 @@ it('places each emergency contact on the back by its own box', function (): void
         ->and($svg)->toMatch('/<text x="355" y="\d+"[^>]*>የአስቸኳይ ጊዜ ተጠሪ ስም \/ Emergency Contact Name</u');
 });
 
-it('prints the email once under a shared label, shrunk to fit rather than cut', function (): void {
-    $card = frontCard();
-    $email = 'firstname.middlename.lastname@addisababa.gov.et';
-    $card->employee->forceFill(['email' => $email, 'address' => 'Bole, Woreda 03, Addis Ababa'])->save();
-    IdCardTemplate::query()->create(configurableTemplatePayload(['employee_fields' => ['name', 'email', 'address']]));
-
-    $data = app(IdCardRenderDataFactory::class)->make($card->fresh());
-    $svg = app(IdCardSvgRenderer::class)->renderFront($data);
-    $rows = collect($data->bilingualFields)->keyBy(4);
-
-    // The card's own captions, as the preview shows them.
-    expect($rows['email'][0])->toBe('ኢሜይል')
-        ->and($rows['email'][2])->toBe('Email')
-        ->and($rows['address'][2])->toBe('Address')
-        // One shared label line and one value, like the phone number.
-        ->and($svg)->toContain('ኢሜይል / Email')
-        ->and($svg)->toContain('አድራሻ / Address')
-        ->and($svg)->not->toContain('Personal email')
-        // Too long for half a card even shrunk, so it breaks before the "@"
-        // onto a second line — whole, once, never cut with "…".
-        ->and(substr_count($svg, '>firstname.middlename.lastname<'))->toBe(1)
-        ->and(substr_count($svg, '>@addisababa.gov.et<'))->toBe(1)
-        ->and($svg)->not->toContain('…');
-    preg_match('/font-size="([\d.]+)"[^>]*>firstname\.middlename\.lastname</', $svg, $size);
-    // Shrunk to the smallest legible size first (70% of the 20-unit value).
-    expect((float) $size[1])->toBe(14.0);
-});
-
-it('keeps a short email whole on one line at full size', function (): void {
-    $card = frontCard();
-    $card->employee->forceFill(['email' => 'a.b@aa.gov.et'])->save();
-    IdCardTemplate::query()->create(configurableTemplatePayload(['employee_fields' => ['email']]));
-
-    $svg = app(IdCardSvgRenderer::class)->renderFront(app(IdCardRenderDataFactory::class)->make($card->fresh()));
-
-    expect(substr_count($svg, '>a.b@aa.gov.et<'))->toBe(1)
-        ->and(IdCardSvgRenderer::fitLines('one.two@three.gov.et', 14, true))->toBe(['one.two', '@three.gov.et'])
-        ->and(IdCardSvgRenderer::fitLines('Bole, Woreda 03, Addis Ababa', 16, false))->toBe(['Bole, Woreda 03,', 'Addis Ababa']);
-});
+// The holder's email and address are no longer card fields (ADR 0074): see
+// IdCardFaceDataTest for what a template that still lists them prints.
 
 it('prints a portrait card the fields its template lists, each in its own box', function (): void {
     $card = frontCard();
     $card->employee->forceFill(['emergency_contact_name' => 'Almaz Bekele', 'emergency_contact_phone' => '+251911999888'])->save();
     IdCardTemplate::query()->create(configurableTemplatePayload([
         'orientation' => 'portrait', 'width_mm' => 54, 'height_mm' => 85.6,
-        'employee_fields' => ['name', 'sex', 'phone', 'idNumber', 'emergency_contact_name'],
-        'layout_config' => ['front' => ['field_phone' => ['x' => 10.0, 'y' => 50.0, 'w' => 80.0, 'h' => 6.0]]],
+        'employee_fields' => ['name', 'sex', 'expiry', 'idNumber', 'emergency_contact_name'],
+        'layout_config' => ['front' => ['field_expiry' => ['x' => 10.0, 'y' => 50.0, 'w' => 80.0, 'h' => 6.0]]],
     ]));
 
     $data = app(IdCardRenderDataFactory::class)->make($card->fresh(), 'portrait');
     $front = app(IdCardSvgRenderer::class)->renderFront($data);
     $back = app(IdCardSvgRenderer::class)->renderBack($data);
 
-    // The phone moved to 10% / 50% of the 540 x 856 portrait canvas (54, 428).
-    expect($front)->toMatch('/<text x="54" y="444"[^>]*>ስ\.ቁ \/ Phone No\.</u')
+    // The valid-until date moved to 10% / 50% of the 540 x 856 portrait canvas (54, 428).
+    expect($front)->toMatch('/<text x="54" y="444"[^>]*>የሚያበቃበት ቀን</u')
         // Sex keeps its portrait default: a full-width row at 4% / 24%.
         ->and($front)->toMatch('/<text x="22" y="221"[^>]*>ጾታ</u')
         ->and($front)->toContain('Front Employee')
@@ -281,7 +244,7 @@ it('keeps the portrait field defaults in step between php and the client', funct
     expect(file_get_contents(base_path('resources/js/Components/IdCards/IdCardPortraitFront.tsx')))->not->toContain('bg-slate-900/4');
 });
 
-it('prints each emergency contact once under a shared label, like the phone', function (string $orientation): void {
+it('prints each emergency contact once under a shared label, like the ID number', function (string $orientation): void {
     $card = frontCard();
     $card->employee->forceFill(['emergency_contact_name' => 'Almaz Bekele', 'emergency_contact_phone' => '+251911999888'])->save();
     IdCardTemplate::query()->create(configurableTemplatePayload([
@@ -344,16 +307,16 @@ it('prints a field on the face the template moved it to', function (string $orie
         'orientation' => $orientation,
         'width_mm' => $orientation === 'portrait' ? 54 : 85.6,
         'height_mm' => $orientation === 'portrait' ? 85.6 : 54,
-        'employee_fields' => ['name', 'phone', 'idNumber', 'emergency_contact_name'],
-        'layout_config' => ['faces' => ['phone' => 'back', 'emergency_contact_name' => 'front']],
+        'employee_fields' => ['name', 'expiry', 'idNumber', 'emergency_contact_name'],
+        'layout_config' => ['faces' => ['expiry' => 'back', 'emergency_contact_name' => 'front']],
     ]));
 
     $data = app(IdCardRenderDataFactory::class)->make($card->fresh(), $orientation);
     $front = app(IdCardSvgRenderer::class)->renderFront($data);
     $back = app(IdCardSvgRenderer::class)->renderBack($data);
 
-    expect($back)->toContain('ስ.ቁ / Phone No.')->toContain('+251911223344')
-        ->and($front)->not->toContain('ስ.ቁ / Phone No.')
+    expect($back)->toContain('Valid Until')->toContain($card->expires_at->format('d M Y'))
+        ->and($front)->not->toContain('Valid Until')
         ->and($front)->toContain('Almaz Bekele')
         ->and($back)->not->toContain('Almaz Bekele');
 })->with(['landscape', 'portrait']);

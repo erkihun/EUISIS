@@ -32,6 +32,10 @@ beforeEach(function (): void {
     $pair = CardQrSigner::generateKeyPair();
     config()->set('id_cards.qr.signing.key_id', '1');
     config()->set('id_cards.qr.signing.private_key', $pair['private']);
+    // A card in circulation keeps the QR it was printed with (ADR 0073); the
+    // signed form here is what the same card would carry had it been printed
+    // with signing on.
+    $this->card->forceFill(['qr_frozen_payload' => null])->save();
     $this->signed = app(CardQrPayloadService::class)->buildStableQrUrl($this->card->fresh());
 });
 

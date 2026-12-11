@@ -27,15 +27,11 @@ active_key = employee | entitlement_date | entitlement_type | slot
 
 with a **UNIQUE index** — deliberately without the cafeteria. A reversal clears the key and frees the entitlement everywhere. (A nullable unique key works on MySQL, PostgreSQL and SQLite alike; MySQL has no partial indexes.)
 
-A Monday meal at a branch consumes Monday. A later scan at the main cafeteria, another branch or a service point finds Monday used and follows the policy's **extra-scan policy**:
+**One meal a day; a second scan takes the next free day (owner rule, 2026-12-10).** Per scan the employee chooses one day or the rest of the week. Each entitlement day carries one meal. A Monday meal at a branch consumes Monday; a later scan that day, at the same or any other location, takes the next free day of the current week (Tuesday). When no free day is left (a second scan on Friday, or any scan after the whole week was taken) the scan is refused with `no_available_subsidy` and the message "No subsidy is left for this week. A further meal is not allowed." / «ለዚህ ሳምንት የቀረ የድጎማ ሂሳብ የለም። ተጨማሪ መጠቀም አይፈቀድም።».
 
-| `extra_scan_policy` | second use of a day |
-|---|---|
-| `block` (default, Addis One baseline) | refused: `already_scanned_today` (a scan today) / `entitlement_already_consumed` (used ahead earlier) |
-| `deduct_next_available` | consumes the next unused day of the current window |
-| `employee_paid` | served; the employee pays the full provider price; nothing consumed |
+This is fixed for every policy, not chosen per policy: the scan engine (`CafeteriaEntitlementService::MEALS_PER_DAY`) ignores the old `max_daily_uses` and `extra_scan_policy` columns, the policy workflow always stores 1 and `deduct_next_available`, the form no longer asks for them, and migration `2026_12_10_140000` brought stored policies in line. Until then policies could allow up to five meals a day, refuse a second scan, or let the employee pay. Covered by `tests/Feature/Cafeteria/DailyUseRuleTest.php`.
 
-`max_daily_uses` > 1 adds slots per date (breakfast + lunch, for instance); each slot is one entitlement.
+**A re-read within a minute is ignored (owner decision, 2026-12-10).** The camera restarts three seconds after each result, so a card left in front of it is read again. A scan of an employee who was served less than a minute earlier, at any cafeteria, is refused with `repeat_scan_too_soon` and charges nothing; after the minute the rule above applies. A resent request (same nonce or request hash) still gets its original answer. This is fixed in code (`CafeteriaQrScanService::REPEAT_SCAN_SECONDS`), not a cafeteria setting; the settings page was left as it is.
 
 ## Advance use
 

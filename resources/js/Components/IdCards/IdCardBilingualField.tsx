@@ -4,51 +4,37 @@ import amDict from '@/i18n/am';
 import enEmployees from '@/i18n/en/employees';
 import amEmployees from '@/i18n/am/employees';
 
-/** Shown when a card field has no value. */
-const DASH = '-';
-
 /**
  * Fields whose two language labels print on one line, above a single value:
  * the value reads the same in either language, so a second row would only
  * repeat it.
  * Mirrored in IdCardSvgRenderer::JOINED_LABEL_FIELDS.
  */
-const JOINED_LABEL_FIELDS = ['idNumber', 'phone', 'email', 'address', 'emergency_contact_name', 'emergency_contact_phone'];
+const JOINED_LABEL_FIELDS = ['idNumber', 'emergency_contact_name', 'emergency_contact_phone'];
 
 /**
- * Fields whose value shrinks to fit its line rather than wrapping or being
- * cut, down to FIT_MIN_SCALE of its size: a broken email address is useless.
- * Mirrored in IdCardSvgRenderer::FIT_VALUE_FIELDS.
+ * How wide `text` prints at `size`, in canvas units: averages measured from
+ * the bundled fonts (Inter for Latin, Abyssinica SIL for Ethiopic), a little
+ * on the wide side so a column reserved from it is never too narrow.
+ * Mirrors IdCardSvgRenderer::textWidth, bucket for bucket.
  */
-const FIT_VALUE_FIELDS = ['email', 'address'];
-const FIT_MIN_SCALE = 0.7;
-
-/**
- * An email or address as at most two lines of `budget` characters: an email
- * breaks just before its "@", an address between words; only what still does
- * not fit is cut. Mirrors IdCardSvgRenderer::fitLines.
- */
-export function fitLines(value: string, budget: number, email: boolean): string[] {
-    const text = value.trim();
-    if (Array.from(text).length <= budget) return [text];
-    const at = text.lastIndexOf('@');
-    let lines: string[];
-    if (email && at > 0) {
-        lines = [text.slice(0, at), text.slice(at)];
-    } else {
-        lines = [''];
-        for (const word of text.split(/\s+/u)) {
-            const last = lines.length - 1;
-            const candidate = lines[last] === '' ? word : `${lines[last]} ${word}`;
-            if (Array.from(candidate).length <= budget || lines[last] === '') lines[last] = candidate;
-            else lines.push(word);
-        }
+export function textWidth(text: string, size: number, bold = false): number {
+    let em = 0;
+    for (const char of text) {
+        const code = char.codePointAt(0) ?? 0;
+        if ((code >= 0x1200 && code <= 0x139f) || (code >= 0x2d80 && code <= 0x2ddf)) em += 0.68;
+        else if (char === ' ') em += 0.29;
+        else if ('ijlI'.includes(char)) em += 0.26;
+        else if (".,:;'|!".includes(char)) em += 0.3;
+        else if ('frt/()'.includes(char)) em += 0.36;
+        else if ('-_'.includes(char)) em += 0.46;
+        else if ('mw'.includes(char)) em += 0.85;
+        else if ('MW@'.includes(char)) em += 0.95;
+        else if (char >= 'A' && char <= 'Z') em += 0.68;
+        else if (char >= '0' && char <= '9') em += 0.6;
+        else em += 0.58;
     }
-    const cut = (line: string) => {
-        const chars = Array.from(line);
-        return chars.length > budget ? `${chars.slice(0, Math.max(1, budget - 1)).join('')}…` : line;
-    };
-    return [cut(lines[0]), cut(lines.slice(1).join(' '))];
+    return em * size * (bold ? 1.06 : 1);
 }
 
 /**
@@ -75,12 +61,42 @@ type Props = {
      * printed card's shape (IdCardSvgRenderer::bilingualField), so a box sized
      * on screen holds the same number of lines in print.
      */
-    fit?: { widthPct: number; labelPx: number; valuePx: number; canvasWidth?: number };
+    fit?: { widthPct: number; labelPx: number; valuePx: number; canvasWidth?: number; labelBold?: boolean; valueBold?: boolean };
 };
 
 /** The SVG canvas width and font scale the printed card is drawn at. */
 const CANVAS_WIDTH = 856;
 const CANVAS_SCALE = 2;
+
+type FitBox = NonNullable<Props['fit']>;
+
+/**
+ * How far below a field's first baseline its last line prints, in canvas
+ * units, by the printed card's rule (IdCardSvgRenderer::bilingualField): used
+ * to raise a field whose box sits too close to the bottom edge.
+ */
+export function printedDepth(
+    field: { labelAm: string; valueAm?: string | null; labelEn: string; valueEn?: string | null },
+    fieldKey: string,
+    fit: FitBox,
+): number {
+    const am = field.valueAm || field.valueEn || '';
+    const joins = JOINED_LABEL_FIELDS.includes(fieldKey);
+    const labels = joins ? [`${field.labelAm} / ${field.labelEn}`] : [field.labelAm, field.labelEn];
+    const width = (fit.widthPct / 100) * (fit.canvasWidth ?? CANVAS_WIDTH);
+    const labelSize = fit.labelPx * CANVAS_SCALE;
+    const valueSize = fit.valuePx * CANVAS_SCALE;
+    const widest = Math.max(...labels.map((label) => textWidth(label, labelSize, fit.labelBold)));
+    const labelWidth = Math.ceil(widest + Math.max(6, labelSize * 0.4));
+    const stacked = STACKED_VALUE_FIELDS.includes(fieldKey) || (joins
+        ? labelWidth + textWidth(am, valueSize, fit.valueBold) > width
+        : labelWidth > width * 0.55);
+    const labelLines = joins && widest > width && labels[0].includes(' / ') ? 2 : 1;
+    const lineGap = Math.trunc(Math.max(labelSize + 2, 12));
+    const rowGap = stacked ? Math.trunc(Math.max(valueSize + lineGap + 4, 30)) : Math.trunc(Math.max(valueSize + 4, 18));
+
+    return (labels.length - 1) * rowGap + (stacked ? lineGap * labelLines : 0);
+}
 
 /**
  * One front-face field as two stacked rows — the Amharic label and value, then
@@ -97,16 +113,23 @@ export default function IdCardBilingualField({
     valueStyle,
     fit,
 }: Props) {
-    // The ID and phone labels are abbreviations of a value that reads the same
-    // in either language, so they share one line rather than printing an
+    // A missing translation prints the other language's value; a field with no
+    // value at all is left off the card (IdCardSvgRenderer::rowsOn), never
+    // printed as a label beside a dash.
+    const am = valueAm || valueEn;
+    const en = valueEn || valueAm;
+    if (!am && !en) return null;
+
+    // The ID label is an abbreviation of a value that reads the same in either
+    // language, so the two labels share one line rather than printing an
     // identical value twice. Keyed, not inferred from the values, so a name
     // that happens to match in both languages still gets two rows.
     const joins = fieldKey !== undefined && JOINED_LABEL_FIELDS.includes(fieldKey);
     const rows: ReadonlyArray<readonly [string, string | null | undefined]> = joins
-        ? [[`${labelAm} / ${labelEn}`, valueAm]]
+        ? [[`${labelAm} / ${labelEn}`, am]]
         : [
-              [labelAm, valueAm],
-              [labelEn, valueEn],
+              [labelAm, am],
+              [labelEn, en],
           ];
 
     // Label and value share a two-track grid so every value in a column starts
@@ -114,63 +137,40 @@ export default function IdCardBilingualField({
     // long labels push their value off the card.
     //
     // A long label cannot sit beside its value in a narrow column without
-    // squeezing the value to nothing, so those wrap onto their own line. The
-    // threshold is in characters because the em-based font size means the label
-    // always occupies the same fraction of the column whatever the card width.
+    // squeezing the value to nothing, so those wrap onto their own line.
     // A joined label is longer than either half, so it stacks on narrow cards.
     // The ID number stacks unconditionally, so the emphasised band reads as a
     // label with the number beneath it.
     const longest = Math.max(...rows.map(([label]) => label.length));
     const alwaysStacked = fieldKey !== undefined && STACKED_VALUE_FIELDS.includes(fieldKey);
     let stacked = longest > 12 || alwaysStacked;
-    const fits = fieldKey !== undefined && FIT_VALUE_FIELDS.includes(fieldKey);
-    let fittedValueStyle = valueStyle;
-    let valueLines: string[] | null = null;
     let labelLines: string[] | null = null;
     if (fit) {
-        // The printed card's rule, in its own canvas units: a label sits beside
-        // its value when it takes at most 55% of the box (a joined label, when
-        // the value still fits after it).
+        // The printed card's rule, in its own canvas units
+        // (IdCardSvgRenderer::bilingualField): the label column is as wide as
+        // the widest label really prints plus a gap, and a label sits beside
+        // its value when that column takes at most 55% of the box (a joined
+        // label, when the value still fits after it).
         const width = (fit.widthPct / 100) * (fit.canvasWidth ?? CANVAS_WIDTH);
         const labelSize = fit.labelPx * CANVAS_SCALE;
         const valueSize = fit.valuePx * CANVAS_SCALE;
-        const labelWidth = longest * labelSize * 0.55 + 6;
-        // A shared label wider than its box breaks after the " / ", as it
-        // prints (IdCardSvgRenderer::bilingualField).
+        const widest = Math.max(...rows.map(([label]) => textWidth(label, labelSize, fit.labelBold)));
+        const labelWidth = Math.ceil(widest + Math.max(6, labelSize * 0.4));
+        // A shared label wider than its box breaks after the " / ", as it prints.
         const shared = rows[0][0];
-        if (joins && labelWidth > width && shared.includes(' / ')) {
+        if (joins && widest > width && shared.includes(' / ')) {
             const at = shared.indexOf(' / ');
             labelLines = [`${shared.slice(0, at)} /`, shared.slice(at + 3)];
         }
         stacked = alwaysStacked || (joins
-            ? labelWidth + (valueAm ?? '').length * valueSize * 0.55 > width
+            ? labelWidth + textWidth(am ?? '', valueSize, fit.valueBold) > width
             : labelWidth > width * 0.55);
-        // A long email or address shrinks to its line, as it prints.
-        const room = stacked ? width : Math.max(24, width - labelWidth);
-        const needed = (valueAm ?? '').length * valueSize * 0.55;
-        let fitSize = valueSize;
-        if (fits && needed > room) {
-            const scale = Math.max(FIT_MIN_SCALE, room / needed);
-            fitSize = valueSize * scale;
-            fittedValueStyle = {
-                ...valueStyle,
-                fontSize: valueStyle.fontSize ? `calc(${valueStyle.fontSize} * ${scale.toFixed(3)})` : `${scale.toFixed(3)}em`,
-            };
-        }
-        if (fits && valueAm) {
-            // The printed card's character budget (IdCardSvgRenderer::charBudget).
-            const budget = Math.max(12, Math.floor(room / Math.max(1, fitSize * 0.55)));
-            valueLines = fitLines(valueAm, budget, fieldKey === 'email');
-        }
     }
     const rowClass = stacked
         ? 'leading-tight'
         : 'grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-baseline gap-x-1 leading-tight';
     const labelClass = 'block min-w-0 wrap-break-word';
-    // One line, as the printed card draws it: never broken mid-address.
-    const valueClass = fits
-        ? 'block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold'
-        : 'block min-w-0 wrap-break-word font-semibold';
+    const valueClass = 'block min-w-0 wrap-break-word font-semibold';
 
     return (
         <div className="min-w-0">
@@ -181,11 +181,7 @@ export default function IdCardBilingualField({
                             ? labelLines.map((line, index) => <span key={index} className="block whitespace-nowrap">{line}</span>)
                             : label}
                     </span>
-                    <span className={valueClass} style={fittedValueStyle} title={fits && value ? value : undefined}>
-                        {valueLines
-                            ? valueLines.map((line, index) => <span key={index} className="block">{line}</span>)
-                            : value || DASH}
-                    </span>
+                    <span className={valueClass} style={valueStyle}>{value}</span>
                 </div>
             ))}
         </div>
@@ -201,12 +197,12 @@ export type FieldSource = {
     nationality?: string | null;
     nationalityAm?: string | null;
     employmentStatus?: string | null;
-    phoneNumber?: string | null;
+    /** The date the card is valid until: Gregorian for the English row, Ethiopian for the Amharic. */
+    validUntil?: string | null;
+    validUntilAm?: string | null;
     cardNumber: string;
     /** Shown as the ID Number on the card face. */
     employeeNumber?: string | null;
-    email?: string | null;
-    address?: string | null;
     emergencyContactName?: string | null;
     emergencyContactPhone?: string | null;
 };
@@ -226,12 +222,9 @@ const statusOf = (employees: Record<string, unknown>, status?: string | null) =>
     status ? (employees[`employmentType_${status}`] as string | undefined) ?? null : null;
 
 /**
- * The seven front-face fields, each resolved in both languages. A missing
- * translation falls back to the other language so a row never renders blank.
- */
-/**
- * Every field a card can print, on either face: the identity rows, email and
- * address, and the emergency contact. A face picks the ones placed on it.
+ * Every field a card can print, on either face: the identity rows and the
+ * emergency contact. A face picks the ones placed on it. The holder's own
+ * phone, email and address are not card fields (ADR 0074).
  */
 export function buildCardFields(source: FieldSource): BilingualField[] {
     const same = (key: string, labelAm: string, labelEn: string, value?: string | null): BilingualField =>
@@ -239,13 +232,15 @@ export function buildCardFields(source: FieldSource): BilingualField[] {
 
     return [
         ...buildBilingualFields(source),
-        same('email', amEmployees.email, enEmployees.email, source.email),
-        same('address', amEmployees.address, enEmployees.address, source.address),
         same('emergency_contact_name', amDict.idCards.emergencyContactNameLabel, enDict.idCards.emergencyContactNameLabel, source.emergencyContactName),
         same('emergency_contact_phone', amDict.idCards.emergencyContactPhoneLabel, enDict.idCards.emergencyContactPhoneLabel, source.emergencyContactPhone),
     ];
 }
 
+/**
+ * The seven front-face fields, each resolved in both languages. A missing
+ * translation falls back to the other language so a row never renders blank.
+ */
 export function buildBilingualFields(source: FieldSource): BilingualField[] {
     const { gender } = source;
     const genderAm = gender === 'male' ? amDict.idCards.maleLabel : gender === 'female' ? amDict.idCards.femaleLabel : gender;
@@ -278,9 +273,9 @@ export function buildBilingualFields(source: FieldSource): BilingualField[] {
             labelEn: enDict.idCards.employmentStatusLabel, valueEn: statusOf(enEmployees, source.employmentStatus),
         },
         {
-            key: 'phone',
-            labelAm: amDict.idCards.phoneLabel, valueAm: source.phoneNumber,
-            labelEn: enDict.idCards.phoneLabel, valueEn: source.phoneNumber,
+            key: 'expiry',
+            labelAm: amDict.idCards.validUntilLabel, valueAm: source.validUntilAm ?? source.validUntil,
+            labelEn: enDict.idCards.validUntilLabel, valueEn: source.validUntil ?? source.validUntilAm,
         },
         {
             key: 'idNumber',

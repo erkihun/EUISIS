@@ -37,6 +37,7 @@ use Modules\IdCards\Application\Queries\EmployeeCardsService;
 use Modules\IdCards\Application\Queries\MistakenRegistrationCardsService;
 use Modules\IdCards\Application\Queries\NfcCardScanResolver;
 use Modules\IdCards\Application\Queries\QrCodeImageRenderer;
+use Modules\IdCards\Application\Services\QrPayloadSecurityValidator;
 use Modules\IdCards\Contracts\CardDesigns;
 use Modules\IdCards\Contracts\CardExports;
 use Modules\IdCards\Contracts\CardVerificationLog;
@@ -62,6 +63,8 @@ use Modules\IdCards\Domain\Models\ServiceTerminal;
 use Modules\IdCards\Infrastructure\Console\AuditCardReplacementLinks;
 use Modules\IdCards\Infrastructure\Console\BackfillCardPublicUuids;
 use Modules\IdCards\Infrastructure\Console\BackfillIdCardQrPayloads;
+use Modules\IdCards\Infrastructure\Console\ExpireIdCards;
+use Modules\IdCards\Infrastructure\Console\FreezeIssuedQrPayloads;
 use Modules\IdCards\Infrastructure\Console\GenerateQrSigningKey;
 use Modules\IdCards\Infrastructure\Console\PruneNfcChallenges;
 
@@ -82,6 +85,8 @@ final class IdCardsServiceProvider extends ServiceProvider
     public function register(): void
     {
         // The Core's credential contracts.
+        // One instance per request: it remembers the addresses of kept QR texts (ADR 0073).
+        $this->app->scoped(QrPayloadSecurityValidator::class);
         $this->app->singleton(CardCredentialStatus::class, IdCardCredentialStatus::class);
         $this->app->singleton(CredentialLookup::class, IdCardCredentialLookup::class);
         $this->app->singleton(CredentialVerification::class, BackboneCredentialVerification::class);
@@ -147,6 +152,11 @@ final class IdCardsServiceProvider extends ServiceProvider
             Limit::perMinutes(10, 3)->by('pic-send:'.$request->route('cardUuid').'|'.$request->ip()),
             // Second ceiling: one IP may not farm codes across many cards.
             Limit::perMinutes(10, 10)->by('pic-send-ip:'.$request->ip()),
+            // Third and fourth: one card, whoever asks. Every code is a message
+            // to the holder's own phone, so many callers — or one behind many
+            // addresses — may not bury a holder in them (ADR 0074).
+            Limit::perHour(self::otpCeiling('hour', 6))->by('pic-send-card-hour:'.$request->route('cardUuid')),
+            Limit::perDay(self::otpCeiling('day', 20))->by('pic-send-card-day:'.$request->route('cardUuid')),
         ]);
         RateLimiter::for('id-checker-verify-otp', fn (Request $request): array => [
             Limit::perMinute(5)->by('pic-verify:'.$request->route('cardUuid').'|'.$request->ip()),
@@ -156,8 +166,18 @@ final class IdCardsServiceProvider extends ServiceProvider
             AuditCardReplacementLinks::class,
             BackfillCardPublicUuids::class,
             BackfillIdCardQrPayloads::class,
+            ExpireIdCards::class,
+            FreezeIssuedQrPayloads::class,
             GenerateQrSigningKey::class,
             PruneNfcChallenges::class,
         ]);
+    }
+
+    /** Codes one card may be sent per hour or day (config id_cards.otp_sends_per_card), never below one. */
+    private static function otpCeiling(string $window, int $default): int
+    {
+        $ceiling = config('id_cards.otp_sends_per_card.'.$window);
+
+        return is_numeric($ceiling) && (int) $ceiling >= 1 ? (int) $ceiling : $default;
     }
 }

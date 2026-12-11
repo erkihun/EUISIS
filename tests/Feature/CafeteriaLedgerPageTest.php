@@ -75,7 +75,8 @@ it('reads a selected employee through the scoped Core directory and preserves th
     $directory = Mockery::mock(EmployeeDirectory::class);
     $directory->shouldReceive('findFor')->once()->with($this->actor, $this->people[0]->id)->andReturn($identity);
     app()->instance(EmployeeDirectory::class, $directory);
-    ledgerPageEntry($this->people[0], ['balance_after' => 17]);
+    // The balance is the sum of the employee's entries (LedgerBalanceTest), so the entry itself is 17.
+    ledgerPageEntry($this->people[0], ['amount' => 17, 'balance_after' => 17]);
 
     $this->actingAs($this->actor)->get(route('cafeteria.ledger.index', ['employee_id' => $this->people[0]->id]))
         ->assertOk()->assertInertia(fn (Assert $page) => $page

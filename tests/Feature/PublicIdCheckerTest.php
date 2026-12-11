@@ -14,6 +14,7 @@ use App\Models\OrganizationUnit;
 use App\Models\Position;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\IdCards\Application\Notifications\PublicIdCheckOtpNotification;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
@@ -401,6 +402,47 @@ it('rate limits otp sending', function (): void {
     }
 
     $this->postJson(route('id-checker.send-otp', $this->uuid))->assertStatus(429);
+});
+
+// Every code is a message to the holder's own phone. The per-address ceilings
+// stop one caller; these stop many callers (or one behind many addresses)
+// from burying a holder in codes (ADR 0074).
+it('caps the codes sent for one card in an hour, however many addresses ask', function (): void {
+    Notification::fake();
+    $from = fn (int $n) => $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.$n]);
+
+    foreach (range(1, 6) as $n) {
+        $from($n)->postJson(route('id-checker.send-otp', $this->uuid))->assertOk();
+    }
+
+    $from(77)->postJson(route('id-checker.send-otp', $this->uuid))->assertStatus(429);
+    // The ceiling belongs to that card: another reference is answered as usual.
+    $from(78)->postJson(route('id-checker.send-otp', (string) Str::uuid()))->assertStatus(422);
+
+    // An hour on, the card can be checked again.
+    $this->travel(61)->minutes();
+    $from(79)->postJson(route('id-checker.send-otp', $this->uuid))->assertOk();
+});
+
+it('caps the codes sent for one card in a day', function (): void {
+    Notification::fake();
+    config(['id_cards.otp_sends_per_card' => ['hour' => 6, 'day' => 8]]);
+    $address = 0;
+    // A new address each time, so only the per-card ceilings can answer 429.
+    $send = function () use (&$address) {
+        return $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.'.++$address])
+            ->postJson(route('id-checker.send-otp', $this->uuid));
+    };
+
+    foreach (range(1, 6) as $ignored) {
+        $send()->assertOk();
+    }
+    $this->travel(61)->minutes();
+    $send()->assertOk();
+    $send()->assertOk();
+
+    // Eight in the day: the hour has room, the day does not.
+    $send()->assertStatus(429);
 });
 
 it('rate limits otp verification', function (): void {

@@ -71,7 +71,7 @@ const settings = {
     "sample_nationality": "ኢትዮጵያዊ",
     "sample_emergency_name": "ምሳሌ ተጠሪ",
     "sample_dob": "ጥር 1, 1982",
-    "sample_address": "ቦሌ፣ ወረዳ 03፣ አዲስ አበባ",
+    "sample_valid_until": "ታኅሣሥ 22, 2021",
     "layout_emergency": "የአስቸኳይ ጊዜ ተጠሪ",
     "layout_qr": "የQR ክፍል",
     "layout_notes": "ማስታወሻዎች",

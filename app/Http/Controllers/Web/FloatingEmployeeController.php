@@ -147,7 +147,7 @@ class FloatingEmployeeController extends Controller
             'units' => $units,
             'employees' => $employees,
             'filters' => ['organization_id' => $organizationId, 'unit_id' => $unitId, 'search' => $search],
-            'reasons' => FloatingReason::values(),
+            'reasons' => FloatingReason::selectable(),
             'today' => now()->toDateString(),
         ]);
     }
@@ -161,7 +161,7 @@ class FloatingEmployeeController extends Controller
             'employee_ids' => ['required', 'array', 'min:1', 'max:200'],
             'employee_ids.*' => ['uuid', 'distinct'],
             'started_on' => ['required', 'date', 'before_or_equal:today'],
-            'reason' => ['required', Rule::in(FloatingReason::values())],
+            'reason' => ['required', Rule::in(FloatingReason::selectable())],
             'decision_reference' => ['required', 'string', 'max:120'],
             'decision_date' => ['nullable', 'date', 'before_or_equal:today'],
             'host_organization_unit_id' => ['nullable', 'uuid'],

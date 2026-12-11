@@ -15,6 +15,7 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\SystemSettings\SystemSettingsService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -243,7 +244,9 @@ it('serves active artwork to card consumers and restricts drafts and traversal',
 
 it('shares artwork in card previews and the SVG export source without changing QR identity', function (): void {
     $card = templateCard();
-    $before = $card->getRawOriginal();
+    // Freezing the QR text writes the card row once (CardQrPayloadService), so its
+    // timestamp may move with it; everything that identifies the card may not.
+    $before = Arr::except($card->getRawOriginal(), ['qr_frozen_payload', 'updated_at']);
     $this->post(route('id-card-templates.store'), templatePayload([
         'front_background' => UploadedFile::fake()->image('front.png', 856, 540),
         'back_background' => UploadedFile::fake()->image('back.png', 800, 500),
@@ -270,7 +273,7 @@ it('shares artwork in card previews and the SVG export source without changing Q
     $data = app(IdCardRenderDataFactory::class)->make($card->fresh());
     expect($data->frontBackgroundDataUri)->toBeNull()->and($data->backBackgroundDataUri)->toBeNull();
     expect(app(IdCardSvgRenderer::class)->renderFront($data))->not->toContain('id="frontBackground"');
-    expect($card->refresh()->getRawOriginal())->toBe($before);
+    expect(Arr::except($card->refresh()->getRawOriginal(), ['qr_frozen_payload', 'updated_at']))->toBe($before);
 });
 
 it('renders portrait backgrounds with configured output dimensions and square QR modules', function (): void {
@@ -339,7 +342,7 @@ it('rejects colours, sizes and weights outside the allowed set', function (array
 
 it('applies saved template styles to the exported card without touching the QR token', function (): void {
     $card = templateCard();
-    $before = $card->getRawOriginal();
+    $before = Arr::except($card->getRawOriginal(), ['qr_frozen_payload', 'updated_at']);
     $this->post(route('id-card-templates.store'), templatePayload([
         'text_style_config' => [
             'front' => [
@@ -364,7 +367,7 @@ it('applies saved template styles to the exported card without touching the QR t
     expect($back)->toContain('#123456')->toContain('font-size="18"');
 
     $qr = app(CardQrPayloadService::class)->buildStableQrUrl($card->fresh());
-    expect($card->refresh()->getRawOriginal())->toBe($before)
+    expect(Arr::except($card->refresh()->getRawOriginal(), ['qr_frozen_payload', 'updated_at']))->toBe($before)
         ->and($data->qrVerificationUrl)->toBe($qr);
 });
 
@@ -525,7 +528,7 @@ it('does not rotate the QR reference when header content changes', function (): 
     $card = templateCard();
     $this->post(route('id-card-templates.store'), templatePayload())->assertSessionHasNoErrors();
     $template = IdCardTemplate::query()->sole();
-    $before = $card->fresh()->getRawOriginal();
+    $before = Arr::except($card->fresh()->getRawOriginal(), ['qr_frozen_payload', 'updated_at']);
     $qrBefore = app(CardQrPayloadService::class)->buildStableQrUrl($card->fresh());
 
     $this->post(route('id-card-templates.update', $template), templatePayload([
@@ -533,7 +536,7 @@ it('does not rotate the QR reference when header content changes', function (): 
         'logo_primary' => UploadedFile::fake()->image('logo.png', 200, 200),
     ]))->assertSessionHasNoErrors();
 
-    expect($card->refresh()->getRawOriginal())->toBe($before)
+    expect(Arr::except($card->refresh()->getRawOriginal(), ['qr_frozen_payload', 'updated_at']))->toBe($before)
         ->and(app(CardQrPayloadService::class)->buildStableQrUrl($card->fresh()))->toBe($qrBefore);
 });
 

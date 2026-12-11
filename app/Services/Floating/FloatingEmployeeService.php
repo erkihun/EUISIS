@@ -94,7 +94,10 @@ class FloatingEmployeeService
             $this->locks->settle((string) $current->position_id, $actor);
             $this->closePerformance($current, $next, $actor);
 
-            $period = EmployeeFloatingPeriod::query()->create([
+            // The position-less assignment has already opened the period (FloatingPeriods::ensureOpenFor);
+            // the decision is written onto it.
+            $period = $this->periods->ensureOpenFor($next) ?? new EmployeeFloatingPeriod;
+            $period->fill([
                 'employee_id' => $employee->getKey(),
                 'organization_id' => $current->organization_id,
                 'host_organization_unit_id' => $hostUnitId,
@@ -108,7 +111,7 @@ class FloatingEmployeeService
                 'started_on' => $startedOn->toDateString(),
                 'notes' => $this->text($data['notes'] ?? null),
                 'recorded_by' => (int) $actor->getKey(),
-            ]);
+            ])->save();
 
             $this->transferEvents->record($employee, $current, $next, (string) $period->getKey(), 'floating', $startedOn);
             $this->audit->execute(

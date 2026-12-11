@@ -7,6 +7,7 @@ namespace Modules\IdCards\Application\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Modules\IdCards\Contracts\Data\CardStatus;
 use Modules\IdCards\Domain\Models\IdCard;
 
 /**
@@ -69,6 +70,70 @@ final class CardQrPayloadService
     {
         $this->ensurePublicReference($card);
 
+        // A card in circulation keeps the QR text it was given (ADR 0073):
+        // a later change of address, short domain or signing must not give a
+        // card already in someone's hand a different QR.
+        $kept = $this->keptPayload($card);
+        if ($kept !== null) {
+            return $kept;
+        }
+
+        $payload = $this->composePayload($card);
+        $this->keepPayload($card, $payload);
+
+        return $payload;
+    }
+
+    /**
+     * Whether the card has left the print queue. From then on its QR text is
+     * fixed; before that it follows the settings, so a card is printed with
+     * whatever is current on the day.
+     */
+    public function inCirculation(IdCard $card): bool
+    {
+        return $card->printed_at !== null
+            || $card->issued_at !== null
+            || $card->activated_at !== null
+            || ($card->status !== null && $card->status !== CardStatus::PendingPrint);
+    }
+
+    /**
+     * The kept QR text, when the card is in circulation and the text still
+     * names the card's present reference. A deliberate rotation gives the card
+     * a new reference, so the old text no longer matches and a new one is made.
+     */
+    private function keptPayload(IdCard $card): ?string
+    {
+        $kept = $card->qr_frozen_payload;
+
+        if (! is_string($kept) || $kept === '' || ! $this->inCirculation($card)) {
+            return null;
+        }
+
+        $names = app(QrPayloadParser::class)->parse($kept);
+
+        if ($names === null || strcasecmp($names, (string) $card->public_card_uuid) !== 0) {
+            return null;
+        }
+
+        // The text may name an address that is no longer the configured one.
+        app(QrPayloadSecurityValidator::class)->trustIssuedPayload($kept, (string) $card->public_card_uuid);
+
+        return $kept;
+    }
+
+    private function keepPayload(IdCard $card, string $payload): void
+    {
+        if ($card->qr_frozen_payload === $payload) {
+            return;
+        }
+
+        $card->forceFill(['qr_frozen_payload' => $payload])->saveQuietly();
+    }
+
+    /** The QR text as the present settings make it. */
+    private function composePayload(IdCard $card): string
+    {
         // Points at the OTP-gated Global ID Checker. The older
         // /verify/card/{uuid} page showed the organization and card number to
         // anyone who scanned, with no consent from the card holder.

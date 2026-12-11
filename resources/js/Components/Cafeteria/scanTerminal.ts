@@ -24,6 +24,7 @@ const DENIAL_REASON_KEY: Record<string, string> = {
     cafeteria_closed_holiday: 'denialCafeteriaClosedHoliday',
     no_subsidy_rule: 'denialNoSubsidyRule',
     no_available_subsidy: 'denialNoAvailableSubsidy',
+    repeat_scan_too_soon: 'denialRepeatScanTooSoon',
     invalid_token_format: 'denialInvalidToken',
 };
 

@@ -125,16 +125,8 @@ export default function PolicyForm({ policy, assignments, cafeterias, defaults }
                 </FormSection>
 
                 <FormSection title={tt('sectionUsage')}>
-                    <FormField label={tt('maxDailyUses')} required error={form.errors.max_daily_uses}>
-                        {({ id }) => <input id={id} type="number" min={1} max={5} className={inputCls} value={d.max_daily_uses} onChange={(e) => form.setData('max_daily_uses', Number(e.target.value))} />}
-                    </FormField>
-                    <FormField label={tt('extraScanPolicy')} required error={form.errors.extra_scan_policy}>
-                        {({ id }) => (
-                            <select id={id} className={inputCls} value={d.extra_scan_policy} onChange={(e) => form.setData('extra_scan_policy', e.target.value)}>
-                                {['block', 'deduct_next_available', 'employee_paid'].map((p) => <option key={p} value={p}>{t(`cafeteriaPolicy.extraScan.${p}`)}</option>)}
-                            </select>
-                        )}
-                    </FormField>
+                    {/* One meal a day and "a second scan takes the next free day" are fixed for every policy (owner rule, 2026-12-10). */}
+                    <p className="text-sm text-(--app-muted-foreground) sm:col-span-2">{tt('dailyUseRule')}</p>
                     <FormField label={tt('allowAdvanceUsage')} description={tt('allowAdvanceUsageHelp')} error={form.errors.allow_advance_usage}>
                         {() => check('allow_advance_usage', tt('allowAdvanceUsage'))}
                     </FormField>

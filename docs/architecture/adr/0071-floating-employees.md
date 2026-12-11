@@ -154,9 +154,17 @@ on record, and appeared on no list.
 
 ## Consequences
 
-- A current assignment without a position now has a defined meaning when an
-  open floating period points at it. Older position-less assignments are not
-  floating; the period row is the only source.
+- **Amended 2026-12-10, owner's rule: "every employee in the system who is not
+  placed on a position is floating."** A current active assignment without a
+  position is floating in every case, whatever made it so: registration or
+  import without a position, a transfer that names none, a return to work.
+  The system opens the period itself the moment such an assignment is saved
+  (reason `unassigned`, from the assignment's first day, no decision letter),
+  and a migration opened the missing periods for the employees already in that
+  state. The period row stays the one thing every reader looks at, so the pay
+  rule (no allowances), the list, the priority hint and the placement page
+  apply to them unchanged. A decision recorded on the floating page is written
+  onto the same period.
 - Reports that count employees by position will not count floating employees;
   the floating list is where they are found.
 

@@ -774,7 +774,7 @@ const en = {
         nationalityLabel: 'Nationality',
         ethiopianNationality: 'Ethiopian',
         employmentStatusLabel: 'Employment Status',
-        phoneLabel: 'Phone No.',
+        validUntilLabel: 'Valid Until',
         idNumberLabel: 'ID.No',
         maleLabel: 'Male',
         femaleLabel: 'Female',

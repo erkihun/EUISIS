@@ -12,6 +12,7 @@ use App\Models\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Modules\IdCards\Application\Services\CardRequestEligibility;
+use Modules\IdCards\Application\Services\CardValidity;
 use Modules\IdCards\Contracts\Data\CardRequestStatus;
 use Modules\IdCards\Contracts\Data\CardRequestType;
 use Modules\IdCards\Contracts\Data\CardStatus;
@@ -124,7 +125,7 @@ readonly class ApproveCardRequestAction
                     'organization_id' => $cardRequest->employee->currentAssignment?->organization_id,
                 ]),
                 'status' => CardStatus::PendingPrint,
-                'expires_at' => now()->addYears(2),
+                'expires_at' => app(CardValidity::class)->expiresAt(),
                 'is_current' => true,
                 'token_version' => 0,
                 'display_snapshot' => [

@@ -216,8 +216,8 @@ test('80 golden path: from a new organization to a settled, exported cafeteria m
     // First sign-in replaces the temporary password (tests/Feature/Auth/ProviderPortalLoginTest.php).
     $operator->forceFill(['must_change_password' => false])->save();
 
-    // ── Monday lunch: the counter scans the printed card ─────────────────
-    $this->travelTo(Carbon::parse('2026-09-21 12:00'));
+    // ── Friday lunch: the counter scans the printed card ─────────────────
+    $this->travelTo(Carbon::parse('2026-09-25 12:00'));
     $this->actingAs($operator, 'provider')->post(route('provider.portal.scan.store'), [
         'provider_id' => $main->id, 'qr_token' => $qr, 'scan_nonce' => (string) Str::uuid(), 'usage_mode' => 'single_day',
     ])->assertSessionHasNoErrors()->assertSessionHas('provider_scan_result.allowed', true);
@@ -231,10 +231,12 @@ test('80 golden path: from a new organization to a settled, exported cafeteria m
         ->and((string) $transaction->subsidy_amount_applied)->toBe('150.00')
         ->and((string) $transaction->employee_contribution_applied)->toBe('10.00');
 
-    // A second scan the same day is refused, not charged twice.
+    // A second scan the same day would take the next free day of the week
+    // (owner rule, 2026-12-10); on Friday none is left, so it is refused, not charged twice.
     $this->actingAs($operator, 'provider')->post(route('provider.portal.scan.store'), [
         'provider_id' => $branch->id, 'qr_token' => $qr, 'scan_nonce' => (string) Str::uuid(), 'usage_mode' => 'single_day',
-    ])->assertSessionHas('provider_scan_result.allowed', false);
+    ])->assertSessionHas('provider_scan_result.allowed', false)
+        ->assertSessionHas('provider_scan_result.denial_reason', 'no_available_subsidy');
     expect(CafeteriaTransaction::query()->count())->toBe(1);
 
     // ── Both portals see it ──────────────────────────────────────────────

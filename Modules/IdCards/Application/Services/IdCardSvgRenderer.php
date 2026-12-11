@@ -31,9 +31,6 @@ final class IdCardSvgRenderer
      */
     private const DEFAULT_FONT = "'Inter','Abyssinica SIL','Noto Sans Ethiopic','Nyala',sans-serif";
 
-    /** Shown when a card field has no value. */
-    private const DASH = '-';
-
     /** Most lines the back notice may occupy before it stops printing. */
     private const MAX_NOTICE_LINES = 6;
 
@@ -42,27 +39,26 @@ final class IdCardSvgRenderer
 
     /**
      * Fields whose two language labels print on one line, above a single value.
-     * Their value reads the same in either language — a number, an email
-     * address, the one address on record, the emergency contact's name and
-     * phone — so a second row would only repeat it.
+     * Their value reads the same in either language — the ID number, the
+     * emergency contact's name and phone — so a second row would only repeat it.
      *
      * Mirrored in IdCardBilingualField.tsx.
      */
-    private const JOINED_LABEL_FIELDS = ['idNumber', 'phone', 'email', 'address', 'emergency_contact_name', 'emergency_contact_phone'];
+    private const JOINED_LABEL_FIELDS = ['idNumber', 'emergency_contact_name', 'emergency_contact_phone'];
 
     /** Line spacing of the back notice, as a multiple of its font size. Mirrored in IdCardBack.tsx. */
     private const NOTICE_LINE_HEIGHT = 1.3;
 
-    /**
-     * Fields whose value shrinks to fit its line rather than being cut: an
-     * email cut short with "…" is no longer an address anyone can use. The
-     * value keeps at least FIT_MIN_SCALE of its size before it is cut.
-     *
-     * Mirrored in IdCardBilingualField.tsx.
-     */
-    private const FIT_VALUE_FIELDS = ['email', 'address'];
-
+    /** The smallest a line is shrunk to, as a share of its size, before it is cut (fitCentered). */
     private const FIT_MIN_SCALE = 0.7;
+
+    /**
+     * How close to the bottom edge a field's last line may print, in canvas
+     * units: the corner radius and the printer's margin. A field whose box
+     * sits lower is raised until its last line clears it (ADR 0074).
+     * Mirrored in IdCardFaceFields.tsx.
+     */
+    public const CARD_EDGE = 16;
 
     /**
      * Fields that always print their value on the line below the label, however
@@ -258,17 +254,23 @@ final class IdCardSvgRenderer
             },
         ));
 
-        // The lines share the band's height rather than running past it.
+        // Each line has its own height: the size the template asks for, and a
+        // smaller one only when the band cannot hold the lines at that size.
+        // The block is centred in the band, as the preview draws it
+        // (IdCardFront.tsx: line-height min(1.3, 2.6 / lines)).
         $count = max(1, count($headerLines));
-        $step = (int) max(9, min(14, ($headerH - 8) / $count));
-        $lineY = $headerY + $step;
-        foreach ($headerLines as [$line, $px, $fallbackPx, $weight, $color]) {
+        $leading = min(1.3, 2.6 / $count);
+        $headerSize = max(6.0, min((float) $cityPx, ($headerH - 4) / ($count * $leading)));
+        $step = $headerSize * $leading;
+        $lineY = $headerY + max(0.0, ($headerH - $count * $step) / 2) + ($step - $headerSize) / 2 + $headerSize * 0.8;
+        $headerBold = (int) ($headerStyle?->fontWeight ?? '700') >= 600;
+        foreach ($headerLines as [$line, , , $weight, $color]) {
             $svg .= sprintf(
                 '<text x="%d" y="%d" font-family="%s" %s>%s</text>',
-                $headerTextX, $lineY,
+                $headerTextX, (int) round($lineY),
                 $this->font,
-                $this->styleAttrs($headerStyle, min($px, $step - 1), $weight, $color),
-                $this->e($this->trunc($line, $this->charBudget($headerTextW, min($px, $step - 1)))),
+                $this->resized($this->styleAttrs($headerStyle, $headerSize, $weight, $color), $headerSize),
+                $this->e($this->truncToWidth($line, $headerTextW, $headerSize, $headerBold)),
             );
             $lineY += $step;
         }
@@ -289,17 +291,9 @@ final class IdCardSvgRenderer
                 $data->photoDataUri,
             );
         } elseif ($l->showPhoto) {
-            $svg .= sprintf(
-                '<rect x="%d" y="%d" width="%d" height="%d" rx="%d" ry="%d"'
-                .' fill="rgba(15,23,42,0.15)" stroke="rgba(15,23,42,0.15)" stroke-width="1"/>'
-                .'<text x="%d" y="%d" text-anchor="middle" font-family="%s" font-size="7"'
-                .' fill="%s">Photo</text>',
+            $svg .= $this->photoPlaceholder(
                 $photoX, $photoY, $photoW, $photoH,
-                $l->template === IdCardTemplate::Modern ? 36 : 6,
-                $l->template === IdCardTemplate::Modern ? 36 : 6,
-                $photoX + $photoW / 2, $photoY + $photoH / 2,
-                $this->font,
-                $this->e($l->frontTextSecondary),
+                $l->template === IdCardTemplate::Modern ? 36 : 6, $l->frontTextSecondary,
             );
         }
 
@@ -311,21 +305,22 @@ final class IdCardSvgRenderer
         $labelStyle = $data->textStyle('front', 'label');
         $valueStyle = $data->textStyle('front', 'value');
         $colW = (int) (($textW - 12) / 2);
+        $firstLine = max(16, (int) ceil(($labelStyle?->fontSizePx() ?? 0) * self::SCALE));
         foreach ($this->rowsOn($data, 'front') as $field) {
             $box = $data->box('front', 'field_'.($field[4] ?? ''));
             // SVG text hangs from its baseline, so the label's line sits one
             // line below the box's top edge — where the preview draws it.
             $svg .= $this->bilingualField(
                 $box?->xIn(self::W) ?? $textX,
-                ($box?->yIn(self::H) ?? $photoY) + 16,
+                ($box?->yIn(self::H) ?? $photoY) + $firstLine,
                 $field,
                 $box?->wIn(self::W) ?? $colW,
                 $l, $labelStyle, $valueStyle,
             );
         }
 
-        // A digital ID prints no issue or expiry date: validity is checked
-        // live through the QR.
+        // The valid-until date is one of the fields above (ADR 0074), so the
+        // card can be read without a scanner. No issue date is printed.
 
         // Right-edge decorative accent
         if ($data->frontBackgroundDataUri === null && $l->template === IdCardTemplate::Classic) {
@@ -525,13 +520,17 @@ final class IdCardSvgRenderer
             $numberBox = $data->box('back', 'card_number');
             $numberX = $numberBox?->xIn(self::W) ?? $textX;
             $numberY = $numberBox?->yIn(self::H) ?? (self::H - 72);
+            // The number sits a full line of its own size below the caption,
+            // so a larger template font never draws it through the caption.
+            $numberSize = ($data->textStyle('back', 'value')?->fontSizePx() ?? 4) * self::SCALE;
+            $numberDrop = max(15, (int) ceil($numberSize * 1.1) + 2);
             $svg .= sprintf(
                 '<text x="%d" y="%d" font-family="%s" %s opacity="0.7">%s</text>'
                 .'<text x="%d" y="%d" font-family="%s" %s letter-spacing="1">%s</text>',
                 $numberX, $numberY, $this->font,
                 $this->styleAttrs($data->textStyle('back', 'label'), 7, '400', $l->backTextColor),
                 $this->e($data->cardNumberLabel !== '' ? $data->cardNumberLabel : 'Card No'),
-                $numberX, $numberY + 15, $this->font,
+                $numberX, $numberY + $numberDrop, $this->font,
                 $this->styleAttrs($data->textStyle('back', 'value'), 8, '600', $l->backTextColor),
                 $this->e($data->cardNumber),
             );
@@ -571,11 +570,14 @@ final class IdCardSvgRenderer
                 $data->signatureLabelEn !== '' ? $data->signatureLabelEn : 'Authorized Signature',
             ], fn (string $row): bool => $row !== ''));
             $captionX = $captionBox->xIn(self::W);
-            $captionTop = $captionBox->yIn(self::H) + 8;
+            // One line per language, each as tall as the caption's own size.
+            $captionSize = ($data->textStyle('back', 'label')?->fontSizePx() ?? 3.5) * self::SCALE;
+            $captionTop = $captionBox->yIn(self::H) + max(8, (int) ceil($captionSize));
+            $captionStep = max(10, (int) ceil($captionSize * 1.2));
             foreach ($captionRows as $row => $caption) {
                 $svg .= sprintf(
                     '<text x="%d" y="%d" font-family="%s" %s opacity="0.7">%s</text>',
-                    $captionX, $captionTop + $row * 10, $this->font,
+                    $captionX, $captionTop + $row * $captionStep, $this->font,
                     $this->styleAttrs($data->textStyle('back', 'label'), 7, '400', $l->backTextColor),
                     $this->e($caption),
                 );
@@ -651,10 +653,28 @@ final class IdCardSvgRenderer
         $box = static fn (IdCardRenderData $data, string $face, string $element): array => (function ($value): array {
             return [$value->xIn(540), $value->yIn(856), $value->wIn(540), $value->hIn(856)];
         })($data->box($face, $element));
-        $centerText = fn (string $value, int $x, int $y, int $size, ?string $fill = null, string $weight = '600'): string => sprintf(
-            '<text x="%d" y="%d" text-anchor="middle" font-family="%s" font-size="%d" font-weight="%s" fill="%s">%s</text>',
-            $x, $y, $this->font, $size, $weight, $this->e($fill ?? $color), $this->e($this->trunc($value, 52)),
+        $centerText = fn (string $value, int $x, int $y, float $size, ?string $fill = null, string $weight = '600'): string => sprintf(
+            '<text x="%d" y="%d" text-anchor="middle" font-family="%s" font-size="%s" font-weight="%s" fill="%s">%s</text>',
+            $x, $y, $this->font, $this->num($size), $weight, $this->e($fill ?? $color), $this->e($value),
         );
+        // A block of centred lines in a box: each value wraps between words and
+        // shrinks before it is ever cut (fitCentered), and every line is as
+        // tall as its own size, so a long name or title stays on the card and
+        // never prints through the line below. $rise and $leading are the first
+        // baseline and the line height, as multiples of the size.
+        $centerBlock = function (array $values, int $x, int $y, int $w, float $size, ?string $fill, string $weight, float $rise, float $leading) use ($centerText): string {
+            $svg = '';
+            $baseline = $y + $size * $rise;
+            foreach ($values as $value) {
+                ['lines' => $lines, 'size' => $fitted] = $this->fitCentered((string) $value, max(40, $w - 8), $size, (int) $weight >= 600);
+                foreach ($lines as $line) {
+                    $svg .= $centerText($line, $x + intdiv($w, 2), (int) round($baseline), $fitted, $fill, $weight);
+                    $baseline += $fitted * $leading;
+                }
+            }
+
+            return $svg;
+        };
 
         // A template's field list decides what a portrait card prints, as on
         // landscape: the name and ID number are its large name and ID elements,
@@ -691,40 +711,40 @@ final class IdCardSvgRenderer
                     $svg .= '<image x="'.$x.'" y="'.$y.'" width="'.$w.'" height="'.$h.'" href="'.$this->e($uri).'" preserveAspectRatio="xMidYMid meet"/>';
                 }
             }
-            if ($l->showPhoto && $data->photoDataUri) {
+            if ($l->showPhoto) {
                 [$x, $y, $w, $h] = $box($data, 'front', 'photo');
-                $svg .= '<image x="'.$x.'" y="'.$y.'" width="'.$w.'" height="'.$h.'" href="'.$this->e($data->photoDataUri).'" preserveAspectRatio="xMidYMid slice"/>';
+                $svg .= $data->photoDataUri
+                    ? '<image x="'.$x.'" y="'.$y.'" width="'.$w.'" height="'.$h.'" href="'.$this->e($data->photoDataUri).'" preserveAspectRatio="xMidYMid slice"/>'
+                    : $this->photoPlaceholder($x, $y, $w, $h, 6, $l->frontTextSecondary);
             }
+            // At the built-in sizes these are the lines the badge always had:
+            // name 24 units on a 24-unit line, position 18 on 20.
             [$x, $y, $w] = $box($data, 'front', 'employee_name');
             $nameStyle = $data->textStyle('front', 'employee_name');
-            foreach ($prints('name') ? array_values(array_unique(array_filter([$data->fullNameAm, $data->fullNameEn]))) : [] as $index => $line) {
-                $svg .= $centerText(
-                    (string) $line, $x + intdiv($w, 2), $y + 22 + $index * 24,
-                    (int) (($nameStyle?->fontSizePx() ?? 12) * self::SCALE),
-                    $nameStyle?->color, $nameStyle?->fontWeight ?? '700',
-                );
-            }
+            $svg .= $centerBlock(
+                $prints('name') ? array_values(array_unique(array_filter([$data->fullNameAm, $data->fullNameEn]))) : [],
+                $x, $y, $w, ($nameStyle?->fontSizePx() ?? 12) * self::SCALE,
+                $nameStyle?->color, $nameStyle?->fontWeight ?? '700', 22 / 24, 1.0,
+            );
             [$x, $y, $w] = $box($data, 'front', 'employee_position');
             $positionStyle = $data->textStyle('front', 'employee_position');
-            $positionLines = array_values(array_filter([$data->positionTitleAm, $data->positionTitleEn]));
-            foreach ($positionLines as $index => $line) {
-                $svg .= $centerText(
-                    (string) $line, $x + intdiv($w, 2), $y + 18 + $index * 20,
-                    (int) (($positionStyle?->fontSizePx() ?? 9) * self::SCALE),
-                    $positionStyle?->color, $positionStyle?->fontWeight ?? '600',
-                );
-            }
+            $svg .= $centerBlock(
+                array_values(array_filter([$data->positionTitleAm, $data->positionTitleEn])),
+                $x, $y, $w, ($positionStyle?->fontSizePx() ?? 9) * self::SCALE,
+                $positionStyle?->color, $positionStyle?->fontWeight ?? '600', 1.0, 20 / 18,
+            );
             if ($prints('idNumber')) {
                 [$x, $y, $w] = $box($data, 'front', 'emphasis');
-                $svg .= $centerText($data->employeeNumber ?: $data->cardNumber, $x + intdiv($w, 2), $y + 24, 18);
+                $svg .= $centerText($this->truncToWidth($data->employeeNumber ?: $data->cardNumber, max(40, $w - 8), 18, true), $x + intdiv($w, 2), $y + 24, 18);
             }
+            $firstLine = max(16, (int) ceil(($data->textStyle('front', 'label')?->fontSizePx() ?? 0) * self::SCALE));
             foreach ($configured === null ? [] : $this->rowsOn($data, 'front') as $field) {
                 if (in_array($field[4] ?? '', ['name', 'idNumber'], true)) {
                     continue;
                 }
                 [$x, $y, $w] = $box($data, 'front', 'field_'.$field[4]);
                 $svg .= $this->bilingualField(
-                    $x, $y + 16, $field, $w, $l, $data->textStyle('front', 'label'), $data->textStyle('front', 'value'),
+                    $x, $y + $firstLine, $field, $w, $l, $data->textStyle('front', 'label'), $data->textStyle('front', 'value'), 856,
                 );
             }
         } else {
@@ -744,7 +764,7 @@ final class IdCardSvgRenderer
             foreach ($configured === null ? [] : $this->rowsOn($data, 'back') as $field) {
                 [$x, $y, $w] = $box($data, 'back', 'field_'.$field[4]);
                 $svg .= $this->bilingualField(
-                    $x, $y + (int) ceil($labelSize), $field, $w, $l, $data->textStyle('back', 'label'), $data->textStyle('back', 'value'),
+                    $x, $y + (int) ceil($labelSize), $field, $w, $l, $data->textStyle('back', 'label'), $data->textStyle('back', 'value'), 856,
                 );
             }
         }
@@ -986,12 +1006,16 @@ final class IdCardSvgRenderer
         );
     }
 
-    private function bilingualField(int $x, int $y, array $field, int $width, IdCardLayoutSettings $l, ?IdCardTextStyle $labelStyle, ?IdCardTextStyle $valueStyle): string
+    private function bilingualField(int $x, int $y, array $field, int $width, IdCardLayoutSettings $l, ?IdCardTextStyle $labelStyle, ?IdCardTextStyle $valueStyle, int $canvasHeight = self::H): string
     {
         [$labelAm, $valueAm, $labelEn, $valueEn] = $field;
+        // A missing translation prints the other language's value. A field
+        // with no value at all never gets here: rowsOn() leaves it off the card.
+        $valueAm = filled($valueAm) ? $valueAm : $valueEn;
+        $valueEn = filled($valueEn) ? $valueEn : $valueAm;
 
-        // The ID and phone labels are abbreviations of a value that reads the
-        // same in either language, so they share one line rather than printing
+        // The ID label is an abbreviation of a value that reads the same in
+        // either language, so the two labels share one line rather than printing
         // an identical value twice. Keyed, not inferred from the values, so a
         // name that happens to match in both languages still gets two rows.
         $joins = in_array($field[4] ?? '', self::JOINED_LABEL_FIELDS, true);
@@ -1012,32 +1036,25 @@ final class IdCardSvgRenderer
         // next line rather than being truncated to fit beside it.
         // The ID number always stacks, so the emphasised band reads as a label
         // with the number beneath it rather than a long single line.
-        $longest = $joins ? mb_strlen($labelAm) : max(mb_strlen($labelAm), mb_strlen($labelEn));
-        $labelW = (int) ($longest * $labelSize * 0.55 + 6);
+        // The label column is as wide as the widest label really prints, plus
+        // a gap — measured per script (textWidth), because a short label of
+        // wide letters ("Name") is wider than its character count suggests.
+        $labelBold = (int) ($labelStyle?->fontWeight ?? '400') >= 600;
+        $valueBold = (int) ($valueStyle?->fontWeight ?? '600') >= 600;
+        $widest = $joins
+            ? self::textWidth($labelAm, $labelSize, $labelBold)
+            : max(self::textWidth($labelAm, $labelSize, $labelBold), self::textWidth($labelEn, $labelSize, $labelBold));
+        $labelW = (int) ceil($widest + max(6, $labelSize * 0.4));
         $inline = match (true) {
             in_array($field[4] ?? '', self::STACKED_VALUE_FIELDS, true) => false,
-            $joins => $labelW + (int) (mb_strlen((string) $valueAm) * $valueSize * 0.55) <= $width,
+            $joins => $labelW + self::textWidth((string) $valueAm, $valueSize, $valueBold) <= $width,
             default => $labelW <= $width * 0.55,
         };
         $lineGap = (int) max($labelSize + 2, 12);
         $rowGap = $inline ? (int) max($valueSize + 4, 18) : (int) max($valueSize + $lineGap + 4, 30);
 
         $valueRoom = $inline ? max(24, $width - $labelW) : $width;
-        $valueBudget = $this->charBudget($valueRoom, $valueSize);
-        // An email or address shrinks to its line; if it still does not fit at
-        // the smallest legible size it takes a second line (see fitLines).
-        $fitLines = null;
-        $fitSize = $valueSize;
-        if (in_array($field[4] ?? '', self::FIT_VALUE_FIELDS, true) && filled($valueAm)) {
-            $needed = mb_strlen((string) $valueAm) * $valueSize * 0.55;
-            if ($needed > $valueRoom) {
-                $fitSize = max($valueSize * self::FIT_MIN_SCALE, $valueSize * $valueRoom / $needed);
-                $valueAttrs = (string) preg_replace('/font-size="[^"]*"/', 'font-size="'.$this->num($fitSize).'"', $valueAttrs, 1);
-                $valueBudget = $this->charBudget($valueRoom, $fitSize);
-            }
-            $fitLines = self::fitLines((string) $valueAm, $valueBudget, ($field[4] ?? '') === 'email');
-        }
-        $render = fn (?string $value): string => $this->e($this->trunc(filled($value) ? (string) $value : self::DASH, $valueBudget));
+        $render = fn (?string $value): string => $this->e($this->truncToWidth($value, $valueRoom, $valueSize, $valueBold));
         $label = fn (string $text, int $rowY): string => sprintf(
             '<text x="%d" y="%d" font-family="%s" %s opacity="0.85">%s</text>',
             $x, $rowY, $this->font, $labelAttrs, $this->e($text),
@@ -1051,19 +1068,22 @@ final class IdCardSvgRenderer
         // A shared label wider than its box breaks after the " / ", Amharic on
         // the first line and English on the second, rather than running past
         // the box. Mirrored in IdCardBilingualField.tsx.
-        $labelLines = $joins && $labelW > $width && str_contains($labelAm, ' / ')
+        $labelLines = $joins && $widest > $width && str_contains($labelAm, ' / ')
             ? [strstr($labelAm, ' / ', true).' /', substr(strstr($labelAm, ' / '), 3)]
             : null;
         $rows = $joins ? [[$labelAm, $valueAm]] : [[$labelAm, $valueAm], [$labelEn, $valueEn]];
+        // A box placed against the bottom edge would print its lower lines off
+        // the plastic: the whole field moves up until its last line is on the
+        // card. Mirrored in IdCardFaceFields.tsx (printedDepth).
+        $depth = (count($rows) - 1) * $rowGap + ($inline ? 0 : $lineGap * count($labelLines ?? [1]));
+        $y = min($y, $canvasHeight - self::CARD_EDGE - $depth);
         foreach ($rows as $row => [$rowLabel, $rowValue]) {
             $rowYPos = $y + $row * $rowGap;
             $valueY = $inline ? $rowYPos : $rowYPos + $lineGap * count($labelLines ?? [1]);
             foreach ($labelLines ?? [$rowLabel] as $line => $text) {
                 $svg .= $label($text, $rowYPos + $line * $lineGap);
             }
-            foreach ($fitLines ?? [null] as $line => $text) {
-                $svg .= $value($text === null ? $render($rowValue) : $this->e($text), $valueY + $line * (int) ceil($fitSize + 3));
-            }
+            $svg .= $value($render($rowValue), $valueY);
         }
 
         return $svg;
@@ -1078,44 +1098,111 @@ final class IdCardSvgRenderer
      */
     private function rowsOn(IdCardRenderData $data, string $face): array
     {
+        // A field with no value in either language is left off the card: a
+        // label beside a dash says nothing and reads as a card left unfinished.
         return array_values(array_filter(
             [...$data->bilingualFields, ...$data->emergencyContactFields],
-            fn (array $row): bool => IdCardLayoutElement::faceOf((string) ($row[4] ?? ''), $data->fieldFaces, $data->orientation) === $face,
+            fn (array $row): bool => (filled($row[1] ?? null) || filled($row[3] ?? null))
+                && IdCardLayoutElement::faceOf((string) ($row[4] ?? ''), $data->fieldFaces, $data->orientation) === $face,
         ));
     }
 
     /**
-     * An email or address as at most two lines of $budget characters: an email
-     * breaks just before its "@" (both halves still read as the address), an
-     * address between words. Only what still does not fit is cut.
+     * How wide $text prints at $size, in canvas units. Averages measured from
+     * the bundled fonts (Inter for Latin, Abyssinica SIL for Ethiopic), a
+     * little on the wide side so a column reserved from it is never too narrow.
      *
-     * Mirrored in IdCardBilingualField.tsx (fitLines).
-     *
-     * @return array<int, string>
+     * Mirrored in IdCardBilingualField.tsx (textWidth).
      */
-    public static function fitLines(string $value, int $budget, bool $email): array
+    public static function textWidth(string $text, float $size, bool $bold = false): float
     {
-        $value = trim($value);
-        if (mb_strlen($value) <= $budget) {
-            return [$value];
+        $em = 0.0;
+        foreach (mb_str_split($text) as $char) {
+            $em += match (true) {
+                ($char >= "\u{1200}" && $char <= "\u{139F}") || ($char >= "\u{2D80}" && $char <= "\u{2DDF}") => 0.68,
+                $char === ' ' => 0.29,
+                str_contains('ijlI', $char) => 0.26,
+                str_contains(".,:;'|!", $char) => 0.30,
+                str_contains('frt/()', $char) => 0.36,
+                str_contains('-_', $char) => 0.46,
+                str_contains('mw', $char) => 0.85,
+                str_contains('MW@', $char) => 0.95,
+                $char >= 'A' && $char <= 'Z' => 0.68,
+                $char >= '0' && $char <= '9' => 0.60,
+                default => 0.58,
+            };
         }
-        $at = mb_strrpos($value, '@');
-        $lines = $email && $at !== false && $at > 0
-            ? [mb_substr($value, 0, $at), mb_substr($value, $at)]
-            : self::wrapWords($value, $budget);
-        $cut = static fn (string $line): string => mb_strlen($line) > $budget ? mb_substr($line, 0, max(1, $budget - 1)).'…' : $line;
 
-        return array_map($cut, [$lines[0], implode(' ', array_slice($lines, 1))]);
+        return $em * $size * ($bold ? 1.06 : 1.0);
     }
 
-    /** @return array<int, string> words packed into lines of at most $budget characters */
-    private static function wrapWords(string $text, int $budget): array
+    /** $text cut to what fits $width at $size, ending in an ellipsis when it was cut. */
+    private function truncToWidth(?string $text, float $width, float $size, bool $bold = false): string
+    {
+        $text = (string) $text;
+        if (self::textWidth($text, $size, $bold) <= $width) {
+            return $text;
+        }
+
+        $room = $width - self::textWidth('…', $size, $bold);
+        $kept = '';
+        foreach (mb_str_split($text) as $char) {
+            if (self::textWidth($kept.$char, $size, $bold) > $room) {
+                break;
+            }
+            $kept .= $char;
+        }
+        // Never fewer than a dozen characters, as before: a box too narrow to
+        // read is the template's to fix, not a reason to print an ellipsis alone.
+        if (mb_strlen($kept) < 11) {
+            $kept = mb_substr($text, 0, 11);
+        }
+
+        return rtrim($kept).'…';
+    }
+
+    /**
+     * A centred line fitted to $width: wrapped between words onto at most
+     * $maxLines lines, at the largest size (down to FIT_MIN_SCALE of $size)
+     * at which it fits. Only what still does not fit is cut.
+     *
+     * @return array{lines: list<string>, size: float}
+     */
+    private function fitCentered(string $text, float $width, float $size, bool $bold, int $maxLines = 3): array
+    {
+        $text = trim($text);
+        if ($text === '') {
+            return ['lines' => [], 'size' => $size];
+        }
+
+        $lines = [$text];
+        for ($scale = 1.0; $scale >= self::FIT_MIN_SCALE - 0.001; $scale -= 0.05) {
+            $fitted = $size * $scale;
+            $lines = $this->wrapToWidth($text, $width, $fitted, $bold);
+            $fits = count($lines) <= $maxLines
+                && max(array_map(fn (string $line): float => self::textWidth($line, $fitted, $bold), $lines)) <= $width;
+            if ($fits) {
+                return ['lines' => $lines, 'size' => $fitted];
+            }
+        }
+
+        $fitted = $size * self::FIT_MIN_SCALE;
+        $lines = [...array_slice($lines, 0, $maxLines - 1), implode(' ', array_slice($lines, $maxLines - 1))];
+
+        return [
+            'lines' => array_map(fn (string $line): string => $this->truncToWidth($line, $width, $fitted, $bold), $lines),
+            'size' => $fitted,
+        ];
+    }
+
+    /** @return list<string> words packed into lines no wider than $width at $size */
+    private function wrapToWidth(string $text, float $width, float $size, bool $bold): array
     {
         $lines = [''];
         foreach (preg_split('/\s+/u', $text) ?: [] as $word) {
             $last = count($lines) - 1;
             $candidate = $lines[$last] === '' ? $word : $lines[$last].' '.$word;
-            if (mb_strlen($candidate) <= $budget || $lines[$last] === '') {
+            if ($lines[$last] === '' || self::textWidth($candidate, $size, $bold) <= $width) {
                 $lines[$last] = $candidate;
             } else {
                 $lines[] = $word;
@@ -1123,6 +1210,27 @@ final class IdCardSvgRenderer
         }
 
         return $lines;
+    }
+
+    /** The same attributes at another size: a fitted line keeps the template's colour and weight. */
+    private function resized(string $attrs, float $size): string
+    {
+        return (string) preg_replace('/font-size="[^"]*"/', 'font-size="'.$this->num($size).'"', $attrs, 1);
+    }
+
+    /** Where the photo goes when the employee has none on file, so the gap is seen before printing. */
+    private function photoPlaceholder(int $x, int $y, int $w, int $h, int $radius, string $textColor): string
+    {
+        return sprintf(
+            '<rect x="%d" y="%d" width="%d" height="%d" rx="%d" ry="%d" id="photoPlaceholder"'
+            .' fill="rgba(15,23,42,0.15)" stroke="rgba(15,23,42,0.15)" stroke-width="1"/>'
+            .'<text x="%d" y="%d" text-anchor="middle" font-family="%s" font-size="7"'
+            .' fill="%s">Photo</text>',
+            $x, $y, $w, $h, $radius, $radius,
+            $x + $w / 2, $y + $h / 2,
+            $this->font,
+            $this->e($textColor),
+        );
     }
 
     /**

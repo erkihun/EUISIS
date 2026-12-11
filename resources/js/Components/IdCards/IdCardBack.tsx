@@ -273,7 +273,7 @@ export default function IdCardBack({ cardNumber, qrValue, emergencyContactName, 
                 valueStyle={contentStyle}
             />
 
-            {/* A digital ID prints no issue or expiry date; the QR checks validity live. */}
+            {/* No issue date is printed; the valid-until date is a field like any other (ADR 0074). */}
             </>
 
             {/* Bottom thin accent */}

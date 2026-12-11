@@ -293,9 +293,7 @@ class CafeteriaServicePolicyController extends Controller
             'max_daily_uses' => 1,
             'allow_advance_usage' => $settings->getBool('allow_upfront_weekday_usage'),
             'advance_max_days' => null,
-            'extra_scan_policy' => $settings->get('excess_amount_mode') === 'employee_payable'
-                ? CafeteriaExtraScanPolicy::EmployeePaid->value
-                : CafeteriaExtraScanPolicy::Block->value,
+            'extra_scan_policy' => CafeteriaExtraScanPolicy::DeductNextAvailable->value,
             'monday_enabled' => true, 'tuesday_enabled' => true, 'wednesday_enabled' => true,
             'thursday_enabled' => true, 'friday_enabled' => true,
             'saturday_enabled' => $weekend && $settings->getBool('allow_saturday_service'),
@@ -316,10 +314,12 @@ class CafeteriaServicePolicyController extends Controller
             'employee_contribution_amount' => ['required', 'numeric', 'min:0', 'max:1000000', 'decimal:0,2'],
             'provider_price' => ['required', 'numeric', 'gt:0', 'max:1000000', 'decimal:0,2'],
             'currency_code' => ['required', 'string', 'size:3', 'alpha'],
-            'max_daily_uses' => ['required', 'integer', 'min:1', 'max:5'],
+            // Not chosen per policy any more (owner rule, 2026-12-10); the
+            // workflow stores 1 and "take the next free day" whatever is sent.
+            'max_daily_uses' => ['nullable', 'integer', 'min:1', 'max:5'],
             'allow_advance_usage' => ['boolean'],
             'advance_max_days' => ['nullable', 'integer', 'min:0', 'max:6'],
-            'extra_scan_policy' => ['required', Rule::enum(CafeteriaExtraScanPolicy::class)],
+            'extra_scan_policy' => ['nullable', Rule::enum(CafeteriaExtraScanPolicy::class)],
             'monday_enabled' => ['boolean'], 'tuesday_enabled' => ['boolean'], 'wednesday_enabled' => ['boolean'],
             'thursday_enabled' => ['boolean'], 'friday_enabled' => ['boolean'], 'saturday_enabled' => ['boolean'], 'sunday_enabled' => ['boolean'],
             'exclude_public_holidays' => ['boolean'],

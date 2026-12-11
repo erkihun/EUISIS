@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
 use Modules\IdCards\Domain\Models\IdCardTemplate;
 use Spatie\Permission\Models\Permission;
@@ -54,20 +55,19 @@ it('shows an amharic row above an english row for every field', function (string
 it('joins the labels and writes the value once when both languages share it', function (string $joinedLabel, string $value): void {
     $svg = renderFrontSvg(frontCard());
 
-    // An ID or phone number reads the same in either language, so the row is
+    // An ID number reads the same in either language, so the row is
     // collapsed: one joined label, one value, no duplicated line.
     expect($svg)->toContain($joinedLabel)
         ->and(substr_count($svg, '>'.$joinedLabel.'<'))->toBe(1)
         ->and(substr_count($svg, '>'.$value.'<'))->toBe(1);
 })->with([
-    'phone number' => ['ስ.ቁ / Phone No.', '+251911223344'],
     'id number' => ['መ.ቁ / ID.No', 'EMP-FRONT-1'],
 ]);
 
-it('abbreviates the id and phone labels rather than spelling them out', function (string $orientation): void {
+it('abbreviates the id label rather than spelling it out', function (string $orientation): void {
     $svg = renderFrontSvg(frontCard(), $orientation);
 
-    foreach (['መታወቂያ ቁጥር', 'ID Number', 'ስልክ ቁጥር', 'Phone Number'] as $spelledOut) {
+    foreach (['መታወቂያ ቁጥር', 'ID Number'] as $spelledOut) {
         expect($svg)->not->toContain($spelledOut);
     }
 })->with(['landscape', 'portrait']);
@@ -76,7 +76,7 @@ it('never joins the two languages with a pipe separator', function (string $orie
     $svg = renderFrontSvg(frontCard(), $orientation);
 
     foreach (['ስም | Name', 'ጾታ | Sex', 'የትውልድ ቀን | Date of Birth', 'ዜግነት | Nationality',
-        'የቅጥር ሁኔታ | Employment Status', 'ስ.ቁ | Phone No.', 'መ.ቁ | ID.No'] as $old) {
+        'የቅጥር ሁኔታ | Employment Status', 'የሚያበቃበት ቀን | Valid Until', 'መ.ቁ | ID.No'] as $old) {
         expect($svg)->not->toContain($old);
     }
 })->with(['landscape', 'portrait']);
@@ -141,7 +141,9 @@ it('serves preview and export from the same front layout', function (): void {
 
 it('does not rotate the QR reference when front fields change', function (): void {
     $card = frontCard();
-    $before = $card->getRawOriginal();
+    // Freezing the QR text writes the card row once (CardQrPayloadService), so its
+    // timestamp may move with it; everything that identifies the card may not.
+    $before = Arr::except($card->getRawOriginal(), ['qr_frozen_payload', 'updated_at']);
     $qrBefore = app(IdCardRenderDataFactory::class)->make($card)->qrVerificationUrl;
 
     $card->employee->forceFill([
@@ -149,7 +151,7 @@ it('does not rotate the QR reference when front fields change', function (): voi
     ])->save();
     renderFrontSvg($card);
 
-    expect($card->refresh()->getRawOriginal())->toBe($before)
+    expect(Arr::except($card->refresh()->getRawOriginal(), ['qr_frozen_payload', 'updated_at']))->toBe($before)
         ->and(app(IdCardRenderDataFactory::class)->make($card)->qrVerificationUrl)->toBe($qrBefore);
 });
 
@@ -167,19 +169,19 @@ it('lays the identity fields out in two columns above an emphasised bottom band'
         return null;
     };
 
-    // Body fields sit in two columns; phone is one of them, under nationality.
+    // Body fields sit in two columns; the valid-until date is one of them, under nationality.
     $body = [];
-    foreach (['ስም', 'ጾታ', 'የትውልድ ቀን', 'ዜግነት', 'የቅጥር ሁኔታ', 'ስ.ቁ / Phone No.'] as $label) {
+    foreach (['ስም', 'ጾታ', 'የትውልድ ቀን', 'ዜግነት', 'የቅጥር ሁኔታ', 'የሚያበቃበት ቀን'] as $label) {
         $body[] = $find($label);
     }
     expect(array_filter($body))->toHaveCount(6)
         ->and(array_unique(array_column($body, 'x')))->toHaveCount(2);
 
-    // Phone follows nationality in the same column.
+    // The valid-until date follows nationality in the same column.
     $nationality = $find('ዜግነት');
-    $phone = $find('ስ.ቁ / Phone No.');
-    expect($phone['x'])->toBe($nationality['x'])
-        ->and($phone['y'])->toBeGreaterThan($nationality['y']);
+    $expiry = $find('የሚያበቃበት ቀን');
+    expect($expiry['x'])->toBe($nationality['x'])
+        ->and($expiry['y'])->toBeGreaterThan($nationality['y']);
 
     // Only the ID number is emphasised, below every body field.
     $idNumber = $find('መ.ቁ / ID.No');
@@ -191,18 +193,8 @@ it('lays the identity fields out in two columns above an emphasised bottom band'
     }
 });
 
-it('falls back to a dash for missing field values', function (): void {
-    $card = frontCard();
-    $card->employee->forceFill(['nationality' => null, 'phone' => null, 'date_of_birth' => null])->save();
-
-    $svg = renderFrontSvg($card);
-
-    // Labels stay put so the grid keeps its shape; only the values degrade.
-    // Nationality and date of birth print a dash on each language row; the
-    // phone row joins its labels, so its single missing value dashes once.
-    expect($svg)->toContain('ዜግነት')->and($svg)->toContain('ስ.ቁ')
-        ->and(substr_count($svg, '>-<'))->toBe(5);
-});
+// A field with no value is left off the card rather than printed as a dash:
+// see IdCardTextFitTest (ADR 0074).
 
 it('renders amharic labels without mangling the encoding', function (): void {
     $svg = renderFrontSvg(frontCard());
@@ -217,7 +209,7 @@ it('shows every bilingual label in full on the landscape detail layout', functio
 
     // A wrapped label splits at the separator, so both halves must survive intact.
     foreach (['ጾታ', 'Sex', 'የትውልድ ቀን', 'Date of Birth', 'ዜግነት', 'Nationality',
-        'የቅጥር ሁኔታ', 'Employment Status', 'ስ.ቁ / Phone No.', 'መ.ቁ / ID.No'] as $label) {
+        'የቅጥር ሁኔታ', 'Employment Status', 'የሚያበቃበት ቀን', 'Valid Until', 'መ.ቁ / ID.No'] as $label) {
         expect($svg)->toContain($label);
     }
     expect($svg)->not->toContain('…');
@@ -244,11 +236,9 @@ it('prints a value on each language row when the two languages differ', function
     // Values that genuinely differ per language are printed twice.
     expect($svg)->toContain('ወንድ')->and($svg)->toContain('Male');
 
-    // The ID and phone rows are the exception: their labels join on one line
-    // and the value is written once, because it reads the same either way.
-    expect(substr_count($svg, '>+251911223344<'))->toBe(1)
-        ->and(substr_count($svg, '>EMP-FRONT-1<'))->toBe(1)
-        ->and($svg)->toContain('ስ.ቁ / Phone No.')
+    // The ID row is the exception: its labels join on one line and the value
+    // is written once, because it reads the same either way.
+    expect(substr_count($svg, '>EMP-FRONT-1<'))->toBe(1)
         ->and($svg)->toContain('መ.ቁ / ID.No');
 });
 
@@ -261,7 +251,7 @@ it('takes structure from the reference without copying its artwork or sample dat
     }
 
     // Real card data is what renders instead.
-    expect($svg)->toContain('EMP-FRONT-1')->and($svg)->toContain('+251911223344');
+    expect($svg)->toContain('EMP-FRONT-1')->and($svg)->toContain('Front Employee');
 });
 
 it('omits the detail fields from the portrait front', function (): void {

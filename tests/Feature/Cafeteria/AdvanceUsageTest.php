@@ -31,7 +31,8 @@ test('26 advance entitlement used at one branch cannot be reused at another loca
 
     expect($monday['consumed_dates'])->toBe(['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24', '2026-09-25'])
         ->and($tuesday['allowed'])->toBeFalse()
-        ->and($tuesday['denial_reason'])->toBe('entitlement_already_consumed');
+        // The whole week is taken, so nothing is left (owner rule, 2026-12-10).
+        ->and($tuesday['denial_reason'])->toBe('no_available_subsidy');
 });
 
 test('27 several entitlement dates are consumed by one transaction together', function (): void {
@@ -90,9 +91,7 @@ test('advance use needs the policy to allow it', function (): void {
     expect(($this->scan)($this->s->branch, '2026-09-21 12:00', 'use_remaining_week')['denial_reason'])->toBe('upfront_usage_disabled');
 });
 
-test('the extra-scan policy can deduct the next available day instead of blocking', function (): void {
-    CafeteriaServicePolicy::query()->update(['extra_scan_policy' => 'deduct_next_available']);
-
+test('a second scan on the same day takes the next available day', function (): void {
     ($this->scan)($this->s->branch, '2026-09-21 08:00');
     $second = ($this->scan)($this->s->main, '2026-09-21 13:00');
 
@@ -101,15 +100,16 @@ test('the extra-scan policy can deduct the next available day instead of blockin
         ->and($second['consumed_dates'])->toBe(['2026-09-22']);
 });
 
-test('the extra-scan policy can let the employee pay for another meal', function (): void {
-    CafeteriaServicePolicy::query()->update(['extra_scan_policy' => 'employee_paid']);
+test('the rule holds whatever an older policy row says about extra scans or meals a day', function (): void {
+    // Rows written before the owner's rule (2026-12-10) may say "employee pays" or five meals a day.
+    CafeteriaServicePolicy::query()->update(['extra_scan_policy' => 'employee_paid', 'max_daily_uses' => 5]);
 
     ($this->scan)($this->s->branch, '2026-09-21 08:00');
     $second = ($this->scan)($this->s->main, '2026-09-21 13:00');
 
     expect($second['allowed'])->toBeTrue()
-        ->and($second['subsidy_applied'])->toBe(0.0)
-        ->and($second['employee_payable'])->toBe(150.0)
-        ->and($second['consumed_dates'])->toBe([])
-        ->and(CafeteriaTransaction::query()->latest('scanned_at')->first()->transaction_type)->toBe(CafeteriaEntitlementDecision::MODE_EMPLOYEE_PAID);
+        ->and($second['subsidy_applied'])->toBe(150.0)
+        ->and($second['employee_payable'])->toBe(0.0)
+        ->and($second['consumed_dates'])->toBe(['2026-09-22'])
+        ->and(CafeteriaTransaction::query()->latest('scanned_at')->first()->transaction_type)->not->toBe(CafeteriaEntitlementDecision::MODE_EMPLOYEE_PAID);
 });

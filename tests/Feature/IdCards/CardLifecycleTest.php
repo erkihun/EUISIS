@@ -78,6 +78,24 @@ function verifyCard(IdCard $card, Employee $employee, string $rawToken): array
 }
 
 // Test 11: Lost card cannot verify
+it('rejects a second issuance using a stale printed card', function (): void {
+    [, $card] = lifecycleCard(CardStatus::Printed);
+    $actor = User::factory()->create();
+    $staleCard = $card->fresh();
+
+    app(IssueCardAction::class)->execute($card, $actor, 'First recipient');
+
+    expect(fn () => app(IssueCardAction::class)->execute($staleCard, $actor, 'Second recipient'))
+        ->toThrow(DomainException::class, 'Only printed cards can be issued');
+
+    $this->assertDatabaseCount('card_issuances', 1);
+    $this->assertDatabaseHas('card_issuances', [
+        'id_card_id' => $card->id,
+        'issued_to' => 'First recipient',
+    ]);
+    expect($card->fresh()->status)->toBe(CardStatus::Issued);
+});
+
 it('lost card verification returns denied', function (): void {
     [$employee, $card] = lifecycleCard(CardStatus::Lost);
     $rawToken = app(GenerateCardTokenAction::class)->execute($card);

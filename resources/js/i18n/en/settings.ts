@@ -67,7 +67,7 @@ const settings = {
     "sample_nationality": "Ethiopian",
     "sample_emergency_name": "Sample Contact",
     "sample_dob": "01 Jan 1990",
-    "sample_address": "Bole, Woreda 03, Addis Ababa",
+    "sample_valid_until": "31 Dec 2028",
     "layout_emergency": "Emergency Contact",
     "layout_qr": "QR Block",
     "layout_notes": "Notes",

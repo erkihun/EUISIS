@@ -18,6 +18,7 @@ use Modules\Cafeteria\Domain\Models\CafeteriaSubsidyLedger;
 use Modules\Cafeteria\Domain\Models\CafeteriaTransaction;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Modules\IdCards\Domain\Models\IdCard;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\CafeteriaScenario;
 
@@ -147,7 +148,7 @@ it('bills an employee once in a 10-day claim while every scan keeps its own numb
         'format' => 'xlsx', 'period' => 'custom', 'start_date' => '2026-09-21', 'end_date' => '2026-09-30', 'locale' => 'en',
     ]))->assertOk();
 
-    $rows = PhpOffice\PhpSpreadsheet\IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray();
+    $rows = IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray();
     $lines = array_values(array_filter($rows, fn (array $row): bool => is_string($row[1] ?? null) && str_contains($row[1], (string) $this->employee->employee_number)));
 
     expect($lines)->toHaveCount(1)

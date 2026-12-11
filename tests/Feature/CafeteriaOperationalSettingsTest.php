@@ -163,12 +163,13 @@ test('weekly extra limit applies across cafeterias while employee payable leave 
         ->and($third['denial_reason'])->toBe('weekly_extra_limit_exceeded')->and(CafeteriaTransaction::query()->count())->toBe(2);
 });
 
-test('an entitlement already used in advance is refused under a blocking extra-scan policy', function (): void {
-    // What happens once the day is used is the organization policy's extra_scan_policy
-    // (it replaces the global excess_amount_mode, now only a default for new policies).
+test('a week already taken in advance leaves nothing for a later scan, which is refused with a message', function (): void {
+    // Owner rule (2026-12-10): with no free day left in the week a scan is refused.
     [, $card, $provider] = operationalScanFixture();
     $scanner = app(CafeteriaQrScanService::class);
     $scanner->process($card, $provider, Carbon::parse('2026-09-21 12:00'), options: ['usage_mode' => 'use_remaining_week']);
     $scan = $scanner->process($card, $provider, Carbon::parse('2026-09-22 12:00'));
-    expect($scan['denial_reason'])->toBe('entitlement_already_consumed')->and(CafeteriaTransaction::query()->count())->toBe(1);
+    expect($scan['denial_reason'])->toBe('no_available_subsidy')
+        ->and($scan['denial_message'])->toBe(__('cafeteria-policy.denial.no_available_subsidy'))
+        ->and(CafeteriaTransaction::query()->count())->toBe(1);
 });

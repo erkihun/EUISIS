@@ -9,7 +9,6 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Modules\IdCards\Application\Services\IdCardBackPhoto;
-use Modules\IdCards\Application\Services\IdCardFieldImpactService;
 use Modules\IdCards\Application\Services\IdCardHeaderContent;
 use Modules\IdCards\Application\Services\IdCardLayoutElement;
 use Modules\IdCards\Application\Services\IdCardTextStyle;
@@ -46,7 +45,9 @@ class SaveIdCardTemplateRequest extends FormRequest
             'is_default' => ['required', 'boolean'],
             // A card face with no identity rows is never what an admin meant.
             'employee_fields' => ['sometimes', 'nullable', 'array', 'min:1'],
-            'employee_fields.*' => ['string', 'distinct', Rule::in(array_keys(IdCardFieldImpactService::ROW_FIELDS))],
+            // The fields a card may print. The holder's phone, email and address
+            // are not among them (IdCardLayoutElement::REMOVED_FIELDS).
+            'employee_fields.*' => ['string', 'distinct', Rule::in([...IdCardLayoutElement::FRONT_FIELDS, ...IdCardLayoutElement::BACK_FIELDS])],
             'front_background' => $png,
             'back_background' => $png,
             'logo_primary' => $logoPng,

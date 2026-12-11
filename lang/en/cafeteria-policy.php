@@ -20,6 +20,8 @@ return [
         'not_entitlement_day' => 'Your organization’s cafeteria policy does not cover this day.',
         'special_no_subsidy_day' => 'No subsidy is provided on this day.',
         'entitlement_already_consumed' => 'This entitlement has already been used at another cafeteria.',
+        'repeat_scan_too_soon' => 'This card was served less than a minute ago. The repeated read was ignored and nothing was charged.',
+        'no_available_subsidy' => 'No subsidy is left for this week. A further meal is not allowed.',
     ],
 
     'network_saved' => 'Cafeteria network saved.',

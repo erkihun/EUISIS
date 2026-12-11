@@ -19,11 +19,14 @@ readonly class IssueCardAction
 
     public function execute(IdCard $card, User $actor, ?string $issuedTo = null, ?string $receivedBy = null): IdCard
     {
-        if ($card->status !== CardStatus::Printed) {
-            throw new DomainException('Only printed cards can be issued. Current status: '.$card->status->value);
-        }
-
         return DB::transaction(function () use ($card, $actor, $issuedTo, $receivedBy): IdCard {
+            // Recheck under a lock: another request may already have issued this card.
+            $card = IdCard::query()->whereKey($card->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($card->status !== CardStatus::Printed) {
+                throw new DomainException('Only printed cards can be issued. Current status: '.$card->status->value);
+            }
+
             $card->update([
                 'status' => CardStatus::Issued,
                 'issued_at' => now(),

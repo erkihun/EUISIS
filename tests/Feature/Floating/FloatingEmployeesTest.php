@@ -16,6 +16,7 @@ use App\Models\OrganizationUnit;
 use App\Models\Position;
 use App\Models\User;
 use App\Models\UserOrganizationScope;
+use App\Services\Floating\FloatingPeriods;
 use App\Services\OrganizationScope\OrganizationScopeService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -486,4 +487,54 @@ test('a correction keeps the placement rules and its own permission', function (
     // A floating employee has no position to correct.
     $this->actingAs($this->hr)->post(route('floating-employees.store'), floatDecision([$this->employee->id]))->assertSessionHasNoErrors();
     $this->actingAs($corrector)->get(route('employees.correct-position', $this->employee))->assertNotFound();
+});
+
+// ── Every employee without a position is floating (owner's rule of 2026-12-10) ──
+
+test('an employee on an assignment without a position is floating from its first day, is listed, and is placed like any other', function (): void {
+    $employee = Employee::query()->create([
+        'employee_number' => 'FLT-U', 'first_name' => 'FLT-U', 'last_name' => 'Employee', 'full_name' => 'FLT-U Employee',
+        'email' => 'flt-u@float.test', 'status' => 'active', 'gender' => 'male', 'service_start_date' => '2026-10-01',
+    ]);
+    $assignment = EmployeeAssignment::query()->create([
+        'employee_id' => $employee->id, 'organization_id' => $this->org->id, 'organization_unit_id' => $this->hostUnit->id, 'position_id' => null,
+        'assignment_status' => 'active', 'effective_from' => '2026-10-01', 'is_current' => true,
+    ]);
+    $employee->update(['current_assignment_id' => $assignment->id]);
+
+    $period = EmployeeFloatingPeriod::query()->where('employee_id', $employee->id)->firstOrFail();
+    expect($period->isOpen())->toBeTrue()
+        ->and($period->reason->value)->toBe('unassigned')
+        ->and($period->started_on->toDateString())->toBe('2026-10-01')
+        ->and($period->organization_id)->toBe($this->org->id)
+        ->and($period->host_organization_unit_id)->toBe($this->hostUnit->id)
+        ->and($period->from_position_id)->toBeNull()
+        ->and($period->decision_reference)->toBeNull()
+        ->and(app(FloatingStatus::class)->isFloatingOn($employee->id, FLOAT_TODAY))->toBeTrue();
+
+    // Saving the assignment again opens nothing new.
+    $assignment->update(['reason' => 'Checked']);
+    expect(EmployeeFloatingPeriod::query()->where('employee_id', $employee->id)->count())->toBe(1);
+
+    $this->actingAs($this->reader)->get(route('floating-employees.index'))
+        ->assertInertia(fn ($page) => $page->has('periods.data', 1)->where('periods.data.0.employee.employee_number', 'FLT-U')
+            ->where('periods.data.0.reason', 'unassigned')->where('periods.data.0.from_position', null));
+    // The system's own reason is not offered on the decision form.
+    $this->actingAs($this->hr)->get(route('floating-employees.create'))
+        ->assertInertia(fn ($page) => $page->where('reasons', ['restructuring', 'position_abolished', 'positions_merged', 'other']));
+
+    $this->actingAs($this->hr)->post(route('floating-employees.place.store', $period), ['position_id' => $this->lower->id, 'effective_date' => FLOAT_TODAY])->assertSessionHasNoErrors();
+    expect($period->fresh()->isOpen())->toBeFalse()
+        ->and($employee->fresh()->currentAssignment->position_id)->toBe($this->lower->id);
+});
+
+test('employees already without a position get their period, once; one with a position gets none', function (): void {
+    $employee = floatEmployee('FLT-OLD', $this->org, $this->hostUnit, $this->lower);
+    // As the data stood before the rule: no position, no period.
+    DB::table('employee_assignments')->where('id', $employee->current_assignment_id)->update(['position_id' => null]);
+
+    expect(EmployeeFloatingPeriod::query()->count())->toBe(0)
+        ->and(app(FloatingPeriods::class)->openMissing())->toBe(1)
+        ->and(app(FloatingPeriods::class)->openMissing())->toBe(0)
+        ->and(EmployeeFloatingPeriod::query()->open()->pluck('employee_id')->all())->toBe([$employee->id]);
 });

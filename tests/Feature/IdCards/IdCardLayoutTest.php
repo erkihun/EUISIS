@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Modules\IdCards\Application\Services\CardQrPayloadService;
 use Modules\IdCards\Application\Services\IdCardLayoutElement;
 use Modules\IdCards\Application\Services\IdCardRenderDataFactory;
@@ -164,7 +165,7 @@ it('clamps a stored position that is somehow out of range', function (): void {
 
 it('does not touch the QR token or card identity when the layout changes', function (): void {
     $card = frontCard();
-    $before = $card->getRawOriginal();
+    $before = Arr::except($card->getRawOriginal(), 'qr_frozen_payload');
     $qrBefore = app(CardQrPayloadService::class)->buildStableQrUrl($card);
 
     $this->post(route('id-card-templates.store'), layoutTemplatePayload([
@@ -174,7 +175,7 @@ it('does not touch the QR token or card identity when the layout changes', funct
     $data = app(IdCardRenderDataFactory::class)->make($card->fresh());
     app(IdCardSvgRenderer::class)->renderFront($data);
 
-    expect($card->refresh()->getRawOriginal())->toBe($before)
+    expect(Arr::except($card->refresh()->getRawOriginal(), 'qr_frozen_payload'))->toBe($before)
         ->and($data->qrVerificationUrl)->toBe($qrBefore);
 });
 
@@ -260,13 +261,14 @@ it('places the official seal where the template puts it', function (): void {
         ->and($box->yIn(540))->toBe(65);
 });
 
-it('prints no issue or expiry date on a digital ID', function (string $orientation): void {
+// The valid-until date is printed since ADR 0074 (IdCardFaceDataTest); the
+// issue date still is not: it tells a reader nothing the valid-until date does not.
+it('prints no issue date on the card', function (string $orientation): void {
     $card = frontCard();
     $data = app(IdCardRenderDataFactory::class)->make($card->fresh(), $orientation);
     $svg = app(IdCardSvgRenderer::class)->renderFront($data).app(IdCardSvgRenderer::class)->renderBack($data);
 
     expect($svg)->not->toContain($card->issued_at->format('d M Y'))
-        ->and($svg)->not->toContain($card->expires_at->format('d M Y'))
         ->and($svg)->not->toContain('Issue Date')
         ->and($svg)->not->toContain('የተሰጠበት ቀን');
 })->with(['landscape', 'portrait']);
