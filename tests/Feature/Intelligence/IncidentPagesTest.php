@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\IntelligenceErrorFingerprint;
 use App\Models\IntelligenceIncident;
 use App\Models\IntelligenceRecommendation;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\Intelligence\IntelligencePermissions;
 use App\Services\Intelligence\System\Detection\DetectionEngine;
@@ -15,6 +16,7 @@ use App\Services\Intelligence\System\RouteGroups;
 use App\Services\Intelligence\System\RunbookCatalog;
 use App\Services\Intelligence\System\Telemetry\Metrics;
 use App\Services\Intelligence\System\Telemetry\SignalRepository;
+use App\Services\SystemSettings\SystemSettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -57,6 +59,33 @@ beforeEach(function (): void {
     foreach (IntelligencePermissions::all() as $name) {
         Permission::findOrCreate($name, 'web');
     }
+});
+
+test('incident monitoring reports a missing collector and managers can detect recent errors', function (): void {
+    $viewer = intelUser([IntelligencePermissions::VIEW, IntelligencePermissions::INCIDENTS]);
+    $manager = intelUser([IntelligencePermissions::VIEW, IntelligencePermissions::INCIDENTS, IntelligencePermissions::INCIDENTS_MANAGE]);
+    $this->actingAs($viewer)->get(route('intelligence.incidents.index'))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('monitoring.enabled', true)->where('monitoring.last_collected_at', null));
+    $this->actingAs($viewer)->post(route('intelligence.incidents.scan'))->assertForbidden();
+
+    IntelligenceErrorFingerprint::query()->create([
+        'fingerprint' => sha1('manual-scan'), 'exception_class' => 'RuntimeException',
+        'message_normalized' => 'repeated failure', 'route_group' => RouteGroups::ADMIN,
+        'occurrences' => 15, 'first_seen_at' => now()->subMinutes(5), 'last_seen_at' => now(),
+    ]);
+    $this->actingAs($manager)->from(route('intelligence.incidents.index'))
+        ->post(route('intelligence.incidents.scan'))->assertRedirect(route('intelligence.incidents.index'));
+
+    expect(IntelligenceIncident::query()->where('rule', 'error_repeat')->count())->toBe(1)
+        ->and(app(SignalRepository::class)->latest(Metrics::SCHEDULER_HEARTBEAT))->toBeNull();
+});
+
+test('manual detection respects disabled telemetry', function (): void {
+    $manager = intelUser([IntelligencePermissions::VIEW, IntelligencePermissions::INCIDENTS, IntelligencePermissions::INCIDENTS_MANAGE]);
+    SystemSetting::query()->create(['group' => 'intelligence', 'key' => 'telemetry_enabled', 'value' => '0', 'type' => 'boolean', 'label_en' => 'x', 'label_am' => 'x']);
+    app(SystemSettingsService::class)->clearCache();
+    $this->actingAs($manager)->post(route('intelligence.incidents.scan'))->assertStatus(409);
+    expect(IntelligenceIncident::count())->toBe(0);
 });
 
 test('incident pages need the incidents grant and hide diagnostics detail without that grant', function (): void {

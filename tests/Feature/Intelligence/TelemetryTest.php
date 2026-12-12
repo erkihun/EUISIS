@@ -14,6 +14,7 @@ use App\Services\Intelligence\System\Telemetry\TelemetryCollector;
 use App\Services\SystemSettings\SystemSettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -25,6 +26,17 @@ use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
     config(['cache.default' => 'array', 'intelligence.telemetry.sample_every' => 1]);
+});
+
+test('the scheduled collector does not overlap a manual collection', function (): void {
+    $lock = Cache::lock('intelligence:collection', 300);
+    expect($lock->get())->toBeTrue();
+    try {
+        $this->artisan('intelligence:collect --detect')->expectsOutputToContain('already running')->assertSuccessful();
+        expect(IntelligenceSignal::count())->toBe(0);
+    } finally {
+        $lock->release();
+    }
 });
 
 test('request counters count failures exactly, totals by sample, then drain and forget', function (): void {

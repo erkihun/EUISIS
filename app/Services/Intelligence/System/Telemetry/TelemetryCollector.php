@@ -38,7 +38,7 @@ final class TelemetryCollector
     ) {}
 
     /** @return array{written: int, probes: int, failed: list<string>} */
-    public function collect(?CarbonImmutable $now = null): array
+    public function collect(?CarbonImmutable $now = null, bool $recordHeartbeat = true): array
     {
         $now ??= CarbonImmutable::now();
         $bucket = $this->bucket($now);
@@ -50,7 +50,7 @@ final class TelemetryCollector
             'cache' => fn (): array => $this->cache($bucket),
             'redis' => fn (): array => $this->redis($bucket),
             'queue' => fn (): array => $this->queue($now, $bucket),
-            'scheduler' => fn (): array => [$this->sample(Metrics::SCHEDULER_HEARTBEAT, Metrics::COMPONENT_SCHEDULER, 1, $bucket)],
+            'scheduler' => fn (): array => $recordHeartbeat ? [$this->sample(Metrics::SCHEDULER_HEARTBEAT, Metrics::COMPONENT_SCHEDULER, 1, $bucket)] : [],
             'storage' => fn (): array => $this->storage($bucket),
             'backups' => fn (): array => $this->backups($bucket),
             'integrations' => fn (): array => $this->integrations($now, $bucket),
