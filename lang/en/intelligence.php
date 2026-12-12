@@ -11,6 +11,18 @@ declare(strict_types=1);
  * it is; nothing is called a ranking of people.
  */
 return [
+    'monitoring' => [
+        'disabled' => 'Platform telemetry is disabled. Enable it in System Settings → Intelligence to track incidents.',
+        'stale' => 'Scheduled monitoring has not run recently. An empty list does not mean the system is healthy. Ask your server administrator to restore the scheduled collector.',
+        'active' => 'Scheduled monitoring is collecting signals.',
+        'lastRun' => 'Last scheduled collection',
+        'thresholds' => 'Incidents are created when detection thresholds are reached; individual errors do not always become incidents.',
+        'scan' => 'Scan now',
+        'scanning' => 'Scanning…',
+        'busy' => 'A scan is already running. Please wait.',
+        'complete' => 'Collection and incident detection completed.',
+        'partial' => 'The scan completed with failed checks. Review the application logs.',
+    ],
     'title' => 'Agelgay Intelligence',
 
     'ui' => [

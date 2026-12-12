@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, useForm, usePoll } from '@inertiajs/react';
 import LocalizedDateDisplay from '@/Components/Calendar/LocalizedDateDisplay';
 import { SeverityBadge } from '@/Components/intelligence/Badges';
 import { FilterChips, FilterPanel } from '@/Components/intelligence/Filters';
@@ -6,7 +6,7 @@ import IntelligenceLayout from '@/Components/intelligence/IntelligenceLayout';
 import { EmptyNote, StatTiles, type TileTone } from '@/Components/intelligence/Section';
 import { IncidentStatusBadge } from '@/Components/intelligence/StatusBadges';
 import { useSituationLabels } from '@/Components/SituationRoom/useSituationLabels';
-import { ListPagination, TBody, THead, Table, TableCard, Td, Th, Tr, TableTools } from '@/Components/ui';
+import { Button, ListPagination, TBody, THead, Table, TableCard, Td, Th, Tr, TableTools } from '@/Components/ui';
 import { useLocale } from '@/hooks/useLocale';
 import type { PageProps } from '@/types';
 import type { SrLabels } from '@/types/situationRoom';
@@ -20,6 +20,7 @@ type Props = {
     options: { statuses: string[]; severities: string[]; components: string[] };
     counts: Record<Severity, number>;
     incidents: Paginated<IncidentSummary>;
+    monitoring: { enabled: boolean; last_collected_at: string | null };
     can: { manage: boolean; review: boolean; diagnostics: boolean; runbooks: boolean };
 };
 
@@ -30,14 +31,23 @@ const SEVERITY_TONE: Record<Severity, TileTone> = { critical: 'danger', high: 'd
  * incidents by severity and filter the list; every row is a measured
  * condition with its evidence one click away, never an AI verdict.
  */
-export default function IncidentsIndex({ filters, options, counts, incidents }: PageProps<Props>) {
+export default function IncidentsIndex({ filters, options, counts, incidents, monitoring, can }: PageProps<Props>) {
     const { t } = useLocale();
     const { sr } = useSituationLabels();
+    const scan = useForm({});
+    usePoll(30_000, { only: ['incidents', 'counts', 'monitoring'] });
+    const stale = !monitoring.last_collected_at || Date.now() - Date.parse(monitoring.last_collected_at) > 15 * 60_000;
     const build = (patch: Partial<typeof filters>) => route('intelligence.incidents.index', Object.fromEntries(Object.entries({ ...filters, ...patch }).filter(([, v]) => v !== '')));
     const total = options.severities.reduce((sum, severity) => sum + (counts[severity as Severity] ?? 0), 0);
 
     return (
         <IntelligenceLayout current="incidents" title={t('intelligence.areas.incidents.title')} description={t('intelligence.areas.incidents.description')}>
+            <div className="rounded-xl border border-(--app-border) bg-(--app-surface) p-4" role="status">
+                <p>{sr(`intelligence.monitoring.${!monitoring.enabled ? 'disabled' : stale ? 'stale' : 'active'}`)}</p>
+                {monitoring.last_collected_at && <p className="mt-1 text-sm">{sr('intelligence.monitoring.lastRun')}: <LocalizedDateDisplay value={monitoring.last_collected_at} withTime /></p>}
+                <p className="mt-1 text-sm">{sr('intelligence.monitoring.thresholds')}</p>
+                {can.manage && monitoring.enabled && <Button className="mt-3" disabled={scan.processing} onClick={() => scan.post(`${route('intelligence.incidents.index')}/scan`, { preserveScroll: true })}>{sr(`intelligence.monitoring.${scan.processing ? 'scanning' : 'scan'}`)}</Button>}
+            </div>
             <StatTiles
                 label={t('intelligence.incidents.bySeverity')}
                 items={[

@@ -7,6 +7,7 @@ namespace App\Console\Commands\Intelligence;
 use App\Services\Intelligence\IntelligenceSettings;
 use App\Services\Intelligence\System\Telemetry\TelemetryCollector;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Samples the platform into intelligence_signals (TelemetryCollector) and,
@@ -27,13 +28,24 @@ final class IntelligenceCollect extends Command
             return self::SUCCESS;
         }
 
-        $result = $collector->collect();
-        $this->info(sprintf('Wrote %d samples from %d probes%s.', $result['written'], $result['probes'], $result['failed'] === [] ? '' : ' (failed: '.implode(', ', $result['failed']).')'));
+        $lock = Cache::lock('intelligence:collection', 300);
+        if (! $lock->get()) {
+            $this->warn('An Intelligence collection is already running.');
 
-        if ($this->option('detect')) {
-            return $this->call('intelligence:detect');
+            return self::SUCCESS;
         }
 
-        return self::SUCCESS;
+        try {
+            $result = $collector->collect();
+            $this->info(sprintf('Wrote %d samples from %d probes%s.', $result['written'], $result['probes'], $result['failed'] === [] ? '' : ' (failed: '.implode(', ', $result['failed']).')'));
+
+            if ($this->option('detect')) {
+                return $this->call('intelligence:detect');
+            }
+
+            return self::SUCCESS;
+        } finally {
+            $lock->release();
+        }
     }
 }

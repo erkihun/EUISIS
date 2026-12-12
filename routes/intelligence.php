@@ -32,6 +32,8 @@ Route::middleware(['auth', 'verified', 'mfa', 'force.password', 'admin.access', 
 
         Route::middleware('can:intelligence.incidents.view')->group(function (): void {
             Route::get('/incidents', [IncidentController::class, 'index'])->name('incidents.index');
+            Route::post('/incidents/scan', [IncidentController::class, 'scan'])
+                ->middleware(['can:intelligence.incidents.manage', 'throttle:1,5'])->name('incidents.scan');
             Route::get('/incidents/{incident}', [IncidentController::class, 'show'])->whereUuid('incident')->name('incidents.show');
             Route::patch('/incidents/{incident}', [IncidentController::class, 'update'])->whereUuid('incident')
                 ->middleware(['can:intelligence.incidents.manage', 'throttle:30,1'])->name('incidents.update');

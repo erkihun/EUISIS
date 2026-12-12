@@ -16,11 +16,16 @@ use App\Models\User;
 use App\Services\Intelligence\AI\Contracts\LLMGateway;
 use App\Services\Intelligence\IntelligenceLabels;
 use App\Services\Intelligence\IntelligencePermissions;
+use App\Services\Intelligence\IntelligenceSettings;
+use App\Services\Intelligence\System\Detection\DetectionEngine;
 use App\Services\Intelligence\System\Detection\IncidentManager;
 use App\Services\Intelligence\System\RunbookCatalog;
 use App\Services\Intelligence\System\Telemetry\Metrics;
+use App\Services\Intelligence\System\Telemetry\SignalRepository;
+use App\Services\Intelligence\System\Telemetry\TelemetryCollector;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,7 +74,31 @@ final class IncidentController extends Controller
             'counts' => ['critical' => (int) ($counts['critical'] ?? 0), 'high' => (int) ($counts['high'] ?? 0), 'medium' => (int) ($counts['medium'] ?? 0), 'low' => (int) ($counts['low'] ?? 0), 'info' => (int) ($counts['info'] ?? 0)],
             'incidents' => $query->paginate(self::PER_PAGE)->withQueryString()->through(fn (IntelligenceIncident $i): array => $this->summary($i)),
             'can' => $this->can($request->user()),
+            'monitoring' => [
+                'enabled' => app(IntelligenceSettings::class)->telemetryEnabled(),
+                'last_collected_at' => (app(SignalRepository::class)->latest(Metrics::SCHEDULER_HEARTBEAT)['bucket_start'] ?? null)?->toIso8601String(),
+            ],
         ]);
+    }
+
+    public function scan(TelemetryCollector $collector, DetectionEngine $engine, IntelligenceSettings $settings): RedirectResponse
+    {
+        abort_unless($settings->telemetryEnabled(), 409, __('intelligence.monitoring.disabled'));
+        $lock = Cache::lock('intelligence:collection', 300);
+        if (! $lock->get()) {
+            return back()->with('flash', ['type' => 'warning', 'message' => __('intelligence.monitoring.busy')]);
+        }
+
+        try {
+            // A manual scan must not claim that the scheduled collector is running.
+            $collection = $collector->collect(recordHeartbeat: false);
+            $detection = $engine->run();
+            $failed = $collection['failed'] !== [] || $detection['failed_rules'] !== [];
+
+            return back()->with('flash', ['type' => $failed ? 'warning' : 'success', 'message' => __('intelligence.monitoring.'.($failed ? 'partial' : 'complete'))]);
+        } finally {
+            $lock->release();
+        }
     }
 
     public function show(Request $request, IntelligenceIncident $incident): Response
